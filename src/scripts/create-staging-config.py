@@ -41,6 +41,7 @@ values = {
     'STAGING_WEB_IMAGE': f'weavdash-staging-web:{args.revision}',
     'APP_URL': args.url.rstrip('/'),
     'APP_KEY': 'base64:' + base64.b64encode(secrets.token_bytes(32)).decode(),
+    'PARTNER_SETUP_KEY': 'base64:' + base64.b64encode(secrets.token_bytes(32)).decode(),
     **{name: secrets.token_urlsafe(32) for name in ('DB_PASSWORD', 'MIGRATION_DB_PASSWORD', 'POSTGRES_PASSWORD')},
 }
 files = {

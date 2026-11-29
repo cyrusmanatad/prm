@@ -87,7 +87,7 @@ export const portalNavigation: Record<PortalExperience, PortalGroup[]> = {
             items: [
                 { label: 'Campaigns', icon: Megaphone, href: '/brand/campaigns' },
                 { label: 'Incentives', icon: Gift, href: '/brand/incentives' },
-                unavailable('Enablement', GraduationCap),
+                { label: 'Enablement', icon: GraduationCap, href: '/brand/enablement' },
                 unavailable('Payouts', Wallet),
             ],
         },
@@ -121,6 +121,7 @@ export const portalNavigation: Record<PortalExperience, PortalGroup[]> = {
             items: [
                 { label: 'Campaigns', icon: Megaphone, href: '/partner/campaigns' },
                 { label: 'Incentives', icon: Gift, href: '/partner/incentives' },
+                { label: 'Enablement', icon: GraduationCap, href: '/partner/enablement' },
             ],
         },
         {

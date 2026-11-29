@@ -12,6 +12,7 @@ use App\Http\Controllers\BrandLeadController;
 use App\Http\Controllers\BrandRequestController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CrmController;
+use App\Http\Controllers\EnablementController;
 use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\IncentiveController;
@@ -201,6 +202,20 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/brand/incentives/{incentive}/end', [IncentiveController::class, 'end'])->whereUuid('incentive')->middleware('throttle:30,1,incentive-update:');
             Route::patch('/brand/incentive-awards/{award}/{action}', [IncentiveController::class, 'decide'])->whereUuid('award')->whereIn('action', ['approve', 'reject', 'fulfil', 'reverse'])->middleware('throttle:60,1,incentive-award:');
             Route::post('/partner/incentives/{incentive}/claims', [IncentiveController::class, 'claim'])->whereUuid('incentive')->middleware('throttle:30,1,incentive-claim:');
+            // Partner setup (D45, Part A). Payout reveals and changes also check the password on every request.
+            Route::get('/{experience}/enablement', [EnablementController::class, 'index'])->whereIn('experience', ['brand', 'partner']);
+            Route::get('/partner/enablement/brands/{partnership}', [EnablementController::class, 'partnerContract'])->whereUuid('partnership');
+            Route::put('/partner/enablement/profile', [EnablementController::class, 'saveProfile'])->middleware('throttle:30,1,setup-profile:');
+            Route::post('/partner/enablement/payout-methods', [EnablementController::class, 'saveMethod'])->middleware('throttle:10,1,setup-payout:');
+            Route::patch('/partner/enablement/payout-methods/{method}', [EnablementController::class, 'saveMethod'])->whereUuid('method')->middleware('throttle:10,1,setup-payout:');
+            Route::delete('/partner/enablement/payout-methods/{method}', [EnablementController::class, 'removeMethod'])->whereUuid('method')->middleware('throttle:10,1,setup-payout:');
+            Route::put('/partner/enablement/shares/{partnership}', [EnablementController::class, 'share'])->whereUuid('partnership')->middleware('throttle:30,1,setup-share:');
+            Route::post('/partner/enablement/contracts/{partnership}', [EnablementController::class, 'uploadSubmission'])->whereUuid('partnership')->middleware('throttle:10,1,setup-upload:');
+            Route::post('/brand/enablement/templates', [EnablementController::class, 'uploadTemplate'])->middleware('throttle:10,1,setup-upload:');
+            Route::post('/brand/enablement/submissions/{submission}/{action}', [EnablementController::class, 'decide'])->whereUuid('submission')->whereIn('action', ['accept', 'changes'])->middleware('throttle:30,1,setup-decide:');
+            Route::post('/brand/enablement/partners/{partnership}/reveal', [EnablementController::class, 'reveal'])->whereUuid('partnership')->middleware('throttle:10,1,setup-reveal:');
+            Route::post('/brand/enablement/partners/{partnership}/acknowledge', [EnablementController::class, 'acknowledge'])->whereUuid('partnership')->middleware('throttle:30,1,setup-decide:');
+            Route::get('/enablement/files/{kind}/{file}', [EnablementController::class, 'download'])->whereIn('kind', ['template', 'submission'])->whereUuid('file');
             Route::get('/partner/leads', [PortalController::class, 'index']);
             Route::get('/partner', [PortalController::class, 'index']);
             Route::post('/join/accept', [PartnerJoinController::class, 'accept'])->middleware('throttle:6,1,join-accept:');

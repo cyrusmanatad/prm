@@ -64,3 +64,11 @@ DO $$ BEGIN
    public.incentive_awards, public.incentive_award_registrations FROM weavdash_app;
  END IF;
 END $$;
+
+-- Partner setup (D45) changes only through its guarded functions. Payout secrets are application ciphertext.
+DO $$ BEGIN
+ IF to_regclass('public.partner_setup_profiles') IS NOT NULL THEN
+  REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.partner_setup_profiles, public.partner_payout_methods,
+   public.partner_setup_shares, public.partner_payout_shares, public.partner_contract_templates, public.partner_contract_submissions FROM weavdash_app;
+ END IF;
+END $$;
