@@ -142,8 +142,8 @@ const errorList = computed(() =>
             message,
         })),
 );
-function check(sharing: boolean): boolean {
-    form.clearErrors();
+/** Every client-side problem with the current values; `sharing` adds the rules that only apply to sharing. */
+function collect(sharing: boolean): Record<string, string> {
     const errors: Record<string, string> = {};
     if (!form.title.trim()) errors.title = 'Enter a title.';
     if (form.amount.trim() && !amountMinor.value) errors.amount_minor = 'Enter an amount greater than zero.';
@@ -161,6 +161,14 @@ function check(sharing: boolean): boolean {
     const total = Number(form.cap_total);
     if (form.cap_per_partner && form.cap_total && perPartner > total)
         errors.cap_per_partner = 'Awards per Partner cannot be more than awards in total.';
+    return errors;
+}
+// The last attempt (save or share) decides which rules apply while the user fixes the form (UXR-15).
+const attempt = ref<'draft' | 'share' | null>(null);
+function check(sharing: boolean): boolean {
+    attempt.value = sharing ? 'share' : 'draft';
+    form.clearErrors();
+    const errors = collect(sharing);
     if (Object.keys(errors).length) {
         form.setError(errors);
         focusSummary();
@@ -168,12 +176,49 @@ function check(sharing: boolean): boolean {
     }
     return true;
 }
+// Which error each value can fix. Server errors on a field clear on its next edit.
+const errorKeys: Record<string, string[]> = {
+    title: ['title'],
+    amount: ['amount_minor'],
+    currency: ['currency', 'amount_minor'],
+    reward_type: ['amount_minor', 'reward_text', 'currency'],
+    reward_text: ['reward_text'],
+    terms: ['terms'],
+    rule_stage: ['rule_stage'],
+    leads_per_award: ['leads_per_award'],
+    campaign_id: ['campaign_id', 'audience'],
+    audience: ['audience'],
+    starts_on: ['starts_on', 'ends_on'],
+    ends_on: ['ends_on'],
+    cap_per_partner: ['cap_per_partner'],
+    cap_total: ['cap_per_partner', 'cap_total'],
+};
+type Values = Record<string, unknown>;
+const values = (): Values => JSON.parse(JSON.stringify(form.data())) as Values;
+let previous = values();
+// Errors are shown after an attempt and withdrawn as soon as each field is fixed; none appear while typing.
 watch(
-    () => form.errors,
-    (errors) => {
-        if (Object.keys(errors).length && !form.processing) focusSummary();
+    () => values(),
+    (current) => {
+        const changed = Object.keys(current).filter(
+            (key) => JSON.stringify(current[key]) !== JSON.stringify(previous[key]),
+        );
+        previous = current;
+        if (!attempt.value || form.processing) return;
+        const still = collect(attempt.value === 'share');
+        const shown = form.errors as Record<string, string | undefined>;
+        const fixed = changed.flatMap((key) => errorKeys[key] ?? [key]).filter((key) => shown[key] && !still[key]);
+        if (fixed.length) form.clearErrors(...(fixed as (keyof typeof form.errors)[]));
     },
 );
+// A field that is wrong again after an attempt shows its error when the user leaves it.
+function recheck(): void {
+    if (!attempt.value || form.processing) return;
+    const still = collect(attempt.value === 'share');
+    const shown = form.errors as Record<string, string | undefined>;
+    const missing: Record<string, string> = Object.fromEntries(Object.entries(still).filter(([key]) => !shown[key]));
+    if (Object.keys(missing).length) form.setError(missing);
+}
 
 function send(share: boolean): void {
     form.transform((data) => ({
@@ -192,7 +237,13 @@ function send(share: boolean): void {
         ends_on: data.ends_on || null,
         cap_per_partner: data.cap_per_partner ? Number(data.cap_per_partner) : null,
         cap_total: data.cap_total ? Number(data.cap_total) : null,
-    })).patch(`${path.value}/${share ? 'share' : 'draft'}`, { preserveScroll: true });
+    })).patch(`${path.value}/${share ? 'share' : 'draft'}`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            attempt.value = null;
+        },
+        onError: focusSummary,
+    });
 }
 function saveDraft(): void {
     if (!form.processing && check(false)) send(false);
@@ -230,7 +281,7 @@ function share(event: Event): void {
     </RecordHeader>
 
     <div class="wd-record-columns">
-        <form class="wd-record-main" novalidate @submit.prevent="saveDraft">
+        <form class="wd-record-main" novalidate @submit.prevent="saveDraft" @focusout="recheck">
             <div v-if="errorList.length" ref="summary" class="wd-warning ic-error-summary" role="alert" tabindex="-1">
                 <TriangleAlert :size="16" aria-hidden="true" />
                 <div>
