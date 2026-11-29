@@ -105,46 +105,54 @@ function view(props: Record<string, unknown>) {
     return wrapper;
 }
 
-it('shows Partner tasks, per-currency totals and all seven stored stages without inventing figures', () => {
+it('shows Partner figures, stacked currencies and all seven stored stages without inventing figures', () => {
     const wrapper = view({ experience: 'partner', home: creator() });
-    const tasks = wrapper.findAll('.wd-home-task');
-    expect(tasks.map((task) => task.attributes('href'))).toEqual([
-        '/partner/contacts?state=due',
-        '/partner/contacts?state=due',
-        '/partner/onboarding?request=o1',
-        '/partner/leads?due=1',
-    ]);
-    expect(tasks[0]!.classes()).toContain('is-urgent');
-    expect(tasks[0]!.text()).toContain('Overdue');
-    expect(wrapper.text()).toContain('View all due reminders (9)');
-    // Different currencies are listed side by side, never added together.
-    expect(wrapper.text()).toContain('PHP 12,345.00 · USD 99.00');
+    // Different currencies are listed one per line, never added together (UXR-10).
+    const money = wrapper.get('.wd-home-money');
+    expect(money.findAll('span').map((line) => line.text())).toEqual(['PHP 12,345.00', 'USD 99.00']);
     expect(wrapper.text()).toContain('Brand partnerships');
+    // Only Reminders due is tinted, because it asks for action.
+    const tinted = wrapper.findAll('.wd-stat-card.is-attention');
+    expect(tinted.map((card) => card.get('h3').text())).toEqual(['Reminders due']);
     expect(wrapper.findAll('.wd-home-stage-list li')).toHaveLength(7);
     expect(wrapper.get('.wd-home-stage-bar').attributes('aria-label')).toBe(
         'Leads by stage: Lead 2, Pitched 1, Negotiating 0, Onboarded 1, Active 1, Repeat Client 0, Lost 3',
     );
+    // Lost is set apart as outside the pipeline.
+    expect(wrapper.get('.wd-home-stage-list li.is-lost').text()).toContain('Lost · not in pipeline');
     expect(wrapper.get('.wd-home-table a').attributes('href')).toBe('/partner/leads?entry=e1');
     expect(wrapper.text()).not.toMatch(/vs last quarter|Build with AI|unread/i);
     // The prompt points at the existing media-kit lead link.
     expect(wrapper.get('.wd-home-prompt a').attributes('href')).toBe('/partner/media-kit');
+    // Everything is on one page: no view tabs and no unavailable Feed tab.
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(0);
+    expect(wrapper.text()).not.toContain('Feed');
 });
 
-it('switches between implemented views with the keyboard and keeps Feed explicitly unavailable', async () => {
-    const wrapper = view({ experience: 'partner', home: creator() });
-    const tabs = wrapper.findAll('[role="tab"]');
-    expect(tabs.map((tab) => tab.text())).toEqual(['Analytics', 'Activity']);
-    expect(wrapper.get('.wd-home-unavailable-tab').attributes('aria-disabled')).toBe('true');
-    expect(wrapper.get('.wd-home-unavailable-tab').text()).toBe('Feed, coming Soon');
-    await tabs[0]!.trigger('keydown', { key: 'ArrowRight' });
-    await nextTick();
-    expect(tabs[1]!.attributes('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(tabs[1]!.element);
-    const activity = wrapper.get('#home-views-panel-activity');
-    expect(activity.isVisible()).toBe(true);
-    expect(activity.text()).toContain('Cedar Coffee: Stage Pitched → Negotiating');
+it('groups activity by day, names conversation kinds only and shows six entries until expanded', async () => {
+    const day = 86_400_000;
+    const rows = Array.from({ length: 8 }, (_, index) => ({
+        id: `x${index}`,
+        kind: 'note',
+        entry_id: 'e1',
+        name: `Lead ${index}`,
+        body: '',
+        occurred_at: new Date(Date.now() - (index < 2 ? day : 6 * day)).toISOString(),
+    }));
+    const wrapper = view({ experience: 'partner', home: creator({ activity: [...creator().activity, ...rows] }) });
+    const card = wrapper.get('.wd-home-activity-card');
+    expect(card.text()).toContain('Cedar Coffee: Stage Pitched → Negotiating');
     // Logged conversations name their kind only; their text stays in the lead drawer.
-    expect(activity.text()).toContain('Cedar Coffee: Note logged');
+    expect(card.text()).toContain('Cedar Coffee: Note logged');
+    expect(card.findAll('.wd-home-activity-day').map((heading) => heading.text())).toContain('Yesterday');
+    expect(card.findAll('.wd-home-activity li')).toHaveLength(6);
+    const more = card.get('button.wd-home-more');
+    expect(more.text()).toBe('Show 4 more');
+    expect(more.attributes('aria-expanded')).toBe('false');
+    await more.trigger('click');
+    expect(card.findAll('.wd-home-activity li')).toHaveLength(10);
+    expect(more.attributes('aria-expanded')).toBe('true');
+    expect(more.text()).toBe('Show fewer');
 });
 
 it('refreshes only the Home data and dismisses the prompt as a display preference', async () => {
@@ -155,25 +163,33 @@ it('refreshes only the Home data and dismisses the prompt as a display preferenc
     expect(wrapper.get('.wd-home-prompt h2').text()).toBe('Share your client inquiry link');
     expect(wrapper.get('.wd-home-prompt a').attributes('href')).toBe('/professional/profile');
     expect(wrapper.text()).not.toContain('Brand partnerships');
-    expect(wrapper.findAll('.wd-home-task')[0]!.attributes('href')).toBe('/professional/contacts?state=due');
-    await wrapper.get('button[class*="wd-home-icon-button"]:not(.wd-home-dismiss)').trigger('click');
+    expect(wrapper.get('.wd-home-heading').text()).toContain('Studio');
+    await wrapper.get('button.wd-home-refresh').trigger('click');
     expect(router.reload).toHaveBeenCalledWith(expect.objectContaining({ only: ['home'] }));
     await wrapper.get('.wd-home-dismiss').trigger('click');
     expect(wrapper.find('.wd-home-prompt').exists()).toBe(false);
     expect(window.localStorage.getItem('weavdash.home.prompt.professional')).toBe('dismissed');
+    // Focus moves to the next card rather than being lost.
+    expect(document.activeElement?.id).toBe('home-stages-title');
 });
 
 it('labels Brand figures as relationships or registrations and hides invitation figures from other roles', async () => {
     const wrapper = view({ experience: 'brand', home: brand() });
     const metrics = wrapper.findAll('.wd-stat-card h3').map((heading) => heading.text());
     expect(metrics).toEqual(['Active partners', 'Registered leads', 'Registered (30 days)', 'Partners with leads']);
+    expect(wrapper.findAll('.wd-stat-card.is-attention')).toHaveLength(0);
     expect(wrapper.text()).not.toContain('invitation');
     // Non-managers get no invitation prompt.
     expect(wrapper.find('.wd-home-prompt').exists()).toBe(false);
     expect(wrapper.text()).toContain('Registered leads by stage');
     expect(wrapper.find('.wd-home-stage-value').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('not in pipeline');
     expect(wrapper.text()).toContain('Leads your partners register with you will appear here.');
+    expect(wrapper.get('#home-tasks-title').text()).toBe('Your tasks');
     expect(wrapper.get('.wd-home-task').attributes('href')).toBe('/brand/lead-registrations');
+    expect(wrapper.get('.wd-home-activity-card').text()).toContain(
+        'Harbor Hotel: Cedar Creator updated shared details',
+    );
 
     const manager = view({
         experience: 'brand',
@@ -184,51 +200,92 @@ it('labels Brand figures as relationships or registrations and hides invitation 
         '3 leads registered in the last 30 days',
     ]);
     expect(manager.get('.wd-home-prompt a').attributes('href')).toBe('/brand');
-    await manager.findAll('[role="tab"]')[1]!.trigger('click');
-    expect(manager.get('#home-views-panel-activity').text()).toContain(
-        'Cedar Creator updated shared details for Harbor Hotel',
-    );
 });
 
-it('lists what needs attention with overdue items first, each opening its record (UXR-11)', () => {
+function attention() {
     const base = creator();
-    const wrapper = view({
-        experience: 'partner',
-        home: creator({
-            tasks: {
-                ...base.tasks,
-                reminders: [
-                    { id: 'r2', title: 'Send deck', due_at: '2999-01-01T00:00:00Z', lead: null, entry_id: null },
-                    {
-                        id: 'r1',
-                        title: 'Call back',
-                        due_at: '2020-01-02T00:00:00Z',
-                        lead: 'Cedar Coffee',
-                        entry_id: 'e1',
-                    },
-                ],
-                leadsDue: 7,
-                dueLeads: [{ id: 'e9', name: 'Harbor Hotel', next_action_due: '2020-01-01T00:00:00Z' }],
-                approvals: 2,
-            },
-        }),
+    return creator({
+        tasks: {
+            ...base.tasks,
+            reminders: [
+                { id: 'r2', title: 'Send deck', due_at: '2999-01-01T00:00:00Z', lead: null, entry_id: null },
+                { id: 'r1', title: 'Call back', due_at: '2020-01-02T09:00:00Z', lead: 'Cedar Coffee', entry_id: 'e1' },
+            ],
+            reminderTotal: 12,
+            leadsDue: 9,
+            dueLeads: [
+                { id: 'e1', name: 'Cedar Coffee', next_action_due: '2020-01-05T09:00:00Z' },
+                { id: 'e9', name: 'Harbor Hotel', next_action_due: '2020-01-01T09:00:00Z' },
+            ],
+            approvals: 2,
+        },
     });
+}
+
+it('groups what needs attention by lead and day, oldest first, each opening its record', () => {
+    const wrapper = view({ experience: 'partner', home: attention() });
     expect(wrapper.get('#home-tasks-title').text()).toBe('Needs attention');
-    const tasks = wrapper.findAll('.wd-home-task');
-    expect(tasks.map((task) => task.attributes('href'))).toEqual([
+    // The badge counts every due item, not only the rows loaded on Home.
+    expect(wrapper.get('.wd-home-tasks-header .wd-badge').text()).toBe('21 due');
+    expect(wrapper.get('.wd-home-tasks-header .wd-badge').classes()).toContain('wd-badge-danger');
+
+    const days = wrapper.findAll('.wd-home-day-title').map((title) => title.text());
+    expect(days[0]).toMatch(/^Due Jan 1.*days overdue$/);
+    expect(days[1]).toMatch(/^Due Jan 2.*days overdue$/);
+    expect(days.at(-1)).toBe('Waiting for review');
+
+    const groups = wrapper.findAll('.wd-home-group');
+    expect(groups.map((group) => group.get('.wd-home-group-name').text())).toEqual([
+        'Harbor Hotel',
+        'Cedar Coffee',
+        'Send deck',
+    ]);
+    // Cedar Coffee's reminder and next action share one row; the later item names its own day.
+    expect(groups[1]!.findAll('.wd-home-item').map((item) => item.text())).toEqual([
+        expect.stringMatching(/^Reminder: Call back, overdue, was due Jan 2/),
+        expect.stringMatching(/^Next action · due Jan 5, overdue, was due Jan 5/),
+    ]);
+    expect(groups[2]!.text()).toContain('Reminder · not linked to a lead');
+    expect(wrapper.findAll('.wd-home-open').map((link) => link.attributes('href'))).toEqual([
         '/partner/leads?entry=e9',
-        '/partner/contacts?entry=e1',
+        '/partner/leads?entry=e1',
         '/partner/contacts?state=due',
+    ]);
+    expect(wrapper.get('.wd-home-open').attributes('aria-label')).toBe('Open Harbor Hotel');
+    // Each figure links through a top-right icon named for its destination.
+    expect(wrapper.get('.wd-stat-card a').attributes('aria-label')).toBe('View open leads');
+    expect(wrapper.get('.wd-stat-card a').text()).toBe('');
+    expect(wrapper.findAll('.wd-home-others a').map((link) => link.attributes('href'))).toEqual([
         '/partner/onboarding?request=o1',
         '/automation',
     ]);
-    // Overdue is stated in text, not only by colour.
-    expect(tasks[0]!.text()).toContain('Next action: Harbor Hotel');
-    expect(tasks[0]!.text()).toContain('Overdue');
-    expect(tasks[1]!.text()).toContain('Overdue reminder');
-    expect(tasks[2]!.classes()).not.toContain('is-urgent');
-    expect(tasks[4]!.text()).toBe('2 follow-up drafts waiting for your approval');
-    expect(wrapper.text()).toContain('View all leads with a next action due (7)');
+    expect(wrapper.text()).toContain('2 follow-up drafts waiting for your approval');
+    expect(wrapper.text()).toContain('View all due reminders (12)');
+    expect(wrapper.text()).toContain('View all leads with a next action due (9)');
+});
+
+it('filters to reminders or next actions with counts and an empty message per filter', async () => {
+    const wrapper = view({ experience: 'partner', home: attention() });
+    const chips = wrapper.findAll('.wd-filter-chips button');
+    expect(chips.map((chip) => chip.text())).toEqual(['All 6', 'Reminders 2', 'Next actions 2']);
+    expect(chips[0]!.attributes('aria-pressed')).toBe('true');
+
+    await chips[1]!.trigger('click');
+    expect(wrapper.findAll('.wd-home-item').map((item) => item.text().split(',')[0])).toEqual([
+        'Reminder: Call back',
+        'Reminder · not linked to a lead',
+    ]);
+    expect(wrapper.find('.wd-home-others').exists()).toBe(false);
+
+    await chips[2]!.trigger('click');
+    expect(wrapper.findAll('.wd-home-group-name').map((name) => name.text())).toEqual(['Harbor Hotel', 'Cedar Coffee']);
+
+    const none = view({
+        experience: 'partner',
+        home: creator({ tasks: { ...attention().tasks, dueLeads: [], leadsDue: 0 } }),
+    });
+    await none.findAll('.wd-filter-chips button')[2]!.trigger('click');
+    expect(none.get('.wd-home-attention-empty').text()).toBe('No next actions are due.');
 });
 
 it('says when nothing needs attention and links to the leads board', () => {
@@ -246,8 +303,21 @@ it('says when nothing needs attention and links to the leads board', () => {
             },
         }),
     });
-    expect(wrapper.findAll('.wd-home-task')).toHaveLength(0);
-    const empty = wrapper.get('.wd-home-tasks .wd-home-muted');
+    expect(wrapper.findAll('.wd-home-group')).toHaveLength(0);
+    expect(wrapper.find('.wd-home-tasks-header .wd-badge').exists()).toBe(false);
+    expect(wrapper.find('.wd-filter-chips').exists()).toBe(false);
+    const empty = wrapper.get('.wd-home-attention-empty');
     expect(empty.text()).toContain('Nothing needs attention.');
     expect(empty.get('a').attributes('href')).toBe('/professional/leads');
+});
+
+it('marks overdue next actions in the recent leads table and keeps values on one line', () => {
+    const base = creator();
+    const wrapper = view({
+        experience: 'partner',
+        home: creator({ recent: [{ ...base.recent[0]!, next_action_due: '2020-01-01T09:00:00Z' }] }),
+    });
+    const cells = wrapper.findAll('.wd-home-table td');
+    expect(cells[2]!.classes()).toContain('is-numeric');
+    expect(cells[3]!.text()).toContain('Overdue');
 });
