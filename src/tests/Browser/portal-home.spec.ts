@@ -131,7 +131,7 @@ test('Professional Home sits beside the Professional Hub and keeps the drawer ac
     }
 });
 
-test('Brand Home shows relationships and registrations with Brand programs still unavailable', async ({
+test('Brand Home shows relationships and registrations with Enablement and Payouts still unavailable', async ({
     page,
 }, info) => {
     test.setTimeout(120_000);
@@ -152,10 +152,15 @@ test('Brand Home shows relationships and registrations with Brand programs still
     await expect(page.getByRole('link', { name: 'Open Partner hub' })).toHaveAttribute('href', '/brand');
     const nav = await portalNavigation(page, 'Brand');
     await expect(nav.getByRole('link', { name: 'Campaigns', exact: true })).toHaveAttribute('href', '/brand/campaigns');
-    for (const name of ['Incentives', 'Enablement', 'Payouts']) {
+    await expect(nav.getByRole('link', { name: 'Incentives', exact: true })).toHaveAttribute(
+        'href',
+        '/brand/incentives',
+    );
+    for (const name of ['Enablement', 'Payouts']) {
         await expect(nav.getByText(name, { exact: true })).toBeVisible();
         await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
     }
+    await expect(nav.locator('.wd-soon-pill')).toHaveCount(2);
     await page.keyboard.press('Escape');
     await check(page, mobile);
     if (!mobile) {
