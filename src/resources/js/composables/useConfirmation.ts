@@ -7,6 +7,8 @@ export type Confirmation = {
     action: () => void;
     trigger: HTMLElement | null;
     tone: ConfirmationTone;
+    /** The action only changes the page (for example discarding unsaved input), so no request is expected. */
+    local: boolean;
 };
 export const confirmation = shallowRef<Confirmation | null>(null);
 
@@ -16,7 +18,7 @@ export function confirmAction(
     description: string,
     action: () => void,
     source?: Event | HTMLElement,
-    options?: { tone?: ConfirmationTone },
+    options?: { tone?: ConfirmationTone; local?: boolean },
 ): void {
     if (confirmation.value) return;
     const trigger =
@@ -30,6 +32,7 @@ export function confirmAction(
         description,
         action,
         tone: options?.tone ?? 'default',
+        local: options?.local ?? false,
         trigger:
             trigger instanceof HTMLElement
                 ? trigger
