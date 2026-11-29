@@ -1,3 +1,5 @@
+**Home layout (2026-11-29)** — the user's Home design, built with eight fixes: figures always visible; Needs attention grouped by lead and day, with a totals badge and filters; prompt, Leads by stage and Recent activity in the right column; the tabs are removed. No payload change. On branch `ui/home-redesign`; see the [evidence](shared/home-layout-evidence.md).
+
 **UI review wave 4 (2026-11-29, D46)** — approved review item UXR-04: the Partner hub roster shows measured columns only (Leads 30d, Total registered, Last active), a row actions menu, server-side sorting and search as you type; on branch `ui/uxr-wave-4`; see the [evidence](shared/ui-review-wave-4-evidence.md).
 
 **UI review wave 3 (2026-11-29)** — approved review item UXR-11: Partner and Professional Home show “Needs attention” (overdue leads by name, reminders, onboarding to review, follow-up drafts awaiting approval), each row opening its record; on branch `ui/uxr-wave-3`; see the [evidence](shared/ui-review-wave-3-evidence.md).

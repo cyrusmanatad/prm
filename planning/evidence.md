@@ -1,3 +1,5 @@
+**Home layout (2026-11-29):** [user design built with fixes: grouping, totals badge, filters, right column, accessibility fix, checks and unverified gates](shared/home-layout-evidence.md). Local stack only; not deployed.
+
 **UI review wave 4 (2026-11-29):** [Partner hub roster (D46): columns, menu, sorting, search, acceptance, journeys and unverified gates](shared/ui-review-wave-4-evidence.md). Local stack only; not deployed.
 
 **UI review wave 3 (2026-11-29):** [Home Needs attention: server fields, rows, acceptance, journeys, visual findings and unverified gates](shared/ui-review-wave-3-evidence.md). Local stack only; not deployed.

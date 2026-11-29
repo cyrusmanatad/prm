@@ -21,19 +21,6 @@
 .wd-home p {
     margin: 0;
 }
-.wd-home-heading h1 {
-    font-family: var(--wd-font-display);
-    font-size: clamp(28px, 3vw, 34px);
-    font-weight: 700;
-    line-height: 1.15;
-}
-.wd-home-heading p {
-    margin-top: 4px;
-    color: var(--wd-muted);
-    font-size: 14px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
 .wd-home-card {
     min-width: 0;
     padding: 22px 24px;
@@ -46,10 +33,7 @@
     font-family: var(--wd-font-display);
     font-size: 20px;
     font-weight: 700;
-}
-.wd-home-card h3 {
-    font-size: 16px;
-    font-weight: 700;
+    line-height: 1.25;
 }
 .wd-home-muted {
     color: var(--wd-muted);
@@ -60,139 +44,26 @@
     align-items: center;
     gap: 6px;
     min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--wd-brand);
+    font: inherit;
     font-size: 14px;
     font-weight: 700;
     text-decoration: none;
+    cursor: pointer;
 }
 .wd-home-link:hover {
     color: var(--wd-brand-hover);
     text-decoration: underline;
 }
 .wd-home a:focus-visible,
-.wd-home button:focus-visible {
+.wd-home button:focus-visible,
+.wd-home h2[tabindex='-1']:focus-visible {
     outline: 3px solid var(--wd-focus);
     outline-offset: 2px;
     border-radius: 6px;
-}
-
-/* Your tasks */
-.wd-home-tasks {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 24px;
-}
-.wd-home-task-list {
-    display: flex;
-    flex: 1 1 320px;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-.wd-home-task {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    min-height: 40px;
-    padding: 8px 12px;
-    box-sizing: border-box;
-    border-radius: 10px;
-    background: var(--wd-divider);
-    color: var(--wd-ink);
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-    overflow-wrap: anywhere;
-}
-.wd-home-task:hover {
-    background: var(--wd-line);
-}
-.wd-home-task.is-urgent {
-    background: var(--wd-warning-bg);
-    color: var(--wd-warning);
-}
-.wd-home-task-detail {
-    font-weight: 500;
-}
-.wd-home-tasks:not(.is-attention) .wd-home-task-detail::before {
-    content: '\00a0·\00a0';
-}
-/* Needs attention (UXR-11): one row per item, each opening its record; overdue rows say so in text. */
-.wd-home-tasks.is-attention {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-}
-.wd-home-tasks.is-attention .wd-home-task-list {
-    flex: none;
-    flex-direction: column;
-    gap: 0;
-    border-top: 1px solid var(--wd-divider);
-}
-.wd-home-tasks.is-attention .wd-home-task-list li {
-    border-bottom: 1px solid var(--wd-divider);
-}
-.wd-home-tasks.is-attention .wd-home-task {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 2px 16px;
-    width: 100%;
-    min-height: 44px;
-    padding: 10px 6px;
-    border-radius: 0;
-    background: none;
-    color: var(--wd-ink);
-}
-.wd-home-tasks.is-attention .wd-home-task:hover {
-    background: var(--wd-paper);
-}
-.wd-home-tasks.is-attention .wd-home-task-label {
-    font-weight: 700;
-}
-.wd-home-tasks.is-attention .wd-home-task-detail {
-    color: var(--wd-body);
-}
-.wd-home-tasks.is-attention .wd-home-task.is-urgent .wd-home-task-detail {
-    color: var(--wd-warning);
-    font-weight: 700;
-}
-.wd-home-tasks.is-attention .wd-home-muted .wd-home-link {
-    margin-left: 4px;
-}
-
-/* Contextual prompt */
-.wd-home-prompt {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    gap: 18px;
-}
-.wd-home-prompt-icon {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--wd-success-bg);
-    color: var(--wd-success);
-}
-.wd-home-prompt-body {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-    padding-right: 40px;
-}
-.wd-home-prompt-body p {
-    color: var(--wd-body);
-    font-size: 15px;
-    line-height: 1.55;
 }
 .wd-home-icon-button {
     display: inline-flex;
@@ -212,94 +83,391 @@
     background: var(--wd-divider);
     color: var(--wd-ink);
 }
+
+/* Heading: workspace above the title; overview freshness and Refresh on the right. */
+.wd-home-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+.wd-home-workspace {
+    color: var(--wd-muted);
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.wd-home-heading h1 {
+    margin-top: 2px;
+    font-family: var(--wd-font-display);
+    font-size: clamp(28px, 3vw, 36px);
+    font-weight: 700;
+    line-height: 1.15;
+}
+.wd-home-updated {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--wd-muted);
+    font-size: 13px;
+}
+.wd-home-refresh {
+    border: 1px solid var(--wd-line);
+    background: var(--wd-surface);
+}
+
+/* Figures */
+.wd-home-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    gap: 16px;
+}
+.wd-home-metrics .wd-stat-card {
+    position: relative;
+}
+/* The figure's link is an icon in the top-right corner; its accessible name says where it goes. */
+.wd-home-metrics .wd-stat-card.has-link h3 {
+    padding-right: 36px;
+}
+.wd-home-metric-link {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--wd-muted);
+}
+.wd-home-metric-link:hover {
+    background: var(--wd-divider);
+    color: var(--wd-brand);
+}
+.wd-home-metrics .wd-stat-card.is-attention .wd-home-metric-link {
+    color: var(--wd-warning);
+}
+.wd-home-metrics .wd-stat-card.is-attention .wd-home-metric-link:hover {
+    background: rgb(255 255 255 / 60%);
+}
+/* Reminders due is the figure that asks for action; it is the only tinted one. */
+.wd-home-metrics .wd-stat-card.is-attention {
+    border-color: var(--wd-wood);
+    background: var(--wd-warning-bg);
+}
+.wd-home-metrics .wd-stat-card.is-attention h3,
+.wd-home-metrics .wd-stat-card.is-attention .wd-stat-value,
+.wd-home-metrics .wd-stat-card.is-attention .wd-hint {
+    color: var(--wd-warning);
+}
+.wd-home-metrics .wd-stat-value.wd-home-money {
+    display: flex;
+    flex-direction: column;
+    font-size: 20px;
+    line-height: 1.3;
+}
+/* Each currency stays on one line; the amount shrinks on narrow cards instead of breaking. */
+.wd-home-money span {
+    white-space: nowrap;
+}
+
+/* Layout: the attention list beside the prompt and stages; recent leads beside activity. */
+.wd-home-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    grid-template-areas:
+        'tasks prompt'
+        'tasks stages'
+        'recent activity';
+    grid-template-rows: auto 1fr auto;
+    gap: 20px;
+    align-items: start;
+}
+.wd-home-tasks {
+    grid-area: tasks;
+}
+.wd-home-prompt {
+    grid-area: prompt;
+}
+.wd-home-stages {
+    grid-area: stages;
+}
+.wd-home-recent {
+    grid-area: recent;
+}
+.wd-home-activity-card {
+    grid-area: activity;
+}
+@media (max-width: 1099px) {
+    .wd-home-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'tasks' 'prompt' 'stages' 'recent' 'activity';
+        grid-template-rows: none;
+    }
+}
+
+/* Needs attention */
+.wd-home-tasks {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-inline: 0;
+    padding-bottom: 8px;
+}
+.wd-home-tasks > h2,
+.wd-home-tasks > .wd-home-muted,
+.wd-home-tasks > .wd-home-task-list {
+    padding-inline: 24px;
+}
+.wd-home-tasks-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 0 24px;
+}
+.wd-home-filter {
+    margin-left: auto;
+}
+.wd-home-attention {
+    display: flex;
+    flex-direction: column;
+}
+.wd-home-day-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 8px 24px;
+    border-block: 1px solid var(--wd-divider);
+    background: var(--wd-paper);
+    color: var(--wd-body);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.wd-home-day-title .wd-badge {
+    letter-spacing: 0;
+    text-transform: none;
+}
+.wd-home-groups,
+.wd-home-items,
+.wd-home-others,
+.wd-home-task-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.wd-home-group {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 24px;
+}
+.wd-home-group + .wd-home-group {
+    border-top: 1px solid var(--wd-divider);
+}
+.wd-home-avatar {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--wd-brand-soft);
+    color: var(--wd-ink);
+    font-family: var(--wd-font-display);
+    font-size: 13px;
+    font-weight: 700;
+}
+.wd-home-avatar.is-mint {
+    background: var(--wd-success-bg);
+}
+.wd-home-avatar.is-sand {
+    background: var(--wd-warning-bg);
+}
+.wd-home-avatar.is-lilac {
+    background: var(--wd-brand-wash-strong);
+}
+.wd-home-avatar.is-paper {
+    background: var(--wd-divider);
+}
+.wd-home-group-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+.wd-home-group-name {
+    font-size: 15px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.wd-home-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.wd-home-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 3px 9px;
+    box-sizing: border-box;
+    border: 1px solid var(--wd-line);
+    border-radius: 6px;
+    background: var(--wd-paper);
+    color: var(--wd-body);
+    font-size: 13px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+.wd-home-item svg {
+    flex: none;
+    color: var(--wd-muted);
+}
+.wd-home-item-due {
+    color: var(--wd-danger);
+    font-weight: 700;
+    white-space: nowrap;
+}
+.wd-home-open {
+    min-height: 40px;
+    padding: 8px 14px;
+    text-decoration: none;
+}
+.wd-home-others li + li {
+    border-top: 1px solid var(--wd-divider);
+}
+.wd-home-task {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    min-height: 52px;
+    padding: 10px 24px;
+    box-sizing: border-box;
+    color: var(--wd-ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.wd-home-task:hover {
+    background: var(--wd-paper);
+}
+.wd-home-task-label {
+    flex: 1 1 200px;
+}
+.wd-home-task-detail {
+    color: var(--wd-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+.wd-home-other-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--wd-brand-soft);
+    color: var(--wd-brand);
+}
+.wd-home-attention-empty {
+    padding: 4px 24px 12px;
+}
+.wd-home-attention-empty .wd-home-link {
+    margin-left: 4px;
+}
+.wd-home-tasks-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    padding: 10px 24px 8px;
+    border-top: 1px solid var(--wd-divider);
+}
+/* Brand tasks keep their chips. */
+.wd-home-task-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 12px;
+}
+.wd-home-task.wd-home-chip {
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--wd-divider);
+}
+.wd-home-task.wd-home-chip:hover {
+    background: var(--wd-line);
+}
+
+/* Contextual prompt */
+.wd-home-prompt {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    border-color: var(--wd-brand-soft);
+    background: var(--wd-brand-wash);
+}
+.wd-home-prompt-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--wd-surface);
+    color: var(--wd-brand);
+}
+.wd-home-prompt h2 {
+    padding-right: 40px;
+}
+.wd-home-prompt p {
+    color: var(--wd-body);
+    font-size: 14px;
+    line-height: 1.55;
+}
+.wd-home-prompt-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    text-decoration: none;
+}
 .wd-home-dismiss {
     position: absolute;
     top: 10px;
     right: 10px;
 }
 
-/* View tabs */
-.wd-home-views {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 18px;
-    margin-top: 8px;
-    border-bottom: 1px solid var(--wd-line);
-}
-.wd-home-views .wd-inline-tabs {
-    flex-wrap: nowrap;
-    border-bottom: 0;
-    gap: 4px 24px;
-}
-.wd-home-views .wd-inline-tabs [role='tab'] {
-    min-height: 44px;
-    font-size: 15px;
-}
-.wd-home-unavailable-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding-top: 12px;
-    box-sizing: border-box;
-    color: var(--wd-muted);
-    font-size: 15px;
-    font-weight: 700;
-}
-.wd-home-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    min-width: 0;
-}
-
-/* Analytics */
-.wd-home-dashboard-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    padding-block: 12px;
-}
-.wd-home-dashboard-bar h2 {
-    font-size: 20px;
-}
-.wd-home-updated {
-    margin-left: auto;
-}
-.wd-home-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
-    gap: 16px;
-}
-.wd-home-metrics .wd-stat-card a {
-    justify-self: start;
-    color: var(--wd-brand);
-    font-size: 13px;
-    font-weight: 700;
-}
-.wd-home-metrics .wd-stat-value.wd-home-money {
-    font-size: 22px;
-    overflow-wrap: anywhere;
-}
-/* Stacked so the recent-leads table has the full width and all its columns fit (UXR-11). */
-.wd-home-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-}
+/* Leads by stage */
 .wd-home-stages {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
+}
+.wd-home-card-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 }
 .wd-home-stage-bar {
     display: flex;
     gap: 2px;
-    height: 14px;
+    height: 12px;
     overflow: hidden;
-    border-radius: 7px;
+    border-radius: 6px;
 }
 .wd-home-stage-bar.is-empty {
     background: var(--wd-divider);
@@ -308,20 +476,32 @@
     flex-basis: 0;
     min-width: 4px;
 }
+/* Lost is outside the pipeline: striped in the bar, set apart in the list. */
+.wd-home-stage-bar span.is-lost {
+    background: repeating-linear-gradient(135deg, var(--wd-control-line) 0 3px, var(--wd-divider) 3px 6px);
+}
 .wd-home-stage-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
     font-size: 14px;
 }
 .wd-home-stage-list li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr) auto minmax(96px, auto);
+    align-items: baseline;
     gap: 4px 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--wd-divider);
+}
+.wd-home-stage-list li:first-child {
+    border-top: 0;
+}
+.wd-home-stage-list li.is-lost {
+    border-top: 1px dashed var(--wd-control-line);
+    color: var(--wd-body);
 }
 .wd-home-dot {
     flex: none;
@@ -329,23 +509,43 @@
     height: 10px;
     border-radius: 50%;
 }
+.wd-home-stage-list .wd-home-dot {
+    align-self: center;
+}
 .wd-home-stage-name {
-    flex: 1 1 auto;
     font-weight: 600;
 }
+.wd-home-stage-note {
+    color: var(--wd-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
 .wd-home-stage-count {
-    color: var(--wd-body);
+    color: var(--wd-muted);
+    font-size: 13px;
+    white-space: nowrap;
 }
 .wd-home-stage-value {
-    min-width: 84px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     font-weight: 700;
-    text-align: right;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
+.wd-home-stage-value.is-empty {
+    color: var(--wd-muted);
+    font-weight: 500;
+}
+.wd-home-stage-list li.is-lost .wd-home-stage-value {
+    font-weight: 600;
+}
+
+/* Recently updated */
 .wd-home-recent {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     padding-inline: 0;
     padding-bottom: 8px;
 }
@@ -363,11 +563,12 @@
     margin: 0 24px 16px;
 }
 .wd-home-table {
-    min-width: 520px;
+    min-width: 560px;
 }
 .wd-home-table th {
     padding: 10px 16px;
     border-bottom: 1px solid var(--wd-line);
+    background: var(--wd-paper);
     color: var(--wd-muted);
     font-size: 12px;
     font-weight: 700;
@@ -381,18 +582,25 @@
 .wd-home-table tr:last-child td {
     border-bottom: 0;
 }
-.wd-home-table td.is-muted {
-    color: var(--wd-body);
+/* Values and dates stay on one line; the table scrolls inside its border when space runs out. */
+.wd-home-table td.is-muted,
+.wd-home-table td.is-numeric {
     white-space: nowrap;
 }
-/* The recent table sits inside the card's side padding with its own rounded border, as on other pages. */
+.wd-home-table td.is-muted {
+    color: var(--wd-body);
+}
+.wd-home-table .is-numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.wd-home-table td .wd-badge {
+    margin-left: 8px;
+}
 .wd-home-table-scroll {
     margin: 0 24px 16px;
     border: 1px solid var(--wd-line);
     border-radius: 12px;
-}
-.wd-home-table th {
-    background: var(--wd-paper);
 }
 .wd-home-record {
     color: var(--wd-brand);
@@ -411,39 +619,105 @@
     white-space: nowrap;
 }
 
-/* Activity */
+/* Recent activity */
+.wd-home-activity-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+/* Scoped like `.wd-home h3`, which would otherwise reset the margin. */
+.wd-home .wd-home-activity-day {
+    margin: 14px 0 2px;
+    color: var(--wd-muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
 .wd-home-activity {
     display: flex;
     flex-direction: column;
-    margin: 14px 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
     font-size: 14px;
 }
 .wd-home-activity li {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 4px 16px;
-    padding: 12px 0;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    padding: 9px 0;
     border-top: 1px solid var(--wd-divider);
+}
+.wd-home-activity li:first-child {
+    border-top: 0;
+}
+.wd-home-activity-icon {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--wd-divider);
+    color: var(--wd-body);
+}
+.wd-home-activity-icon.is-stage {
+    background: var(--wd-success-bg);
+    color: var(--wd-success);
+}
+.wd-home-activity-icon.is-conversation,
+.wd-home-activity-icon.is-registered {
+    background: var(--wd-brand-soft);
+    color: var(--wd-brand);
+}
+.wd-home-activity-text {
+    display: flex;
+    flex-direction: column;
+    color: var(--wd-body);
     overflow-wrap: anywhere;
 }
-.wd-home-activity time {
-    color: var(--wd-muted);
-    font-size: 13px;
-    white-space: nowrap;
+.wd-home-more {
+    margin-top: 6px;
 }
 
 @media (max-width: 599px) {
     .wd-home-card {
         padding: 16px;
     }
+    .wd-home-tasks,
     .wd-home-recent {
         padding-inline: 0;
     }
+    .wd-home-tasks > h2,
+    .wd-home-tasks > .wd-home-muted,
+    .wd-home-tasks > .wd-home-task-list,
+    .wd-home-tasks-header,
+    .wd-home-day-title,
+    .wd-home-group,
+    .wd-home-task,
+    .wd-home-attention-empty,
+    .wd-home-tasks-more,
     .wd-home-card-header {
-        padding: 0 16px;
+        padding-inline: 16px;
+    }
+    .wd-home-metrics .wd-stat-value.wd-home-money {
+        font-size: 16px;
+    }
+    .wd-home-filter {
+        flex-basis: 100%;
+        margin-left: 0;
+    }
+    .wd-home-group {
+        grid-template-columns: 36px minmax(0, 1fr);
+    }
+    .wd-home-avatar {
+        width: 36px;
+        height: 36px;
+    }
+    .wd-home-open {
+        grid-column: 2;
+        justify-self: start;
     }
     .wd-home-table-scroll {
         margin: 0 16px 16px;
@@ -451,35 +725,30 @@
     .wd-home-recent .wd-empty-state {
         margin: 0 16px 16px;
     }
-    .wd-home-prompt {
-        gap: 12px;
-    }
-    .wd-home-views,
-    .wd-home-views .wd-inline-tabs {
-        column-gap: 16px;
+    .wd-home-stage-list li {
+        grid-template-columns: 10px minmax(0, 1fr) auto;
     }
     .wd-home-stage-value {
-        min-width: 0;
-        flex-basis: 100%;
-        padding-left: 20px;
-        text-align: left;
+        grid-column: 2 / -1;
+        align-items: flex-start;
         font-weight: 600;
     }
     .wd-home-stage-value.is-empty {
         display: none;
     }
-    .wd-home-prompt-icon {
-        width: 40px;
-        height: 40px;
-    }
 }
 @media (max-width: 599px), (pointer: coarse) {
-    .wd-home-task {
+    .wd-home-open {
         min-height: 44px;
     }
+    .wd-home-metric-link {
+        top: 6px;
+        right: 6px;
+        width: 44px;
+        height: 44px;
+    }
     .wd-home-link,
-    .wd-home-record,
-    .wd-home-metrics .wd-stat-card a {
+    .wd-home-record {
         display: inline-flex;
         align-items: center;
         min-height: 44px;

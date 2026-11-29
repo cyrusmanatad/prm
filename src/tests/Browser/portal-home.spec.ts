@@ -55,24 +55,31 @@ test('Partner Home is a separate destination with real tasks, figures and the sh
     await expect(nav.getByText('Autopilot', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
 
-    // Needs attention (UXR-11): overdue items by name, stated in text, each opening its record.
+    // Needs attention: grouped by lead and day, overdue stated in text, each row opening its record.
     const tasks = page.getByRole('region', { name: 'Needs attention' });
-    await expect(tasks.getByRole('link', { name: /Call Tidewater/ })).toContainText('Overdue reminder');
-    const dueLead = tasks.getByRole('link', { name: /Next action: Tidewater Coffee/ });
-    await expect(dueLead).toContainText('Overdue');
+    await expect(tasks.getByText(/^\d+ due$/)).toBeVisible();
+    await expect(tasks.getByRole('heading', { name: /days? overdue|Overdue today/ }).first()).toBeVisible();
+    await expect(tasks.getByText('Reminder · not linked to a lead')).toBeVisible();
+    const dueLead = tasks.getByRole('link', { name: 'Open Tidewater Coffee', exact: true });
     await expect(dueLead).toHaveAttribute('href', /^\/partner\/leads\?entry=/);
+    await tasks.getByRole('button', { name: /^Reminders/ }).click();
+    await expect(dueLead).toHaveCount(0);
+    await tasks.getByRole('button', { name: /^All/ }).click();
+    await expect(dueLead).toBeVisible();
+
+    // Figures, stages and activity are on one page beside the work; there are no view tabs.
     await expect(page.getByText('PHP 12,500.00').first()).toBeVisible();
     await expect(page.getByRole('img', { name: /^Leads by stage: Lead 1,/ })).toBeVisible();
     await expect(page.locator('.wd-home-stage-list li')).toHaveCount(7);
-    await expect(page.getByText('Feed')).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Feed' })).toHaveCount(0);
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    await expect(page.getByText('Feed', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Recent activity' })).toContainText('Lead captured');
     await check(page, mobile);
-
-    const analytics = page.getByRole('tab', { name: 'Analytics' });
-    await analytics.focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: 'Activity' })).toBeFocused();
-    await expect(page.getByRole('tabpanel', { name: 'Activity' })).toContainText('Tidewater Coffee: Lead captured');
+    if (!mobile)
+        for (const width of [1024, 1440, 1920]) {
+            await page.setViewportSize({ width, height: 900 });
+            expect(await noOverflow(page)).toBe(true);
+        }
 
     await page.getByRole('link', { name: 'Tidewater Coffee', exact: true }).first().click();
     await expect(page).toHaveURL(/\/partner\/leads\?entry=/);
@@ -82,7 +89,7 @@ test('Partner Home is a separate destination with real tasks, figures and the sh
     await page.goto('/partner/home');
     await page
         .getByRole('region', { name: 'Needs attention' })
-        .getByRole('link', { name: /Next action: Tidewater Coffee/ })
+        .getByRole('link', { name: 'Open Tidewater Coffee', exact: true })
         .click();
     await expect(page).toHaveURL(/\/partner\/leads\?entry=/);
     await expect(page.getByRole('dialog', { name: 'Tidewater Coffee', exact: true })).toBeVisible();
