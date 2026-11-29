@@ -2,7 +2,7 @@
 
 **Scope:** Partner and Professional Home (`features/home/HomeView.vue`, `css/home.css`), following the user's Home design (**Confirmed** 2026-11-29). The user approved building it "with fixes"; those fixes are listed below. Brand Home uses the same layout with its own tasks and figures. Branch `ui/home-redesign`, based on `8c93759`. Local stack only; not deployed.
 
-This replaces the Home parts of UXR-11, and makes round 3 of the review workspace (UXR-21…27, `ui-ux-review/home-redesign-proposals.md`) obsolete. No server or payload change: every element uses fields that `PortalHome` already returns.
+This replaces the Home parts of UXR-11. Round 3 of the local review workspace (UXR-21…27) was retired after the merge (2026-11-29, at the user's request): its proposals, previews and Home mockups were removed, and the IDs are marked retired so they are not reused. No server or payload change: every element uses fields that `PortalHome` already returns.
 
 ## Changes
 
@@ -64,4 +64,3 @@ Captured with a temporary seeded workspace: four leads with overdue next actions
 - **Assistive technology:** no screen-reader pass beyond axe and the accessible names covered by tests.
 - **Professional and Brand Home:** covered by the journeys and axe, but not inspected by eye.
 - **Staging:** not deployed.
-- **Review workspace:** round 3 entries (UXR-21…27) are not retired yet. The user chose “Not yet”.
