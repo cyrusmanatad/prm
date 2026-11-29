@@ -17,7 +17,9 @@ test('professional workspace, shared client tools, exports and administrator MFA
     await page.getByLabel('Email address').fill(email);
     await page.getByLabel('Password', { exact: true }).fill('browser-password-123');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).toHaveURL(/\/professional$/);
+    // Signing in lands on Home (D47); the Hub is one step away.
+    await expect(page).toHaveURL(/\/professional\/home$/);
+    await page.goto('/professional');
     await expect(page.getByRole('heading', { name: 'Professional Hub', exact: true })).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useWorkspaceExperience } from '../../composables/useWorkspaceExperience';
 const { professional, path, clientLabel } = useWorkspaceExperience();
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
+import { useGreeting } from '../../composables/useGreeting';
 import { Link, router } from '@inertiajs/vue3';
 import LeadManager from '../pipeline/LeadManager.vue';
 import PipelineBoard from '../pipeline/PipelineBoard.vue';
@@ -16,21 +17,8 @@ const props = defineProps<{ data: PortalData; fixture?: boolean }>();
 const fixture = import.meta.env.DEV && props.fixture === true;
 const emit = defineEmits<{ invite: []; remove: [id: string, trigger: HTMLElement] }>();
 const leadManager = ref<InstanceType<typeof LeadManager> | null>(null);
-// Date uses the browser's local timezone rather than the application server's timezone.
-const now = ref(new Date());
-const today = computed(() => now.value.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }));
-const greeting = computed(() => {
-    const hour = now.value.getHours();
-    return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-});
-let clock: ReturnType<typeof setInterval> | undefined;
-onMounted(() => {
-    now.value = new Date();
-    clock = setInterval(() => {
-        now.value = new Date();
-    }, 60_000);
-});
-onUnmounted(() => clearInterval(clock));
+// The greeting and date moved to Home (D47); only the dev reference fixture keeps its original composition.
+const { greeting } = useGreeting();
 function open(path: string): void {
     if (!fixture) router.get(path);
 }
@@ -98,15 +86,9 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
         <main id="main-content" class="pro-leads wd-portal-page flex flex-col gap-6 pt-7 pb-12">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <p class="mb-1 text-[14px] text-muted max-[599px]:hidden">
-                        {{ fixture ? 'Saturday, 17 October' : today }}
-                    </p>
+                    <p v-if="fixture" class="mb-1 text-[14px] text-muted max-[599px]:hidden">Saturday, 17 October</p>
                     <h1 class="font-display text-[34px] leading-[1.1] font-bold max-[599px]:text-[28px]">
-                        {{
-                            professional
-                                ? 'Client leads'
-                                : `${greeting}, ${fixture ? 'Bea' : data.account.name.split(' ')[0]}`
-                        }}
+                        {{ professional ? 'Client leads' : fixture ? `${greeting}, Bea` : 'My leads' }}
                     </h1>
                     <p class="mt-2 text-[15px] text-ink-soft max-[599px]:hidden">
                         <template v-if="fixture"

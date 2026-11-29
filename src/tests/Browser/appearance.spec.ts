@@ -206,7 +206,7 @@ test('Brand keeps its light header and Professional its shell in Purple; public 
     await page.getByLabel('Email address').fill(proEmail);
     await page.getByLabel('Password', { exact: true }).fill('browser-password-123');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).toHaveURL(/\/professional$/);
+    await expect(page).toHaveURL(/\/professional\/home$/);
     expect(await rootAppearance(page)).toBe('burgundy');
     const proNav = await portalNavigation(page, 'Professional');
     await expect(proNav.locator('[aria-current="page"]')).toHaveCSS('background-color', BURGUNDY_SOFT);

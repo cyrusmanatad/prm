@@ -175,16 +175,16 @@ class ProfessionalHubTest extends AcceptanceCase
         $this->get('/professional')->assertRedirect('/verify-email');
         $user->markEmailAsVerified();
         $this->actingAs($user->fresh());
-        $this->withSession(['portal' => null])->get('/portal/enter')->assertRedirect('/professional');
+        $this->withSession(['portal' => null])->get('/portal/enter')->assertRedirect('/professional/home');
         $org = $this->control->table('memberships')->where('user_id', $user->id)->value('org_id');
         $this->assertSame('professional', $this->control->table('organizations')->where('id', $org)->value('experience'));
         $this->assertNull($user->refresh()->registration_workspace_id);
         $this->getJson('/professional')->assertJsonPath('subscription.state', 'pending activation');
         $partner = app(Workspaces::class)->create($user->id, 'Partner');
         $this->postJson('/workspace/select', ['org_id' => $partner])->assertOk();
-        $this->get('/portal/enter')->assertRedirect('/partner/leads');
+        $this->get('/portal/enter')->assertRedirect('/partner/home');
         $this->postJson('/workspace/select', ['org_id' => $org])->assertOk();
-        $this->get('/portal/enter')->assertRedirect('/professional');
+        $this->get('/portal/enter')->assertRedirect('/professional/home');
     }
 
     public function test_expiry_blocks_handoff_public_submissions_workers_and_renewal_does_not_replay(): void

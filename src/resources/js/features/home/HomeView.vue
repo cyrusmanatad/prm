@@ -19,6 +19,7 @@ import {
     Zap,
 } from '@lucide/vue';
 import EmptyState from '../../components/EmptyState.vue';
+import { firstName, useGreeting } from '../../composables/useGreeting';
 import FilterChips, { type FilterChip } from '../../components/FilterChips.vue';
 import StatusBadge, { type BadgeTone } from '../../components/StatusBadge.vue';
 import { money } from '../pipeline/money';
@@ -26,7 +27,10 @@ import { changeText, activityLabels, conversationKinds } from '../pipeline/activ
 import { relativeTime } from '../portals/activity';
 import type { BrandHome, CreatorHome, HomeProps, HomeStage, Money } from './types';
 
-const props = defineProps<HomeProps & { workspaceName: string }>();
+/** `accountName` greets the signed-in person; the workspace is already named in the header (D47). */
+const props = defineProps<HomeProps & { accountName?: string }>();
+const { today, greeting } = useGreeting();
+const name = computed(() => firstName(props.accountName));
 
 type Task = { key: string; label: string; href: string };
 type Metric = { label: string; value: string; lines?: string[]; scope: string; href?: string; attention?: boolean };
@@ -546,8 +550,8 @@ function refresh(): void {
     <div class="wd-home">
         <header class="wd-home-heading">
             <div>
-                <p class="wd-home-workspace">{{ workspaceName }}</p>
-                <h1>Home</h1>
+                <p class="wd-home-date">{{ today }}</p>
+                <h1>{{ name ? `${greeting}, ${name}` : greeting }}</h1>
             </div>
             <div class="wd-home-updated">
                 <span aria-live="polite"

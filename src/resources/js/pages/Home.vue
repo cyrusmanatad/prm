@@ -25,12 +25,12 @@ const creatorHome = () => props.home as CreatorHome;
         :account-email="account.email"
     >
         <main id="main-content" class="wd-home-main">
-            <HomeView experience="brand" :home="brandHome()" :workspace-name="workspace.name" />
+            <HomeView experience="brand" :home="brandHome()" :account-name="account.name" />
         </main>
     </BrandChrome>
     <PartnerChrome v-else :account-name="account.name" :account-email="account.email">
         <main id="main-content" class="wd-home-main">
-            <HomeView :experience="experience" :home="creatorHome()" :workspace-name="workspace.name" />
+            <HomeView :experience="experience" :home="creatorHome()" :account-name="account.name" />
         </main>
     </PartnerChrome>
 </template>

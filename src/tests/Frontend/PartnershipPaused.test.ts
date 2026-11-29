@@ -48,38 +48,13 @@ const stubs = {
     PipelineBoard: true,
 };
 
-it.each([
-    [0, 'Good morning'],
-    [11, 'Good morning'],
-    [12, 'Good afternoon'],
-    [17, 'Good afternoon'],
-    [18, 'Good evening'],
-    [23, 'Good evening'],
-])('greets the partner in English at local hour %i', (hour, greeting) => {
+it('titles My leads with its navigation label and leaves the greeting and date to Home (D47)', () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 10, 17, hour, 0));
+    vi.setSystemTime(new Date(2026, 10, 17, 9, 0));
     const wrapper = mount(PartnerDashboard, { props: { data: data('creator') }, global: { stubs } });
     wrappers.push(wrapper);
-    expect(wrapper.get('h1').text()).toBe(`${greeting}, Jordan`);
-});
-
-it('updates the greeting at noon and evening, updates the date at midnight, and stops its clock on unmount', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 10, 17, 11, 59));
-    const wrapper = mount(PartnerDashboard, { props: { data: data('creator') }, global: { stubs } });
-    expect(wrapper.get('h1').text()).toBe('Good morning, Jordan');
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(wrapper.get('h1').text()).toBe('Good afternoon, Jordan');
-    vi.setSystemTime(new Date(2026, 10, 17, 17, 59));
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(wrapper.get('h1').text()).toBe('Good evening, Jordan');
-    vi.setSystemTime(new Date(2026, 10, 17, 23, 59));
-    await vi.advanceTimersByTimeAsync(60_000);
-    await nextTick();
-    expect(wrapper.get('h1').text()).toBe('Good morning, Jordan');
-    expect(wrapper.text()).toContain('Wednesday 18 November');
-    wrapper.unmount();
-    expect(vi.getTimerCount()).toBe(0);
+    expect(wrapper.get('h1').text()).toBe('My leads');
+    expect(wrapper.text()).not.toMatch(/Good (morning|afternoon|evening)|Tuesday 17 November/);
 });
 
 it('labels a partner whose workspace is suspended as paused on the brand roster, in words, and keeps the partnership manageable', () => {

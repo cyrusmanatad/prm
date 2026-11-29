@@ -231,3 +231,13 @@ The Brand cannot set or confirm links in this scope. Brand accept/reject is requ
 - End partnership moves from a direct icon into the row menu (with View record and Lead registrations). It still uses the shared confirmation dialog.
 
 D21's relationship model and D23's honest-unavailable rule are unchanged. No figure is invented, and the other reference-composition areas (summary tiles, side panel, the dev-only visual reference fixture) are not revised by this entry. Unmeasured figures return as columns when they are built. Implementation is tracked in the [UI review wave 4 evidence](ui-review-wave-4-evidence.md).
+
+## D47 — Sign-in lands on Home, which carries the greeting
+
+**Confirmed (2026-11-29)** — the user asked to move the date and greeting from My leads to Home, and to send people to Home after a successful sign-in.
+
+- After sign-in, `/portal/enter` opens the selected workspace's Home: `/partner/home`, `/professional/home` or `/brand/home`. Pending partnership acceptance (`/partnerships/accept`), join links, the Brand request page and workspace selection are unchanged. Typing `/partner` still opens My leads.
+- Home's heading is the local date and "Good morning / afternoon / evening, <first name>". The page title stays "Home", and the workspace stays named in the header. This applies to Partner, Professional and Brand Home.
+- My leads is titled "My leads", which matches its navigation label. Its date line is removed. The dev-only reference fixture keeps the original D21 greeting composition for the visual reference test.
+
+This revises the D21 reference composition for the live My leads header only. Implementation is tracked in the [Home layout evidence](home-layout-evidence.md).
