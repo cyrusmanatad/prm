@@ -44,12 +44,15 @@ test('Partner Home is a separate destination with real tasks, figures and the sh
     // The existing entry still lands on My leads; Home is reached from the navigation.
     await page.goto('/partner');
     await expect(page).toHaveURL(/\/partner\/leads$/);
+    // The page title matches the navigation label; the greeting now lives on Home (D47).
+    await expect(page.getByRole('heading', { level: 1, name: 'My leads', exact: true })).toBeVisible();
     let nav = await portalNavigation(page, 'Partner');
     await expect(nav.getByRole('link', { name: 'My leads', exact: true })).toHaveAttribute('aria-current', 'page');
     await nav.getByRole('link', { name: 'Home', exact: true }).click();
     await expect(page).toHaveURL(/\/partner\/home$/);
     if (mobile) await expect(page.getByRole('dialog', { name: 'Partner menu' })).not.toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+    await expect(page).toHaveTitle(/^Home/);
+    await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
     nav = await portalNavigation(page, 'Partner');
     await expect(nav.locator('[aria-current="page"]')).toHaveText('Home');
     await expect(nav.getByText('Autopilot', { exact: true })).toBeVisible();
@@ -104,11 +107,12 @@ test('Professional Home sits beside the Professional Hub and keeps the drawer ac
     await page.getByLabel('Email address').fill(email);
     await page.getByLabel('Password', { exact: true }).fill('browser-password-123');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    // Sign-in keeps landing on the Hub.
-    await expect(page).toHaveURL(/\/professional$/);
+    // Sign-in lands on Home (D47).
+    await expect(page).toHaveURL(/\/professional\/home$/);
     await page.goto('/partner/home');
     await expect(page).toHaveURL(/\/professional\/home$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+    await expect(page).toHaveTitle(/^Home/);
+    await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
     await expect(page.getByText('Brand partnerships')).toHaveCount(0);
     await expect(
         page.getByRole('region', { name: /Publish your profile|Share your client inquiry link/ }),
@@ -157,7 +161,8 @@ test('Brand Home shows relationships and registrations with Payouts still unavai
     await openBrandHub(page, 'Habi Home');
     await expect(page).toHaveURL(/\/brand$/);
     await page.goto('/brand/home');
-    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+    await expect(page).toHaveTitle(/^Home/);
+    await expect(page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
     await expect(page.getByRole('banner')).toContainText('Habi Home');
     await expect(page.getByRole('heading', { name: 'Active partners' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Registered leads', exact: true })).toBeVisible();

@@ -35,7 +35,9 @@ async function startProfessional(page: Page, project: string) {
     await page.getByLabel('Email address').fill(email);
     await page.getByLabel('Password', { exact: true }).fill('browser-password-123');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).toHaveURL(/\/professional$/);
+    // Signing in lands on Home (D47); these journeys start from the Hub.
+    await expect(page).toHaveURL(/\/professional\/home$/);
+    await page.goto('/professional');
     return email;
 }
 

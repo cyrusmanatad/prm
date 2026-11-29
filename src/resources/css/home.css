@@ -92,10 +92,10 @@
     justify-content: space-between;
     gap: 8px 16px;
 }
-.wd-home-workspace {
+.wd-home-date {
     color: var(--wd-muted);
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     overflow-wrap: anywhere;
 }
 .wd-home-heading h1 {

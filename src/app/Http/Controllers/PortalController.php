@@ -48,7 +48,8 @@ class PortalController extends Controller
         $request->session()->put('active_org_id', $selected->id);
         $request->session()->regenerate();
 
-        return redirect($request->session()->has('partnership_token') && $selected->kind === 'creator' ? '/partnerships/accept' : ($selected->kind === 'brand' ? '/brand' : ($selected->experience === 'professional' ? '/professional' : '/partner/leads')));
+        // Signing in lands on the workspace's Home (D47).
+        return redirect($request->session()->has('partnership_token') && $selected->kind === 'creator' ? '/partnerships/accept' : ($selected->kind === 'brand' ? '/brand/home' : ($selected->experience === 'professional' ? '/professional/home' : '/partner/home')));
     }
 
     public function acceptancePage(Request $request)
@@ -157,6 +158,10 @@ class PortalController extends Controller
         $ok = DB::selectOne('SELECT app_revoke_partner(?::uuid,?::uuid,?::boolean) AS allowed', [$record, (string) Str::uuid(), $request->is('partner-invitations/*') ? 'true' : 'false'])->allowed;
         abort_unless($ok, 404);
 
-        return $this->completed($request, ['message' => $request->is('partner-invitations/*') ? 'Invitation revoked' : 'Partnership ended'], '/portal/enter');
+        // Stays on the page the action was taken from; only sign-in lands on Home (D47).
+        $org = DB::table('organizations')->where('id', $request->session()->get('active_org_id'))->first(['kind', 'experience']);
+        $back = ! $org ? '/portal/enter' : ($org->kind === 'brand' ? '/brand' : ($org->experience === 'professional' ? '/professional' : '/partner/leads'));
+
+        return $this->completed($request, ['message' => $request->is('partner-invitations/*') ? 'Invitation revoked' : 'Partnership ended'], $back);
     }
 }

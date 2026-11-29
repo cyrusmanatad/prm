@@ -64,3 +64,46 @@ Captured with a temporary seeded workspace: four leads with overdue next actions
 - **Assistive technology:** no screen-reader pass beyond axe and the accessible names covered by tests.
 - **Professional and Brand Home:** covered by the journeys and axe, but not inspected by eye.
 - **Staging:** not deployed.
+
+## Follow-up: greeting on Home, sign-in lands on Home (D47)
+
+Branch `ui/home-greeting`, based on `738eedb`. Local stack only; not deployed.
+
+| Area | Before | After |
+| --- | --- | --- |
+| Home heading | Workspace name above “Home” | Local date above “Good morning / afternoon / evening, <first name>” (just the greeting when the account has no name). The page title stays “Home”. |
+| My leads heading | Date and greeting | “My leads”, matching the navigation label. The reference fixture is unchanged. |
+| After sign-in | `/partner/leads`, `/professional` or `/brand` | `/partner/home`, `/professional/home` or `/brand/home` |
+
+The date and greeting logic moved into a shared composable, `composables/useGreeting.ts`. It ticks every minute and stops on unmount; My leads (for its fixture) and Home both use it.
+
+Updated expectations:
+- **Backend:** `PortalTest`, `BrandApprovalTest` and `ProfessionalHubTest` assert the new destinations.
+- **Browser:** `portal-home`, `professional`, `professional-ui`, `appearance` and `brand-lead-visibility` expect Home after sign-in, then open the page they test.
+- **Unit:** the greeting tests moved from `PartnershipPaused.test.ts` to `Home.test.ts`.
+
+### Follow-up verification
+
+Run 2026-11-29 on `ui/home-greeting`, with the app and acceptance images rebuilt from the branch.
+
+| Command | Result |
+| --- | --- |
+| `npm run format:check:changed`, `npm run typecheck`, `npm run build` | pass |
+| `npm test` | 49 files, 291 tests pass |
+| `vendor/bin/pint` (changed PHP) | pass |
+| `phpunit -c phpunit.acceptance.xml --filter 'BrandApprovalTest\|ProfessionalHubTest\|HomeVisibilityTest\|JoinLinkTest\|OwnerMfaTest\|BrandLeadVisibilityTest'` | 54 tests, 1,735 assertions pass (real PostgreSQL RLS) |
+| `phpunit --filter PortalEntryTest` | 2 tests pass |
+| `npx playwright test portal-home professional professional-ui appearance brand-lead-visibility portals portal-header join-links --project=desktop --project=mobile` | 36 passed, 2 failed (see below) |
+
+**Redirect fix found during the change:** ending a partnership or revoking an invitation also redirected through `/portal/enter`, so it would have landed on Home. The first browser run caught this in `portals`, `brand-lead-visibility` and `professional-ui`. `revoke()` now returns to the active workspace's own page (`/brand`, `/professional` or `/partner/leads`), as before, and those journeys pass.
+
+**Failures not caused by this change:** `join-links.spec.ts:85`, desktop and mobile, expects a roster row named “Joining Partner Active partnership”. Since D46 (#121), roster rows no longer say “Active partnership”, so this expectation was already out of date. This change does not touch the roster.
+
+**Visual check:** the Home and My leads headers were captured at 1440px and 390px, inspected and deleted.
+- Home shows the date above “Good evening, <name>”, with “Workspace overview · Updated …” and Refresh to the right on desktop and below on phones.
+- My leads shows “My leads” with its subtitle and actions.
+
+**Not verified:**
+- `tests/Integration/PortalTest.php` (including the changed Brand destination assertion). Four of its tests need the test-only `test_approved_brand` helper from `rls-fixtures.sql`, which is not installed in the local database. The README says it must only exist in a disposable database, so it was not installed.
+- WebKit.
+- Staging.

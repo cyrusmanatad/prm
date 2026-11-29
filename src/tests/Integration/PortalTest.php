@@ -211,7 +211,7 @@ class PortalTest extends TestCase
         $this->workspace('brand', $user);
         $this->get('/portal/enter')->assertRedirect('/brand/requests');
         $user->forceFill(['registration_workspace_id' => null, 'registration_workspace_kind' => null, 'registration_workspace_experience' => null])->save();
-        $this->withSession(['portal' => 'brand'])->get('/portal/enter')->assertRedirect('/brand');
+        $this->withSession(['portal' => 'brand'])->get('/portal/enter')->assertRedirect('/brand/home');
         $listing = app(Workspaces::class)->listing($user->id);
         $this->assertCount(1, $listing);
         $this->assertSame('brand', $listing[0]->kind);

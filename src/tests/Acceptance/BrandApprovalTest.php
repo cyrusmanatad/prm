@@ -115,7 +115,7 @@ class BrandApprovalTest extends AcceptanceCase
             $this->post('/'.$portal.'/register', $data)->assertRedirect('/verify-email');
             $user = User::where('email', $data['email'])->firstOrFail();
             $this->control->table('users')->where('id', $user->id)->update(['email_verified_at' => now()]);
-            $this->actingAs($user->refresh())->get('/portal/enter')->assertRedirect($portal === 'professional' ? '/professional' : '/partner/leads');
+            $this->actingAs($user->refresh())->get('/portal/enter')->assertRedirect($portal === 'professional' ? '/professional/home' : '/partner/home');
             $org = $this->control->table('memberships as m')->join('organizations as o', 'o.id', '=', 'm.org_id')->where('m.user_id', $user->id)->first(['o.kind', 'o.experience', 'm.role']);
             $this->assertSame(['creator', $experience, 'owner'], [$org->kind, $org->experience, $org->role]);
             $this->post('/logout');

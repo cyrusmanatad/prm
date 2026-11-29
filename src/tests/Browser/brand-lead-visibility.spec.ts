@@ -94,7 +94,7 @@ test('a partner registers a lead and the brand follows it through the hub, list,
         await pp.getByLabel('Email address').fill(partnerEmail);
         await pp.getByLabel('Password', { exact: true }).fill('browser-password-123');
         await pp.getByRole('button', { name: 'Sign in', exact: true }).click();
-        await expect(pp).toHaveURL(/\/partner\/leads$/);
+        await expect(pp).toHaveURL(/\/partner\/home$/);
         await pp.goto(`/partner/leads?entry=${seed.lead}`);
         await pp.getByRole('link', { name: 'Share with a Brand', exact: true }).click();
         await expect(pp).toHaveURL(new RegExp(`/partner/brand-sharing\\?lead=${seed.lead}$`));
@@ -374,7 +374,8 @@ test('a partner can name the brand while adding a lead, or leave it private', as
         await pp.getByLabel('Email address').fill(partnerEmail);
         await pp.getByLabel('Password', { exact: true }).fill('browser-password-123');
         await pp.getByRole('button', { name: 'Sign in', exact: true }).click();
-        await expect(pp).toHaveURL(/\/partner\/leads$/);
+        await expect(pp).toHaveURL(/\/partner\/home$/);
+        await pp.goto('/partner/leads');
         const add = async (name: string, forBrand: boolean) => {
             await pp.getByRole('button', { name: '+ Add lead', exact: true }).click();
             const dialog = pp.getByRole('dialog', { name: 'Add lead', exact: true });

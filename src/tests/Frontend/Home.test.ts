@@ -14,6 +14,7 @@ const wrappers: VueWrapper[] = [];
 afterEach(() => {
     wrappers.splice(0).forEach((wrapper) => wrapper.unmount());
     window.localStorage.clear();
+    vi.useRealTimers();
 });
 
 const stageNames = ['Lead', 'Pitched', 'Negotiating', 'Onboarded', 'Active', 'Repeat Client', 'Lost'];
@@ -100,7 +101,10 @@ function brand(overrides: Partial<BrandHome> = {}): BrandHome {
 }
 
 function view(props: Record<string, unknown>) {
-    const wrapper = mount(HomeView, { props: { workspaceName: 'Studio', ...props } as never, attachTo: document.body });
+    const wrapper = mount(HomeView, {
+        props: { accountName: 'Jordan Reyes', ...props } as never,
+        attachTo: document.body,
+    });
     wrappers.push(wrapper);
     return wrapper;
 }
@@ -163,7 +167,6 @@ it('refreshes only the Home data and dismisses the prompt as a display preferenc
     expect(wrapper.get('.wd-home-prompt h2').text()).toBe('Share your client inquiry link');
     expect(wrapper.get('.wd-home-prompt a').attributes('href')).toBe('/professional/profile');
     expect(wrapper.text()).not.toContain('Brand partnerships');
-    expect(wrapper.get('.wd-home-heading').text()).toContain('Studio');
     await wrapper.get('button.wd-home-refresh').trigger('click');
     expect(router.reload).toHaveBeenCalledWith(expect.objectContaining({ only: ['home'] }));
     await wrapper.get('.wd-home-dismiss').trigger('click');
@@ -320,4 +323,45 @@ it('marks overdue next actions in the recent leads table and keeps values on one
     const cells = wrapper.findAll('.wd-home-table td');
     expect(cells[2]!.classes()).toContain('is-numeric');
     expect(cells[3]!.text()).toContain('Overdue');
+});
+
+it.each([
+    [0, 'Good morning'],
+    [11, 'Good morning'],
+    [12, 'Good afternoon'],
+    [17, 'Good afternoon'],
+    [18, 'Good evening'],
+    [23, 'Good evening'],
+])('greets the signed-in person by first name at local hour %i (D47)', (hour, greeting) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 17, hour, 0));
+    const wrapper = view({ experience: 'partner', home: creator() });
+    expect(wrapper.get('h1').text()).toBe(`${greeting}, Jordan`);
+    expect(wrapper.get('.wd-home-date').text()).toBe('Tuesday 17 November');
+});
+
+it('turns the greeting at noon and evening, the date at midnight, and stops its clock on unmount', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 17, 11, 59));
+    const wrapper = mount(HomeView, {
+        props: { accountName: 'Jordan Reyes', experience: 'brand', home: brand() } as never,
+    });
+    expect(wrapper.get('h1').text()).toBe('Good morning, Jordan');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(wrapper.get('h1').text()).toBe('Good afternoon, Jordan');
+    vi.setSystemTime(new Date(2026, 10, 17, 17, 59));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(wrapper.get('h1').text()).toBe('Good evening, Jordan');
+    vi.setSystemTime(new Date(2026, 10, 17, 23, 59));
+    await vi.advanceTimersByTimeAsync(60_000);
+    await nextTick();
+    expect(wrapper.get('h1').text()).toBe('Good morning, Jordan');
+    expect(wrapper.get('.wd-home-date').text()).toBe('Wednesday 18 November');
+    wrapper.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+});
+
+it('greets without a name when the account has none', () => {
+    const wrapper = view({ experience: 'partner', home: creator(), accountName: '  ' });
+    expect(wrapper.get('h1').text()).toMatch(/^Good (morning|afternoon|evening)$/);
 });
