@@ -1,3 +1,31 @@
+**Partner setup, UI review waves and Home redesign deployed (2026-11-29 UTC):** matching app/web images `570f4b1` (`main` after cyrusmanatad/prm#115–#125; full revision `570f4b1`) replace `3d8aef1`, on the user's request after merging #125. Includes:
+- **Partner setup (D45 Part A, #117):** profile, payout methods, sharing and contracts, with a closure review. #122 is a clean-setup fix for the same key.
+- **UI review waves 1–4 (#118–#121, D46):** drawer and incentive fixes, the My leads phone layout, quieter sidebar entries, and the Partner hub roster with measured columns, row menu, sorting and search.
+- **Home redesign (#123):** grouped Needs attention, figures always visible, prompt, stages and activity in a right column.
+- **Home greeting and sign-in landing (#125, D47):** Home shows the date and a greeting, My leads is titled "My leads", sign-in lands on Home, and ending a partnership stays on its page.
+- **Documentation only:** #115, #116 and #124.
+
+**Compose change:** the repository `compose.staging.yaml` now passes `PARTNER_SETUP_KEY`. The key itself was already in `staging.env` and was not regenerated or printed. Built locally from a clean `git archive` export (**1,617 files**). App and web asset manifests match (SHA-256 `1b1c88f3feceeeec35820c8d608fe1d48b77a35d86a6635f52c38c31a1aa9c6d`). Source/destination image-bundle SHA-256 matched `3e66d0bbec924302351582dfee77652596caf79fb7d61ace9960c149dc58bbd5`. The host `compose.staging.yaml` was replaced with the repository file after the backup; the new SHA-256 is `d4f917e9a6dc0142c965086f3e595b197a6accef10a8d1cf42edc4dc1d2d8f6e` (previously `3df13f2c…`, the `3d8aef1` file).
+
+Writers paused at **15:41:56 UTC**. Backup `backups/home-20261129-1541` contains the database dump (inventory verified), private configuration and reviewer files, the previous Compose files, local private storage and both referenced R2 documents (96 bytes). Its protected off-host copy under `/tmp/weavdash-deploy-570f4b1/private/` passed all **19 file checksums**. Applied one migration (`2026_12_02_000001_create_partner_setup`; 52 → 53 recorded) and refreshed runtime grants. Checks before restart:
+- The six new tables (`partner_setup_profiles`, `partner_payout_methods`, `partner_setup_shares`, `partner_payout_shares`, `partner_contract_templates`, `partner_contract_submissions`) force RLS and are empty. `weavdash_app` can read them but cannot insert, update or delete directly.
+- The incentive and campaign tables still force RLS, and `weavdash_app` still cannot write incentive rows.
+- `lead_registrations` and the reconciliation tables still force RLS. The mail budget policy is still disabled. `app_platform_operator_list` is not executable by PUBLIC.
+
+All **70 existing table counts preserved**; only image tags changed in `staging.env`. Services started at **15:43:26 UTC** (about 1.5 minutes of paused writers). Previous images and volumes retained.
+
+**Rollback:** return the image tags to `3d8aef1` and restore the backup's `compose.staging.yaml`. The migration's down step refuses while Partner setup records exist and drops the new tables only when they are empty; otherwise apply a forward fix or restore the backup.
+
+Verification:
+- Six services running, no restarts or OOM kills.
+- Public `/up` and `/login` 200; `/partner/home`, `/brand/home` and `/professional/home` redirect guests to sign-in.
+- The served asset manifest matches the build (`app-C0uF8oRf.js`).
+- The Partner setup key reports usable in app and worker (value not printed).
+- All **14 monitoring checks `ok`**; no failed jobs and no application error lines since start.
+- Signed-in smoke check not run, including the new sign-in landing on Home.
+
+**CI (Open):** frontend and backend tests passed on `738eedb`; its four clean-setup browser jobs failed. The stale `join-links` roster expectation from D46 is one known cause; a separate fix is in progress. The `570f4b1` runs were in progress at deployment. Secret rotation after the 2026-11-19 incident remains pending.
+
 **Incentive form, offer card and dropdowns deployed (2026-11-28 UTC):** matching app/web images `3d8aef1` (`main` after cyrusmanatad/prm#113 and #114; full revision `3d8aef1245133982b31499fe7462eb4b70bd059e`) replace `ccf69be`, on the user's request after merging #114. Frontend-only: the form dialog layout fix on portal pages, the incentive form's currency select, Partners multi-select and Partner-card preview, the shared offer card on the Partner page, incentive record and campaign panels (button now **Claim**), attached select lists with an accent glow, accent focus on fields, and the last native selects replaced by the shared select. #113 is documentation only. No migration, Compose or configuration change. Built locally from a clean `git archive` export (**1,584 files**). App and web asset manifests match (SHA-256 `5a0de0a324d24be85726f131d0a2eec455ff2d6393141ffc9ccf3b69778ca5eb`). Source/destination image-bundle SHA-256 matched `f7c3741e40aaf359ffb7a1bea62dce516fd11783cdb5b226ed1cd2bc2322c814`. The host `compose.staging.yaml` matches the repository.
 
 Writers paused at **14:09:11 UTC**. Backup `backups/offer-ui-20261128-1408` contains the database dump (inventory verified), private configuration and reviewer files, local private storage and both referenced R2 documents (96 bytes). Its protected off-host copy under `/tmp/weavdash-deploy-3d8aef1/private/` passed all **19 file checksums**. `migrate` reported nothing to migrate (52 recorded, unchanged); runtime grants refreshed; the five campaign and incentive tables still force RLS and `weavdash_app` still cannot write incentive rows or update/delete campaigns directly; mail budget policy still disabled; reconciliation tables and `lead_registrations` still force RLS. All **70 table counts preserved**, no new tables; only image tags changed in `staging.env`. Cutover completed at **14:10:38 UTC** (about 1.5 minutes of paused writers). Previous images and volumes retained. Rollback: return the image tags to `ccf69be`; no schema change to reverse.
