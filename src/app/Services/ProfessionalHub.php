@@ -56,8 +56,9 @@ class ProfessionalHub
             'reminderTotal' => (clone $reminders)->count(),
             'onboardingTotal' => (clone $onboarding)->count(),
             'reminders' => $reminders->orderBy('r.due_at')->orderBy('r.id')->limit(self::UP_NEXT_LIMIT)
-                ->get(['r.id', 'r.title', 'r.due_at', 'p.brand_name AS lead'])
-                ->map(fn ($row) => ['id' => $row->id, 'title' => $row->title, 'due_at' => Carbon::parse($row->due_at)->toIso8601String(), 'lead' => $row->lead])->all(),
+                ->get(['r.id', 'r.title', 'r.due_at', 'p.brand_name AS lead', 'p.id AS entry_id'])
+                ->map(fn ($row) => ['id' => $row->id, 'title' => $row->title, 'due_at' => Carbon::parse($row->due_at)->toIso8601String(),
+                    'lead' => $row->lead, 'entry_id' => $row->entry_id])->all(),
             'onboarding' => $onboarding->orderByRaw('submitted_at NULLS LAST')->orderBy('o.id')->limit(self::UP_NEXT_LIMIT)
                 ->get(['o.id', 'o.label', 'p.brand_name AS lead', DB::raw('(SELECT max(s.consent_at) FROM onboarding_submissions s WHERE s.org_id = o.org_id AND s.request_id = o.id) AS submitted_at')])
                 ->map(fn ($row) => ['id' => $row->id, 'label' => $row->label, 'lead' => $row->lead, 'submitted_at' => $row->submitted_at ? Carbon::parse($row->submitted_at)->toIso8601String() : null])->all(),

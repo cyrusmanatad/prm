@@ -89,14 +89,20 @@ class HomeVisibilityTest extends AcceptanceCase
         $lost = $this->postJson('/pipeline', ['brand_name' => 'Lost prospect', 'currency' => 'PHP', 'value_minor' => '999'])->assertCreated()->json('id');
         $this->postJson('/pipeline/'.$lost.'/stage', ['stage' => 'lost', 'version' => 1])->assertOk();
         $this->postJson('/pipeline/'.$own.'/activities', ['kind' => 'note', 'body' => 'Private rate card 45000', 'version' => 1])->assertCreated();
-        $this->postJson('/reminders', ['title' => 'Own reminder', 'due_at' => now()->subHour()->toIso8601String()])->assertCreated();
+        $this->postJson('/reminders', ['title' => 'Own reminder', 'due_at' => now()->subHour()->toIso8601String(), 'pipeline_entry_id' => $own])->assertCreated();
+        $this->postJson('/automation/drafts', ['pipeline_entry_id' => $own, 'recipient' => 'brand@example.test', 'subject' => 'Follow-up', 'body' => 'Draft body'])->assertCreated();
 
         $home = $this->getJson('/partner/home')->assertOk();
         $home->assertJsonPath('home.metrics.openLeads', 1)
             ->assertJsonPath('home.metrics.openValue', [['currency' => 'PHP', 'amount_minor' => '150000']])
             ->assertJsonPath('home.metrics.partnerships', 0)
             ->assertJsonPath('home.tasks.reminderTotal', 1)->assertJsonPath('home.tasks.reminders.0.title', 'Own reminder')
-            ->assertJsonPath('home.tasks.leadsDue', 1);
+            ->assertJsonPath('home.tasks.leadsDue', 1)
+            // Needs attention (UXR-11): overdue leads by name, the reminder's lead and drafts awaiting approval.
+            ->assertJsonPath('home.tasks.dueLeads', [['id' => $own, 'name' => 'Own prospect', 'next_action_due' => $home->json('home.tasks.dueLeads.0.next_action_due')]])
+            ->assertJsonPath('home.tasks.reminders.0.entry_id', $own)
+            ->assertJsonPath('home.tasks.approvals', 1);
+        $this->assertNotNull($home->json('home.tasks.dueLeads.0.next_action_due'));
         $stages = collect($home->json('home.stages'))->keyBy('value');
         $this->assertSame(['lead', 'pitched', 'negotiating', 'onboarded', 'active', 'repeat-client', 'lost'], $stages->keys()->all());
         $this->assertSame(1, $stages['lost']['count']);

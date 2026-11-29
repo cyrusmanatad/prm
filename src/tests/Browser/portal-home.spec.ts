@@ -55,12 +55,12 @@ test('Partner Home is a separate destination with real tasks, figures and the sh
     await expect(nav.getByText('Autopilot', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
 
-    const tasks = page.getByRole('region', { name: 'Your tasks' });
-    await expect(tasks.getByRole('link', { name: /Call Tidewater/ })).toContainText('Overdue');
-    await expect(tasks.getByRole('link', { name: /1 lead with a next action due/ })).toHaveAttribute(
-        'href',
-        '/partner/leads?due=1',
-    );
+    // Needs attention (UXR-11): overdue items by name, stated in text, each opening its record.
+    const tasks = page.getByRole('region', { name: 'Needs attention' });
+    await expect(tasks.getByRole('link', { name: /Call Tidewater/ })).toContainText('Overdue reminder');
+    const dueLead = tasks.getByRole('link', { name: /Next action: Tidewater Coffee/ });
+    await expect(dueLead).toContainText('Overdue');
+    await expect(dueLead).toHaveAttribute('href', /^\/partner\/leads\?entry=/);
     await expect(page.getByText('PHP 12,500.00').first()).toBeVisible();
     await expect(page.getByRole('img', { name: /^Leads by stage: Lead 1,/ })).toBeVisible();
     await expect(page.locator('.wd-home-stage-list li')).toHaveCount(7);
@@ -77,6 +77,15 @@ test('Partner Home is a separate destination with real tasks, figures and the sh
     await page.getByRole('link', { name: 'Tidewater Coffee', exact: true }).first().click();
     await expect(page).toHaveURL(/\/partner\/leads\?entry=/);
     await expect(page.getByRole('dialog')).toBeVisible();
+
+    // The attention row opens the same lead.
+    await page.goto('/partner/home');
+    await page
+        .getByRole('region', { name: 'Needs attention' })
+        .getByRole('link', { name: /Next action: Tidewater Coffee/ })
+        .click();
+    await expect(page).toHaveURL(/\/partner\/leads\?entry=/);
+    await expect(page.getByRole('dialog', { name: 'Tidewater Coffee', exact: true })).toBeVisible();
 });
 
 test('Professional Home sits beside the Professional Hub and keeps the drawer accessible', async ({ page }, info) => {

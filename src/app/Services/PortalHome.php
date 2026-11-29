@@ -20,6 +20,9 @@ class PortalHome
 
     public const ACTIVITY = 10;
 
+    /** Overdue leads named on Home; the rest are one link away on the leads board. */
+    public const ATTENTION = 5;
+
     /** Logged conversations keep their text in the lead drawer; Home names only the kind. */
     private const CONVERSATION_KINDS = ['note', 'call', 'email', 'chat', 'reply'];
 
@@ -45,14 +48,20 @@ class PortalHome
         $reminders = $this->crm->summary($org);
         $upNext = $this->hub->upNext($org);
         $onboarding = DB::table('onboarding_requests')->where('org_id', $org)->where('status', 'submitted')->count();
+        // Leads whose next action is due now or earlier, matching the leads board's "Due next actions" filter.
+        $due = DB::table('pipeline_entries')->where('org_id', $org)->whereNotNull('next_action_due')->where('next_action_due', '<=', $now);
 
         return [
             'clock' => Carbon::parse($now)->toIso8601String(),
             'tasks' => [
                 'reminders' => $upNext['reminders'], 'reminderTotal' => $upNext['reminderTotal'],
                 'onboarding' => $upNext['onboarding'], 'onboardingTotal' => $upNext['onboardingTotal'],
-                'leadsDue' => DB::table('pipeline_entries')->where('org_id', $org)->whereNotNull('next_action_due')
-                    ->where('next_action_due', '<=', $now)->count(),
+                'leadsDue' => (clone $due)->count(),
+                'dueLeads' => $due->orderBy('next_action_due')->orderBy('id')->limit(self::ATTENTION)
+                    ->get(['id', 'brand_name', 'next_action_due'])
+                    ->map(fn ($row) => ['id' => $row->id, 'name' => $row->brand_name, 'next_action_due' => $this->iso($row->next_action_due)])->all(),
+                // Follow-up drafts wait for the user's approval on Automation and approvals; read as that page reads them.
+                'approvals' => DB::table('follow_up_drafts')->where('org_id', $org)->where('state', 'draft')->count(),
             ],
             'metrics' => [
                 'openLeads' => array_sum(array_map(fn ($stage) => $stage['value'] === PipelineStage::Lost->value ? 0 : $stage['count'], $stages)),

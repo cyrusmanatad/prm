@@ -117,6 +117,52 @@
 .wd-home-task-detail {
     font-weight: 500;
 }
+.wd-home-tasks:not(.is-attention) .wd-home-task-detail::before {
+    content: '\00a0·\00a0';
+}
+/* Needs attention (UXR-11): one row per item, each opening its record; overdue rows say so in text. */
+.wd-home-tasks.is-attention {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+.wd-home-tasks.is-attention .wd-home-task-list {
+    flex: none;
+    flex-direction: column;
+    gap: 0;
+    border-top: 1px solid var(--wd-divider);
+}
+.wd-home-tasks.is-attention .wd-home-task-list li {
+    border-bottom: 1px solid var(--wd-divider);
+}
+.wd-home-tasks.is-attention .wd-home-task {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 16px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 6px;
+    border-radius: 0;
+    background: none;
+    color: var(--wd-ink);
+}
+.wd-home-tasks.is-attention .wd-home-task:hover {
+    background: var(--wd-paper);
+}
+.wd-home-tasks.is-attention .wd-home-task-label {
+    font-weight: 700;
+}
+.wd-home-tasks.is-attention .wd-home-task-detail {
+    color: var(--wd-body);
+}
+.wd-home-tasks.is-attention .wd-home-task.is-urgent .wd-home-task-detail {
+    color: var(--wd-warning);
+    font-weight: 700;
+}
+.wd-home-tasks.is-attention .wd-home-muted .wd-home-link {
+    margin-left: 4px;
+}
 
 /* Contextual prompt */
 .wd-home-prompt {
@@ -237,9 +283,10 @@
     font-size: 22px;
     overflow-wrap: anywhere;
 }
+/* Stacked so the recent-leads table has the full width and all its columns fit (UXR-11). */
 .wd-home-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
 }
 .wd-home-stages {
@@ -336,6 +383,7 @@
 }
 .wd-home-table td.is-muted {
     color: var(--wd-body);
+    white-space: nowrap;
 }
 /* The recent table sits inside the card's side padding with its own rounded border, as on other pages. */
 .wd-home-table-scroll {

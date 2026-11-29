@@ -1,3 +1,5 @@
+**UI review wave 3 (2026-11-29):** [Home Needs attention: server fields, rows, acceptance, journeys, visual findings and unverified gates](shared/ui-review-wave-3-evidence.md). Local stack only; not deployed.
+
 **Partner setup (2026-11-29)** — [tests, PostgreSQL acceptance, browser journeys, visual checks and deployment notes](m8/partner-setup-evidence.md) for D45 Part A.
 
 **Campaign briefs (2026-11-28)** — [local verification of draft creation, sharing and relationship-scoped access](m7/campaign-brief-evidence.md). Incentives and campaign lead links: [tests, PostgreSQL acceptance, browser journeys and visual checks](m8/incentives-evidence.md). Campaigns and Incentives **Mockup** checks: [rendering, flows and accessibility](shared/campaigns-incentives-mockup-review.md#verification).
