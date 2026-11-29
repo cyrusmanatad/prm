@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { fixture, login, mutate } from './helpers';
+import { boardViewport, fixture, login, mutate } from './helpers';
 
 test('pipeline filters query every page and preserve stages, money, URL and drawer history', async ({ page }, info) => {
     test.setTimeout(120_000);
@@ -39,6 +39,7 @@ test('pipeline filters query every page and preserve stages, money, URL and draw
         for (let i = 0; i < 27; i++) await lead(`Current lead ${i}`, 'PHP', '100', 'lead');
         await lead('Future active', 'PHP', '400', 'active', '2099-01-01T00:00:00Z');
     });
+    await boardViewport(page, info);
     await page.goto('/partner/leads');
     const board = page.getByRole('region', { name: 'My pipeline', exact: true });
     const card = (name: string) => board.getByRole('button', { name: new RegExp(`Open ${name}`) });

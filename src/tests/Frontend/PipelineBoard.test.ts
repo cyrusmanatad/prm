@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import PipelineBoard from '../../resources/js/features/pipeline/PipelineBoard.vue';
+import SelectField from '../../resources/js/components/SelectField.vue';
 import type { Entry } from '../../resources/js/features/pipeline/types';
 
 const wrappers: VueWrapper[] = [];
@@ -185,8 +186,22 @@ it('offers one stage filter as chips counting every stage under the other filter
         'Lost 2',
     ]);
     expect(chips.get('[aria-pressed="true"]').text()).toContain('Lead');
-    // The old segment buttons, stage dropdown and Apply button are gone.
-    expect(wrapper.find('#pipeline-stage').exists()).toBe(false);
+    // Phones get the same filter as a Stage select with counts (UXR-12); the Apply button is gone.
+    const phone = wrapper.getComponent(SelectField);
+    expect(phone.props('label')).toBe('Filter by stage');
+    expect(phone.props('modelValue')).toBe('lead');
+    expect((phone.props('options') as { label: string }[]).map((option) => option.label)).toEqual([
+        'All (29)',
+        'Lead (26)',
+        'Pitched (1)',
+        'Negotiating (0)',
+        'Onboarded (0)',
+        'Active (0)',
+        'Repeat Client (0)',
+        'Lost (2)',
+    ]);
+    phone.vm.$emit('change', 'lost');
+    expect(wrapper.emitted('load')?.at(-1)).toEqual([{ q: 'studio', stage: 'lost' }]);
     expect(wrapper.findAll('button').some((button) => button.text() === 'Apply filters')).toBe(false);
     await chips.findAll('button')[2]!.trigger('click');
     expect(wrapper.emitted('load')?.at(-1)).toEqual([{ q: 'studio', stage: 'pitched' }]);
@@ -207,4 +222,16 @@ it('shows six leads per column until the rest are opened', async () => {
     await more.trigger('click');
     expect(column.findAll('.lead-card')).toHaveLength(8);
     expect(more.text()).toBe('Show fewer');
+});
+
+it('lists leads with stage, value and due state for phones', async () => {
+    const overdue = { ...lead('pitched', 'PHP', '250000'), id: 'due', brand_name: 'Due studio' };
+    overdue.next_action_due = '2020-01-01T01:00:00Z';
+    const wrapper = board({ entries: [overdue], counts: [{ stage: 'pitched', count: 1 }] });
+    const row = wrapper.get('ul[aria-label="Leads"] .lead-row');
+    expect(row.text().replace(/\s+/g, ' ')).toContain('Open Due studio');
+    expect(row.text()).toContain('Pitched');
+    expect(row.text()).toContain('Action due');
+    await row.trigger('click');
+    expect(wrapper.emitted('open')?.at(-1)).toEqual(['due']);
 });

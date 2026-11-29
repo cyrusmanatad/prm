@@ -127,6 +127,13 @@ type Project = { project: { name: string } };
 export const isMobile = (info: Project): boolean => info.project.name.includes('mobile');
 export const baseWidth = (info: Project): number => (isMobile(info) ? 390 : 1440);
 export const reviewWidths = (info: Project): number[] => (isMobile(info) ? [390, 320] : [1440, 1920]);
+/**
+ * Below 600px My leads is a Stage select and a list (UXR-12). Journeys about the kanban board itself run the
+ * mobile project at tablet width, keeping touch emulation; the phone list has its own journey.
+ */
+export async function boardViewport(page: Page, info: Project): Promise<void> {
+    if (isMobile(info)) await page.setViewportSize({ width: 768, height: 1024 });
+}
 
 /**
  * Visible controls in the main content that are smaller than the 44px touch target.

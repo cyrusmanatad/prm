@@ -1,3 +1,5 @@
+**UI review wave 2 (2026-11-29):** [changes, deviations, commands, browser journeys, visual findings and unverified gates](shared/ui-review-wave-2-evidence.md). Local stack only; not deployed.
+
 **UI review wave 1 (2026-11-29):** [changes, shared component additions, deviations, commands, browser journeys and unverified gates](shared/ui-review-wave-1-evidence.md). Local stack only; not deployed.
 
 **Partner setup (2026-11-29)** — [tests, PostgreSQL acceptance, browser journeys, visual checks and deployment notes](m8/partner-setup-evidence.md) for D45 Part A.
