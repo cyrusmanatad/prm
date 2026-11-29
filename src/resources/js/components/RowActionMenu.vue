@@ -40,6 +40,8 @@ withDefaults(
         align?: 'start' | 'end';
         /** Extra classes for the trigger button, such as a borderless variant inside table rows. */
         triggerClass?: string;
+        /** Render the menu in place instead of in <body>, so it works inside a modal <dialog> (top layer). */
+        inline?: boolean;
     }>(),
     { align: 'end' },
 );
@@ -67,7 +69,7 @@ function run(action: RowAction): void {
                 <span v-if="text" aria-hidden="true">{{ text }}</span>
             </button>
         </DropdownMenuTrigger>
-        <DropdownMenuPortal>
+        <DropdownMenuPortal :disabled="inline">
             <DropdownMenuContent :align="align" :side-offset="4" class="wd-account-menu wd-row-menu">
                 <DropdownMenuLabel v-if="heading" class="wd-row-menu-heading">{{ heading }}</DropdownMenuLabel>
                 <template v-for="action in actions" :key="action.label">

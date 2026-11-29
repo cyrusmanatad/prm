@@ -1,4 +1,3 @@
-import { confirmMutation } from './confirmations';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
 import { changeRole, fixture, login } from './helpers';
@@ -71,11 +70,27 @@ test('private pipeline capture, seven stages, stale tabs, snooze, activity, and 
     // An unsaved edit is announced and can be discarded without saving.
     await page.getByLabel('Private notes', { exact: true }).fill('Discard me');
     await expect(page.getByRole('status').filter({ hasText: 'Unsaved changes' })).toBeVisible();
+    // Closing with unsaved changes asks first (UXR-05); Cancel and Escape keep the edit.
+    const discardDialog = page.getByRole('dialog', { name: 'Discard changes?', exact: true });
+    await page.getByRole('button', { name: 'Close lead', exact: true }).click();
+    await expect(discardDialog).toBeVisible();
+    await expect(discardDialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+    await discardDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Close lead', exact: true })).toBeFocused();
+    await page.getByLabel('Private notes', { exact: true }).focus();
+    await page.keyboard.press('Escape');
+    await expect(discardDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(discardDialog).not.toBeVisible();
+    await expect(page.getByLabel('Private notes', { exact: true })).toBeFocused();
+    await expect(page.getByLabel('Private notes', { exact: true })).toHaveValue('Discard me');
     await page.getByRole('button', { name: 'Discard', exact: true }).click();
     await expect(page.getByLabel('Private notes', { exact: true })).toHaveValue('Draft kept across activity updates.');
     await expect(page.getByRole('button', { name: 'Save lead', exact: true })).toBeDisabled();
     await page.reload();
     await expect(page.getByLabel('Next action', { exact: true })).toHaveValue('2035-06-10T09:30');
+    // The chosen time is confirmed in words (UXR-14).
+    await expect(page.getByText(/^Sun 10 Jun 2035, 9:30 AM · in \d+ days · your local time$/)).toBeVisible();
     const scan = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'])
         .analyze();
@@ -93,12 +108,18 @@ test('private pipeline capture, seven stages, stale tabs, snooze, activity, and 
     await expect(page.getByRole('heading', { name: 'No leads match these filters', exact: true })).toBeVisible();
     await page.goto(leadUrl);
     await expect(page.getByRole('button', { name: /Open Latest studio/ })).toHaveCount(1);
-    await confirmMutation(
-        page,
-        page.getByRole('button', { name: 'Delete lead', exact: true }),
-        'Delete permanently',
-        info,
-    );
+    // Delete sits in the drawer's More menu, away from Close (UXR-06), and still asks first.
+    const more = page.getByRole('button', { name: 'More actions for Latest studio', exact: true });
+    const deleteDialog = page.getByRole('dialog', { name: 'Delete permanently?', exact: true });
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Delete lead…', exact: true }).click();
+    await expect(deleteDialog).toBeVisible();
+    await expect(deleteDialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+    await deleteDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(more).toBeFocused();
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Delete lead…', exact: true }).click();
+    await deleteDialog.getByRole('button', { name: 'Delete permanently', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Lead deleted' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Open Latest studio/ })).toHaveCount(0);
 });

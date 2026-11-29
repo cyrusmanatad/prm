@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick, ref } from 'vue';
 import LeadManager from '../../resources/js/features/pipeline/LeadManager.vue';
+import RowActionMenu, { type RowAction } from '../../resources/js/components/RowActionMenu.vue';
 import { confirmation } from '../../resources/js/composables/useConfirmation';
 import type { EntryDetail } from '../../resources/js/features/pipeline/types';
 
@@ -82,8 +83,14 @@ it('shows a compact header with the value, last update, activity count and a nam
     // The contact fields match Add lead.
     expect(wrapper.find('label[for="edit-contact"]').text()).toBe('Contact name');
     expect(wrapper.find('label[for="edit-email"]').text()).toBe('Contact email');
-    const remove = wrapper.get('button[aria-label="Delete lead"]');
-    await remove.trigger('click');
+    // Delete sits in a More menu, not beside Close (UXR-06).
+    expect(header.find('button[aria-label="Delete lead"]').exists()).toBe(false);
+    const more = header.getComponent(RowActionMenu);
+    expect(more.props('label')).toBe('More actions for Kanto Cafe linens');
+    expect(more.props('inline')).toBe(true);
+    const [remove] = more.props('actions') as RowAction[];
+    expect(remove).toMatchObject({ label: 'Delete lead…', danger: true });
+    remove!.select!(header.get('button[aria-label="Close lead"]').element as HTMLElement);
     expect(confirmation.value?.title).toBe('Delete permanently');
     expect(confirmation.value?.description).toContain('Kanto Cafe linens');
     confirmation.value?.action();
@@ -125,7 +132,7 @@ it('reports onboarding and Brand sharing, and keeps leads with onboarding histor
     expect(sharing!.text()).toContain('Shared with Northline Apparel since Nov 19');
     expect(sharing!.get('a').text()).toBe('Manage sharing');
     // The server keeps leads with onboarding history, so the drawer does not offer Delete.
-    expect(started.find('button[aria-label="Delete lead"]').exists()).toBe(false);
+    expect(started.findComponent(RowActionMenu).exists()).toBe(false);
     expect(started.text()).toContain('Leads with onboarding history are kept.');
 });
 
@@ -237,4 +244,29 @@ it('says when the history is cut off at 50 events', async () => {
     const wrapper = await drawer({ activities });
     await wrapper.get('#lead-tab-activity').trigger('click');
     expect(wrapper.get('.history-end').text()).toBe('Showing the latest 50 events.');
+});
+
+it('asks before closing with unsaved changes and closes at once without them (UXR-05)', async () => {
+    const wrapper = await drawer();
+    const close = () => wrapper.get('button[aria-label="Close lead"]').trigger('click');
+    await close();
+    expect(confirmation.value).toBeNull();
+    expect(get).toHaveBeenCalledTimes(1);
+    get.mockClear();
+    await wrapper.get('#edit-notes').setValue('Unsaved thought');
+    await close();
+    expect(confirmation.value).toMatchObject({ title: 'Discard changes', tone: 'danger', local: true });
+    expect(confirmation.value?.description).toContain('Kanto Cafe linens');
+    expect(get).not.toHaveBeenCalled();
+    confirmation.value?.action();
+    expect(get).toHaveBeenCalledTimes(1);
+});
+
+it('guards Escape on a dirty drawer and leaves a clean one alone', async () => {
+    const wrapper = await drawer();
+    await wrapper.get('#edit-contact').setValue('Ana B. Reyes');
+    wrapper.get('dialog').element.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await nextTick();
+    expect(confirmation.value?.title).toBe('Discard changes');
+    expect(get).not.toHaveBeenCalled();
 });

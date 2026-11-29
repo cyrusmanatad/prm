@@ -3,13 +3,18 @@ import { computed } from 'vue';
 import { useWorkspaceExperience } from '../../composables/useWorkspaceExperience';
 import FormField from '../../components/FormField.vue';
 import SelectField from '../../components/SelectField.vue';
-import { currencyOptions, snoozeChoices, snoozeValue } from './leadFields';
+import { currencyOptions, describeDue, snoozeChoices, snoozeValue } from './leadFields';
 import type { LeadForm } from './types';
 
 const { clientLabel } = useWorkspaceExperience();
 const form = defineModel<LeadForm>({ required: true });
 const props = defineProps<{ prefix: string; errors: Record<string, string> }>();
 const currencies = computed(() => currencyOptions(form.value.currency));
+// The chosen time in words, so a browser-locale field (mm/dd/yyyy) or a shortcut is never ambiguous.
+const dueHint = computed(() => {
+    const words = describeDue(form.value.next_action_due);
+    return words ? `${words} · your local time` : 'Your local time.';
+});
 const valueDescribedBy = computed(() =>
     [`${props.prefix}-value-hint`, props.errors.value_minor ? `${props.prefix}-amount-error` : '']
         .filter(Boolean)
@@ -102,7 +107,7 @@ const valueDescribedBy = computed(() =>
                     :required="false"
                     label="Next action"
                     type="datetime-local"
-                    hint="Your local time."
+                    :hint="dueHint"
                     :error="errors.next_action_due"
                 >
                     <div class="entry-snooze" role="group" :aria-label="'Set next action'">
@@ -111,6 +116,7 @@ const valueDescribedBy = computed(() =>
                             :key="choice.days"
                             type="button"
                             class="entry-chip"
+                            :aria-pressed="form.next_action_due === snoozeValue(choice.days)"
                             @click="form.next_action_due = snoozeValue(choice.days)"
                         >
                             {{ choice.label }}
@@ -258,6 +264,11 @@ const valueDescribedBy = computed(() =>
 }
 .entry-chip:hover {
     background: var(--wd-paper);
+    color: var(--wd-brand);
+}
+.entry-chip[aria-pressed='true'] {
+    border-color: var(--wd-brand);
+    background: var(--wd-brand-soft);
     color: var(--wd-brand);
 }
 .entry-chip:focus-visible {

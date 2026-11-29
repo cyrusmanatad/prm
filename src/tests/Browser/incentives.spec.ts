@@ -40,6 +40,9 @@ test('a Brand shares an incentive, the Partner claims it and the Brand approves 
     await expect(page.locator('.ic-error-summary')).toBeFocused();
     await expect(page.locator('.ic-error-summary')).toContainText('Choose at least one Partner.');
     await page.getByRole('textbox', { name: 'Amount per award' }).fill('2000');
+    // Each error is withdrawn as soon as its field is fixed (UXR-15).
+    await expect(page.locator('.ic-error-summary')).not.toContainText('Enter the reward amount.');
+    await expect(page.locator('.ic-error-summary')).toContainText('Check 3 fields');
     await page.getByRole('textbox', { name: 'Terms' }).fill('Paid by bank transfer within 30 days of approval.');
     await page.getByLabel('Ends', { exact: true }).fill('2027-12-31');
     // Partners: a searchable multi-select; chosen Partners show as chips.
@@ -50,6 +53,7 @@ test('a Brand shares an incentive, the Partner claims it and the Brand approves 
     await page.getByRole('button', { name: 'Done' }).click();
     await expect(page.getByRole('button', { name: `Remove ${partnerName}` })).toBeVisible();
     await expect(page.locator('.ic-preview')).toContainText('Holiday onboarding bonus');
+    await expect(page.locator('.ic-error-summary')).toHaveCount(0);
     await checkPage(page);
     await capture(page, info.outputPath('incentive-form.png'));
     await page.getByRole('button', { name: 'Share incentive…' }).click();

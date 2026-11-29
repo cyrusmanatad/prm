@@ -101,14 +101,20 @@ test('same relationship appears in both portals, private leads survive removal, 
         await expect(pp).toHaveURL(/\/partner\/leads$/);
         await expect(pp.getByRole('heading', { name: 'From your brand partners' })).toBeVisible();
         await expect(pp.getByText('Habi Home', { exact: true })).toBeVisible();
-        await expect(pp.getByRole('region', { name: 'Five-stage pipeline' })).toContainText('Private portal prospect');
+        await expect(pp.getByRole('region', { name: 'My pipeline', exact: true })).toContainText(
+            'Private portal prospect',
+        );
         await expect(pp.getByRole('button', { name: 'Smart follow-ups: unavailable' })).toBeDisabled();
         await clean(pp);
         if (process.env.CAPTURE_BROWSER_IMAGES === '1')
             await pp.screenshot({ path: info.outputPath(`portal-partner-${info.project.name}.png`), fullPage: true });
-        const partnerEnd = pp.getByRole('button', { name: 'End partnership', exact: true });
+        // Ending a partnership sits in the Brand's actions menu (UXR-07), beside Manage sharing.
+        const partnerEnd = pp.getByRole('button', { name: 'Actions for Habi Home', exact: true });
         await partnerEnd.click();
+        await expect(pp.getByRole('menuitem', { name: 'Manage sharing', exact: true })).toBeVisible();
+        await pp.getByRole('menuitem', { name: 'End partnership…', exact: true }).click();
         const partnerConfirmation = pp.getByRole('dialog', { name: 'End partnership?', exact: true });
+        await expect(partnerConfirmation.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
         await expect(partnerConfirmation).toContainText('Habi Home');
         await clean(pp);
         if (process.env.CAPTURE_BROWSER_IMAGES === '1')
@@ -131,7 +137,9 @@ test('same relationship appears in both portals, private leads survive removal, 
         await expect(bp.getByText('No active partners. Invite a partner to begin.')).toBeVisible();
         await pp.reload();
         await expect(pp.getByText('No active partnerships. Accept a brand invitation to connect.')).toBeVisible();
-        await expect(pp.getByRole('region', { name: 'Five-stage pipeline' })).toContainText('Private portal prospect');
+        await expect(pp.getByRole('region', { name: 'My pipeline', exact: true })).toContainText(
+            'Private portal prospect',
+        );
         await pp.goto(url);
         await pp.getByLabel(/I accept this partnership/).check();
         await pp.getByRole('button', { name: 'Accept partnership', exact: true }).click();
