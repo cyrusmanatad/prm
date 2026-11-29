@@ -87,7 +87,10 @@ test('Professional presentation, destinations and editor cancellation', async ({
     await page.goto('/professional/leads');
     await expect(page.getByRole('heading', { name: 'Client leads', exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Summary', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: "Today's next best actions", exact: true })).toBeVisible();
+    // Phones skip this card so the first lead is on the first screen (UXR-12).
+    await expect(page.getByRole('heading', { name: "Today's next best actions", exact: true })).toBeVisible({
+        visible: !info.project.name.includes('mobile'),
+    });
     await expect(page.getByRole('heading', { name: 'Autopilot', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'From your brand partners', exact: true })).toBeVisible();
     for (const label of [
@@ -102,9 +105,13 @@ test('Professional presentation, destinations and editor cancellation', async ({
         await expect(control).toBeDisabled();
         await expect(control).toHaveAttribute('aria-pressed', 'false');
     }
+    // On phones the card is skipped (UXR-12); the board's Due next actions filter and the sidebar remain.
     const reminders = page.getByRole('link', { name: 'View contacts and due reminders →', exact: true });
-    await expect(reminders).toHaveAttribute('href', '/professional/contacts?state=due');
-    await reminders.click();
+    if (info.project.name.includes('mobile')) await page.goto('/professional/contacts?state=due');
+    else {
+        await expect(reminders).toHaveAttribute('href', '/professional/contacts?state=due');
+        await reminders.click();
+    }
     await expect(page).toHaveURL(/\/professional\/contacts\?state=due$/);
     await page.goto('/professional/contacts');
     const add = page.getByRole('button', { name: 'New contact', exact: true });
@@ -317,10 +324,13 @@ test('Professional pipeline panels retain empty and populated partnerships acros
         const widths = info.project.name === 'desktop' ? [320, 390, 768, 1024, 1440] : [390];
         for (const width of widths) {
             await page.setViewportSize({ width, height: 900 });
-            const actions = (await page
-                .getByRole('heading', { name: "Today's next best actions" })
-                .locator('..')
-                .boundingBox())!;
+            // Phones skip the next-best-actions card so the first lead is on the first screen (UXR-12).
+            const actionsHeading = page.locator('h2', { hasText: "Today's next best actions" });
+            if (width < 600) await expect(actionsHeading).toBeHidden();
+            const actions =
+                width >= 600
+                    ? (await actionsHeading.locator('..').boundingBox())!
+                    : { x: 0, y: 0, width: 0, height: 0 };
             const board = (await page.locator('.wd-pipeline').boundingBox())!;
             const sidebar = (await page.getByRole('main').locator('aside').boundingBox())!;
             const autopilot = (await page.getByRole('heading', { name: 'Autopilot', exact: true }).boundingBox())!;
@@ -367,14 +377,19 @@ test('Professional pipeline panels retain empty and populated partnerships acros
                     fullPage: true,
                 });
         }
-        const end = page.getByRole('button', { name: 'End partnership', exact: true });
-        await end.click();
+        // Ending a partnership sits in the Brand's actions menu (UXR-07).
+        const end = page.getByRole('button', { name: 'Actions for Panel Brand', exact: true });
+        const endItem = page.getByRole('menuitem', { name: 'End partnership…', exact: true });
         const confirmation = page.getByRole('dialog', { name: 'End partnership?', exact: true });
+        await end.click();
+        await endItem.click();
         await expect(confirmation).toContainText('Panel Brand');
         await expect(confirmation.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(end).toBeFocused();
-        await confirmMutation(page, end, 'End partnership');
+        await end.click();
+        await endItem.click();
+        await confirmation.getByRole('button', { name: 'End partnership', exact: true }).click();
         await expect(page).toHaveURL(/\/professional$/);
         await page.goto('/professional/leads');
         await expect(page.getByText('No active partnerships. Accept a brand invitation to connect.')).toBeVisible();

@@ -189,3 +189,65 @@ it('labels Brand figures as relationships or registrations and hides invitation 
         'Cedar Creator updated shared details for Harbor Hotel',
     );
 });
+
+it('lists what needs attention with overdue items first, each opening its record (UXR-11)', () => {
+    const base = creator();
+    const wrapper = view({
+        experience: 'partner',
+        home: creator({
+            tasks: {
+                ...base.tasks,
+                reminders: [
+                    { id: 'r2', title: 'Send deck', due_at: '2999-01-01T00:00:00Z', lead: null, entry_id: null },
+                    {
+                        id: 'r1',
+                        title: 'Call back',
+                        due_at: '2020-01-02T00:00:00Z',
+                        lead: 'Cedar Coffee',
+                        entry_id: 'e1',
+                    },
+                ],
+                leadsDue: 7,
+                dueLeads: [{ id: 'e9', name: 'Harbor Hotel', next_action_due: '2020-01-01T00:00:00Z' }],
+                approvals: 2,
+            },
+        }),
+    });
+    expect(wrapper.get('#home-tasks-title').text()).toBe('Needs attention');
+    const tasks = wrapper.findAll('.wd-home-task');
+    expect(tasks.map((task) => task.attributes('href'))).toEqual([
+        '/partner/leads?entry=e9',
+        '/partner/contacts?entry=e1',
+        '/partner/contacts?state=due',
+        '/partner/onboarding?request=o1',
+        '/automation',
+    ]);
+    // Overdue is stated in text, not only by colour.
+    expect(tasks[0]!.text()).toContain('Next action: Harbor Hotel');
+    expect(tasks[0]!.text()).toContain('Overdue');
+    expect(tasks[1]!.text()).toContain('Overdue reminder');
+    expect(tasks[2]!.classes()).not.toContain('is-urgent');
+    expect(tasks[4]!.text()).toBe('2 follow-up drafts waiting for your approval');
+    expect(wrapper.text()).toContain('View all leads with a next action due (7)');
+});
+
+it('says when nothing needs attention and links to the leads board', () => {
+    const wrapper = view({
+        experience: 'professional',
+        home: creator({
+            tasks: {
+                reminders: [],
+                reminderTotal: 0,
+                onboarding: [],
+                onboardingTotal: 0,
+                leadsDue: 0,
+                dueLeads: [],
+                approvals: 0,
+            },
+        }),
+    });
+    expect(wrapper.findAll('.wd-home-task')).toHaveLength(0);
+    const empty = wrapper.get('.wd-home-tasks .wd-home-muted');
+    expect(empty.text()).toContain('Nothing needs attention.');
+    expect(empty.get('a').attributes('href')).toBe('/professional/leads');
+});

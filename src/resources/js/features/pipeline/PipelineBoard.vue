@@ -4,6 +4,7 @@ const { professional, path, clientLabel } = useWorkspaceExperience();
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Search } from '@lucide/vue';
 import FilterChips, { type FilterChip } from '../../components/FilterChips.vue';
+import SelectField from '../../components/SelectField.vue';
 import PipelineColumn from './PipelineColumn.vue';
 import { pipelineStages } from './stages';
 import { money } from './money';
@@ -150,6 +151,16 @@ const extraColumns = computed(() =>
     ),
 );
 const headerAmounts = computed(() => props.totals.map((row) => money(row.amount_minor, row.currency)));
+// Phones (UXR-12) choose a stage from a select and read leads as a list; the board stays for 600px and wider.
+const stageOptions = computed(() =>
+    stageChips.value.map((chip) => ({ value: chip.value, label: `${chip.label} (${chip.count})` })),
+);
+const stageOf = (value: string) => pipelineStages.find((stage) => stage.value === value);
+function due(row: Entry): boolean {
+    return !!row.next_action_due && Date.parse(row.next_action_due) <= Date.now();
+}
+const shortDate = (value: string): string =>
+    new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 </script>
 <template>
     <div class="pipeline-root">
@@ -180,10 +191,23 @@ const headerAmounts = computed(() => props.totals.map((row) => money(row.amount_
             </div>
             <FilterChips
                 label="Filter by stage"
+                class="pipeline-wide"
                 :chips="stageChips"
                 :current="stageFilter"
                 :class="{ 'is-busy': busy }"
                 @select="(stage) => !busy && chooseSegment(stage)"
+            />
+            <SelectField
+                id="pipeline-stage"
+                class="pipeline-phone"
+                :model-value="stageFilter"
+                label="Filter by stage"
+                label-placement="inline"
+                compact
+                :options="stageOptions"
+                :searchable="false"
+                :disabled="busy"
+                @change="chooseSegment"
             />
             <form class="pipeline-toolbar" aria-label="Filter pipeline" @submit.prevent="apply">
                 <div class="pipeline-search">
@@ -214,9 +238,37 @@ const headerAmounts = computed(() => props.totals.map((row) => money(row.amount_
             <p v-if="loading" role="status" class="wd-hint">Loading leads…</p>
             <p v-if="error" role="alert" class="wd-field-error">{{ error }}</p>
             <template v-if="matchingCount > 0">
+                <ul class="pipeline-phone pipeline-list" aria-label="Leads">
+                    <li v-for="lead in entries" :key="lead.id">
+                        <button
+                            type="button"
+                            class="lead-row"
+                            :class="{ 'lead-moving': moving === lead.id }"
+                            @click="!moving && emit('open', lead.id)"
+                        >
+                            <span class="lead-row-main"
+                                ><span class="wd-sr-only">Open </span
+                                ><span class="lead-row-brand">{{ lead.brand_name }}</span
+                                ><span class="lead-row-amount">{{ money(lead.value_minor, lead.currency) }}</span></span
+                            >
+                            <span class="lead-row-meta">
+                                <span
+                                    class="stage-dot"
+                                    aria-hidden="true"
+                                    :style="{ background: stageOf(lead.stage)?.dot }"
+                                ></span
+                                >{{ stageOf(lead.stage)?.label ?? lead.stage }}
+                                <span v-if="due(lead)" class="tag tag-due">Action due</span>
+                                <span v-else-if="lead.next_action_due"
+                                    >· Next {{ shortDate(lead.next_action_due) }}</span
+                                >
+                            </span>
+                        </button>
+                    </li>
+                </ul>
                 <div
                     v-if="mainColumns.length"
-                    class="pipeline-scroll"
+                    class="pipeline-wide pipeline-scroll"
                     tabindex="0"
                     role="region"
                     aria-label="Five-stage pipeline"
@@ -238,7 +290,7 @@ const headerAmounts = computed(() => props.totals.map((row) => money(row.amount_
                 </div>
                 <div
                     v-if="extraColumns.length"
-                    class="pipeline-extra"
+                    class="pipeline-wide pipeline-extra"
                     role="group"
                     aria-label="Repeat Client and Lost stages"
                 >
@@ -463,11 +515,89 @@ const headerAmounts = computed(() => props.totals.map((row) => money(row.amount_
 .pipeline-card :deep(.wd-hint) {
     margin: 0;
 }
+.pipeline-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--wd-line);
+}
+.pipeline-list li {
+    border-bottom: 1px solid var(--wd-line);
+}
+.lead-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 2px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.lead-row:focus-visible {
+    outline: 3px solid var(--wd-focus);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+.lead-row.lead-moving {
+    opacity: 0.6;
+}
+.lead-row-main {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+.lead-row-brand {
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.lead-row-amount {
+    flex: none;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.lead-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: var(--wd-muted);
+    font-size: 13px;
+}
+.stage-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+}
+.tag-due {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--wd-warning-bg);
+    color: var(--wd-warning);
+    font-size: 12px;
+    font-weight: 700;
+}
 @media (max-width: 599px) {
     /* Once the header wraps, the value block reads from the left like the rest of the card. */
     .pipeline-value {
         align-items: flex-start;
         text-align: left;
+    }
+    .pipeline-wide,
+    .pipeline-subtitle {
+        display: none;
+    }
+}
+@media (min-width: 600px) {
+    .pipeline-phone {
+        display: none;
     }
 }
 @media (max-width: 480px) {

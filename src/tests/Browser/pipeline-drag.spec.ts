@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { changeRole, fixture, login, mutate, migrationFixture } from './helpers';
+import { boardViewport, changeRole, fixture, login, mutate, migrationFixture } from './helpers';
 
 test('board drag persists, retains filters, recovers stale versions and keeps the stage selector accessible', async ({
     page,
@@ -29,6 +29,7 @@ test('board drag persists, retains filters, recovers stale versions and keeps th
         });
         return (await response.json()).id as string;
     });
+    await boardViewport(page, info);
     await page.goto('/partner/leads?q=Drag&due=1');
     const board = page.locator('.pipeline-card');
     const card = board.locator('.lead-card');
@@ -120,6 +121,7 @@ for (const state of ['active', 'expired']) {
         const data = JSON.parse(migrationFixture('pipeline-access-fixture.php', email, state));
         await login(page, email);
         expect(await mutate(page, '/workspace/select', 'POST', { org_id: data.org })).toBe(200);
+        await boardViewport(page, info);
         await page.goto('/professional/leads');
         const card = page.getByRole('button', { name: /Open Saved client/ });
         if (state === 'active') {

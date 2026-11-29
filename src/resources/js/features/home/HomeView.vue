@@ -13,7 +13,7 @@ import type { BrandHome, CreatorHome, HomeProps, HomeStage, Money } from './type
 
 const props = defineProps<HomeProps & { workspaceName: string }>();
 
-type Task = { key: string; label: string; detail?: string; href: string; urgent?: boolean };
+type Task = { key: string; label: string; detail?: string; href: string; urgent?: boolean; at?: number };
 type Metric = { label: string; value: string; scope: string; href?: string };
 type Cell = { text: string; href?: string; stage?: string; muted?: boolean };
 /** Reads as `before` + linked `name` + `after`. */
@@ -84,23 +84,55 @@ const tasks = computed<Task[]>(() => {
                 : []),
         ];
     }
+    // Needs attention (UXR-11): each row opens its record; overdue work comes first, oldest first, and says so in text.
     const work = creator.value!.tasks;
     const now = Date.now();
-    return [
-        ...work.reminders.map((reminder) => ({
-            key: `reminder-${reminder.id}`,
-            label: reminder.lead ? `${reminder.title} · ${reminder.lead}` : reminder.title,
-            detail: new Date(reminder.due_at).getTime() < now ? 'Overdue' : `Due ${dateTime(reminder.due_at)}`,
-            urgent: new Date(reminder.due_at).getTime() < now,
-            href: `${base.value}/contacts?state=due`,
+    const timed: Task[] = [
+        ...work.reminders.map((reminder) => {
+            const at = new Date(reminder.due_at).getTime();
+            return {
+                key: `reminder-${reminder.id}`,
+                label: reminder.lead ? `${reminder.title} · ${reminder.lead}` : reminder.title,
+                detail:
+                    at < now
+                        ? `Overdue reminder, due ${dateTime(reminder.due_at)}`
+                        : `Reminder due ${dateTime(reminder.due_at)}`,
+                urgent: at < now,
+                at,
+                href: reminder.entry_id
+                    ? `${base.value}/contacts?entry=${reminder.entry_id}`
+                    : `${base.value}/contacts?state=due`,
+            };
+        }),
+        ...(work.dueLeads ?? []).map((lead) => ({
+            key: `lead-${lead.id}`,
+            label: `Next action: ${lead.name}`,
+            detail: lead.next_action_due ? `Overdue, due ${dateTime(lead.next_action_due)}` : 'Overdue',
+            urgent: true,
+            at: lead.next_action_due ? new Date(lead.next_action_due).getTime() : 0,
+            href: `${leadsHref.value}?entry=${lead.id}`,
         })),
+    ];
+    timed.sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent) || (a.at ?? 0) - (b.at ?? 0));
+    return [
+        ...timed,
         ...work.onboarding.map((request) => ({
             key: `onboarding-${request.id}`,
             label: `Review onboarding: ${request.lead ?? request.label}`,
             detail: request.submitted_at ? `Submitted ${shortDate(request.submitted_at)}` : undefined,
             href: `${base.value}/onboarding?request=${request.id}`,
         })),
-        ...(work.leadsDue
+        ...(work.approvals
+            ? [
+                  {
+                      key: 'approvals',
+                      label: `${count(work.approvals, 'follow-up draft')} waiting for your approval`,
+                      href: professional.value ? '/professional/automation' : '/automation',
+                  },
+              ]
+            : []),
+        // Older payloads without the named leads keep the single count.
+        ...(!work.dueLeads && work.leadsDue
             ? [
                   {
                       key: 'leads-due',
@@ -112,11 +144,16 @@ const tasks = computed<Task[]>(() => {
     ];
 });
 const tasksMore = computed(() => {
-    if (!creator.value) return null;
-    const { reminderTotal, reminders } = creator.value.tasks;
-    return reminderTotal > reminders.length
-        ? { href: `${base.value}/contacts?state=due`, label: `View all due reminders (${reminderTotal})` }
-        : null;
+    if (!creator.value) return [];
+    const { reminderTotal, reminders, leadsDue, dueLeads } = creator.value.tasks;
+    return [
+        ...(reminderTotal > reminders.length
+            ? [{ href: `${base.value}/contacts?state=due`, label: `View all due reminders (${reminderTotal})` }]
+            : []),
+        ...(dueLeads && leadsDue > dueLeads.length
+            ? [{ href: `${leadsHref.value}?due=1`, label: `View all leads with a next action due (${leadsDue})` }]
+            : []),
+    ];
 });
 
 // The contextual prompt points to an existing action this workspace can take.
@@ -346,26 +383,35 @@ function refresh(): void {
             <p>{{ workspaceName }}</p>
         </header>
 
-        <section class="wd-home-card wd-home-tasks" aria-labelledby="home-tasks-title">
-            <h2 id="home-tasks-title">Your tasks</h2>
+        <section
+            class="wd-home-card wd-home-tasks"
+            :class="{ 'is-attention': creator }"
+            aria-labelledby="home-tasks-title"
+        >
+            <h2 id="home-tasks-title">{{ creator ? 'Needs attention' : 'Your tasks' }}</h2>
             <ul v-if="tasks.length" class="wd-home-task-list">
                 <li v-for="task in tasks" :key="task.key">
                     <Link :href="task.href" class="wd-home-task" :class="{ 'is-urgent': task.urgent }"
-                        >{{ task.label
-                        }}<span v-if="task.detail" class="wd-home-task-detail">{{
-                            `\u00a0· ${task.detail}`
-                        }}</span></Link
+                        ><span class="wd-home-task-label">{{ task.label }}</span
+                        ><span v-if="task.detail" class="wd-home-task-detail"
+                            ><span class="wd-sr-only">, </span>{{ task.detail }}</span
+                        ></Link
                     >
                 </li>
             </ul>
             <p v-else class="wd-home-muted">
-                {{
-                    brand
-                        ? 'Nothing needs your attention right now.'
-                        : 'No reminders are due and nothing is waiting for review.'
-                }}
+                <template v-if="brand">Nothing needs your attention right now.</template>
+                <template v-else
+                    >Nothing needs attention. No reminders or next actions are overdue and nothing is waiting for
+                    review.
+                    <Link :href="leadsHref" class="wd-home-link">{{
+                        professional ? 'Open Client leads' : 'Open My leads'
+                    }}</Link></template
+                >
             </p>
-            <Link v-if="tasksMore" :href="tasksMore.href" class="wd-home-link">{{ tasksMore.label }}</Link>
+            <Link v-for="more in tasksMore" :key="more.href" :href="more.href" class="wd-home-link">{{
+                more.label
+            }}</Link>
         </section>
 
         <section
