@@ -7,13 +7,14 @@ import LeadManager from '../pipeline/LeadManager.vue';
 import PipelineBoard from '../pipeline/PipelineBoard.vue';
 import PartnerChrome from './PartnerChrome.vue';
 import StatusBadge from '../../components/StatusBadge.vue';
+import RowActionMenu, { type RowAction } from '../../components/RowActionMenu.vue';
 import { formatMoney } from '../finance/amounts';
 import { money } from '../pipeline/money';
 import type { PortalData } from './types';
 const props = defineProps<{ data: PortalData; fixture?: boolean }>();
 // Synthetic reference content cannot be enabled in a production build.
 const fixture = import.meta.env.DEV && props.fixture === true;
-defineEmits<{ invite: []; remove: [id: string, trigger: HTMLElement] }>();
+const emit = defineEmits<{ invite: []; remove: [id: string, trigger: HTMLElement] }>();
 const leadManager = ref<InstanceType<typeof LeadManager> | null>(null);
 // Date uses the browser's local timezone rather than the application server's timezone.
 const now = ref(new Date());
@@ -52,6 +53,21 @@ const rewardsCard = computed(() => {
         href: path('/partner/incentives'),
     };
 });
+// Each Brand's actions sit in its own menu; ending a partnership is the destructive item (UXR-07).
+function relationshipActions(id: string): RowAction[] {
+    return [
+        { label: 'Manage sharing', href: path('/partner/brand-sharing') },
+        ...(props.data.canManage
+            ? [
+                  {
+                      label: 'End partnership…',
+                      danger: true,
+                      select: (trigger: HTMLElement) => emit('remove', id, trigger),
+                  },
+              ]
+            : []),
+    ];
+}
 const summary = computed<{ label: string; value: string; hint: string; href?: string }[]>(() => [
     {
         label: 'Open pipeline',
@@ -82,15 +98,17 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
         <main id="main-content" class="pro-leads wd-portal-page flex flex-col gap-6 pt-7 pb-12">
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <p class="mb-1 text-[14px] text-muted">{{ fixture ? 'Saturday, 17 October' : today }}</p>
-                    <h1 class="font-display text-[34px] leading-[1.1] font-bold">
+                    <p class="mb-1 text-[14px] text-muted max-[599px]:hidden">
+                        {{ fixture ? 'Saturday, 17 October' : today }}
+                    </p>
+                    <h1 class="font-display text-[34px] leading-[1.1] font-bold max-[599px]:text-[28px]">
                         {{
                             professional
                                 ? 'Client leads'
                                 : `${greeting}, ${fixture ? 'Bea' : data.account.name.split(' ')[0]}`
                         }}
                     </h1>
-                    <p class="mt-2 text-[15px] text-ink-soft">
+                    <p class="mt-2 text-[15px] text-ink-soft max-[599px]:hidden">
                         <template v-if="fixture"
                             >You have <strong>4 actions</strong> today. Autopilot handled <strong>14 tasks</strong> for
                             you this week.</template
@@ -105,7 +123,7 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
                     <a
                         v-if="professional"
                         :href="path('/partner/media-kit')"
-                        class="rounded-[10px] border border-line-strong bg-white px-4 py-[11px] text-[14px] font-semibold text-ink"
+                        class="min-h-11 rounded-[10px] border border-line-strong bg-white px-4 py-[11px] text-[14px] font-semibold text-ink"
                     >
                         Share my lead link
                     </a>
@@ -113,7 +131,7 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
                         v-else
                         type="button"
                         @click="open(path('/partner/media-kit'))"
-                        class="rounded-[10px] border border-line-strong bg-white px-4 py-[11px] text-[14px] font-semibold text-ink"
+                        class="min-h-11 rounded-[10px] border border-line-strong bg-white px-4 py-[11px] text-[14px] font-semibold text-ink"
                     >
                         Share my lead link
                     </button>
@@ -121,17 +139,27 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
                         type="button"
                         v-if="fixture || data.pipeline?.canWrite"
                         @click="!fixture && leadManager?.openCreate()"
-                        class="rounded-[10px] bg-brand px-4 py-[11px] text-[14px] font-semibold text-white"
+                        class="min-h-11 rounded-[10px] bg-brand px-4 py-[11px] text-[14px] font-semibold text-white"
                     >
                         + Add lead
                     </button>
                 </div>
             </div>
 
+            <!-- Phones (UXR-12): one summary line instead of tall tiles, so the first lead is on the first screen. -->
+            <p v-if="!professional && !fixture" class="text-[14px] text-ink-soft min-[600px]:hidden">
+                <strong>{{ summary[0]!.label }}:</strong> {{ summary[0]!.value }}
+                <template v-if="rewardsCard.value !== 'None yet'"
+                    >·
+                    <Link :href="rewardsCard.href" class="font-semibold underline"
+                        >{{ rewardsCard.label }}: {{ rewardsCard.value }}</Link
+                    ></template
+                >
+            </p>
             <section
                 v-if="!professional"
                 aria-label="Summary"
-                class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4"
+                class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 max-[599px]:hidden"
             >
                 <template v-if="fixture">
                     <div class="rounded-[14px] border border-line bg-white px-5 py-[18px]">
@@ -175,7 +203,7 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
 
             <div class="flex flex-wrap items-start gap-6">
                 <div class="flex min-w-0 flex-[999_1_640px] flex-col gap-6">
-                    <section class="rounded-2xl border border-line bg-white p-5">
+                    <section class="rounded-2xl border border-line bg-white p-5 max-[599px]:hidden">
                         <template v-if="fixture">
                             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                                 <h2 class="font-display text-[18px] font-bold">Today's next best actions</h2>
@@ -556,7 +584,13 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
                                 :key="row.id"
                                 class="mt-3 rounded-xl bg-white/7 p-3.5"
                             >
-                                <strong>{{ row.brand_name }}</strong>
+                                <div class="flex items-start justify-between gap-3">
+                                    <strong class="min-w-0 [overflow-wrap:anywhere]">{{ row.brand_name }}</strong>
+                                    <RowActionMenu
+                                        :label="`Actions for ${row.brand_name}`"
+                                        :actions="relationshipActions(row.id)"
+                                    />
+                                </div>
                                 <p v-if="row.paused" class="mt-1 text-[13px] text-lilac">
                                     <StatusBadge label="Paused" tone="warning" />
                                     <span class="mt-1 block"
@@ -570,14 +604,6 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
                                             : 'Active partnership · tiers and commissions unavailable'
                                     }}
                                 </p>
-                                <button
-                                    v-if="data.canManage"
-                                    class="wd-action-danger mt-2 text-[13px]"
-                                    type="button"
-                                    @click="$emit('remove', row.id, $event.currentTarget as HTMLElement)"
-                                >
-                                    End partnership
-                                </button>
                             </div>
                             <p v-if="!data.relationships.length" class="text-[13px] text-lilac">
                                 No active partnerships. Accept a brand invitation to connect.

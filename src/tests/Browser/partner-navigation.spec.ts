@@ -69,14 +69,15 @@ test('partner URLs, avatar navigation, modal focus and paginated drawer history'
     await expect(page).toHaveURL(/\/partner\/leads\?/);
     await expect(page.getByLabel('Search brands', { exact: true })).toHaveValue('Route');
     await page.getByRole('button', { name: 'Next 25 leads', exact: true }).click();
-    const board = page.getByRole('region', { name: 'Five-stage pipeline' });
-    await expect(board.getByRole('button')).toHaveCount(2);
-    await board.getByRole('button').first().click();
+    // Board cards on wider screens, list rows on phones (UXR-12); only the visible layout is counted.
+    const leads = page.getByRole('button', { name: /^Open Route lead/ });
+    await expect(leads).toHaveCount(2);
+    await leads.first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page).toHaveURL(/\/partner\/leads\?.*entry=/);
     await page.goBack();
     await expect(page.getByRole('dialog')).not.toBeVisible();
-    await expect(board.getByRole('button')).toHaveCount(2);
+    await expect(leads).toHaveCount(2);
     const nav = await portalNavigation(page, 'Partner');
     await expect(nav.getByRole('link', { name: 'Campaigns', exact: true })).toHaveAttribute(
         'href',
