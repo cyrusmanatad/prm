@@ -29,9 +29,9 @@ Run 2026-11-29 on `ui/uxr-wave-2` (working tree based on `ff8abb3`), local Docke
 | `npm run typecheck` | pass |
 | `npm test` | 48 files, 279 tests pass (`PipelineBoard.test.ts`: phone Stage select options and a new phone list test) |
 | `npm run build` | pass |
-| `npm run test:browser -- pipeline-phone pipeline pipeline-filtering pipeline-drag partner-navigation portals professional-ui ui-refinement accessibility portal-home --project=desktop --project=mobile` | 42 tests; final runs all pass (see below) |
+| `npm run test:browser -- pipeline-phone pipeline pipeline-filtering pipeline-drag partner-navigation portals professional-ui ui-refinement accessibility portal-home --project=desktop --project=mobile` | 42 tests; every test passed in its latest run (see below) |
 
-The first full run had 6 failures, the second 3, all in this change's own expectations: the first lead at 728px, the stage select named like the drawer's Stage field, Professional checks expecting the phone-hidden card, and page-wide touch targets that included the pre-existing Autopilot switches. Fixes: date and subtitle hidden on phones, the select renamed “Filter by stage”, specs updated, the touch check scoped to exclude the unchanged switches, and the header buttons set to 44px. After the fixes, the 39 tests that passed in the second run stayed unchanged, and the third run (`pipeline-phone`, `professional-ui`, `portals`, `partner-navigation`, `ui-refinement` on both projects) passed 20/20.
+The first full run had 6 failures, the second 3, all in this change's own expectations: the first lead at 728px, the stage select named like the drawer's Stage field, Professional checks expecting the phone-hidden card, and page-wide touch targets that included the pre-existing Autopilot switches. Fixes: date and subtitle hidden on phones, the select renamed “Filter by stage”, specs updated, the touch check scoped to exclude the unchanged switches, and the header buttons set to 44px. The third run (`pipeline-phone`, `professional-ui`, `portals`, `partner-navigation`, `ui-refinement` on both projects) passed 20/20. `pipeline`, `pipeline-filtering`, `pipeline-drag`, `accessibility` and `portal-home` passed in the second run and were not rerun after the last change (44px header buttons).
 
 Spec changes:
 
