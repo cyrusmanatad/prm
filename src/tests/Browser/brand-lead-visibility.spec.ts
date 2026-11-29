@@ -66,12 +66,23 @@ test('a partner registers a lead and the brand follows it through the hub, list,
         const roster = bp.getByRole('region', { name: 'Partners table' });
         await expect(roster.getByRole('row')).toHaveCount(11);
         const firstRow = roster.getByRole('row', { name: new RegExp(first!.name) });
-        await expect(firstRow.getByRole('link', { name: /0 leads registered by/ })).toHaveText('0');
+        await expect(firstRow.getByRole('link', { name: /0 leads registered by .* in the last 30 days/ })).toHaveText(
+            '0',
+        );
+        // Measured columns only (D46): no column reads "Unavailable" in every row.
+        await expect(roster.getByRole('columnheader')).toHaveText([
+            'Partner',
+            'Leads (30d)',
+            'Total registered',
+            'Last active',
+            'Actions',
+        ]);
+        await expect(roster).not.toContainText('Unavailable');
         await expect(firstRow).toContainText('Not yet recorded');
         await expect(
             roster
                 .getByRole('row', { name: new RegExp(second!.name) })
-                .getByRole('link', { name: /leads registered by/ }),
+                .getByRole('link', { name: /leads registered by .* in the last 30 days/ }),
         ).toHaveText('2');
         await expect(bp.getByRole('navigation', { name: 'Partners pages' })).toContainText(
             'Showing 1–10 of 13 matching partners',
@@ -124,7 +135,9 @@ test('a partner registers a lead and the brand follows it through the hub, list,
         // Brand: totals, roster figures and activity now include the registration and the sign-in.
         await bp.reload();
         await expect(summary).toContainText('Leads registered4');
-        await expect(firstRow.getByRole('link', { name: /1 leads registered by/ })).toHaveText('1');
+        await expect(firstRow.getByRole('link', { name: /1 leads registered by .* in the last 30 days/ })).toHaveText(
+            '1',
+        );
         await expect(firstRow).toContainText('Lead registered');
         await expect(firstRow.locator('time')).toHaveAttribute('title', /\d{4}/);
         // Paging keeps totals, and Back/Forward and reload keep the page.
@@ -141,11 +154,14 @@ test('a partner registers a lead and the brand follows it through the hub, list,
         await bp.goBack();
         await expect(bp).toHaveURL(/\/brand$/);
         await expect(roster.getByRole('row')).toHaveCount(11);
-        // Search narrows the roster only, and returns to the first page.
+        // Search filters as you type (D46), narrows the roster only, and returns to the first page.
         await bp.getByLabel('Search partners by name').fill('Roster Partner 1');
-        await bp.getByRole('button', { name: 'Search', exact: true }).click();
         await expect(bp).toHaveURL(/\/brand\?q=Roster(\+|%20)Partner(\+|%20)1$/);
         await expect(roster.getByRole('row')).toHaveCount(5);
+        await expect(bp.getByLabel('Search partners by name')).toBeFocused();
+        await expect(bp.getByRole('status').filter({ hasText: 'partners match' })).toHaveText(
+            '4 partners match “Roster Partner 1”',
+        );
         await expect(summary).toContainText('Active partners13');
         await bp.getByRole('button', { name: 'Clear search', exact: true }).click();
         await expect(roster.getByRole('row')).toHaveCount(11);
@@ -153,7 +169,7 @@ test('a partner registers a lead and the brand follows it through the hub, list,
         // The 30-day count opens exactly the matching registrations.
         await roster
             .getByRole('row', { name: new RegExp(second!.name) })
-            .getByRole('link', { name: /leads registered by/ })
+            .getByRole('link', { name: /leads registered by .* in the last 30 days/ })
             .click();
         await expect(bp).toHaveURL(
             new RegExp(`/brand/lead-registrations\\?partner=${second!.relationship}&window=30d$`),
@@ -301,27 +317,30 @@ test('a partner registers a lead and the brand follows it through the hub, list,
         await expect(list.getByRole('row')).toHaveCount(4);
         await expect(bp.locator('body')).not.toContainText('Kanto Cafe chain');
 
-        // Ending a partnership from its icon button: keyboard, confirmation, and a last page that empties.
+        // Ending a partnership from the row menu (D46): keyboard, confirmation, and a last page that empties.
         await bp.goto('/brand?page=2');
         await expect(roster.getByRole('row')).toHaveCount(4);
         const last = seed.partners[12]!;
-        const end = bp.getByRole('button', { name: `End partnership with ${last.name}`, exact: true });
-        await end.focus();
+        const menu = bp.getByRole('button', { name: `Actions for ${last.name}`, exact: true });
+        await menu.focus();
         await bp.keyboard.press('Enter');
+        await expect(bp.getByRole('menuitem', { name: 'View record', exact: true })).toBeVisible();
+        await bp.getByRole('menuitem', { name: 'End partnership…', exact: true }).click();
         const dialog = bp.getByRole('dialog', { name: 'End partnership?', exact: true });
         await expect(dialog).toContainText(last.name);
         await expect(dialog).toContainText('Shared relationship access ends on both sides');
         await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
         await bp.keyboard.press('Escape');
-        await expect(end).toBeFocused();
+        await expect(menu).toBeFocused();
         for (const row of seed.partners.slice(10)) {
             await bp.goto('/brand?page=2');
-            await confirmMutation(
-                bp,
-                bp.getByRole('button', { name: `End partnership with ${row.name}`, exact: true }),
-                'End partnership',
-                info,
-            );
+            await dismissNotifications(bp);
+            await bp.getByRole('button', { name: `Actions for ${row.name}`, exact: true }).click();
+            await bp.getByRole('menuitem', { name: 'End partnership…', exact: true }).click();
+            await bp
+                .getByRole('dialog', { name: 'End partnership?', exact: true })
+                .getByRole('button', { name: 'End partnership', exact: true })
+                .click();
             await expect(bp).toHaveURL(/\/brand$/);
             await dismissNotifications(bp);
         }
@@ -397,8 +416,8 @@ test('a partner can name the brand while adding a lead, or leave it private', as
         const row = bp
             .getByRole('region', { name: 'Partners table' })
             .getByRole('row', { name: new RegExp(seed.partners[0]!.name) });
-        await expect(row.getByRole('link', { name: /1 leads registered by/ })).toHaveText('1');
-        await row.getByRole('link', { name: /1 leads registered by/ }).click();
+        await expect(row.getByRole('link', { name: /1 leads registered by .* in the last 30 days/ })).toHaveText('1');
+        await row.getByRole('link', { name: /1 leads registered by .* in the last 30 days/ }).click();
         const list = bp.getByRole('region', { name: 'Lead registrations table' });
         await expect(list.getByRole('row')).toHaveCount(2);
         await expect(list).toContainText('Captured for the brand');

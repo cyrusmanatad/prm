@@ -130,7 +130,7 @@ export interface PortalData {
     relationships: Relationship[];
     partners?: PartnerRow[];
     partnerPagination?: PageMeta;
-    partnerFilters?: { q: string };
+    partnerFilters?: { q: string; sort?: string };
     metrics?: BrandMetrics;
     canManage: boolean;
     joinLink?: JoinLink | null;

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import PartnerAvatar from '../../components/PartnerAvatar.vue';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
-import { UserRoundMinus } from '@lucide/vue';
+import { ArrowDown, ArrowUp } from '@lucide/vue';
+import RowActionMenu, { type RowAction } from '../../components/RowActionMenu.vue';
 import BrandChrome from './BrandChrome.vue';
 import Pagination from '../../components/Pagination.vue';
 import StatusBadge from '../../components/StatusBadge.vue';
@@ -12,7 +13,7 @@ import type { PartnerRow, PortalData } from './types';
 const props = defineProps<{ data: PortalData; fixture?: boolean }>();
 // Synthetic reference content cannot be enabled in a production build.
 const fixture = import.meta.env.DEV && props.fixture === true;
-defineEmits<{ invite: []; remove: [id: string, trigger: HTMLElement] }>();
+const emit = defineEmits<{ invite: []; remove: [id: string, trigger: HTMLElement] }>();
 // Rows come from the server page. Older callers that pass only `relationships` get rows without figures.
 const partners = computed<PartnerRow[]>(
     () =>
@@ -24,17 +25,71 @@ const pagination = computed(
         props.data.partnerPagination ?? { page: 1, perPage: partners.value.length || 1, total: partners.value.length },
 );
 const applied = computed(() => props.data.partnerFilters?.q ?? '');
+const sort = computed(() => props.data.partnerFilters?.sort ?? 'since');
 const search = ref(applied.value);
-watch(applied, (value) => (search.value = value));
+watch(applied, (value) => {
+    if (value !== search.value.trim()) search.value = value;
+});
 const activePartners = computed(() => props.data.metrics?.activePartners ?? props.data.relationships.length);
-// Searching always returns to the first page; the address keeps the search for reload and Back/Forward.
+// Roster (D46): search filters as you type and headers sort on the server, so paging stays correct. Both return to the
+// first page; the address keeps them for reload and Back/Forward. The default order (since) stays out of the address.
+// The last search sent, so a field change made by the page itself (Clear search) does not queue a second visit.
+let requested = applied.value;
+function visit(params: { q?: string; sort?: string }): void {
+    const next = { q: params.q ?? applied.value, sort: params.sort ?? sort.value };
+    requested = next.q;
+    router.get(
+        `/brand${query({ q: next.q, sort: next.sort === 'since' ? null : next.sort })}`,
+        {},
+        {
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+        },
+    );
+}
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+watch(search, (value) => {
+    clearTimeout(searchTimer);
+    if (value.trim() === applied.value || value.trim() === requested) return;
+    searchTimer = setTimeout(() => visit({ q: value.trim() }), 300);
+});
+onBeforeUnmount(() => clearTimeout(searchTimer));
 function searchPartners(): void {
-    router.get('/brand', search.value.trim() ? { q: search.value.trim() } : {}, { preserveScroll: true });
+    clearTimeout(searchTimer);
+    if (search.value.trim() !== applied.value) visit({ q: search.value.trim() });
 }
 function clearSearch(): void {
-    router.get('/brand', {}, { preserveScroll: true });
+    clearTimeout(searchTimer);
+    visit({ q: '' });
+    search.value = '';
 }
-const pageHref = (page: number) => `/brand${query({ q: applied.value, page })}`;
+const pageHref = (page: number) =>
+    `/brand${query({ q: applied.value, sort: sort.value === 'since' ? null : sort.value, page })}`;
+const columns: { key: string; label: string; descending: boolean }[] = [
+    { key: 'name', label: 'Partner', descending: false },
+    { key: 'leads_30d', label: 'Leads (30d)', descending: true },
+    { key: 'leads_total', label: 'Total registered', descending: true },
+    { key: 'last_active', label: 'Last active', descending: true },
+];
+const since = (value: string) =>
+    new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+function rowActions(row: PartnerRow): RowAction[] {
+    return [
+        { label: 'View record', href: `/brand/partners/${row.id}` },
+        { label: 'Lead registrations', href: `/brand/lead-registrations${query({ partner: row.id })}` },
+        ...(props.data.canManage
+            ? [
+                  {
+                      label: 'End partnership…',
+                      danger: true,
+                      separated: true,
+                      select: (trigger: HTMLElement) => emit('remove', row.id, trigger),
+                  },
+              ]
+            : []),
+    ];
+}
 const summary = computed(() => [
     {
         label: 'Active partners',
@@ -365,7 +420,6 @@ const summary = computed(() => [
                                     placeholder="Search partners…"
                                     class="wd-table-input w-[220px] min-w-0 flex-[1_1_160px]"
                                 />
-                                <button type="submit" class="wd-table-button">Search</button>
                             </form>
                         </div>
                         <div class="mb-3 flex flex-wrap items-center gap-1.5">
@@ -380,6 +434,13 @@ const summary = computed(() => [
                             ><span v-else class="rounded-full bg-cream px-2.5 py-[5px] text-[12px]"
                                 >Segments unavailable</span
                             >
+                            <p role="status" class="sr-only">
+                                {{
+                                    applied
+                                        ? `${pagination.total} ${pagination.total === 1 ? 'partner matches' : 'partners match'} “${applied}”`
+                                        : `${pagination.total} partners`
+                                }}
+                            </p>
                         </div>
                         <div
                             v-if="partners.length"
@@ -388,17 +449,38 @@ const summary = computed(() => [
                             role="region"
                             aria-label="Partners table"
                         >
-                            <table class="w-full min-w-[820px] text-left text-[14px]">
+                            <table class="w-full min-w-[600px] text-left text-[14px]">
                                 <thead>
                                     <tr>
-                                        <th scope="col" class="p-3">Partner</th>
-                                        <th scope="col" class="p-3">Tier</th>
-                                        <th scope="col" class="p-3">Leads (30d)</th>
-                                        <th scope="col" class="p-3">Sales</th>
-                                        <th scope="col" class="p-3">Revenue</th>
-                                        <th scope="col" class="p-3">Health</th>
-                                        <th scope="col" class="p-3">Last active</th>
-                                        <th scope="col" class="p-3">Action</th>
+                                        <th
+                                            v-for="column in columns"
+                                            :key="column.key"
+                                            scope="col"
+                                            class="p-1.5"
+                                            :aria-sort="
+                                                sort === column.key
+                                                    ? column.descending
+                                                        ? 'descending'
+                                                        : 'ascending'
+                                                    : undefined
+                                            "
+                                        >
+                                            <button
+                                                type="button"
+                                                class="inline-flex min-h-11 items-center gap-1 rounded-md px-1.5 font-bold whitespace-nowrap hover:text-brand"
+                                                :class="{ 'text-brand': sort === column.key }"
+                                                @click="visit({ sort: sort === column.key ? 'since' : column.key })"
+                                            >
+                                                {{ column.label
+                                                }}<component
+                                                    :is="column.descending ? ArrowDown : ArrowUp"
+                                                    v-if="sort === column.key"
+                                                    :size="14"
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
+                                        </th>
+                                        <th scope="col" class="p-3"><span class="sr-only">Actions</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -423,11 +505,12 @@ const summary = computed(() => [
                                                             partnership is kept.</span
                                                         >
                                                     </p>
-                                                    <p v-else class="text-[12px] text-muted">Active partnership</p>
+                                                    <p v-else class="text-[12px] text-muted">
+                                                        Since {{ since(row.accepted_at) }}
+                                                    </p>
                                                 </div>
                                             </div>
                                         </th>
-                                        <td class="px-3 py-2 align-middle text-muted">Unavailable</td>
                                         <td class="px-3 py-2 align-middle">
                                             <Link
                                                 v-if="row.leads_30d !== null"
@@ -438,12 +521,19 @@ const summary = computed(() => [
                                                 }"
                                                 >{{ row.leads_30d }}</Link
                                             >
-                                            <span v-else class="text-muted">{{
-                                                row.paused ? 'Paused' : 'Unavailable'
-                                            }}</span>
+                                            <span v-else class="text-muted">Paused</span>
                                         </td>
-                                        <td v-for="column in 3" :key="column" class="px-3 py-2 align-middle text-muted">
-                                            Unavailable
+                                        <td class="px-3 py-2 align-middle">
+                                            <Link
+                                                v-if="row.leads_total !== null"
+                                                :href="`/brand/lead-registrations${query({ partner: row.id })}`"
+                                                class="wd-cell-link font-bold underline underline-offset-4 hover:text-brand"
+                                                v-bind="{
+                                                    'aria-label': `${row.leads_total} leads registered by ${row.creator_name} in total`,
+                                                }"
+                                                >{{ row.leads_total }}</Link
+                                            >
+                                            <span v-else class="text-muted">Paused</span>
                                         </td>
                                         <td class="px-3 py-2 align-middle">
                                             <template v-if="row.last_active">
@@ -460,17 +550,11 @@ const summary = computed(() => [
                                                 row.paused ? 'Paused' : 'Not yet recorded'
                                             }}</span>
                                         </td>
-                                        <td class="px-3 py-2 align-middle">
-                                            <button
-                                                v-if="data.canManage"
-                                                type="button"
-                                                class="wd-table-icon-button is-danger"
-                                                :aria-label="`End partnership with ${row.creator_name}`"
-                                                :title="`End partnership with ${row.creator_name}`"
-                                                @click="$emit('remove', row.id, $event.currentTarget as HTMLElement)"
-                                            >
-                                                <UserRoundMinus :size="16" aria-hidden="true" focusable="false" />
-                                            </button>
+                                        <td class="px-3 py-2 text-right align-middle">
+                                            <RowActionMenu
+                                                :label="`Actions for ${row.creator_name}`"
+                                                :actions="rowActions(row)"
+                                            />
                                         </td>
                                     </tr>
                                 </tbody>

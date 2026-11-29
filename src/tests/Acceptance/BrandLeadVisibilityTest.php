@@ -391,6 +391,13 @@ class BrandLeadVisibilityTest extends AcceptanceCase
             $roster = collect($leads->roster($brand, '', 1, $clock)['rows'])->keyBy('id');
             $this->assertSame([4, 2], [$roster[$one]['leads_total'], $roster[$one]['leads_30d']]);
             $this->assertSame([7, 0], [$roster[$two]['leads_total'], $roster[$two]['leads_30d']]);
+            // Roster sorts (D46) order the whole result in PostgreSQL; the default stays the acceptance order.
+            $order = fn (string $sort) => array_column($leads->roster($brand, '', 1, $clock, $sort)['rows'], 'id');
+            $this->assertSame([$one, $two], $order('since'));
+            $this->assertSame([$one, $two], $order('name'));
+            $this->assertSame([$two, $one], $order('leads_total'));
+            $this->assertSame([$one, $two], $order('leads_30d'));
+            $this->assertSame([$one, $two], $order('unknown'));
             // The row link's filtered list has exactly the row's count, and the card equals the unfiltered total.
             $this->assertSame(2, $leads->listing($brand, ['partner' => $one, 'window' => '30d'], 1, $clock)['total']);
             $this->assertSame(0, $leads->listing($brand, ['partner' => $two, 'window' => '30d'], 1, $clock)['total']);
@@ -513,6 +520,10 @@ class BrandLeadVisibilityTest extends AcceptanceCase
         }
         $this->getJson('/brand?page=2')->assertJsonPath('partnerPagination.page', 1)->assertJsonPath('partnerPagination.total', 10)->assertJsonCount(10, 'partners')->assertJsonPath('metrics.activePartners', 10);
         $this->getJson('/brand?page=0')->assertUnprocessable();
+        // Only the listed roster orders are accepted, and the chosen one is echoed for the headers.
+        $this->getJson('/brand?sort=leads_total')->assertOk()->assertJsonPath('partnerFilters.sort', 'leads_total');
+        $this->getJson('/brand')->assertJsonPath('partnerFilters.sort', 'since');
+        $this->getJson('/brand?sort=revenue')->assertUnprocessable();
     }
 
     public function test_last_active_counts_only_completed_partner_sign_ins_to_the_entered_workspace(): void

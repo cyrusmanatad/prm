@@ -1,4 +1,3 @@
-import { confirmMutation } from './confirmations';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { approvedBrand, fixture, login, mutate, openBrandHub } from './helpers';
@@ -122,12 +121,12 @@ test('same relationship appears in both portals, private leads survive removal, 
         await clean(bp);
         if (process.env.CAPTURE_BROWSER_IMAGES === '1')
             await bp.screenshot({ path: info.outputPath(`portal-brand-${info.project.name}.png`), fullPage: true });
-        await confirmMutation(
-            bp,
-            bp.getByRole('button', { name: 'End partnership with Role test workspace', exact: true }),
-            'End partnership',
-            info,
-        );
+        // The Brand ends it from the roster row menu (D46).
+        await bp.getByRole('button', { name: 'Actions for Role test workspace', exact: true }).click();
+        await bp.getByRole('menuitem', { name: 'End partnership…', exact: true }).click();
+        const brandConfirmation = bp.getByRole('dialog', { name: 'End partnership?', exact: true });
+        await expect(brandConfirmation.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+        await brandConfirmation.getByRole('button', { name: 'End partnership', exact: true }).click();
         await expect(bp.getByText('No active partners. Invite a partner to begin.')).toBeVisible();
         await pp.reload();
         await expect(pp.getByText('No active partnerships. Accept a brand invitation to connect.')).toBeVisible();
