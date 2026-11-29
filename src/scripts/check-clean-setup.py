@@ -56,6 +56,8 @@ def main():
         config = (source / 'src/.env.example').read_text()
         values = {key: secrets.token_hex(24) for key in ['DB_PASSWORD', 'MIGRATION_DB_PASSWORD', 'POSTGRES_PASSWORD']}
         values['APP_KEY'] = 'base64:'+base64.b64encode(secrets.token_bytes(32)).decode()
+        # Partner setup encrypts payout details with its own key (D45); without it the payout journey cannot run.
+        values['PARTNER_SETUP_KEY'] = 'base64:'+base64.b64encode(secrets.token_bytes(32)).decode()
         values['APP_DEBUG'] = 'false'
         for key, value in values.items():
             config, count = re.subn(r'^'+key+r'=.*$', key+'='+value, config, flags=re.MULTILINE)
