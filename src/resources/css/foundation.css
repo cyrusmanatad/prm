@@ -2039,6 +2039,14 @@ summary:focus-visible {
     text-decoration: none;
     white-space: nowrap;
 }
+.wd-tab-soon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    color: var(--wd-muted);
+}
 .wd-tabs a:hover {
     color: var(--wd-brand);
 }

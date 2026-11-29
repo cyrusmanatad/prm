@@ -11,5 +11,7 @@
         <server name="MAIL_MAILER" value="array" force="true"/>
         <server name="OWNER_MFA_ENFORCED" value="false" force="true"/>
         <server name="SESSION_DRIVER" value="array" force="true"/>
+        <!-- Fixed, non-secret key for Partner payout tests only. -->
+        <server name="PARTNER_SETUP_KEY" value="base64:d2VhdmRhc2gtYWNjZXB0YW5jZS10ZXN0LWtleS0zMmI=" force="true"/>
     </php>
 </phpunit>

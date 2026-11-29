@@ -131,9 +131,7 @@ test('Professional Home sits beside the Professional Hub and keeps the drawer ac
     }
 });
 
-test('Brand Home shows relationships and registrations with Enablement and Payouts still unavailable', async ({
-    page,
-}, info) => {
+test('Brand Home shows relationships and registrations with Payouts still unavailable', async ({ page }, info) => {
     test.setTimeout(120_000);
     const mobile = isMobile(info);
     const email = `m1-browser-home-brand-${info.project.name}-${Date.now()}@example.test`;
@@ -156,11 +154,13 @@ test('Brand Home shows relationships and registrations with Enablement and Payou
         'href',
         '/brand/incentives',
     );
-    for (const name of ['Enablement', 'Payouts']) {
-        await expect(nav.getByText(name, { exact: true })).toBeVisible();
-        await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
-    }
-    await expect(nav.locator('.wd-soon-pill')).toHaveCount(2);
+    await expect(nav.getByRole('link', { name: 'Enablement', exact: true })).toHaveAttribute(
+        'href',
+        '/brand/enablement',
+    );
+    await expect(nav.getByText('Payouts', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Payouts', exact: true })).toHaveCount(0);
+    await expect(nav.locator('.wd-soon-pill')).toHaveCount(1);
     await page.keyboard.press('Escape');
     await check(page, mobile);
     if (!mobile) {

@@ -21,6 +21,8 @@ x-backend: &backend
     APP_ENV: production
     APP_DEBUG: 'false'
     APP_KEY: ${APP_KEY:?Set a fresh APP_KEY}
+    # Partner payout secrets (D45). Payout methods stay unavailable until this is set in staging.env.
+    PARTNER_SETUP_KEY: ${PARTNER_SETUP_KEY:-}
     APP_URL: ${APP_URL:?Set HTTPS APP_URL}
     STAGING_MODE: 'true'
     # Workspace-owner MFA. Enforced on staging since 2026-11-23 via OWNER_MFA_ENFORCED=true in staging.env (D36); the default is the fallback.

@@ -1,0 +1,1601 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Mockup – Partner setup (D45) · WeavDash</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap"
+        />
+        <style>
+            :root {
+                --wd-paper: #fbf7ef;
+                --wd-surface: #fff;
+                --wd-ink: #221a26;
+                --wd-body: #4a3f4f;
+                --wd-muted: #6b5f70;
+                --wd-brand: #8e1650;
+                --wd-brand-hover: #5e0e35;
+                --wd-brand-soft: #f6e3ec;
+                --wd-brand-wash: #f6edf1;
+                --wd-line: #eadfcb;
+                --wd-control-line: #d9cbb3;
+                --wd-divider: #f3ece0;
+                --wd-focus: #2f7f69;
+                --wd-success: #24614f;
+                --wd-success-bg: #e2f3ec;
+                --wd-warning: #7a4b12;
+                --wd-warning-bg: #f8eed9;
+                --wd-danger: #912238;
+                --wd-danger-bg: #fbecef;
+                --wd-font-body: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+                --wd-font-display: 'Bricolage Grotesque', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+            }
+            :root[data-appearance='purple'] {
+                --wd-brand: #641d73;
+                --wd-brand-hover: #3d1052;
+                --wd-brand-soft: #ede1f2;
+                --wd-brand-wash: #f4eef7;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--wd-paper);
+                color: var(--wd-ink);
+                font: 400 14px/1.5 var(--wd-font-body);
+            }
+            h1,
+            h2,
+            h3,
+            p,
+            dl,
+            dd {
+                margin: 0;
+            }
+            button,
+            input,
+            select,
+            textarea {
+                font: inherit;
+                color: inherit;
+            }
+            a {
+                color: var(--wd-brand);
+                font-weight: 600;
+            }
+            :focus-visible {
+                outline: 3px solid var(--wd-focus);
+                outline-offset: 2px;
+            }
+            .sr-only {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip: rect(0 0 0 0);
+                white-space: nowrap;
+            }
+            [hidden] {
+                display: none !important;
+            }
+
+            /* Prototype bar: not product UI. */
+            .proto {
+                position: sticky;
+                top: 0;
+                z-index: 60;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px 16px;
+                padding: 10px 16px;
+                background: #221a26;
+                color: #fff;
+                font-size: 13px;
+            }
+            .proto b {
+                padding: 2px 8px;
+                border-radius: 999px;
+                background: #f8d76b;
+                color: #221a26;
+                font-size: 11px;
+            }
+            .proto label {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .proto select {
+                padding: 4px 6px;
+                border: 0;
+                border-radius: 6px;
+                color: #221a26;
+            }
+            .note {
+                display: flex;
+                gap: 8px;
+                margin: 0 0 16px;
+                padding: 10px 12px;
+                border: 1px dashed #c9a24b;
+                border-radius: 10px;
+                background: #fffaf0;
+                color: #7a4b12;
+                font-size: 12.5px;
+            }
+            .note::before {
+                content: 'Design note';
+                flex: none;
+                font-weight: 700;
+            }
+            body.hide-notes .note {
+                display: none;
+            }
+
+            /* Shell */
+            .shell {
+                display: grid;
+                grid-template-columns: 248px minmax(0, 1fr);
+                min-height: calc(100vh - 44px);
+            }
+            .side {
+                padding: 16px 12px;
+                border-right: 1px solid var(--wd-line);
+                background: var(--wd-surface);
+            }
+            .side h4 {
+                margin: 14px 12px 6px;
+                color: var(--wd-muted);
+                font-size: 11.5px;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+            }
+            .nav-item {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                min-height: 40px;
+                padding: 6px 12px;
+                border-radius: 10px;
+                color: var(--wd-ink);
+                font-size: 14.5px;
+                font-weight: 500;
+            }
+            .nav-item.is-current {
+                background: var(--wd-brand-soft);
+                color: var(--wd-brand);
+                font-weight: 700;
+            }
+            .nav-item.is-soon {
+                color: var(--wd-muted);
+            }
+            .soon {
+                padding: 1px 8px;
+                border-radius: 999px;
+                background: var(--wd-brand-soft);
+                color: var(--wd-brand);
+                font-size: 11px;
+                font-weight: 700;
+            }
+            main {
+                min-width: 0;
+                max-width: 1180px;
+                padding: 28px 32px 64px;
+            }
+            .page-head {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: flex-end;
+                justify-content: space-between;
+                gap: 12px;
+                margin-bottom: 16px;
+            }
+            .page-head h1 {
+                font: 700 30px/1.15 var(--wd-font-display);
+            }
+            .desc {
+                max-width: 720px;
+                margin-top: 6px;
+                color: var(--wd-body);
+            }
+            .tabs {
+                display: flex;
+                gap: 4px;
+                margin: 0 0 16px;
+                border-bottom: 1px solid var(--wd-line);
+            }
+            .tab {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 10px 14px;
+                border-bottom: 3px solid transparent;
+                color: var(--wd-muted);
+                font-weight: 600;
+            }
+            .tab.is-current {
+                border-color: var(--wd-brand);
+                color: var(--wd-ink);
+            }
+            .card {
+                padding: 20px;
+                border: 1px solid var(--wd-line);
+                border-radius: 16px;
+                background: var(--wd-surface);
+            }
+            .card + .card {
+                margin-top: 16px;
+            }
+            .card h2 {
+                margin-bottom: 4px;
+                font: 700 18px var(--wd-font-display);
+            }
+            .muted {
+                color: var(--wd-muted);
+            }
+            .small {
+                font-size: 12.5px;
+            }
+            .figures {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 12px;
+                margin-bottom: 16px;
+            }
+            .figure {
+                padding: 14px 16px;
+                border: 1px solid var(--wd-line);
+                border-radius: 14px;
+                background: var(--wd-surface);
+            }
+            .figure strong {
+                display: block;
+                font: 700 24px var(--wd-font-display);
+            }
+            .figure.is-attention {
+                border-color: color-mix(in srgb, var(--wd-brand) 35%, var(--wd-line));
+                background: var(--wd-brand-wash);
+            }
+            .figure a {
+                font-size: 12.5px;
+            }
+            .chips {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin: 0 0 12px;
+            }
+            .chip {
+                padding: 5px 12px;
+                border: 1px solid var(--wd-control-line);
+                border-radius: 999px;
+                background: var(--wd-surface);
+                font-size: 13px;
+                font-weight: 600;
+            }
+            .chip.is-current {
+                border-color: var(--wd-brand);
+                background: var(--wd-brand);
+                color: #fff;
+            }
+            .table-wrap {
+                overflow-x: auto;
+                border: 1px solid var(--wd-line);
+                border-radius: 12px;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13.5px;
+            }
+            th {
+                padding: 10px 14px;
+                background: var(--wd-paper);
+                color: var(--wd-muted);
+                font-size: 11.5px;
+                letter-spacing: 0.05em;
+                text-align: left;
+                text-transform: uppercase;
+            }
+            td {
+                padding: 12px 14px;
+                border-top: 1px solid var(--wd-divider);
+                vertical-align: middle;
+            }
+            tr.is-selected td {
+                background: var(--wd-brand-wash);
+            }
+            .who,
+            td .masked {
+                white-space: nowrap;
+            }
+            .who {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-weight: 700;
+            }
+            .avatar {
+                display: grid;
+                place-items: center;
+                width: 30px;
+                height: 30px;
+                flex: none;
+                border-radius: 50%;
+                background: var(--wd-brand-soft);
+                color: var(--wd-brand);
+                font-size: 11px;
+                font-weight: 700;
+            }
+            .badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 2px 9px;
+                border-radius: 999px;
+                font-size: 12px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+            .b-ok {
+                background: var(--wd-success-bg);
+                color: var(--wd-success);
+            }
+            .b-wait {
+                background: var(--wd-warning-bg);
+                color: var(--wd-warning);
+            }
+            .b-alert {
+                background: var(--wd-danger-bg);
+                color: var(--wd-danger);
+            }
+            .b-none {
+                background: var(--wd-divider);
+                color: var(--wd-muted);
+            }
+            .b-brand {
+                background: var(--wd-brand-soft);
+                color: var(--wd-brand);
+            }
+            .button {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                min-height: 40px;
+                padding: 0 16px;
+                border: 1px solid transparent;
+                border-radius: 10px;
+                font-weight: 700;
+                cursor: pointer;
+                white-space: nowrap;
+            }
+            .primary {
+                background: var(--wd-brand);
+                color: #fff;
+            }
+            .secondary {
+                border-color: var(--wd-control-line);
+                background: var(--wd-surface);
+            }
+            .link-button {
+                padding: 0;
+                border: 0;
+                background: none;
+                color: var(--wd-brand);
+                font-weight: 700;
+                cursor: pointer;
+            }
+            .row {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 10px;
+            }
+            .spread {
+                justify-content: space-between;
+            }
+
+            /* Side panel */
+            .with-panel {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 420px;
+                gap: 16px;
+                align-items: start;
+            }
+            .panel {
+                position: sticky;
+                top: 60px;
+                overflow: hidden;
+                border: 1px solid var(--wd-line);
+                border-radius: 16px;
+                background: var(--wd-surface);
+                box-shadow: 0 16px 40px rgb(34 26 38 / 0.12);
+            }
+            .panel-head {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 16px 20px 12px;
+                border-bottom: 1px solid var(--wd-divider);
+            }
+            .panel-head h2 {
+                font: 700 20px var(--wd-font-display);
+            }
+            .panel-section {
+                padding: 16px 20px;
+                border-bottom: 1px solid var(--wd-divider);
+            }
+            .panel-section h3 {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-bottom: 10px;
+                font-size: 14px;
+            }
+            .facts {
+                display: grid;
+                grid-template-columns: 120px minmax(0, 1fr);
+                gap: 6px 12px;
+                font-size: 13.5px;
+            }
+            .facts dt {
+                color: var(--wd-muted);
+            }
+            .close {
+                display: grid;
+                place-items: center;
+                width: 40px;
+                height: 40px;
+                margin: -6px -10px 0 0;
+                border: 0;
+                border-radius: 10px;
+                background: none;
+                cursor: pointer;
+            }
+            .file {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 10px 12px;
+                border: 1px solid var(--wd-line);
+                border-radius: 10px;
+                background: var(--wd-paper);
+            }
+            .file-icon {
+                display: grid;
+                place-items: center;
+                width: 34px;
+                height: 40px;
+                flex: none;
+                border-radius: 6px;
+                background: var(--wd-danger-bg);
+                color: var(--wd-danger);
+                font-size: 10px;
+                font-weight: 800;
+            }
+            .file + .file {
+                margin-top: 8px;
+            }
+            .file .grow {
+                flex: 1;
+                min-width: 0;
+            }
+            .file strong {
+                display: block;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .flag {
+                display: flex;
+                gap: 10px;
+                margin-top: 12px;
+                padding: 12px;
+                border: 1px solid #e7c9a0;
+                border-radius: 10px;
+                background: var(--wd-warning-bg);
+                color: var(--wd-warning);
+                font-size: 13px;
+            }
+            .masked {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 14px;
+                letter-spacing: 0.04em;
+            }
+            .reveal-note {
+                margin-top: 8px;
+                color: var(--wd-muted);
+                font-size: 12px;
+            }
+            .timeline {
+                margin: 0;
+                padding: 0;
+                list-style: none;
+                font-size: 12.5px;
+            }
+            .timeline li {
+                padding: 4px 0 4px 16px;
+                border-left: 2px solid var(--wd-divider);
+                color: var(--wd-body);
+            }
+
+            /* Partner setup cards */
+            .brand-cards {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 16px;
+            }
+            .brand-card {
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+                padding: 20px;
+                border: 1px solid color-mix(in srgb, var(--wd-brand) 14%, var(--wd-line));
+                border-radius: 18px;
+                background: linear-gradient(180deg, var(--wd-brand-wash) 0%, var(--wd-surface) 40%);
+            }
+            .progress {
+                height: 8px;
+                border-radius: 999px;
+                background: var(--wd-brand-soft);
+            }
+            .progress span {
+                display: block;
+                height: 100%;
+                border-radius: inherit;
+                background: linear-gradient(90deg, var(--wd-brand), color-mix(in srgb, var(--wd-brand) 45%, #e0569a));
+            }
+            .steps {
+                display: grid;
+                gap: 10px;
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+            .step {
+                display: grid;
+                grid-template-columns: 28px minmax(0, 1fr) auto;
+                gap: 10px;
+                align-items: start;
+                padding: 12px;
+                border: 1px solid var(--wd-line);
+                border-radius: 12px;
+                background: var(--wd-surface);
+            }
+            .dot {
+                display: grid;
+                place-items: center;
+                width: 26px;
+                height: 26px;
+                border-radius: 50%;
+                background: var(--wd-divider);
+                color: var(--wd-muted);
+                font-size: 12px;
+                font-weight: 800;
+            }
+            .dot.is-done {
+                background: var(--wd-brand);
+                color: #fff;
+            }
+            .dot.is-alert {
+                background: var(--wd-warning-bg);
+                color: var(--wd-warning);
+            }
+            .step strong {
+                display: block;
+            }
+
+            /* Forms */
+            .grid2 {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 14px;
+            }
+            .field {
+                display: grid;
+                gap: 6px;
+                margin-bottom: 14px;
+            }
+            .field label,
+            .label {
+                font-size: 12.5px;
+                font-weight: 700;
+            }
+            .control {
+                width: 100%;
+                min-height: 44px;
+                padding: 9px 12px;
+                border: 1px solid var(--wd-control-line);
+                border-radius: 10px;
+                background: var(--wd-surface);
+            }
+            .control:focus-visible {
+                outline: none;
+                border-color: var(--wd-brand);
+                box-shadow: 0 0 0 3px var(--wd-brand-soft);
+            }
+            .hint {
+                color: var(--wd-muted);
+                font-size: 12px;
+            }
+            .methods {
+                display: grid;
+                gap: 10px;
+            }
+            .method {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 12px;
+                padding: 14px;
+                border: 1px solid var(--wd-line);
+                border-radius: 12px;
+            }
+            .method-icon {
+                display: grid;
+                place-items: center;
+                width: 42px;
+                height: 42px;
+                flex: none;
+                border-radius: 12px;
+                background: linear-gradient(135deg, var(--wd-brand), var(--wd-brand-hover));
+                color: #fff;
+                font-size: 11px;
+                font-weight: 800;
+            }
+            .method .grow {
+                flex: 1 1 200px;
+                min-width: 0;
+            }
+            .segmented {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 8px;
+                margin-bottom: 14px;
+            }
+            .segmented button {
+                min-height: 44px;
+                border: 1px solid var(--wd-control-line);
+                border-radius: 10px;
+                background: var(--wd-surface);
+                font-weight: 700;
+                cursor: pointer;
+            }
+            .segmented button[aria-pressed='true'] {
+                border-color: var(--wd-brand);
+                background: var(--wd-brand-wash);
+                box-shadow: inset 0 0 0 1px var(--wd-brand);
+                color: var(--wd-brand);
+            }
+            .secure {
+                display: flex;
+                gap: 10px;
+                padding: 12px 14px;
+                border-radius: 12px;
+                background: var(--wd-brand-wash);
+                color: var(--wd-body);
+                font-size: 13px;
+            }
+            .dropzone {
+                display: grid;
+                place-items: center;
+                gap: 6px;
+                padding: 28px 16px;
+                border: 2px dashed color-mix(in srgb, var(--wd-brand) 30%, var(--wd-line));
+                border-radius: 14px;
+                background: var(--wd-brand-wash);
+                text-align: center;
+            }
+            .shared-with {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            .checklist {
+                display: grid;
+                gap: 8px;
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+            .checklist label {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-height: 44px;
+                padding: 8px 12px;
+                border: 1px solid var(--wd-line);
+                border-radius: 10px;
+            }
+
+            /* Dialogs */
+            .backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 70;
+                display: grid;
+                place-items: center;
+                padding: 16px;
+                background: rgb(34 26 38 / 0.45);
+            }
+            .dialog {
+                display: flex;
+                flex-direction: column;
+                width: min(520px, 100%);
+                max-height: calc(100vh - 32px);
+                overflow: hidden;
+                border: 1px solid var(--wd-line);
+                border-radius: 16px;
+                background: var(--wd-surface);
+                box-shadow: 0 24px 60px rgb(34 26 38 / 0.25);
+            }
+            .dialog-head {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 16px 20px 12px;
+                border-bottom: 1px solid var(--wd-divider);
+            }
+            .dialog-head h2 {
+                font: 700 20px var(--wd-font-display);
+            }
+            .dialog-body {
+                overflow-y: auto;
+                padding: 16px 20px;
+            }
+            .dialog-foot {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+                gap: 10px;
+                padding: 12px 20px;
+                border-top: 1px solid var(--wd-divider);
+                background: var(--wd-paper);
+            }
+
+            @media (max-width: 1099px) {
+                .with-panel {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .panel {
+                    position: static;
+                }
+            }
+            @media (max-width: 899px) {
+                .shell {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .side {
+                    display: none;
+                }
+                .brand-cards,
+                .figures {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+                .brand-cards {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+            @media (max-width: 599px) {
+                main {
+                    padding: 20px 16px 48px;
+                }
+                .grid2,
+                .segmented {
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                }
+                .grid2 {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .facts {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .facts dt {
+                    margin-top: 6px;
+                }
+                .hide-small {
+                    display: none;
+                }
+                .dialog-foot .button {
+                    flex: 1 1 0;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="proto" role="region" aria-label="Mockup controls">
+            <b>Mockup</b>
+            <span>Partner setup (D45, Part A)</span>
+            <label
+                >Screen
+                <select id="screen">
+                    <optgroup label="Brand owner · Northline Living">
+                        <option value="b-list">Partner setup list</option>
+                        <option value="b-panel">Review a Partner</option>
+                        <option value="b-reveal">Reveal payout method</option>
+                        <option value="b-request">Request a new contract copy</option>
+                        <option value="b-templates">Contract templates</option>
+                    </optgroup>
+                    <optgroup label="Partner owner · Maya Chen Studio">
+                        <option value="p-setup">Setup checklist</option>
+                        <option value="p-profile">Profile and payout methods</option>
+                        <option value="p-method">Add a payout method</option>
+                        <option value="p-contract">Contract for one Brand</option>
+                        <option value="p-share">Share with a Brand</option>
+                    </optgroup>
+                </select></label
+            >
+            <label
+                >Accent
+                <select id="accent">
+                    <option value="burgundy">Burgundy (default)</option>
+                    <option value="purple">Purple</option>
+                </select></label
+            >
+            <label
+                >Notes
+                <select id="notes">
+                    <option value="show">Show design notes</option>
+                    <option value="hide">Hide design notes</option>
+                </select></label
+            >
+        </div>
+
+        <div class="shell">
+            <nav class="side" aria-label="Workspace tools">
+                <div data-role="brand">
+                    <div class="nav-item">Home</div>
+                    <h4>Partners</h4>
+                    <div class="nav-item">Partner hub</div>
+                    <div class="nav-item">Lead registrations</div>
+                    <h4>Programs</h4>
+                    <div class="nav-item">Campaigns</div>
+                    <div class="nav-item">Incentives</div>
+                    <div class="nav-item is-current">Enablement</div>
+                    <div class="nav-item is-soon">Payouts <span class="soon">Soon</span></div>
+                </div>
+                <div data-role="partner" hidden>
+                    <div class="nav-item">Home</div>
+                    <h4>Work</h4>
+                    <div class="nav-item">My leads</div>
+                    <div class="nav-item">Contacts and reminders</div>
+                    <div class="nav-item">Brand sharing</div>
+                    <h4>Programs</h4>
+                    <div class="nav-item">Campaigns</div>
+                    <div class="nav-item">Incentives</div>
+                    <div class="nav-item is-current">Enablement</div>
+                </div>
+            </nav>
+
+            <main>
+                <!-- ================= BRAND ================= -->
+                <section data-role="brand">
+                    <header class="page-head">
+                        <div>
+                            <h1>Enablement</h1>
+                            <p class="desc">
+                                Collect what you need to work with each Partner: their details, a signed contract
+                                and where to pay them. You pay outside WeavDash.
+                            </p>
+                        </div>
+                    </header>
+                    <div class="tabs" role="tablist" aria-label="Enablement views">
+                        <span class="tab" data-tab="setup">Partner setup</span>
+                        <span class="tab" data-tab="templates">Contract templates</span>
+                        <span class="tab">Kit <span class="soon">Soon</span></span>
+                    </div>
+
+                    <!-- Partner setup list (+ panel) -->
+                    <div data-screens="b-list b-panel b-reveal b-request">
+                        <p class="note">
+                            Kit (captions, guides and links) is Part B of D45, built after setup, so it shows Soon. The
+                            figures link to filtered views. "Payout changes to confirm" is the fraud guard: a changed
+                            method stays flagged until an owner or admin acknowledges it.
+                        </p>
+                        <div class="figures">
+                            <div class="figure"><strong>6 of 14</strong>Setup complete</div>
+                            <div class="figure is-attention">
+                                <strong>2</strong>Contracts to review<br /><a href="#">Review now</a>
+                            </div>
+                            <div class="figure is-attention">
+                                <strong>1</strong>Payout changes to confirm<br /><a href="#">Review now</a>
+                            </div>
+                            <div class="figure"><strong>5</strong>Not started</div>
+                        </div>
+                        <div class="with-panel">
+                            <div class="card">
+                                <div class="row spread" style="margin-bottom: 12px">
+                                    <h2>Partners</h2>
+                                    <span class="small muted">Only details a Partner shares with you appear here.</span>
+                                </div>
+                                <div class="chips" aria-label="Filter by setup status">
+                                    <span class="chip is-current">All 14</span>
+                                    <span class="chip">Needs your review 3</span>
+                                    <span class="chip">In progress 3</span>
+                                    <span class="chip">Complete 6</span>
+                                    <span class="chip">Not started 5</span>
+                                </div>
+                                <div class="table-wrap">
+                                    <table>
+                                        <caption class="sr-only">
+                                            Partner setup status
+                                        </caption>
+                                        <thead>
+                                            <tr>
+                                                <th>Partner</th>
+                                                <th>Details</th>
+                                                <th>Contract</th>
+                                                <th>Payout method</th>
+                                                <th class="hide-small">Updated</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr class="sel">
+                                                <td>
+                                                    <span class="who"
+                                                        ><span class="avatar">MC</span
+                                                        ><a href="#">Maya Chen Studio</a></span
+                                                    >
+                                                </td>
+                                                <td><span class="badge b-ok">✓ Shared</span></td>
+                                                <td><span class="badge b-wait">Submitted · review</span></td>
+                                                <td><span class="badge b-alert">⚠ Changed · confirm</span></td>
+                                                <td class="hide-small muted">28 Nov</td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <span class="who"
+                                                        ><span class="avatar">SP</span
+                                                        ><a href="#">Spaceship</a></span
+                                                    >
+                                                </td>
+                                                <td><span class="badge b-ok">✓ Shared</span></td>
+                                                <td><span class="badge b-wait">Submitted · review</span></td>
+                                                <td><span class="masked">GCash 0917 ••• 8834</span></td>
+                                                <td class="hide-small muted">27 Nov</td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <span class="who"
+                                                        ><span class="avatar">AI</span
+                                                        ><a href="#">Atelier Ines</a></span
+                                                    >
+                                                </td>
+                                                <td><span class="badge b-ok">✓ Shared</span></td>
+                                                <td><span class="badge b-ok">✓ Accepted</span></td>
+                                                <td><span class="masked">BPI •••• 4821</span></td>
+                                                <td class="hide-small muted">20 Nov</td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <span class="who"
+                                                        ><span class="avatar">AE</span
+                                                        ><a href="#">Amara Everyday</a></span
+                                                    >
+                                                </td>
+                                                <td><span class="badge b-ok">✓ Shared</span></td>
+                                                <td><span class="badge b-alert">Changes requested</span></td>
+                                                <td><span class="badge b-none">Not shared</span></td>
+                                                <td class="hide-small muted">19 Nov</td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <span class="who"
+                                                        ><span class="avatar">NH</span
+                                                        ><a href="#">North House Stories</a></span
+                                                    >
+                                                </td>
+                                                <td><span class="badge b-none">Not shared</span></td>
+                                                <td><span class="badge b-none">Awaiting signature</span></td>
+                                                <td><span class="badge b-none">Not shared</span></td>
+                                                <td class="hide-small muted">—</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p class="note" style="margin-top: 14px">
+                                    Payout values are masked in the list for everyone. Opening a Partner shows the
+                                    review panel; on tablets and phones it opens below the list. The real table uses the
+                                    shared data table, which stacks rows as cards on phones.
+                                </p>
+                            </div>
+
+                            <aside class="panel" data-screens="b-panel b-reveal b-request" aria-labelledby="panel-title">
+                                <header class="panel-head">
+                                    <div>
+                                        <p class="small muted">Partner setup</p>
+                                        <h2 id="panel-title">Maya Chen Studio</h2>
+                                        <span class="badge b-wait">2 of 3 complete · needs your review</span>
+                                    </div>
+                                    <button type="button" class="close" aria-label="Close Partner setup">✕</button>
+                                </header>
+                                <section class="panel-section">
+                                    <h3>Details <span class="small muted">Shared 18 Nov · updated 26 Nov</span></h3>
+                                    <dl class="facts">
+                                        <dt>Business name</dt>
+                                        <dd>Maya Chen Studio</dd>
+                                        <dt>Contact person</dt>
+                                        <dd>Maya Chen</dd>
+                                        <dt>Phone</dt>
+                                        <dd>+63 917 555 0142</dd>
+                                        <dt>Email</dt>
+                                        <dd>hello@mayachen.example</dd>
+                                        <dt>Mailing address</dt>
+                                        <dd>12 Kalayaan Ave, Diliman, Quezon City, Metro Manila 1101, Philippines</dd>
+                                    </dl>
+                                </section>
+                                <section class="panel-section">
+                                    <h3>Contract <span class="badge b-wait">Submitted · review</span></h3>
+                                    <div class="file">
+                                        <span class="file-icon" aria-hidden="true">PDF</span>
+                                        <span class="grow"
+                                            ><strong>Partner agreement 2026 · v2</strong
+                                            ><span class="small muted">Your template · 340 KB</span></span
+                                        >
+                                        <a href="#">Download</a>
+                                    </div>
+                                    <div class="file">
+                                        <span class="file-icon" aria-hidden="true">PDF</span>
+                                        <span class="grow"
+                                            ><strong>maya-chen-signed-agreement.pdf</strong
+                                            ><span class="small muted"
+                                                >Signed copy · 1.2 MB · uploaded 27 Nov ·
+                                                <span class="badge b-none">Unscanned (staging only)</span></span
+                                            ></span
+                                        >
+                                        <a href="#">Download</a>
+                                    </div>
+                                    <div class="row" style="margin-top: 12px">
+                                        <button type="button" class="button primary">Accept contract…</button>
+                                        <button type="button" class="button secondary">Request a new copy…</button>
+                                    </div>
+                                </section>
+                                <section class="panel-section">
+                                    <h3>Payout method <span class="badge b-brand">Preferred</span></h3>
+                                    <dl class="facts">
+                                        <dt>Method</dt>
+                                        <dd>Bank transfer</dd>
+                                        <dt>Bank</dt>
+                                        <dd>BPI · Katipunan branch</dd>
+                                        <dt>Account name</dt>
+                                        <dd>Maya Chen Studio</dd>
+                                        <dt>Account number</dt>
+                                        <dd>
+                                            <span class="masked" id="acct">•••• •••• 4821</span>
+                                            <button type="button" class="link-button" id="reveal-btn">Reveal…</button>
+                                        </dd>
+                                    </dl>
+                                    <p class="reveal-note" id="reveal-note" hidden>
+                                        Shown to you until you close this panel · this view is logged.
+                                    </p>
+                                    <div class="flag" role="status">
+                                        <span aria-hidden="true">⚠</span>
+                                        <div>
+                                            <strong>Changed on 28 Nov — confirm with Maya Chen Studio before paying.</strong>
+                                            <p>Previously GCash 0917 ••• 8834. Confirm the change by phone or in person.</p>
+                                            <button type="button" class="link-button" style="margin-top: 6px">
+                                                I confirmed this change…
+                                            </button>
+                                        </div>
+                                    </div>
+                                </section>
+                                <section class="panel-section">
+                                    <h3>History</h3>
+                                    <ul class="timeline">
+                                        <li>28 Nov · Payout method changed by Maya Chen</li>
+                                        <li>27 Nov · Signed contract uploaded</li>
+                                        <li>26 Nov · Details updated</li>
+                                        <li>18 Nov · Details and payout method shared</li>
+                                    </ul>
+                                </section>
+                            </aside>
+                        </div>
+                    </div>
+
+                    <!-- Contract templates -->
+                    <div data-screens="b-templates">
+                        <p class="note">
+                            One default template applies to all Partners; a Partner-specific template overrides it.
+                            Replacing a template keeps earlier versions, and contracts already accepted keep the version
+                            they were signed against.
+                        </p>
+                        <div class="card">
+                            <div class="row spread">
+                                <div>
+                                    <h2>Default template</h2>
+                                    <p class="muted small">Sent to every Partner without a specific template.</p>
+                                </div>
+                                <button type="button" class="button primary">Upload new version…</button>
+                            </div>
+                            <div class="file" style="margin-top: 14px">
+                                <span class="file-icon" aria-hidden="true">PDF</span>
+                                <span class="grow"
+                                    ><strong>Partner agreement 2026 · v2</strong
+                                    ><span class="small muted">Uploaded 20 Nov by Hana Noel · 340 KB</span></span
+                                >
+                                <a href="#">Download</a>
+                            </div>
+                            <details style="margin-top: 12px">
+                                <summary class="small" style="cursor: pointer; font-weight: 700">Earlier versions (1)</summary>
+                                <div class="file" style="margin-top: 8px">
+                                    <span class="file-icon" aria-hidden="true">PDF</span>
+                                    <span class="grow"
+                                        ><strong>Partner agreement 2026 · v1</strong
+                                        ><span class="small muted">Uploaded 2 Nov · 3 contracts signed against it</span></span
+                                    >
+                                    <a href="#">Download</a>
+                                </div>
+                            </details>
+                        </div>
+                        <div class="card">
+                            <div class="row spread">
+                                <div>
+                                    <h2>Partner-specific templates</h2>
+                                    <p class="muted small">For Partners on different terms.</p>
+                                </div>
+                                <button type="button" class="button secondary">Add for a Partner…</button>
+                            </div>
+                            <div class="table-wrap" style="margin-top: 14px">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Partner</th>
+                                            <th>Template</th>
+                                            <th class="hide-small">Uploaded</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>
+                                                <span class="who"><span class="avatar">SP</span>Spaceship</span>
+                                            </td>
+                                            <td>Agency agreement · v1</td>
+                                            <td class="hide-small muted">22 Nov</td>
+                                            <td><a href="#">Download</a></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h2>Upload a template</h2>
+                            <div class="dropzone" style="margin-top: 12px">
+                                <strong>Drop a PDF here or choose a file</strong>
+                                <span class="small muted">PDF only, up to 10 MB. Scanned before Partners can download it.</span>
+                                <button type="button" class="button secondary">Choose file</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= PARTNER ================= -->
+                <section data-role="partner" hidden>
+                    <header class="page-head">
+                        <div>
+                            <h1>Enablement</h1>
+                            <p class="desc">
+                                Brands you work with ask for your details, a signed contract and where to pay you. You
+                                choose what each Brand sees.
+                            </p>
+                        </div>
+                    </header>
+                    <div class="tabs" role="tablist" aria-label="Enablement views">
+                        <span class="tab" data-tab="psetup">Setup</span>
+                        <span class="tab" data-tab="pprofile">Profile and payout</span>
+                        <span class="tab">Kit <span class="soon">Soon</span></span>
+                    </div>
+
+                    <!-- Setup checklist -->
+                    <div data-screens="p-setup">
+                        <p class="note">
+                            One card per connected Brand, ordered by what needs action. Each step has one clear action.
+                            The profile and payout methods are entered once (Profile and payout tab) and shared per Brand.
+                        </p>
+                        <div class="brand-cards">
+                            <article class="brand-card" aria-labelledby="bc1">
+                                <div class="row spread">
+                                    <div>
+                                        <p class="small muted">Brand</p>
+                                        <h2 id="bc1" style="font: 700 19px var(--wd-font-display)">Northline Living</h2>
+                                    </div>
+                                    <span class="badge b-alert">Action needed</span>
+                                </div>
+                                <div>
+                                    <div class="row spread small"><strong>2 of 3 done</strong><span class="muted">Updated 28 Nov</span></div>
+                                    <div class="progress" style="margin-top: 6px"><span style="width: 66%"></span></div>
+                                </div>
+                                <ul class="steps">
+                                    <li class="step">
+                                        <span class="dot is-done" aria-hidden="true">✓</span>
+                                        <span><strong>Details shared</strong><span class="small muted">Shared 18 Nov</span></span>
+                                        <a href="#" class="small">Change</a>
+                                    </li>
+                                    <li class="step">
+                                        <span class="dot is-alert" aria-hidden="true">!</span>
+                                        <span
+                                            ><strong>Contract · new copy requested</strong
+                                            ><span class="small muted">“Please also initial page 3.” — Hana Noel, 28 Nov</span></span
+                                        >
+                                        <button type="button" class="button primary">Upload signed copy</button>
+                                    </li>
+                                    <li class="step">
+                                        <span class="dot is-done" aria-hidden="true">✓</span>
+                                        <span
+                                            ><strong>Payout method shared</strong
+                                            ><span class="small muted masked">BPI •••• 4821</span></span
+                                        >
+                                        <a href="#" class="small">Change</a>
+                                    </li>
+                                </ul>
+                            </article>
+                            <article class="brand-card" aria-labelledby="bc2">
+                                <div class="row spread">
+                                    <div>
+                                        <p class="small muted">Brand</p>
+                                        <h2 id="bc2" style="font: 700 19px var(--wd-font-display)">Winter Studio</h2>
+                                    </div>
+                                    <span class="badge b-none">Not started</span>
+                                </div>
+                                <div>
+                                    <div class="row spread small"><strong>0 of 3 done</strong><span class="muted">Connected 25 Nov</span></div>
+                                    <div class="progress" style="margin-top: 6px"><span style="width: 0%"></span></div>
+                                </div>
+                                <ul class="steps">
+                                    <li class="step">
+                                        <span class="dot" aria-hidden="true">1</span>
+                                        <span
+                                            ><strong>Share your details</strong
+                                            ><span class="small muted">Contact and address from your profile</span></span
+                                        >
+                                        <button type="button" class="button secondary">Share…</button>
+                                    </li>
+                                    <li class="step">
+                                        <span class="dot" aria-hidden="true">2</span>
+                                        <span
+                                            ><strong>Sign the contract</strong
+                                            ><span class="small muted">Download, sign, then upload the signed PDF</span></span
+                                        >
+                                        <button type="button" class="button secondary">Open</button>
+                                    </li>
+                                    <li class="step">
+                                        <span class="dot" aria-hidden="true">3</span>
+                                        <span
+                                            ><strong>Share a payout method</strong
+                                            ><span class="small muted">Winter Studio sees it masked</span></span
+                                        >
+                                        <button type="button" class="button secondary">Choose…</button>
+                                    </li>
+                                </ul>
+                            </article>
+                            <article class="brand-card" aria-labelledby="bc3">
+                                <div class="row spread">
+                                    <div>
+                                        <p class="small muted">Brand</p>
+                                        <h2 id="bc3" style="font: 700 19px var(--wd-font-display)">Habi Home</h2>
+                                    </div>
+                                    <span class="badge b-ok">✓ Complete</span>
+                                </div>
+                                <div>
+                                    <div class="row spread small"><strong>3 of 3 done</strong><span class="muted">Contract accepted 14 Nov</span></div>
+                                    <div class="progress" style="margin-top: 6px"><span style="width: 100%"></span></div>
+                                </div>
+                                <p class="small muted">Details, signed contract and GCash 0917 ••• 8834 shared. <a href="#">View</a></p>
+                            </article>
+                        </div>
+                    </div>
+
+                    <!-- Profile and payout -->
+                    <div data-screens="p-profile p-method p-share">
+                        <div class="card">
+                            <div class="row spread">
+                                <h2>Your details</h2>
+                                <span class="shared-with small muted"
+                                    >Shared with <span class="badge b-brand">Northline Living</span
+                                    ><span class="badge b-brand">Habi Home</span></span
+                                >
+                            </div>
+                            <p class="muted small" style="margin: 4px 0 14px">
+                                Entered once. Brands you share with see changes, marked with an Updated date.
+                            </p>
+                            <div class="grid2">
+                                <div class="field"><label for="f1">Legal or business name</label><input id="f1" class="control" value="Maya Chen Studio" /></div>
+                                <div class="field"><label for="f2">Contact person</label><input id="f2" class="control" value="Maya Chen" /></div>
+                                <div class="field"><label for="f3">Phone</label><input id="f3" class="control" value="+63 917 555 0142" /></div>
+                                <div class="field"><label for="f4">Email</label><input id="f4" class="control" value="hello@mayachen.example" /></div>
+                            </div>
+                            <div class="field"><label for="f5">Street address</label><input id="f5" class="control" value="12 Kalayaan Ave, Diliman" /></div>
+                            <div class="grid2">
+                                <div class="field"><label for="f6">City</label><input id="f6" class="control" value="Quezon City" /></div>
+                                <div class="field"><label for="f7">Province or state</label><input id="f7" class="control" value="Metro Manila" /></div>
+                                <div class="field"><label for="f8">Postal code</label><input id="f8" class="control" value="1101" /></div>
+                                <div class="field"><label for="f9">Country</label><input id="f9" class="control" value="Philippines" /></div>
+                            </div>
+                            <button type="button" class="button primary">Save details</button>
+                            <p class="note" style="margin-top: 14px">
+                                No tax ID, birth date or government ID (D45: a tax ID needs a privacy review first).
+                            </p>
+                        </div>
+                        <div class="card">
+                            <div class="row spread">
+                                <div>
+                                    <h2>Payout methods</h2>
+                                    <p class="muted small">Where Brands pay your rewards. WeavDash never moves money.</p>
+                                </div>
+                                <button type="button" class="button primary">+ Add payout method</button>
+                            </div>
+                            <div class="methods" style="margin-top: 14px">
+                                <div class="method">
+                                    <span class="method-icon" aria-hidden="true">BANK</span>
+                                    <span class="grow"
+                                        ><strong>BPI · Maya Chen Studio</strong> <span class="badge b-brand">Preferred</span
+                                        ><br /><span class="masked small">•••• •••• 4821</span>
+                                        <span class="small muted"> · Shared with Northline Living</span></span
+                                    >
+                                    <a href="#">Edit</a>
+                                </div>
+                                <div class="method">
+                                    <span class="method-icon" aria-hidden="true">GCASH</span>
+                                    <span class="grow"
+                                        ><strong>GCash · Maya Chen</strong><br /><span class="masked small">0917 ••• 8834</span>
+                                        <span class="small muted"> · Shared with Habi Home</span></span
+                                    >
+                                    <a href="#">Edit</a>
+                                </div>
+                                <div class="method">
+                                    <span class="method-icon" aria-hidden="true">PAYPAL</span>
+                                    <span class="grow"
+                                        ><strong>PayPal · Maya Chen</strong><br /><span class="masked small">m•••@mayachen.example</span>
+                                        <span class="small muted"> · Not shared</span></span
+                                    >
+                                    <a href="#">Edit</a>
+                                </div>
+                            </div>
+                            <div class="secure" style="margin-top: 14px">
+                                <span aria-hidden="true">🔒</span>
+                                <span
+                                    >Stored encrypted. Brands you share with see it masked; only their owners and admins
+                                    can reveal it, and each reveal is logged. Changing a method needs your password, and
+                                    the Brand is asked to confirm the change with you before paying.</span
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contract for one Brand -->
+                    <div data-screens="p-contract">
+                        <p class="small" style="margin-bottom: 12px"><a href="#">Setup</a> › Northline Living</p>
+                        <div class="card">
+                            <div class="row spread">
+                                <h2>Contract with Northline Living</h2>
+                                <span class="badge b-alert">New copy requested</span>
+                            </div>
+                            <div class="flag" role="status">
+                                <span aria-hidden="true">!</span>
+                                <div>
+                                    <strong>Northline Living asked for a new signed copy.</strong>
+                                    <p>“Please also initial page 3.” — Hana Noel, 28 Nov</p>
+                                </div>
+                            </div>
+                            <h3 style="margin: 18px 0 8px; font-size: 14px">1. Download the contract</h3>
+                            <div class="file">
+                                <span class="file-icon" aria-hidden="true">PDF</span>
+                                <span class="grow"
+                                    ><strong>Partner agreement 2026 · v2</strong
+                                    ><span class="small muted">From Northline Living · 340 KB</span></span
+                                >
+                                <a href="#">Download</a>
+                            </div>
+                            <h3 style="margin: 18px 0 8px; font-size: 14px">2. Sign it outside WeavDash</h3>
+                            <p class="small muted">Print and sign, or sign the PDF with your own tool.</p>
+                            <h3 style="margin: 18px 0 8px; font-size: 14px">3. Upload the signed PDF</h3>
+                            <div class="dropzone">
+                                <strong>Drop the signed PDF here or choose a file</strong>
+                                <span class="small muted">PDF only, up to 10 MB. Northline Living reviews it.</span>
+                                <button type="button" class="button primary">Choose file</button>
+                            </div>
+                            <h3 style="margin: 18px 0 8px; font-size: 14px">Earlier copies</h3>
+                            <div class="file">
+                                <span class="file-icon" aria-hidden="true">PDF</span>
+                                <span class="grow"
+                                    ><strong>maya-chen-signed-agreement.pdf</strong
+                                    ><span class="small muted">Uploaded 27 Nov · new copy requested 28 Nov</span></span
+                                >
+                                <a href="#">Download</a>
+                            </div>
+                        </div>
+                        <p class="note" style="margin-top: 14px">
+                            After upload the step reads "Submitted · Northline Living is reviewing", then "Accepted on
+                            [date]" with both files downloadable on both sides.
+                        </p>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- Dialogs -->
+        <div class="backdrop" data-screens="b-reveal" hidden>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d1">
+                <header class="dialog-head">
+                    <div>
+                        <h2 id="d1">Reveal payout method?</h2>
+                        <p class="small muted">Maya Chen Studio · BPI account ending 4821</p>
+                    </div>
+                    <button type="button" class="close" aria-label="Close">✕</button>
+                </header>
+                <div class="dialog-body">
+                    <p style="margin-bottom: 12px">
+                        The full account number is shown to you until you close the panel. This view is logged with your
+                        name and the time.
+                    </p>
+                    <div class="field">
+                        <label for="pw">Confirm your password</label>
+                        <input id="pw" class="control" type="password" autocomplete="current-password" />
+                    </div>
+                </div>
+                <footer class="dialog-foot">
+                    <button type="button" class="button secondary">Cancel</button>
+                    <button type="button" class="button primary" id="do-reveal">Reveal</button>
+                </footer>
+            </div>
+        </div>
+        <div class="backdrop" data-screens="b-request" hidden>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d2">
+                <header class="dialog-head">
+                    <div>
+                        <h2 id="d2">Request a new signed copy?</h2>
+                        <p class="small muted">Maya Chen Studio · Partner agreement 2026 · v2</p>
+                    </div>
+                    <button type="button" class="close" aria-label="Close">✕</button>
+                </header>
+                <div class="dialog-body">
+                    <p style="margin-bottom: 12px">
+                        Maya Chen Studio sees your reason and uploads a new signed PDF. The current copy stays in the
+                        history.
+                    </p>
+                    <div class="field">
+                        <label for="reason">Reason</label>
+                        <textarea id="reason" class="control" rows="3">Please also initial page 3.</textarea>
+                    </div>
+                </div>
+                <footer class="dialog-foot">
+                    <button type="button" class="button secondary">Cancel</button>
+                    <button type="button" class="button primary">Request new copy</button>
+                </footer>
+            </div>
+        </div>
+        <div class="backdrop" data-screens="p-method" hidden>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d3">
+                <header class="dialog-head">
+                    <div>
+                        <h2 id="d3">Add payout method</h2>
+                        <p class="small muted">Where Brands pay your rewards outside WeavDash.</p>
+                    </div>
+                    <button type="button" class="close" aria-label="Close">✕</button>
+                </header>
+                <div class="dialog-body">
+                    <span class="label">Method</span>
+                    <div class="segmented" role="group" aria-label="Method" style="margin-top: 6px">
+                        <button type="button" aria-pressed="true" data-method="bank">Bank</button>
+                        <button type="button" aria-pressed="false" data-method="gcash">GCash</button>
+                        <button type="button" aria-pressed="false" data-method="maya">Maya</button>
+                        <button type="button" aria-pressed="false" data-method="paypal">PayPal</button>
+                    </div>
+                    <div data-method-fields="bank">
+                        <div class="field"><label for="m1">Bank name</label><input id="m1" class="control" placeholder="e.g. BPI" /></div>
+                        <div class="field"><label for="m2">Account name</label><input id="m2" class="control" /></div>
+                        <div class="grid2">
+                            <div class="field"><label for="m3">Account number</label><input id="m3" class="control" inputmode="numeric" autocomplete="off" /></div>
+                            <div class="field"><label for="m4">Branch (optional)</label><input id="m4" class="control" /></div>
+                        </div>
+                    </div>
+                    <div data-method-fields="gcash maya" hidden>
+                        <div class="field"><label for="m5">Registered name</label><input id="m5" class="control" /></div>
+                        <div class="field"><label for="m6">Mobile number</label><input id="m6" class="control" inputmode="tel" placeholder="09XX XXX XXXX" /></div>
+                    </div>
+                    <div data-method-fields="paypal" hidden>
+                        <div class="field"><label for="m7">Account name</label><input id="m7" class="control" /></div>
+                        <div class="field"><label for="m8">PayPal email</label><input id="m8" class="control" type="email" /></div>
+                    </div>
+                    <label class="row small" style="margin-bottom: 14px"><input type="checkbox" /> Make this my preferred method</label>
+                    <div class="field">
+                        <label for="m9">Confirm your password</label>
+                        <input id="m9" class="control" type="password" autocomplete="current-password" />
+                        <span class="hint">Needed to add or change where you are paid.</span>
+                    </div>
+                    <div class="secure"><span aria-hidden="true">🔒</span><span>Stored encrypted and shown masked. It is not shared with any Brand until you choose to.</span></div>
+                </div>
+                <footer class="dialog-foot">
+                    <button type="button" class="button secondary">Cancel</button>
+                    <button type="button" class="button primary">Save method</button>
+                </footer>
+            </div>
+        </div>
+        <div class="backdrop" data-screens="p-share" hidden>
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d4">
+                <header class="dialog-head">
+                    <div>
+                        <h2 id="d4">Share with Winter Studio?</h2>
+                        <p class="small muted">Choose what Winter Studio can see.</p>
+                    </div>
+                    <button type="button" class="close" aria-label="Close">✕</button>
+                </header>
+                <div class="dialog-body">
+                    <ul class="checklist">
+                        <li>
+                            <label><input type="checkbox" checked /> <span><strong>Your details</strong><br /><span class="small muted">Name, contact person, phone, email and mailing address</span></span></label>
+                        </li>
+                        <li>
+                            <label><input type="radio" name="pm" checked /> <span><strong>BPI •••• 4821</strong> <span class="badge b-brand">Preferred</span></span></label>
+                        </li>
+                        <li>
+                            <label><input type="radio" name="pm" /> <span><strong>GCash 0917 ••• 8834</strong></span></label>
+                        </li>
+                        <li>
+                            <label><input type="radio" name="pm" /> <span><strong>Don’t share a payout method yet</strong></span></label>
+                        </li>
+                    </ul>
+                    <p class="small muted" style="margin-top: 12px">
+                        Winter Studio sees the payout method masked; its owners and admins can reveal it, and each reveal
+                        is logged. You can stop sharing at any time.
+                    </p>
+                </div>
+                <footer class="dialog-foot">
+                    <button type="button" class="button secondary">Cancel</button>
+                    <button type="button" class="button primary">Share</button>
+                </footer>
+            </div>
+        </div>
+
+        <script>
+            const screen = document.getElementById('screen');
+            function show(value) {
+                const role = value.startsWith('b-') ? 'brand' : 'partner';
+                document.querySelectorAll('[data-role]').forEach((el) => (el.hidden = el.dataset.role !== role));
+                document.querySelectorAll('[data-screens]').forEach((el) => {
+                    el.hidden = !el.dataset.screens.split(' ').includes(value);
+                });
+                const brandTab = value === 'b-templates' ? 'templates' : 'setup';
+                const partnerTab = value === 'p-setup' || value === 'p-contract' ? 'psetup' : 'pprofile';
+                document.querySelectorAll('[data-tab]').forEach((el) => {
+                    el.classList.toggle('is-current', el.dataset.tab === brandTab || el.dataset.tab === partnerTab);
+                });
+                document.querySelector('tr.sel').classList.toggle('is-selected', value !== 'b-list');
+                if (value !== 'b-reveal') resetReveal();
+            }
+            function resetReveal() {
+                document.getElementById('acct').textContent = '•••• •••• 4821';
+                document.getElementById('reveal-note').hidden = true;
+            }
+            document.getElementById('do-reveal').addEventListener('click', () => {
+                screen.value = 'b-panel';
+                show('b-panel');
+                document.getElementById('acct').textContent = '0123 4567 4821';
+                document.getElementById('reveal-note').hidden = false;
+            });
+            document.getElementById('reveal-btn').addEventListener('click', () => {
+                screen.value = 'b-reveal';
+                show('b-reveal');
+            });
+            document.querySelectorAll('[data-method]').forEach((button) =>
+                button.addEventListener('click', () => {
+                    document.querySelectorAll('[data-method]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+                    document.querySelectorAll('[data-method-fields]').forEach((el) => {
+                        el.hidden = !el.dataset.methodFields.split(' ').includes(button.dataset.method);
+                    });
+                }),
+            );
+            screen.addEventListener('change', () => show(screen.value));
+            document.getElementById('accent').addEventListener('change', (e) => (document.documentElement.dataset.appearance = e.target.value));
+            document.getElementById('notes').addEventListener('change', (e) => document.body.classList.toggle('hide-notes', e.target.value === 'hide'));
+            show(screen.value);
+        </script>
+    </body>
+</html>

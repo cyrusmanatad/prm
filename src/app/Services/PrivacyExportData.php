@@ -122,6 +122,30 @@ class PrivacyExportData
                 $data[$table] = $rows;
             }
         }
+        // Partner setup (D45), as row policies show it to this workspace. Added only when present, like incentives.
+        // A Brand sees payout methods masked; only the Partner's own export includes the full value it entered.
+        foreach ([
+            'partner_setup_profiles' => ['org_id,business_name,contact_name,phone,email,street,city,region,postal_code,country,version,updated_at', ['org_id']],
+            'partner_setup_shares' => ['partnership_id,profile,shared_at,updated_at', ['partnership_id']],
+            'partner_payout_shares' => ['partnership_id,method_id,snapshot,shared_at,changed_at,previous_masked,acknowledged_at', ['partnership_id']],
+            'partner_contract_templates' => 'id,partnership_id,version,name,checksum,size,scan_state,created_at',
+            'partner_contract_submissions' => 'id,partnership_id,template_id,name,checksum,size,scan_state,state,reason,decided_at,created_at,version',
+        ] as $table => $spec) {
+            [$columns, $order] = is_array($spec) ? $spec : [$spec, ['id']];
+            if ($rows = $this->read(DB::table($table), $columns, $order)) {
+                $data[$table] = $rows;
+            }
+        }
+        if ($methods = $this->read(DB::table('partner_payout_methods')->where('org_id', $org), 'id,kind,bank_name,branch,holder_name,secret,masked,preferred,version,created_at')) {
+            $vault = app(PayoutVault::class);
+            $data['partner_payout_methods'] = array_map(function ($row) use ($vault) {
+                $secret = $row['secret'];
+                unset($row['secret']);
+                $row['value'] = $vault->available() ? $vault->open($secret) : null;
+
+                return $row;
+            }, $methods);
+        }
         $data['shared_partner_profiles'] = $this->read(DB::query()->fromRaw('(SELECT p.id,app_partner_shared_profile(p.id) AS profile FROM partnerships p WHERE p.brand_org_id=?::uuid) AS shared', [$org]), 'id,profile');
         foreach ($data['shared_partner_profiles'] as &$profile) {
             $profile['profile'] = $profile['profile'] === null ? null : json_decode($profile['profile'], true, flags: JSON_THROW_ON_ERROR);

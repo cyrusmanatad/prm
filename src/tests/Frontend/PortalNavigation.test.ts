@@ -42,7 +42,7 @@ it('defines each experience menu with Home first and every existing unavailable 
         { group: 'Partners', items: ['Partner hub', 'Lead registrations'] },
         {
             group: 'Programs',
-            items: ['Campaigns', 'Incentives', 'Enablement (unavailable)', 'Payouts (unavailable)'],
+            items: ['Campaigns', 'Incentives', 'Enablement', 'Payouts (unavailable)'],
         },
     ]);
     const partner = labels('partner', true).flatMap((group) => group.items);
@@ -71,6 +71,7 @@ it('defines each experience menu with Home first and every existing unavailable 
     expect(labels('partner', true).find((group) => group.group === 'Programs')?.items).toEqual([
         'Campaigns',
         'Incentives',
+        'Enablement',
     ]);
     // Owner-only finance tools are hidden from other roles; the unavailable Earnings entry stays.
     const member = labels('partner', false).flatMap((group) => group.items);
@@ -206,7 +207,7 @@ it('opens the mobile drawer as a labelled modal dialog, closes on Escape and res
     expect(dialog!.textContent).toContain('Brand menu');
     expect(dialog!.textContent).toContain('Bea Studio');
     expect(dialog!.querySelector('[aria-current="page"]')?.textContent).toBe('Lead registrations');
-    expect([...dialog!.querySelectorAll('[aria-disabled="true"]')].map((item) => item.textContent)).toHaveLength(2);
+    expect([...dialog!.querySelectorAll('[aria-disabled="true"]')].map((item) => item.textContent)).toHaveLength(1);
     expect(dialog!.contains(document.activeElement)).toBe(true);
     dialog!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await flushPromises();
