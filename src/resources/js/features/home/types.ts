@@ -17,12 +17,16 @@ export interface HomeStage {
 export interface CreatorHome {
     clock: string;
     tasks: {
-        reminders: { id: string; title: string; due_at: string; lead: string | null }[];
+        reminders: { id: string; title: string; due_at: string; lead: string | null; entry_id?: string | null }[];
         reminderTotal: number;
         onboarding: { id: string; label: string; lead: string | null; submitted_at: string | null }[];
         onboardingTotal: number;
         /** Leads whose next action is due now or earlier. */
         leadsDue: number;
+        /** The first of those leads, oldest due first. */
+        dueLeads?: { id: string; name: string; next_action_due: string | null }[];
+        /** Follow-up drafts waiting for the user's approval. */
+        approvals?: number;
     };
     metrics: {
         openLeads: number;
