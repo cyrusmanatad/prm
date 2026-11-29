@@ -8,6 +8,7 @@ import BrandSharing from '../../resources/js/pages/BrandSharing.vue';
 import { confirmation } from '../../resources/js/composables/useConfirmation';
 import { relativeTime } from '../../resources/js/features/portals/activity';
 import type { PartnerRow } from '../../resources/js/features/portals/types';
+import RowActionMenu, { type RowAction } from '../../resources/js/components/RowActionMenu.vue';
 
 const router = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn() }));
 // The portal sidebar marks the current tool from the address, as on a real visit.
@@ -126,17 +127,27 @@ it('shows real roster figures, links and totals that do not depend on the page',
     expect(body[0]!.get('th a').attributes('href')).toBe('/brand/partners/p1');
     expect(body[0]!.get('th .wd-partner-avatar').text()).toBe('CC');
     expect(body[0]!.get('th .wd-partner-avatar').attributes('aria-hidden')).toBe('true');
+    // Measured columns only (D46): Leads (30d), Total registered, Last active, then the row menu.
+    expect(wrapper.findAll('thead th').map((cell) => cell.text())).toEqual([
+        'Partner',
+        'Leads (30d)',
+        'Total registered',
+        'Last active',
+        'Actions',
+    ]);
+    expect(wrapper.get('tbody').text()).not.toContain('Unavailable');
+    expect(body[0]!.get('th').text()).toContain('Since Nov 1, 2026');
+    expect(body[0]!.get('th').text()).not.toContain('Active partnership');
     // No registrations is a zero that still opens the matching filtered list.
-    const zero = body[0]!.findAll('td')[1]!.get('a');
+    const zero = body[0]!.findAll('td')[0]!.get('a');
     expect(zero.text()).toBe('0');
     expect(zero.attributes('href')).toBe('/brand/lead-registrations?partner=p1&window=30d');
-    expect(body[0]!.findAll('td')[5]!.text()).toBe('Not yet recorded');
-    expect(body[1]!.findAll('td')[1]!.get('a').text()).toBe('4');
-    expect(body[1]!.findAll('td')[5]!.text()).toContain('2 hours ago');
-    expect(body[1]!.findAll('td')[5]!.text()).toContain('Lead updated');
+    expect(body[0]!.findAll('td')[1]!.get('a').attributes('href')).toBe('/brand/lead-registrations?partner=p1');
+    expect(body[0]!.findAll('td')[2]!.text()).toBe('Not yet recorded');
+    expect(body[1]!.findAll('td')[0]!.get('a').text()).toBe('4');
+    expect(body[1]!.findAll('td')[2]!.text()).toContain('2 hours ago');
+    expect(body[1]!.findAll('td')[2]!.text()).toContain('Lead updated');
     expect(body[1]!.get('time').attributes('title')).toMatch(/2026/);
-    // Unrelated metrics stay unavailable.
-    expect(body[0]!.findAll('td')[0]!.text()).toBe('Unavailable');
     expect(wrapper.get('nav[aria-label="Partners pages"]').text()).toContain('Showing 1–2 of 13 matching partners');
     expect(wrapper.get('nav[aria-label="Partners pages"] a').attributes('href')).toBe('/brand?page=2');
     const nav = wrapper.get('nav[aria-label="Brand tools"]');
@@ -153,19 +164,53 @@ it('shows real roster figures, links and totals that do not depend on the page',
     expect(nav.findAll('[aria-disabled="true"]').map((item) => item.text())).toEqual(['Payouts, coming Soon']);
 });
 
-it('ends a partnership only through its named icon button and hides it from other roles', async () => {
+it('ends a partnership only through the row menu and hides it from other roles', async () => {
     const wrapper = show(mount(BrandDashboard, { props: { data: hub([partner()]) }, global: { stubs } }));
-    const button = wrapper.get('button[aria-label="End partnership with Cedar Creator"]');
-    expect(button.attributes('title')).toBe('End partnership with Cedar Creator');
-    expect(button.text()).toBe('');
-    await button.trigger('click');
+    expect(wrapper.find('button[aria-label^="End partnership"]').exists()).toBe(false);
+    const menu = wrapper.getComponent(RowActionMenu);
+    expect(menu.props('label')).toBe('Actions for Cedar Creator');
+    const actions = menu.props('actions') as RowAction[];
+    expect(actions.map((action) => action.label)).toEqual(['View record', 'Lead registrations', 'End partnership…']);
+    expect(actions[0]!.href).toBe('/brand/partners/p1');
+    expect(actions[1]!.href).toBe('/brand/lead-registrations?partner=p1');
+    expect(actions[2]!.danger).toBe(true);
+    actions[2]!.select!(document.createElement('button'));
     // The dashboard only asks; the page opens the confirmation and nothing is sent from here.
     expect(wrapper.emitted('remove')![0]![0]).toBe('p1');
     expect(router.delete).not.toHaveBeenCalled();
     const viewer = show(
         mount(BrandDashboard, { props: { data: hub([partner()], { canManage: false }) }, global: { stubs } }),
     );
-    expect(viewer.find('button[aria-label^="End partnership"]').exists()).toBe(false);
+    expect((viewer.getComponent(RowActionMenu).props('actions') as RowAction[]).map((action) => action.label)).toEqual([
+        'View record',
+        'Lead registrations',
+    ]);
+});
+
+it('sorts the roster on the server from the column headers', async () => {
+    const wrapper = show(mount(BrandDashboard, { props: { data: hub([partner()]) }, global: { stubs } }));
+    const header = (name: string) => wrapper.findAll('thead th').find((cell) => cell.text() === name)!;
+    await header('Total registered').get('button').trigger('click');
+    expect(router.get).toHaveBeenLastCalledWith(
+        '/brand?sort=leads_total',
+        {},
+        { preserveScroll: true, preserveState: true, replace: true },
+    );
+    const sorted = show(
+        mount(BrandDashboard, {
+            props: { data: hub([partner()], { partnerFilters: { q: 'ce', sort: 'last_active' } }) },
+            global: { stubs },
+        }),
+    );
+    const active = sorted.findAll('thead th').find((cell) => cell.text() === 'Last active')!;
+    expect(active.attributes('aria-sort')).toBe('descending');
+    // Clicking the active column returns to the default order; the search is kept.
+    await active.get('button').trigger('click');
+    expect(router.get).toHaveBeenLastCalledWith(
+        '/brand?q=ce',
+        {},
+        { preserveScroll: true, preserveState: true, replace: true },
+    );
 });
 
 it('keeps the roster search in the address, resets the page and explains an empty result', async () => {
@@ -183,9 +228,25 @@ it('keeps the roster search in the address, resets the page and explains an empt
     expect(wrapper.text()).toContain('No partners match this search');
     expect(wrapper.text()).toContain('All 13');
     expect((wrapper.get('#partner-search').element as HTMLInputElement).value).toBe('cedar');
-    await wrapper.get('#partner-search').setValue('harbor');
-    await wrapper.get('form[role="search"]').trigger('submit');
-    expect(router.get).toHaveBeenCalledWith('/brand', { q: 'harbor' }, { preserveScroll: true });
+    // Search filters as you type (D46): one visit after a 300ms pause, no Search button; Enter applies at once.
+    expect(wrapper.find('form[role="search"] button').exists()).toBe(false);
+    vi.useFakeTimers();
+    try {
+        await wrapper.get('#partner-search').setValue('har');
+        await wrapper.get('#partner-search').setValue('harbor');
+        vi.advanceTimersByTime(299);
+        expect(router.get).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(router.get).toHaveBeenCalledTimes(1);
+        expect(router.get).toHaveBeenCalledWith(
+            '/brand?q=harbor',
+            {},
+            { preserveScroll: true, preserveState: true, replace: true },
+        );
+    } finally {
+        vi.useRealTimers();
+    }
+    expect(wrapper.get('p[role="status"]').text()).toBe('0 partners match “cedar”');
 });
 
 const registrationList = (extra: Record<string, unknown> = {}) => ({
@@ -632,4 +693,29 @@ it('filters shared leads by state and Brand and summarises Brands and the shared
         .trigger('click');
     await flushPromises();
     expect(wrapper.find('#registration-lead').exists()).toBe(true);
+});
+
+it('clearing the search sends one visit and queues no delayed search', async () => {
+    vi.useFakeTimers();
+    try {
+        const wrapper = show(
+            mount(BrandDashboard, {
+                props: { data: hub([partner()], { partnerFilters: { q: 'cedar' } }) },
+                global: { stubs },
+            }),
+        );
+        await wrapper
+            .findAll('button')
+            .find((button) => button.text() === 'Clear search')!
+            .trigger('click');
+        vi.advanceTimersByTime(1000);
+        expect(router.get).toHaveBeenCalledTimes(1);
+        expect(router.get).toHaveBeenCalledWith(
+            '/brand',
+            {},
+            { preserveScroll: true, preserveState: true, replace: true },
+        );
+    } finally {
+        vi.useRealTimers();
+    }
 });

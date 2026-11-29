@@ -1,3 +1,5 @@
+**UI review wave 4 (2026-11-29, D46)** — approved review item UXR-04: the Partner hub roster shows measured columns only (Leads 30d, Total registered, Last active), a row actions menu, server-side sorting and search as you type; on branch `ui/uxr-wave-4`; see the [evidence](shared/ui-review-wave-4-evidence.md).
+
 **UI review wave 3 (2026-11-29)** — approved review item UXR-11: Partner and Professional Home show “Needs attention” (overdue leads by name, reminders, onboarding to review, follow-up drafts awaiting approval), each row opening its record; on branch `ui/uxr-wave-3`; see the [evidence](shared/ui-review-wave-3-evidence.md).
 
 **UI review wave 2 (2026-11-29)** — approved review items UXR-07 (End partnership in each Brand's actions menu) and UXR-12 (phone My leads: Stage select and lead list), on branch `ui/uxr-wave-2`; see the [evidence](shared/ui-review-wave-2-evidence.md).

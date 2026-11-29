@@ -3,6 +3,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import BrandDashboard from '../../resources/js/features/portals/BrandDashboard.vue';
 import PartnerDashboard from '../../resources/js/features/portals/PartnerDashboard.vue';
+import RowActionMenu, { type RowAction } from '../../resources/js/components/RowActionMenu.vue';
 
 vi.mock('@inertiajs/vue3', () => ({
     Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
@@ -86,14 +87,18 @@ it('labels a partner whose workspace is suspended as paused on the brand roster,
     wrappers.push(wrapper);
     const rows = wrapper.findAll('tbody tr');
     expect(rows).toHaveLength(2);
-    expect(rows[0]!.text()).toContain('Active partnership');
+    expect(rows[0]!.text()).toContain('Since');
     expect(rows[0]!.find('.wd-badge').exists()).toBe(false);
     expect(rows[1]!.get('.wd-badge').text()).toBe('Paused');
     expect(rows[1]!.text()).toContain("This partner's workspace is currently unavailable. The partnership is kept.");
-    expect(rows[1]!.text()).not.toContain('Active partnership');
+    expect(rows[1]!.text()).not.toContain('Since');
     expect(rows[1]!.text()).not.toMatch(/suspend/i);
-    expect(rows[1]!.find('button[aria-label="End partnership with Harbor Creator"]').exists()).toBe(true);
+    // Ending the partnership stays available in the row menu (D46).
+    const menu = rows[1]!.getComponent(RowActionMenu);
+    expect(menu.props('label')).toBe('Actions for Harbor Creator');
+    expect((menu.props('actions') as RowAction[]).at(-1)!.label).toBe('End partnership…');
     // A paused partner shows no figures: a zero would read as "no registrations".
+    expect(rows[1]!.findAll('td')[0]!.text()).toBe('Paused');
     expect(rows[1]!.findAll('td')[1]!.text()).toBe('Paused');
 });
 

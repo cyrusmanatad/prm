@@ -89,8 +89,9 @@ class PortalController extends Controller
         // `paused` tells a participant only that the other party's workspace is suspended; the relationship itself is unchanged.
         if ($portal === 'brand') {
             // The Brand roster is paged in PostgreSQL; `metrics` are full-result figures independent of the page and search.
-            $roster = $request->validate(['q' => ['nullable', 'string', 'max:120'], 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
-            $page = $leads->roster($org, $roster['q'] ?? '', (int) ($roster['page'] ?? 1), $leads->clock());
+            $roster = $request->validate(['q' => ['nullable', 'string', 'max:120'], 'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
+                'sort' => ['nullable', 'string', 'in:'.implode(',', array_keys(LeadRegistrations::ROSTER_SORTS))]]);
+            $page = $leads->roster($org, $roster['q'] ?? '', (int) ($roster['page'] ?? 1), $leads->clock(), $roster['sort'] ?? 'since');
             // `relationships` keeps its earlier shape for existing consumers and now holds the current roster page only.
             $relationships = array_map(fn ($row) => (object) ['id' => $row['id'], 'brand_name' => $row['brand_name'], 'creator_name' => $row['creator_name'],
                 'status' => $row['status'], 'accepted_at' => $row['accepted_at'], 'paused' => $row['paused']], $page['rows']);
@@ -109,7 +110,7 @@ class PortalController extends Controller
             $data['joinLink'] = $link ? ['id' => $link->id, ...PartnerJoinController::share(decrypt($link->sealed_code))] : null;
             $data['partners'] = $page['rows'];
             $data['partnerPagination'] = ['page' => $page['page'], 'perPage' => $page['perPage'], 'total' => $page['total']];
-            $data['partnerFilters'] = ['q' => $roster['q'] ?? ''];
+            $data['partnerFilters'] = ['q' => $roster['q'] ?? '', 'sort' => $roster['sort'] ?? 'since'];
             $data['metrics'] = $leads->metrics($org);
         }
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {

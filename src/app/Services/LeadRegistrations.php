@@ -39,7 +39,19 @@ class LeadRegistrations
         ];
     }
 
-    public function roster(string $org, string $search, int $page, string $now): array
+    /**
+     * Roster orders (D46). Figures sort largest or latest first; paused partnerships, whose figures are hidden, sort
+     * last for figure orders so the order does not reveal them. Each order ends on the stable `accepted_at, id`.
+     */
+    public const ROSTER_SORTS = [
+        'since' => 'p.accepted_at, p.id',
+        'name' => 'lower(p.creator_name), p.accepted_at, p.id',
+        'leads_30d' => 'app_partnership_paused(p.id), s.leads_recent DESC NULLS LAST, p.accepted_at, p.id',
+        'leads_total' => 'app_partnership_paused(p.id), s.leads_total DESC NULLS LAST, p.accepted_at, p.id',
+        'last_active' => 'app_partnership_paused(p.id), greatest(app_partner_signed_in_at(p.id), s.shared_at) DESC NULLS LAST, p.accepted_at, p.id',
+    ];
+
+    public function roster(string $org, string $search, int $page, string $now, string $sort = 'since'): array
     {
         $where = "p.brand_org_id = ?::uuid AND p.status = 'active'";
         $bindings = [$org];
@@ -50,7 +62,8 @@ class LeadRegistrations
         }
         $total = (int) DB::selectOne("SELECT count(*) AS total FROM partnerships p WHERE $where", $bindings)->total;
         $page = $this->clamp($page, $total, self::ROSTER_PER_PAGE);
-        $rows = DB::select($this->partnerSelect()." WHERE $where ORDER BY p.accepted_at, p.id LIMIT ? OFFSET ?",
+        $order = self::ROSTER_SORTS[$sort] ?? self::ROSTER_SORTS['since'];
+        $rows = DB::select($this->partnerSelect()." WHERE $where ORDER BY $order LIMIT ? OFFSET ?",
             [$now, $now, ...$bindings, self::ROSTER_PER_PAGE, ($page - 1) * self::ROSTER_PER_PAGE]);
 
         return ['rows' => array_map(fn ($row) => $this->partnerRow($row), $rows), 'total' => $total, 'page' => $page, 'perPage' => self::ROSTER_PER_PAGE];

@@ -1,3 +1,5 @@
+**UI review wave 4 (2026-11-29):** [Partner hub roster (D46): columns, menu, sorting, search, acceptance, journeys and unverified gates](shared/ui-review-wave-4-evidence.md). Local stack only; not deployed.
+
 **UI review wave 3 (2026-11-29):** [Home Needs attention: server fields, rows, acceptance, journeys, visual findings and unverified gates](shared/ui-review-wave-3-evidence.md). Local stack only; not deployed.
 
 **UI review wave 2 (2026-11-29):** [changes, deviations, commands, browser journeys, visual findings and unverified gates](shared/ui-review-wave-2-evidence.md). Local stack only; not deployed.
