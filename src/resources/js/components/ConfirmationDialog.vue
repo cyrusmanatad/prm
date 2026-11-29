@@ -20,7 +20,7 @@ function close(): void {
     dialog.value?.close();
     confirmation.value = null;
     nextTick(() => {
-        if (trigger?.isConnected && !trigger.closest('[inert]')) trigger.focus();
+        if (trigger?.isConnected && !trigger.closest('[inert], dialog:not([open])')) trigger.focus();
         // A successful deletion can remove the trigger (and its lead drawer).
         if (!document.activeElement || document.activeElement === document.body) {
             const target = document.querySelector<HTMLElement>('main h1, h1');
@@ -31,6 +31,11 @@ function close(): void {
 }
 function submit(): void {
     if (pending.value || stale.value || !confirmation.value) return;
+    if (confirmation.value.local) {
+        confirmation.value.action();
+        close();
+        return;
+    }
     pending.value = true;
     started = false;
     errors.value = [];

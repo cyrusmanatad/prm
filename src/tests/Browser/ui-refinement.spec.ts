@@ -73,14 +73,15 @@ test('shared controls preserve keyboard intent and layouts adapt across viewport
     await page.getByRole('button', { name: 'Add lead', exact: true }).click();
     const drawer = page.getByRole('dialog', { name: 'UI review studio', exact: true });
     await expect(drawer).toBeVisible();
-    // Delete sits beside Close in the header, in keyboard order, with 44px targets on phones.
-    const remove = drawer.getByRole('button', { name: 'Delete lead', exact: true });
-    await remove.focus();
+    // Delete lives in a More menu before Close (UXR-06), in keyboard order, with 44px targets on phones.
+    const more = drawer.getByRole('button', { name: 'More actions for UI review studio', exact: true });
+    await more.focus();
     await page.keyboard.press('Tab');
     await expect(drawer.getByRole('button', { name: 'Close lead', exact: true })).toBeFocused();
     await page.keyboard.press('Shift+Tab');
-    await expect(remove).toBeFocused();
-    expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(more).toBeFocused();
+    expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(drawer.getByRole('button', { name: 'Delete lead', exact: true })).toHaveCount(0);
     await expect(drawer.getByRole('button', { name: 'Save lead', exact: true })).toBeDisabled();
     await drawer.getByRole('button', { name: 'Close lead', exact: true }).click();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

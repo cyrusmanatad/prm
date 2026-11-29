@@ -19,6 +19,7 @@ import {
     Reply,
 } from '@lucide/vue';
 import FilterChips, { type FilterChip } from '../../components/FilterChips.vue';
+import RowActionMenu from '../../components/RowActionMenu.vue';
 import { activityGroup, activityLabels, byDay, changeText, timeLabel, type ActivityGroup } from './activity';
 import { Button } from '../../components/ui/button';
 import FormField from '../../components/FormField.vue';
@@ -370,7 +371,71 @@ function discard(): void {
     stage.value = props.selected.stage;
     formErrors.value = {};
 }
-function deleteLead(event: Event): void {
+// Every way out of the drawer or Add lead (Close, Escape, Cancel, links inside the drawer, reload) asks before
+// unsaved input is lost. Saves, activity reloads and other visits that keep the open lead are not guarded.
+const createDirty = computed(
+    () => creating.value && (JSON.stringify(createForm.value) !== JSON.stringify(blank()) || !!registerWith.value),
+);
+const unsaved = computed(() =>
+    props.selected ? dirty.value || (props.canWrite && activityBody.value.trim() !== '') : createDirty.value,
+);
+let leaveConfirmed = false;
+/** `visits` says whether `proceed` starts an Inertia visit, which the leave guard below must then let through. */
+function confirmDiscard(proceed: () => void, visits: boolean, source?: HTMLElement): void {
+    const name = props.selected?.brand_name ?? createForm.value.brand_name.trim();
+    confirmAction(
+        'Discard changes',
+        props.selected
+            ? `Your unsaved changes to ${name} will be lost. Details already saved are not affected.`
+            : `${name ? `The lead for ${name}` : 'This lead'} has not been added. Everything entered in this form will be lost.`,
+        () => {
+            leaveConfirmed = visits;
+            proceed();
+        },
+        source,
+        { tone: 'danger', local: true },
+    );
+}
+function requestClose(event?: Event): void {
+    if (busy.value) return;
+    if (!unsaved.value) return close();
+    // Escape reports the dialog as its source; return focus to the field the user was in instead.
+    const source = event?.type === 'cancel' ? (document.activeElement as HTMLElement | null) : event?.currentTarget;
+    confirmDiscard(close, !!props.selected, source instanceof HTMLElement ? source : undefined);
+}
+const stopLeaveGuard = router.on('before', (event) => {
+    const next = event.detail.visit;
+    if (leaveConfirmed) {
+        leaveConfirmed = false;
+        return;
+    }
+    if (!unsaved.value || next.method !== 'get' || next.prefetch) return;
+    const keepsLead =
+        next.url.pathname === location.pathname &&
+        (!props.selected || next.url.searchParams.get('entry') === props.selected.id);
+    if (keepsLead) return;
+    event.preventDefault();
+    confirmDiscard(
+        () =>
+            router.visit(next.url.href, {
+                preserveScroll: next.preserveScroll,
+                preserveState: next.preserveState,
+                replace: next.replace,
+            }),
+        true,
+    );
+});
+function warnBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!unsaved.value) return;
+    event.preventDefault();
+    event.returnValue = '';
+}
+onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload));
+onUnmounted(() => {
+    stopLeaveGuard();
+    window.removeEventListener('beforeunload', warnBeforeUnload);
+});
+function deleteLead(trigger: HTMLElement): void {
     const selected = props.selected;
     if (!selected) return;
     confirmAction(
@@ -380,7 +445,7 @@ function deleteLead(event: Event): void {
             formAction.value = 'delete';
             visit('delete', `/pipeline/${selected.id}`, { version: loadedVersion.value });
         },
-        event,
+        trigger,
         { tone: 'danger' },
     );
 }
@@ -619,7 +684,7 @@ function reloadSelected(): void {
             ref="dialog"
             :class="['wd-dialog', 'lead-dialog', { 'lead-drawer': selected }]"
             aria-labelledby="lead-dialog-title"
-            @cancel.prevent="close"
+            @cancel.prevent="requestClose"
             @keydown="containDialogFocus($event, dialog)"
         >
             <template v-if="selected">
@@ -637,17 +702,15 @@ function reloadSelected(): void {
                             </div>
                         </div>
                         <div class="drawer-head-actions">
-                            <button
+                            <RowActionMenu
                                 v-if="canWrite && !selected.onboarding"
-                                type="button"
-                                class="wd-table-button drawer-delete-button"
-                                aria-label="Delete lead"
+                                :label="`More actions for ${selected.brand_name}`"
+                                :actions="[{ label: 'Delete lead…', danger: true, select: deleteLead }]"
                                 :disabled="busy || !!errors.version"
-                                @click="deleteLead"
-                            >
-                                Delete
-                            </button>
-                            <DialogClose label="Close lead" :disabled="busy" @click="close" />
+                                trigger-class="drawer-more-button"
+                                inline
+                            />
+                            <DialogClose label="Close lead" :disabled="busy" @click="requestClose" />
                         </div>
                     </div>
                     <div class="drawer-subrow">
@@ -997,7 +1060,7 @@ function reloadSelected(): void {
                             >
                         </p>
                     </div>
-                    <DialogClose label="Close add lead" :disabled="busy" @click="close" />
+                    <DialogClose label="Close add lead" :disabled="busy" @click="requestClose" />
                 </header>
                 <form
                     v-if="creating && canWrite"
@@ -1035,7 +1098,11 @@ function reloadSelected(): void {
                         <p class="create-required">
                             Only the {{ professional ? 'client name' : 'Brand name' }} is required.
                         </p>
-                        <Button type="button" class="wd-button wd-button-secondary" :disabled="busy" @click="close"
+                        <Button
+                            type="button"
+                            class="wd-button wd-button-secondary"
+                            :disabled="busy"
+                            @click="requestClose"
                             >Cancel</Button
                         >
                         <Button
@@ -1583,13 +1650,6 @@ function reloadSelected(): void {
 }
 .activity-submit :deep(.wd-button) {
     flex: none;
-}
-.drawer-delete-button {
-    color: var(--wd-danger);
-}
-.lead-drawer .drawer-delete-button:hover:not(:disabled) {
-    background: var(--wd-danger-bg);
-    color: var(--wd-danger);
 }
 .history {
     display: flex;
