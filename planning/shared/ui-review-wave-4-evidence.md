@@ -57,8 +57,6 @@ The 1440×900 capture was inspected in a temporary directory and deleted. The 39
 
 - **1440px:** all five columns and the “⋯” buttons are visible without horizontal scrolling. Each name sits on one line with “Since Oct 20, 2026” beneath it.
 
-Pre-existing and out of scope: on `/brand` the sidebar highlights both Partner hub and Campaigns.
-
 ### Unverified
 
 - Sorting by Last active in the browser; the service orders are covered by acceptance for since, name, leads_total and leads_30d only.
