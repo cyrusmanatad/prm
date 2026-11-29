@@ -115,6 +115,10 @@ const sampleReadiness = previewReadiness('shared');
 const fieldErrors = computed(() => form.errors as Record<string, string | undefined>);
 // Client checks mirror the server rules so the summary can name every field at once.
 const summary = ref<HTMLElement>();
+// After the render, and one frame later: WebKit moves focus to the clicked button once the click handler returns.
+function focusSummary(): void {
+    void nextTick(() => requestAnimationFrame(() => summary.value?.focus()));
+}
 const labels: Record<string, [string, string]> = {
     title: ['incentive-title', 'Title'],
     amount_minor: ['incentive-amount', 'Amount'],
@@ -159,7 +163,7 @@ function check(sharing: boolean): boolean {
         errors.cap_per_partner = 'Awards per Partner cannot be more than awards in total.';
     if (Object.keys(errors).length) {
         form.setError(errors);
-        void nextTick(() => summary.value?.focus());
+        focusSummary();
         return false;
     }
     return true;
@@ -167,7 +171,7 @@ function check(sharing: boolean): boolean {
 watch(
     () => form.errors,
     (errors) => {
-        if (Object.keys(errors).length && !form.processing) void nextTick(() => summary.value?.focus());
+        if (Object.keys(errors).length && !form.processing) focusSummary();
     },
 );
 

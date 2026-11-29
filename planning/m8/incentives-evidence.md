@@ -39,6 +39,6 @@ Chromium at 1440×900 and 390×844, captured to temporary files outside the repo
 
 ## Unverified gates
 
-- WebKit and Safari were not run for these journeys.
+- **Resolved (2026-11-29):** the incentives journey passes in WebKit desktop and mobile after the error summary takes focus one frame after the click (WebKit moved focus back to the clicked button). Real Safari on Apple devices is still not checked.
 - No screen-reader pass beyond axe and the focus checks in the journeys.
 - Claim dates use the database calendar day in UTC (**Assumption** in the contract).
