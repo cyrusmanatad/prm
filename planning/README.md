@@ -1,3 +1,5 @@
+**Media kit portfolio images (2026-11-30, D48 part 2)** — up to 12 re-encoded images per kit, streamed only while published; staging shows unscanned images while its flags are on. On branch `feat/media-kit-images`; see the [evidence](m3a/media-kit-templates-evidence.md#part-2-portfolio-images).
+
 **Media kit templates (2026-11-30, D48 part 1)** — three templates (Classic, Spotlight, Minimal) with starter text, plus audience figures, rates or services and brand partners or clients, for Partner and Professional; publishing is refused while starter placeholders remain. On branch `feat/media-kit-templates`; see the [evidence](m3a/media-kit-templates-evidence.md).
 
 **Home layout (2026-11-29)** — the user's Home design, built with eight fixes: figures always visible; Needs attention grouped by lead and day, with a totals badge and filters; prompt, Leads by stage and Recent activity in the right column; the tabs are removed. No payload change. On branch `ui/home-redesign`; see the [evidence](shared/home-layout-evidence.md).

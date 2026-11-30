@@ -19,6 +19,7 @@ import AudienceSection from '../features/media-kit/AudienceSection.vue';
 import RatesSection from '../features/media-kit/RatesSection.vue';
 import PartnersSection from '../features/media-kit/PartnersSection.vue';
 import MediaKitView from '../features/media-kit/MediaKitView.vue';
+import PortfolioSection, { type KitImage } from '../features/media-kit/PortfolioSection.vue';
 import {
     fromDraft,
     fromStored,
@@ -60,6 +61,8 @@ const props = defineProps<{
         template?: TemplateKey;
         sections?: Partial<Sections>;
     } | null;
+    images?: KitImage[];
+    imageLimits?: { max: number; kilobytes: number; uploads: boolean };
     links: {
         items: LeadLink[];
         page: number;
@@ -213,6 +216,9 @@ function fillStarter(event: Event): void {
 const bioText = computed(() => bio.value.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' '));
 const placeholderFields = computed(() => placeholders(title.value, bioText.value, sections.value, professional.value));
 const preview = computed(() => previewSections(sections.value));
+const images = computed(() => props.images ?? []);
+const imageLimits = computed(() => props.imageLimits ?? { max: 12, kilobytes: 5120, uploads: false });
+const previewImages = computed(() => images.value.filter((image) => image.available));
 
 // Lead links.
 const linkLabel = ref('');
@@ -409,6 +415,15 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                             :errors="errors"
                             :heading="sectionLabels.audience"
                         />
+                        <PortfolioSection
+                            v-model="sections.portfolio"
+                            :images="images"
+                            :limits="imageLimits"
+                            :has-kit="!!kit"
+                            :disabled="!canWrite || busy"
+                            :noun="noun"
+                            :errors="errors as Record<string, unknown> | undefined"
+                        />
                         <RatesSection
                             v-model="sections.rates"
                             :errors="errors"
@@ -553,6 +568,7 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                             :website="website"
                             :social-links="socialLinks"
                             :sections="preview"
+                            :images="previewImages"
                             :professional="professional"
                         />
                     </article>

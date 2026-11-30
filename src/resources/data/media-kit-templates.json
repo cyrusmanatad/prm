@@ -1,10 +1,10 @@
 {
-    "sections": ["audience", "rates", "partners"],
+    "sections": ["audience", "portfolio", "rates", "partners"],
     "templates": {
         "classic": {
             "label": "Classic",
             "description": "Warm cream page with a single column. Calm and easy to read.",
-            "order": ["audience", "rates", "partners"],
+            "order": ["audience", "portfolio", "rates", "partners"],
             "starter": {
                 "partner": {
                     "title": "[Your name] · [Your niche] creator",
@@ -13,8 +13,18 @@
                         "audience": {
                             "visible": true,
                             "rows": [
-                                { "platform": "Instagram", "followers": null, "avg_views": null, "engagement": null },
-                                { "platform": "TikTok", "followers": null, "avg_views": null, "engagement": null }
+                                {
+                                    "platform": "Instagram",
+                                    "followers": null,
+                                    "avg_views": null,
+                                    "engagement": null
+                                },
+                                {
+                                    "platform": "TikTok",
+                                    "followers": null,
+                                    "avg_views": null,
+                                    "engagement": null
+                                }
                             ],
                             "note": "[Where your audience lives, for example Manila 40%, Cebu 15%]"
                         },
@@ -32,7 +42,15 @@
                         },
                         "partners": {
                             "visible": true,
-                            "items": [{ "name": "[A brand you have worked with]", "url": null }]
+                            "items": [
+                                {
+                                    "name": "[A brand you have worked with]",
+                                    "url": null
+                                }
+                            ]
+                        },
+                        "portfolio": {
+                            "visible": true
                         }
                     }
                 },
@@ -40,7 +58,11 @@
                     "title": "[Your name] · [Your service]",
                     "bio": "<p>I help [type of client] with [your service].</p><p>[One sentence about your approach or results.]</p>",
                     "sections": {
-                        "audience": { "visible": false, "rows": [], "note": "" },
+                        "audience": {
+                            "visible": false,
+                            "rows": [],
+                            "note": ""
+                        },
                         "rates": {
                             "visible": true,
                             "mode": "packages",
@@ -55,7 +77,15 @@
                         },
                         "partners": {
                             "visible": true,
-                            "items": [{ "name": "[A client you have worked with]", "url": null }]
+                            "items": [
+                                {
+                                    "name": "[A client you have worked with]",
+                                    "url": null
+                                }
+                            ]
+                        },
+                        "portfolio": {
+                            "visible": true
                         }
                     }
                 }
@@ -64,7 +94,7 @@
         "spotlight": {
             "label": "Spotlight",
             "description": "Bold hero band with your figures up front as cards.",
-            "order": ["audience", "partners", "rates"],
+            "order": ["audience", "portfolio", "partners", "rates"],
             "starter": {
                 "partner": {
                     "title": "[Your name]",
@@ -73,9 +103,24 @@
                         "audience": {
                             "visible": true,
                             "rows": [
-                                { "platform": "Instagram", "followers": null, "avg_views": null, "engagement": null },
-                                { "platform": "TikTok", "followers": null, "avg_views": null, "engagement": null },
-                                { "platform": "YouTube", "followers": null, "avg_views": null, "engagement": null }
+                                {
+                                    "platform": "Instagram",
+                                    "followers": null,
+                                    "avg_views": null,
+                                    "engagement": null
+                                },
+                                {
+                                    "platform": "TikTok",
+                                    "followers": null,
+                                    "avg_views": null,
+                                    "engagement": null
+                                },
+                                {
+                                    "platform": "YouTube",
+                                    "followers": null,
+                                    "avg_views": null,
+                                    "engagement": null
+                                }
                             ],
                             "note": "[Main audience age range and top locations]"
                         },
@@ -84,16 +129,33 @@
                             "mode": "packages",
                             "currency": "PHP",
                             "packages": [
-                                { "name": "[Starter package]", "price_minor": null, "details": "[What is included]" },
-                                { "name": "[Campaign package]", "price_minor": null, "details": "[What is included]" }
+                                {
+                                    "name": "[Starter package]",
+                                    "price_minor": null,
+                                    "details": "[What is included]"
+                                },
+                                {
+                                    "name": "[Campaign package]",
+                                    "price_minor": null,
+                                    "details": "[What is included]"
+                                }
                             ]
                         },
                         "partners": {
                             "visible": true,
                             "items": [
-                                { "name": "[Brand one]", "url": null },
-                                { "name": "[Brand two]", "url": null }
+                                {
+                                    "name": "[Brand one]",
+                                    "url": null
+                                },
+                                {
+                                    "name": "[Brand two]",
+                                    "url": null
+                                }
                             ]
+                        },
+                        "portfolio": {
+                            "visible": true
                         }
                     }
                 },
@@ -101,22 +163,43 @@
                     "title": "[Your name]",
                     "bio": "<p>[Your service] for [type of client].</p><p>[A result you are proud of.]</p>",
                     "sections": {
-                        "audience": { "visible": false, "rows": [], "note": "" },
+                        "audience": {
+                            "visible": false,
+                            "rows": [],
+                            "note": ""
+                        },
                         "rates": {
                             "visible": true,
                             "mode": "packages",
                             "currency": "PHP",
                             "packages": [
-                                { "name": "[Core service]", "price_minor": null, "details": "[Scope and timeline]" },
-                                { "name": "[Extended service]", "price_minor": null, "details": "[Scope and timeline]" }
+                                {
+                                    "name": "[Core service]",
+                                    "price_minor": null,
+                                    "details": "[Scope and timeline]"
+                                },
+                                {
+                                    "name": "[Extended service]",
+                                    "price_minor": null,
+                                    "details": "[Scope and timeline]"
+                                }
                             ]
                         },
                         "partners": {
                             "visible": true,
                             "items": [
-                                { "name": "[Client one]", "url": null },
-                                { "name": "[Client two]", "url": null }
+                                {
+                                    "name": "[Client one]",
+                                    "url": null
+                                },
+                                {
+                                    "name": "[Client two]",
+                                    "url": null
+                                }
                             ]
+                        },
+                        "portfolio": {
+                            "visible": true
                         }
                     }
                 }
@@ -125,7 +208,7 @@
         "minimal": {
             "label": "Minimal",
             "description": "Clean white page with simple type. Lets your words lead.",
-            "order": ["rates", "partners", "audience"],
+            "order": ["portfolio", "rates", "partners", "audience"],
             "starter": {
                 "partner": {
                     "title": "[Your name]",
@@ -134,14 +217,32 @@
                         "audience": {
                             "visible": false,
                             "rows": [
-                                { "platform": "Instagram", "followers": null, "avg_views": null, "engagement": null }
+                                {
+                                    "platform": "Instagram",
+                                    "followers": null,
+                                    "avg_views": null,
+                                    "engagement": null
+                                }
                             ],
                             "note": ""
                         },
-                        "rates": { "visible": true, "mode": "on_request", "currency": "PHP", "packages": [] },
+                        "rates": {
+                            "visible": true,
+                            "mode": "on_request",
+                            "currency": "PHP",
+                            "packages": []
+                        },
                         "partners": {
                             "visible": true,
-                            "items": [{ "name": "[A brand you have worked with]", "url": null }]
+                            "items": [
+                                {
+                                    "name": "[A brand you have worked with]",
+                                    "url": null
+                                }
+                            ]
+                        },
+                        "portfolio": {
+                            "visible": true
                         }
                     }
                 },
@@ -149,11 +250,28 @@
                     "title": "[Your name]",
                     "bio": "<p>[Two or three sentences about your service and the clients you work with.]</p>",
                     "sections": {
-                        "audience": { "visible": false, "rows": [], "note": "" },
-                        "rates": { "visible": true, "mode": "on_request", "currency": "PHP", "packages": [] },
+                        "audience": {
+                            "visible": false,
+                            "rows": [],
+                            "note": ""
+                        },
+                        "rates": {
+                            "visible": true,
+                            "mode": "on_request",
+                            "currency": "PHP",
+                            "packages": []
+                        },
                         "partners": {
                             "visible": true,
-                            "items": [{ "name": "[A client you have worked with]", "url": null }]
+                            "items": [
+                                {
+                                    "name": "[A client you have worked with]",
+                                    "url": null
+                                }
+                            ]
+                        },
+                        "portfolio": {
+                            "visible": true
                         }
                     }
                 }

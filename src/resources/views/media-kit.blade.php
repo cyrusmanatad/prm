@@ -23,7 +23,7 @@
           @endif
         </header>
         @foreach ($kit->sections as $key => $section)
-          @include('media-kit.'.$key, ['section' => $section, 'heading' => $kit->labels[$key], 'professional' => $kit->professional])
+          @include('media-kit.'.$key, ['section' => $section, 'heading' => $kit->labels[$key], 'professional' => $kit->professional, 'images' => $kit->images, 'kitId' => $kit->id])
         @endforeach
         @if ($kit->social_links)
           <section class="mk-section" aria-labelledby="social-title">
