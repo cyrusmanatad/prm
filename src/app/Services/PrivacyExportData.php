@@ -28,6 +28,7 @@ class PrivacyExportData
             'memberships' => $this->read(DB::table('memberships')->where('user_id', $actor)->whereNull('revoked_at'), 'org_id,role,created_at', ['org_id']),
             'security_events' => $this->read(DB::query()->fromRaw('app_privacy_account_events()'), 'id,event,occurred_at'),
             'brand_requests' => $this->read(DB::table('brand_requests')->where('applicant_id', $actor), 'id,brand_name,website,applicant_role,intended_use,status,version,submitted_at,updated_at,decided_at'),
+            'sign_in_identities' => $this->read(DB::table('auth_identities')->where('user_id', $actor), 'provider,subject', ['provider']),
         ];
         foreach ($data['memberships'] as $member) {
             $org = $member['org_id'];

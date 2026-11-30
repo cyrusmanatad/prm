@@ -9,6 +9,8 @@ import type { AuthMode, AuthSubmission, FieldErrors } from '../../types/foundati
 const props = withDefaults(
     defineProps<{
         mode: AuthMode;
+        googleEnabled?: boolean;
+        googleRegistration?: boolean;
         joining?: string | null;
         portal?: 'brand' | 'partner' | 'professional';
         email?: string;
@@ -113,6 +115,11 @@ defineExpose({ clearPasswords });
                 <span class="wd-eyebrow">{{ portal ? `${portal} account` : 'Your account' }}</span>
                 <h1 id="auth-title">{{ content.title }}</h1>
                 <p class="wd-description">{{ content.description }}</p>
+                <p v-if="errors.google" role="alert" class="wd-field-error">{{ errors.google }}</p>
+                <p v-if="googleRegistration" class="wd-hint">
+                    Create a new WeavDash account connected to {{ email }}. Choose a password for account security
+                    actions. Already use WeavDash? Sign in to that account and connect Google from your account menu.
+                </p>
                 <form :aria-busy="processing" @submit.prevent="submit">
                     <fieldset :disabled="processing" class="wd-fields">
                         <legend class="wd-sr-only">{{ content.title }}</legend>
@@ -132,6 +139,7 @@ defineExpose({ clearPasswords });
                                 label="Email address"
                                 type="email"
                                 autocomplete="username"
+                                :readonly="googleRegistration"
                                 :maxlength="255"
                                 :error="errors.email"
                             />
@@ -169,6 +177,12 @@ defineExpose({ clearPasswords });
                         }}</Button>
                     </fieldset>
                 </form>
+                <a
+                    v-if="googleEnabled && !googleRegistration && (mode === 'register' || mode === 'login')"
+                    class="wd-google-sign-in"
+                    :href="portal ? '/auth/google?portal=' + portal : '/auth/google'"
+                    ><img src="./google-sign-in.png" alt="Sign in with Google" height="40"
+                /></a>
                 <nav class="wd-auth-navigation" aria-label="Account options">
                     <template v-if="mode === 'login'">
                         <a

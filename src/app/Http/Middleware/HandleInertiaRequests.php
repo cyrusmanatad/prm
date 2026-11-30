@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Appearance;
+use App\Http\Controllers\Auth\GoogleController;
 use App\Services\UploadSafety;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'googleEnabled' => GoogleController::enabled(),
             'uploadsEnabled' => (bool) config('uploads.enabled'),
             'unscannedUploadsAllowed' => UploadSafety::unscannedAllowed(),
             'account' => fn () => $request->user()?->only(['name', 'email']),

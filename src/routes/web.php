@@ -3,6 +3,7 @@
 use App\Http\Controllers\Account\AppearanceController;
 use App\Http\Controllers\Account\AuthenticatorController;
 use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\RevokeSessionsController;
@@ -63,7 +64,10 @@ Route::get('/kits/{record}/images/{image}', [MediaKitImageController::class, 'pu
 // Inertia pages and JSON clients share the same session-protected actions.
 Route::get('/', fn (Request $request) => redirect($request->user()
     ? ($request->user()->hasVerifiedEmail() ? '/workspaces' : '/verify-email') : '/login'));
+Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->middleware('throttle:20,1,google-callback:');
 Route::middleware('guest')->group(function (): void {
+    Route::get('/auth/google', [GoogleController::class, 'start'])->middleware('throttle:20,1,google-start:');
+    Route::get('/auth/google/register', [GoogleController::class, 'registration']);
     Route::get('/{portal}/login', fn (Request $request, string $portal) => Inertia::render('Auth', ['mode' => 'login', 'portal' => $portal, 'joining' => PartnershipInvitation::join($request)['brand'] ?? null]))->whereIn('portal', ['brand', 'partner', 'professional']);
     Route::get('/{portal}/register', fn (Request $request, string $portal) => Inertia::render('Auth', ['mode' => 'register', 'portal' => $portal, 'joining' => PartnershipInvitation::join($request)['brand'] ?? null]))->whereIn('portal', ['brand', 'partner', 'professional']);
     Route::post('/{portal}/login', [SessionController::class, 'store'])->whereIn('portal', ['brand', 'partner', 'professional'])->middleware('throttle:20,1,login:');
@@ -105,6 +109,9 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/account/exports/verify', [PrivacyExportController::class, 'verify'])->middleware('throttle:10,1,privacy-verify:');
         Route::post('/account/exports', [PrivacyExportController::class, 'store'])->middleware('throttle:3,60,privacy-export:');
         Route::get('/account/exports/{export}/download', [PrivacyExportController::class, 'download'])->whereUuid('export')->middleware('throttle:10,1,privacy-download:');
+        Route::get('/account/google', [GoogleController::class, 'settings']);
+        Route::get('/account/google/select', [GoogleController::class, 'start'])->middleware('throttle:10,1,google-select:');
+        Route::post('/account/google', [GoogleController::class, 'connect'])->middleware('throttle:5,1,google-connect:');
         Route::get('/account/appearance', [AppearanceController::class, 'show']);
         Route::post('/account/appearance', [AppearanceController::class, 'update'])->middleware('throttle:20,1,account-appearance:');
         Route::get('/account/authenticator', [AuthenticatorController::class, 'show']);

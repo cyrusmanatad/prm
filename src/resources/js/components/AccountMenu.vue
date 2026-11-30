@@ -59,6 +59,7 @@ const brandTools: AccountMenuLink[] = [
 
 // Shown to accounts holding a platform grant, outside administration itself. The server authorizes every admin request.
 const page = usePage<{
+    googleEnabled?: boolean;
     platformAccess?: boolean;
     accountClosing?: boolean;
     activeWorkspace?: { kind: string; experience: string } | null;
@@ -134,6 +135,11 @@ function signOut(): void {
                     <DropdownMenuItem v-if="!closing" as-child>
                         <Link href="/account/appearance"
                             ><Palette :size="18" aria-hidden="true" class="shrink-0" />Appearance</Link
+                        >
+                    </DropdownMenuItem>
+                    <DropdownMenuItem v-if="page.props?.googleEnabled && !closing" as-child>
+                        <Link href="/account/google"
+                            ><ShieldCheck :size="18" aria-hidden="true" class="shrink-0" />Google sign-in</Link
                         >
                     </DropdownMenuItem>
                     <DropdownMenuItem v-for="link in closing ? [] : tools" :key="link.href" as-child>

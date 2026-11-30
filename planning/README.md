@@ -1,3 +1,5 @@
+**Google sign-in (2026-11-30)** — [account behavior, staging setup and local verification](m1/google-sign-in-evidence.md).
+
 **Collapsed sidebar width (2026-11-30)** — with the desktop sidebar collapsed, portal pages grow into the freed space (right edge unchanged) and the My leads pipeline drops its old 1200px cap. On branch `ui/collapsed-sidebar-width`; see the [evidence](shared/collapsed-sidebar-evidence.md).
 
 **Media kit portfolio images (2026-11-30, D48 part 2)** — up to 12 re-encoded images per kit, streamed only while published; staging shows unscanned images while its flags are on. On branch `feat/media-kit-images`; see the [evidence](m3a/media-kit-templates-evidence.md#part-2-portfolio-images).
