@@ -4,6 +4,8 @@ Current carried-forward release work remains active under the stable M1 task IDs
 
 Status: **manual acceptance pending**. Automated foundation gates and external mail trial passed. **Confirmed (D19):** continue M2 development with screen-reader, full browser zoom, and native Safari reviews carried forward. This does not establish M1 manual acceptance or production readiness.
 
+[Google sign-in](google-sign-in-evidence.md) is implemented locally. Staging credentials and a live sign-in are pending.
+
 ## Implemented foundation slices
 
 - Official Laravel 13 skeleton under `src/`, PHP dependency lockfile, and Laravel Pint.

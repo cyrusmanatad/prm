@@ -597,6 +597,20 @@ summary:focus-visible {
 .wd-link-pill:focus-visible {
     text-decoration: none;
 }
+.wd-google-sign-in {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    min-height: 44px;
+    margin: 12px auto 0;
+}
+.wd-google-sign-in img {
+    width: auto;
+    height: 40px;
+}
+.wd-auth-navigation a + button {
+    margin-inline-start: 12px;
+}
 .wd-auth-navigation {
     margin-top: 16px;
     padding-top: 12px;

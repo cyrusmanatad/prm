@@ -1,3 +1,5 @@
+**Google sign-in (2026-11-30)** — [local verification and staging gates](m1/google-sign-in-evidence.md).
+
 **Collapsed sidebar width (2026-11-30):** [page width and pipeline cap with a collapsed sidebar, measurements and journeys](shared/collapsed-sidebar-evidence.md). Local stack only; not deployed.
 
 **Media kit portfolio images (2026-11-30):** [D48 part 2: upload, re-encoding, serving, checks and unverified gates](m3a/media-kit-templates-evidence.md#part-2-portfolio-images). Local stack only; not deployed.

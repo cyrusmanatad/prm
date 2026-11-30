@@ -10,26 +10,44 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class SessionController extends Controller
 {
     public function store(LoginRequest $request): JsonResponse|RedirectResponse
     {
-        $portal = $request->route('portal');
+        $request->authenticate();
+
+        return $this->signedIn($request, $request->route('portal'));
+    }
+
+    public function signedIn(Request $request, ?string $portal): JsonResponse|RedirectResponse
+    {
+        // Suspended identities cannot sign in. The message is the same whatever the reason for the suspension.
+        if (DB::getDriverName() === 'pgsql' && DB::selectOne('SELECT app_account_suspended(?) AS suspended', [Auth::id()])->suspended) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            throw ValidationException::withMessages(['email' => 'This account\'s access is suspended. Contact support.'])
+                ->redirectTo(($portal ? '/'.$portal : '').'/login');
+        }
         $request->session()->forget('url.intended');
         if (in_array($portal, ['brand', 'partner', 'professional'], true)) {
             $request->session()->put('portal', $portal);
         } else {
             $request->session()->forget('portal');
         }
-        $request->authenticate();
         $request->session()->regenerate();
         // Credited once, to the creator workspace this sign-in enters, after suspension, verification and MFA checks (D38).
         $request->session()->put(WorkspaceContext::SIGN_IN, ['user' => (int) $request->user()->id, 'at' => time()]);
 
         if (DB::getDriverName() === 'pgsql' && DB::selectOne('SELECT app_account_closing(?) AS closing', [$request->user()->id])->closing) {
             return $this->completed($request, ['verified' => true], '/account/closure');
+        }
+
+        if ($request->user()->hasVerifiedEmail() && GoogleController::pendingFor($request, (int) $request->user()->id)) {
+            return $this->completed($request, ['verified' => true], '/account/google');
         }
 
         return $this->completed($request, ['verified' => $request->user()->hasVerifiedEmail()],

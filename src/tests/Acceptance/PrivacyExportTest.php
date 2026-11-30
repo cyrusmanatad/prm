@@ -73,6 +73,7 @@ class PrivacyExportTest extends AcceptanceCase
     {
         $owner = $this->person();
         $foreign = $this->person();
+        $this->control->table('auth_identities')->insert(['provider' => 'google', 'subject' => $subject = (string) Str::uuid(), 'user_id' => $owner->id]);
         $this->actingAs($owner)->postJson('/account/exports', ['scope' => 'account', 'password' => 'wrong'])->assertUnprocessable()->assertJsonValidationErrors('password');
         $id = $this->export($owner);
         $account = $this->archiveJson($id, 'data/account.json')[0];
@@ -82,6 +83,7 @@ class PrivacyExportTest extends AcceptanceCase
         $this->assertArrayNotHasKey('password', $account);
         $this->assertArrayNotHasKey('admin_totp_secret', $account);
         $this->assertStringNotContainsString($foreign->email, $this->archive($id)['data/account.json']->getContent());
+        $this->assertSame([['provider' => 'google', 'subject' => $subject]], $this->archiveJson($id, 'data/sign_in_identities.json'));
         $manifest = $this->archiveJson($id, 'manifest.json');
         $this->assertSame(1, $manifest['schema_version']);
         $this->assertSame('account', $manifest['scope']);

@@ -4,6 +4,11 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO weavdash_
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO weavdash_app;
 GRANT EXECUTE ON FUNCTION app_has_membership(uuid, text[]) TO weavdash_app;
 GRANT EXECUTE ON FUNCTION app_create_workspace(uuid, text) TO weavdash_app;
+DO $$ BEGIN
+ IF to_regclass('public.auth_identities') IS NOT NULL THEN
+  REVOKE UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON public.auth_identities FROM weavdash_app;
+ END IF;
+END $$;
 -- The web runtime must not inspect/change migration bookkeeping.
 REVOKE ALL ON TABLE migrations FROM weavdash_app;
 

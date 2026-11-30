@@ -7,6 +7,8 @@ import type { AuthMode, AuthSubmission, FieldErrors } from '../types/foundation'
 const props = withDefaults(
     defineProps<{
         mode: AuthMode;
+        googleEnabled?: boolean;
+        googleRegistration?: boolean;
         joining?: string | null;
         portal?: 'brand' | 'partner' | 'professional';
         email?: string;
@@ -46,7 +48,11 @@ function submit(submission: AuthSubmission): void {
     const { mode, ...fields } = submission;
     post(
         props.portal && ['login', 'register'].includes(mode) ? `/${props.portal}/${mode}` : paths[mode],
-        mode === 'reset-password' ? { ...fields, token: props.token } : fields,
+        mode === 'reset-password'
+            ? { ...fields, token: props.token }
+            : props.googleRegistration && mode === 'register'
+              ? { ...fields, google_registration: '1' }
+              : fields,
     );
 }
 function navigate(mode: AuthMode): void {
@@ -71,6 +77,8 @@ function navigate(mode: AuthMode): void {
         ref="screen"
         :mode="mode"
         :portal="portal"
+        :google-enabled="googleEnabled"
+        :google-registration="googleRegistration"
         :joining="joining"
         :email="email"
         :errors="errors"
