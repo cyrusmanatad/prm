@@ -1,3 +1,26 @@
+**Google sign-in deployed (2026-11-30 UTC):** matching app/web images `2005280` (`main` after cyrusmanatad/prm#133) replace `5971bd6`, on the user's request after merging #133. Includes [Google sign-in](../m1/google-sign-in-evidence.md): the shared Google button on the general, Brand, Partner and Professional entrances, account linking with password confirmation, Google signup, and the link in the account privacy export and closure review.
+
+**Configuration and Compose change:** the user created the staging Google OAuth client (Testing status, redirect `https://app-stg.weavdash.com/auth/google/callback`) and added `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` to `staging.env` before the backup (one line each, file mode 600; values not printed). The repository `compose.staging.yaml` now passes them through; the host file was replaced after the backup (SHA-256 `d73e8af75f78ec51979d2ef3fb3963bec13636bfab9b2dd38ac12a4d31efd3b8`, previously `d4f917e9…`). Built locally from a clean `git archive` export (**1,652 files**). App and web asset manifests match (SHA-256 `6f501fea1e100fe3e271dbbe80aab3a50c5dd827da455d45c9ecb4874496c2d3`). Source/destination image-bundle SHA-256 matched `b43e5fb0ccd241df80c0806e3b63d1c4e9e593cc2804bf39134585376a842be9`.
+
+Writers paused at about **15:58 UTC**. Backup `backups/google-20261130-1558` contains the database dump (inventory verified), private configuration and reviewer files, the previous Compose files, local private storage and both referenced R2 documents (96 bytes). Applied one migration (`2026_12_05_000001_create_auth_identities`; 55 → 56 recorded) and refreshed runtime grants. Checks before restart:
+- `auth_identities` is empty. `weavdash_app` can read and insert links but cannot update, delete or truncate them.
+- The account closure inventory (`app_privacy_inventory`) includes `auth_identities`.
+- Media kit, Partner setup, incentive, campaign, reconciliation and `lead_registrations` RLS and grant checks unchanged; the mail budget policy is still disabled.
+
+All **77 existing table counts preserved**; only image tags changed in `staging.env` after the backup. Services started at **15:59:35 UTC**, about 1.5 minutes of paused writers. The off-host copy under `/tmp/weavdash-deploy-2005280/private/` was taken after the cutover and passed all **24 file checksums**. Previous images and volumes retained.
+
+**Rollback:** return the image tags to `5971bd6` and restore the previous Compose file from the backup. The migration can be rolled back (`migrate:rollback --step=1`) while no Google account is linked; otherwise restore the backup.
+
+Verification:
+- Six services running, no restarts or OOM kills.
+- Public `/up`, `/login` and `/brand/login` 200; the login page reports Google sign-in enabled.
+- `/auth/google?portal=brand` redirects to Google with the exact staging callback, `openid profile email` scopes and the account chooser; a callback without state returns to `/login`.
+- Google sign-in reports enabled in the app (values not printed); the Partner setup key reports usable in app and worker; GD available.
+- All **14 monitoring checks `ok`**; no failed jobs and no application error lines since start.
+- Live Google sign-in (existing account and new signup) not yet run.
+
+**CI:** frontend and backend (including the acceptance suite) passed on `2005280`; the clean-setup browser jobs were still running at deployment. Secret rotation after the 2026-11-19 incident remains pending.
+
 **Sticky media kit preview and editor focus deployed (2026-11-30 UTC):** matching app/web images `5971bd6` (`main` after cyrusmanatad/prm#130 and #131) replace `a07a807`, on the user's request after merging #131. Includes:
 - **#131 (frontend only):** the media kit Public page card stays in view while the form scrolls (1100px and wider), and the introduction editor takes the accent focus border and glow like other fields.
 - **Documentation only:** #130.
