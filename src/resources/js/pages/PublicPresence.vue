@@ -560,7 +560,7 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                         </div>
                     </dl>
                     <h3 class="kit-preview-label">Preview<span v-if="dirty"> · includes unsaved changes</span></h3>
-                    <article class="kit-preview" aria-label="Public preview">
+                    <article class="kit-preview" aria-label="Public preview" tabindex="0">
                         <MediaKitView
                             :template="template"
                             :title="title"
@@ -747,6 +747,25 @@ const panel = ref<'edit' | 'preview' | 'links'>(
 }
 .kit-public {
     grid-area: public;
+}
+/* Wide screens: the public card stays in view while the long form scrolls beside it. It never grows taller than
+   the window; only the preview inside it scrolls when the kit is long. */
+@media (min-width: 1100px) {
+    .kit-public {
+        position: sticky;
+        top: 16px;
+        max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - 32px);
+    }
+    .kit-public .kit-preview {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .kit-public > :not(.kit-preview) {
+        flex-shrink: 0;
+    }
 }
 .kit-links {
     grid-area: links;

@@ -64,6 +64,20 @@
     border-color: var(--wd-danger-border);
     box-shadow: 0 0 0 3px var(--wd-danger-bg);
 }
+/* The rich text editor matches the fields above: while you write, its whole box takes the accent border and glow
+   instead of two green rings (the box outline and the editable area's ring). Toolbar buttons keep their own ring. */
+.wd-rich-text-content:focus-visible,
+.wd-rich-text-box:focus-within {
+    outline: none;
+}
+.wd-rich-text-box:has(.wd-rich-text-content:focus) {
+    border-color: var(--wd-brand);
+    box-shadow: 0 0 0 3px var(--wd-brand-soft);
+}
+.wd-rich-text.is-invalid .wd-rich-text-box:has(.wd-rich-text-content:focus) {
+    border-color: var(--wd-danger-border);
+    box-shadow: 0 0 0 3px var(--wd-danger-bg);
+}
 /* The foundation's semantic muted token is a background. Portal text uses the
    reference foreground token without changing foundation component semantics. */
 .portal-ui {

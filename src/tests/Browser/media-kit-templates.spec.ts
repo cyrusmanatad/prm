@@ -102,7 +102,11 @@ test('a creator starts from a template, replaces the starter text and publishes 
         await expect(visitor.getByText('Brand 1 Coffee')).toBeVisible();
         const shot = visitor.getByRole('img', { name: 'Coffee flat lay' });
         await expect(shot).toBeVisible();
-        expect(await shot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+        // The gallery lazy-loads, so wait for the image to finish loading.
+        await shot.scrollIntoViewIfNeeded();
+        await expect
+            .poll(() => shot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+            .toBe(true);
         await check(visitor, false);
     } finally {
         await visitorContext.close();
