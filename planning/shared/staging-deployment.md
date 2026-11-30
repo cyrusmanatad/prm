@@ -1,3 +1,32 @@
+**Media kit templates, portfolio images and collapsed sidebar width deployed (2026-11-30 UTC):** matching app/web images `a07a807` (`main` after cyrusmanatad/prm#126–#129) replace `570f4b1`, on the user's request after merging #129. Includes:
+- **Templates (D48 part 1, #127):** media kit templates and structured sections.
+- **Portfolio images (D48 part 2, #128):** images re-encoded with GD, streamed only for published kits; staging shows re-encoded unscanned images while its unscanned flags are on.
+- **Collapsed sidebar width (#129):** pages fill the space a collapsed sidebar frees.
+- **Documentation only:** #126.
+
+**Build:** the staging image now includes the PHP GD extension (JPEG and PNG); it reports available in the app container. No Compose or configuration change: the host `compose.staging.yaml` matched the repository (SHA-256 `d4f917e9…`) before cutover. Built locally from a clean `git archive` export (**1,644 files**). App and web asset manifests match (SHA-256 `a211fdc3516ffc0e1da9f8d088d8d784c7260abe1037701af28f77c45fb2b719`). Source/destination image-bundle SHA-256 matched `174b22dc0e5252c897e4ae9c4d0b37677248b45828712a1f7e89e32f6c06f9b2`.
+
+Writers paused at **05:48:14 UTC**. Backup `backups/kit-20261130-0547` contains the database dump (inventory verified), private configuration and reviewer files, Compose files, local private storage and both referenced R2 documents (96 bytes). Its protected off-host copy under `/tmp/weavdash-deploy-a07a807/private/` passed all **19 file checksums**. Applied two migrations (`2026_12_03_000001_add_media_kit_templates` and `2026_12_04_000001_create_media_kit_images`; 53 → 55 recorded) and refreshed runtime grants. Checks before restart:
+- `media_kits` has `template` and `sections`; the one existing kit keeps the defaults (Classic, no sections).
+- `media_kit_images` forces RLS and is empty; `weavdash_app` cannot truncate it.
+- The three public kit functions are not executable by PUBLIC and are executable by `weavdash_app`.
+- Partner setup, incentive, campaign, reconciliation and `lead_registrations` RLS and grant checks unchanged; the mail budget policy is still disabled.
+
+All **76 existing table counts preserved**; only image tags changed in `staging.env`. Services started at **05:52:20 UTC**, about 4 minutes of paused writers; the off-host copy ran inside the pause this time. Previous images and volumes retained.
+
+**Rollback:** return the image tags to `570f4b1`. The images migration's down step refuses while images exist, and the templates migration's down step refuses once any kit has a template or sections; otherwise restore the backup.
+
+Verification:
+- Six services running, no restarts or OOM kills.
+- Public `/up` and `/login` 200; `/partner/home` and `/partner/media-kit` redirect guests to sign-in.
+- An unknown kit and an unknown kit image both 404.
+- The existing published kit returns 200 with the Classic layout. This check added one view to its counter.
+- The served asset manifest matches the build; the Partner setup key reports usable in app and worker (value not printed).
+- All **14 monitoring checks `ok`**; no failed jobs and no application error lines since start.
+- Signed-in smoke check not run, including template selection, image upload and the collapsed sidebar.
+
+**CI (Open):** frontend passed on `a7ced19` and `a07a807`. Backend tests passed on `a7ced19`, but its four clean-setup browser jobs failed (the stale `join-links` roster expectation is one known cause). The `a07a807` backend run was in progress at deployment. Secret rotation after the 2026-11-19 incident remains pending.
+
 **Partner setup, UI review waves and Home redesign deployed (2026-11-29 UTC):** matching app/web images `570f4b1` (`main` after cyrusmanatad/prm#115–#125; full revision `570f4b1`) replace `3d8aef1`, on the user's request after merging #125. Includes:
 - **Partner setup (D45 Part A, #117):** profile, payout methods, sharing and contracts, with a closure review. #122 is a clean-setup fix for the same key.
 - **UI review waves 1–4 (#118–#121, D46):** drawer and incentive fixes, the My leads phone layout, quieter sidebar entries, and the Partner hub roster with measured columns, row menu, sorting and search.
