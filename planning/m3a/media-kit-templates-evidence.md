@@ -53,3 +53,44 @@ Captures at 1440, 1024 and 390px were inspected in a temporary directory and del
 - Portfolio images: D48 part 2, not built yet.
 - WebKit and a screen-reader pass beyond axe.
 - Staging.
+
+## Part 2: portfolio images
+
+**Branch:** `feat/media-kit-images`, based on `69f15bb`. Local stack only; not deployed.
+
+| Area | Change |
+| --- | --- |
+| Images | GD (JPEG and PNG) is added to `docker/Dockerfile` and `docker/staging.Dockerfile`. This is the only infrastructure change. |
+| Data | Migration `2026_12_04_000001_create_media_kit_images`: <ul><li>table `media_kit_images` (metadata only; at most 12 per kit, enforced under a workspace lock)</li><li>RLS enabled and forced, with the same predicates as `media_kits`</li><li>a trigger that blocks changing the file reference or checksum and overwriting a final scan result</li><li>the Professional write guard</li><li>public projections `app_public_kit_images` and `app_public_kit_image` (published and consented kits only, with the closing and lock guards)</li><li>the layout projection now includes `portfolio`</li><li>the closure inventory includes the table</li></ul> |
+| Upload (`MediaKitImages`) | JPEG or PNG up to 5 MiB and 6000 × 6000 pixels. It is decoded, oriented from EXIF (read without the exif extension), resized to at most 1600px and re-encoded (JPEG quality 82; PNG keeps transparency). Only the new bytes are stored, under `media-kit/{org}/{uuid}` on the existing private disk. Scanning works as for onboarding uploads: ClamAV inline, or `unscanned` when both staging flags are on. |
+| Serving | <ul><li>Members: `GET /media-kit/images/{id}`. A pending image is scanned again first.</li><li>Visitors: `GET /kits/{kit}/images/{image}`, throttled at 360 per minute. It is served only while the kit is published and consented, the workspace is not suspended or closing, and the scan state is allowed. It sends the stored type, `nosniff`, a sandbox CSP, `Cross-Origin-Resource-Policy: same-origin`, and an ETag from the checksum. Anything else returns 404, as for a missing image.</li></ul> |
+| Editor | `PortfolioSection`: <ul><li>upload with required alt text and an optional caption</li><li>per-image details, earlier and later controls, and Remove… (danger confirmation)</li><li>scan-state badges ("Unscanned (staging only)", "Checking file", "Rejected")</li></ul> Changes save straight away through separate error bags; the kit form is untouched. The preview shows only images visitors could see. |
+| Public page | Portfolio grid partial with width and height, lazy loading and captions. Classic and Spotlight crop images to 4:5 and Minimal to squares. |
+| Privacy | The export adds `media_kit_images` metadata when present, and the archive includes bytes for clean images (others are listed as excluded). Closure already unpublishes the kit, so images stop being served. |
+
+### Deviation from the plan
+
+The plan extended PRIV-05 upload reconciliation to the `media-kit/` prefix. It is not done here. The reconciliation function and its findings assume onboarding request IDs, and changing them is a privacy-feature change in its own right (Partner setup files are not reconciled either). It is recorded as Assumption / Open in D48.
+
+### Verification
+
+Run 2026-11-30 on `feat/media-kit-images`, with the app, acceptance and migrate images rebuilt (with GD) and the migration applied locally.
+
+| Command | Result |
+| --- | --- |
+| `phpunit -c phpunit.acceptance.xml --filter 'MediaKit\|OnboardingSecurityTest\|PrivacyClosureTest\|PrivacyExportTest\|ProfessionalHubTest\|PlatformGovernanceTest\|UploadReconciliationTest\|PartnerSetupTest'` | 74 tests, 1,364 assertions pass. The new `MediaKitImagesTest` covers:<ul><li>re-encoding: EXIF, a GPS stand-in and appended script bytes are removed, orientation 6 is applied, and the checksum matches</li><li>members' and public serving with headers</li><li>a hidden section and an unpublished kit</li><li>rejected text files, missing alt text, oversize and broken images, and the 12-image limit</li><li>staging unscanned gating</li><li>reorder, edit, version conflicts and removal (the file is deleted)</li><li>the immutability trigger, foreign RLS and function privileges</li></ul>`ProfessionalHubTest` adds: an expired Professional workspace keeps its image public but can neither add nor remove images. |
+| `npm run format:check:changed`, `npm run typecheck`, `npm run build`, `vendor/bin/pint --test` | pass |
+| `npm test` | 49 files, 297 tests pass |
+| `npx vitest run tests/Frontend/MediaKit.test.ts` | 12 tests pass (2 new: upload payload and error bag, reorder, confirmed removal, preview showing only available images; saved-kit and uploads-off notices) |
+| `npx playwright test media-kit-templates onboarding professional-ui --project=desktop --project=mobile --workers=1` | 17 passed and 1 failed. The failure was the onboarding exchange rate limit ("Too many attempts"); that test passed on its own straight after. The templates journey now uploads an image, shows the section, publishes, and checks the public image loads. |
+
+**Visual check:** captures at 1440 and 390px were inspected and deleted.
+- **Editor:** each image row shows a thumbnail, alt text, caption and controls, and the upload panel sits below.
+- **Public page:** Classic shows a three-column 4:5 grid with a caption, Spotlight has the same grid with shadows, and Minimal uses squares. On phones, Minimal was a single column of large squares; it now fits two per row.
+
+### Unverified (part 2)
+
+- Real ClamAV results on staging (staging has no scanner, so images are `unscanned` there).
+- R2 streaming performance under load.
+- WebKit and a screen-reader pass.
+- PRIV-05 reconciliation of `media-kit/` keys.

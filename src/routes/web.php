@@ -19,6 +19,7 @@ use App\Http\Controllers\IncentiveController;
 use App\Http\Controllers\InvoiceDraftController;
 use App\Http\Controllers\LeadRegistrationController;
 use App\Http\Controllers\ManualPaymentController;
+use App\Http\Controllers\MediaKitImageController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OutreachTemplateController;
 use App\Http\Controllers\PartnerJoinController;
@@ -57,6 +58,8 @@ Route::delete('/onboarding/form/{record}/documents/{document}', [OnboardingContr
 Route::get('/lead', fn () => Inertia::render('PublicLead'));
 Route::post('/lead', [PublicPresenceController::class, 'capture'])->middleware('throttle:5,1,public-lead:');
 Route::get('/kits/{record}', [PublicPresenceController::class, 'kit'])->whereUuid('record')->middleware('throttle:60,1,public-kit:');
+// A kit page loads up to 12 portfolio images, so images have their own, larger allowance (D48).
+Route::get('/kits/{record}/images/{image}', [MediaKitImageController::class, 'public'])->whereUuid(['record', 'image'])->middleware('throttle:360,1,public-kit-image:');
 // Inertia pages and JSON clients share the same session-protected actions.
 Route::get('/', fn (Request $request) => redirect($request->user()
     ? ($request->user()->hasVerifiedEmail() ? '/workspaces' : '/verify-email') : '/login'));
@@ -238,6 +241,10 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/partner/media-kit', [PublicPresenceController::class, 'index']);
             Route::get('/public-presence', [PublicPresenceController::class, 'index']);
             Route::put('/media-kit', [PublicPresenceController::class, 'saveKit']);
+            Route::post('/media-kit/images', [MediaKitImageController::class, 'store'])->middleware('throttle:20,1,media-kit-image:');
+            Route::get('/media-kit/images/{record}', [MediaKitImageController::class, 'show'])->whereUuid('record');
+            Route::patch('/media-kit/images/{record}', [MediaKitImageController::class, 'update'])->whereUuid('record');
+            Route::delete('/media-kit/images/{record}', [MediaKitImageController::class, 'destroy'])->whereUuid('record');
             Route::post('/lead-links', [PublicPresenceController::class, 'createLink']);
             Route::delete('/lead-links/{record}', [PublicPresenceController::class, 'revoke'])->whereUuid('record');
             Route::get('/partner/onboarding', [OnboardingController::class, 'index']);

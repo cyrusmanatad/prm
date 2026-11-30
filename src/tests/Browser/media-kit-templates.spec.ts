@@ -57,6 +57,27 @@ test('a creator starts from a template, replaces the starter text and publishes 
     await expect(page.getByText('All changes saved')).toBeVisible();
     await check(page, mobile);
 
+    // Portfolio images (D48 part 2) upload on their own; showing the section is part of the kit form.
+    await page.getByLabel('Image file', { exact: true }).setInputFiles({
+        name: 'shot.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+            'base64',
+        ),
+    });
+    await page.getByLabel('Description (alt text)', { exact: true }).fill('Coffee flat lay');
+    await page.getByRole('button', { name: 'Add image', exact: true }).click();
+    await expect(page.getByLabel('Image 1 description (alt text)', { exact: true })).toHaveValue('Coffee flat lay');
+    await page
+        .getByRole('region', { name: /Portfolio/ })
+        .getByLabel('Show on public kit')
+        .check();
+    await page.getByLabel(/I agree to publish/).check();
+    await page.getByRole('button', { name: 'Save media kit', exact: true }).click();
+    await expect(page.getByText('All changes saved')).toBeVisible();
+    await check(page, mobile);
+
     await showKitSection(page, 'Preview');
     const preview = page.getByRole('article', { name: 'Public preview' });
     await expect(preview).toContainText('48.2K');
@@ -79,6 +100,9 @@ test('a creator starts from a template, replaces the starter text and publishes 
         await expect(visitor.getByText('48.2K')).toBeVisible();
         await expect(visitor.getByText('PHP 18,000.00')).toBeVisible();
         await expect(visitor.getByText('Brand 1 Coffee')).toBeVisible();
+        const shot = visitor.getByRole('img', { name: 'Coffee flat lay' });
+        await expect(shot).toBeVisible();
+        expect(await shot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
         await check(visitor, false);
     } finally {
         await visitorContext.close();

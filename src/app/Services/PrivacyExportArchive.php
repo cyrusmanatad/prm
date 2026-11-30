@@ -66,6 +66,19 @@ class PrivacyExportArchive
             $extension = ['application/pdf' => 'pdf', 'image/png' => 'png', 'image/jpeg' => 'jpg', 'text/plain' => 'txt'][$doc['mime']];
             $add('documents/'.$doc['id'].'.'.$extension, $bytes);
         }
+        foreach ($data['media_kit_images'] ?? [] as $image) {
+            if ($image['scan_state'] !== 'clean') {
+                $excluded[] = ['image_id' => $image['id'], 'reason' => 'Image is not scanned clean.'];
+
+                continue;
+            }
+            $key = DB::table('media_kit_images')->where('id', $image['id'])->value('object_key');
+            $store = Storage::disk('onboarding');
+            abort_unless($key && $store->size($key) === (int) $image['size'] && (int) $image['size'] <= 6291456, 409);
+            $bytes = $store->get($key);
+            abort_unless(hash_equals(trim($image['checksum']), hash('sha256', $bytes)), 409, 'An image changed. Create a fresh export.');
+            $add('media-kit-images/'.$image['id'].'.'.($image['mime'] === 'image/png' ? 'png' : 'jpg'), $bytes);
+        }
         $manifest = [
             'schema_version' => 1, 'scope' => $scope, 'generated_at' => now()->toIso8601String(),
             'counts' => array_map('count', $data), 'files' => $files, 'excluded_documents' => $excluded,

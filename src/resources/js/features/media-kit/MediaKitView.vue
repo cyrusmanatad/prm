@@ -15,6 +15,8 @@ const props = defineProps<{
     website: string;
     socialLinks: { label: string; url: string }[];
     sections: Sections;
+    /** Images visitors may see, in order, with the member-only preview URL. */
+    images?: { id: string; alt: string; caption: string; width: number; height: number; url: string }[];
     professional: boolean;
 }>();
 
@@ -24,11 +26,13 @@ const audienceRows = computed(() => props.sections.audience.rows.filter((row) =>
 const packages = computed(() => props.sections.rates.packages.filter((pkg) => pkg.name));
 const partners = computed(() => props.sections.partners.items.filter((item) => item.name));
 const shown = (key: string) =>
-    key === 'audience'
-        ? audienceRows.value.length > 0 || props.sections.audience.note !== ''
-        : key === 'rates'
-          ? props.sections.rates.mode === 'on_request' || packages.value.length > 0
-          : partners.value.length > 0;
+    key === 'portfolio'
+        ? (props.images?.length ?? 0) > 0
+        : key === 'audience'
+          ? audienceRows.value.length > 0 || props.sections.audience.note !== ''
+          : key === 'rates'
+            ? props.sections.rates.mode === 'on_request' || packages.value.length > 0
+            : partners.value.length > 0;
 const meta = (row: Sections['audience']['rows'][number]) =>
     [
         row.avg_views !== null ? `${compact(row.avg_views)} average views` : '',
@@ -82,6 +86,23 @@ const isPlaceholder = (part: string) => /^\[[^[\]\n]{2,120}\]$/u.test(part);
                             ><template v-else>{{ part }}</template></template
                         >
                     </p>
+                </section>
+                <section v-else-if="key === 'portfolio' && shown(key)" class="mk-section mk-portfolio">
+                    <p class="mk-heading">{{ heading.portfolio }}</p>
+                    <ul class="mk-gallery">
+                        <li v-for="image in images" :key="image.id">
+                            <figure class="mk-shot">
+                                <img
+                                    :src="image.url"
+                                    :alt="image.alt"
+                                    :width="image.width"
+                                    :height="image.height"
+                                    loading="lazy"
+                                />
+                                <figcaption v-if="image.caption">{{ image.caption }}</figcaption>
+                            </figure>
+                        </li>
+                    </ul>
                 </section>
                 <section v-else-if="key === 'rates' && shown(key)" class="mk-section mk-rates">
                     <p class="mk-heading">{{ heading.rates }}</p>

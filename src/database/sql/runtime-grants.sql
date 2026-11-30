@@ -79,3 +79,11 @@ DO $$ BEGIN
   GRANT EXECUTE ON FUNCTION app_public_kit_layout(uuid) TO weavdash_app;
  END IF;
 END $$;
+
+-- Media kit portfolio images (D48 part 2).
+DO $$ BEGIN
+ IF to_regprocedure('public.app_public_kit_images(uuid)') IS NOT NULL THEN
+  GRANT EXECUTE ON FUNCTION app_public_kit_images(uuid), app_public_kit_image(uuid,uuid) TO weavdash_app;
+  REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.media_kit_images FROM weavdash_app;
+ END IF;
+END $$;

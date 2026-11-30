@@ -105,6 +105,11 @@ class PrivacyExportData
         $data['partner_join_links'] = $this->read(DB::table('partner_join_links')->where('brand_org_id', $org), 'id,created_at,revoked_at');
         $data['partnerships'] = $this->read(DB::table('partnerships')->where(fn ($q) => $q->where('brand_org_id', $org)->orWhere('creator_org_id', $org)), 'id,brand_org_id,creator_org_id,brand_name,creator_name,status,accepted_at,revoked_at');
         $data['lead_registrations'] = $this->read(DB::table('lead_registrations')->where(fn ($q) => $q->where('brand_org_id', $org)->orWhere('creator_org_id', $org)), 'id,partnership_id,display_name,summary,share_contact,contact_name,contact_email,stage,state,withdrawn_at,registered_at,shared_updated_at,version,campaign_id,campaign_linked_at,campaign_confirmed_at');
+        // Media kit portfolio images (D48): metadata here, clean bytes in the archive. Added only when present.
+        $images = $this->read(DB::table('media_kit_images')->where('org_id', $org), 'id,kit_id,alt,caption,width,height,mime,size,checksum,scan_state,position,created_at');
+        if ($images) {
+            $data['media_kit_images'] = $images;
+        }
         // RLS includes owned drafts and currently shared briefs. Preserve older archive fingerprints when empty.
         $campaigns = $this->read(DB::table('campaigns'), 'id,title,brief,due_date,partnership_id,version,created_at,shared_at');
         if ($campaigns) {

@@ -6,6 +6,7 @@ import { confirmation } from '../../resources/js/composables/useConfirmation';
 
 const api = vi.hoisted(() => ({
     put: vi.fn(),
+    patch: vi.fn(),
     post: vi.fn(),
     delete: vi.fn(),
     get: vi.fn(),
@@ -265,7 +266,7 @@ it('converts typed figures and prices for saving and shows only visible sections
     await wrapper.get('#package-price-0').setValue('1,500');
     const ratesVisible = wrapper
         .findAll('input[type="checkbox"]')
-        .filter((input) => input.element.parentElement?.textContent?.includes('Show on public kit'))[1]!;
+        .find((input) => input.element.closest('section')?.getAttribute('aria-labelledby') === 'kit-rates-title')!;
     await ratesVisible.setValue(true);
     expect(preview().text()).toContain('PHP 1,500.00');
     await wrapper.get('form.kit-editor').trigger('submit');
@@ -275,4 +276,82 @@ it('converts typed figures and prices for saving and shows only visible sections
             rates: { visible: true, packages: [{ name: 'Reel package', price_minor: '150000', details: '' }] },
         },
     });
+});
+
+const shot = (id: string, overrides = {}) => ({
+    id,
+    alt: `Shot ${id}`,
+    caption: '',
+    width: 400,
+    height: 500,
+    scan_state: 'clean' as const,
+    available: true,
+    version: 1,
+    url: `/media-kit/images/${id}`,
+    ...overrides,
+});
+
+it('uploads portfolio images separately, reorders and confirms removal by description (D48 part 2)', async () => {
+    const wrapper = render({
+        images: [
+            shot('a'),
+            shot('b', { scan_state: 'unscanned' }),
+            shot('c', { scan_state: 'pending', available: false }),
+        ],
+        imageLimits: { max: 12, kilobytes: 5120, uploads: true },
+    });
+    expect(wrapper.text()).toContain('Portfolio 3 of 12');
+    expect(wrapper.text()).toContain('Unscanned (staging only)');
+    expect(wrapper.text()).toContain('Checking file');
+    // Only images visitors could see appear in the preview.
+    const preview = wrapper.get('[aria-label="Public preview"]');
+    expect(preview.findAll('img').map((img) => img.attributes('src'))).toEqual([]);
+    const portfolioVisible = wrapper
+        .findAll('input[type="checkbox"]')
+        .find((input) => input.element.closest('section')?.getAttribute('aria-labelledby') === 'kit-portfolio-title')!;
+    await portfolioVisible.setValue(true);
+    expect(
+        wrapper
+            .get('[aria-label="Public preview"]')
+            .findAll('img')
+            .map((img) => img.attributes('src')),
+    ).toEqual(['/media-kit/images/a', '/media-kit/images/b']);
+
+    const file = new File(['x'], 'shoot.jpg', { type: 'image/jpeg' });
+    const input = wrapper.get('#kit-image-file');
+    Object.defineProperty(input.element, 'files', { value: [file] });
+    await input.trigger('change');
+    await wrapper.get('#kit-image-alt').setValue('Coffee flat lay');
+    await button(wrapper, 'Add image')!.trigger('click');
+    expect(api.post).toHaveBeenCalledWith(
+        '/media-kit/images',
+        { file, alt: 'Coffee flat lay', caption: '' },
+        expect.objectContaining({ forceFormData: true, errorBag: 'imageUpload', preserveState: true }),
+    );
+    // The kit form itself is untouched by image changes.
+    expect(api.put).not.toHaveBeenCalled();
+
+    await wrapper.get('[aria-label="Move image 2 earlier"]').trigger('click');
+    expect(api.patch).toHaveBeenCalledWith(
+        '/media-kit/images/b',
+        { alt: 'Shot b', caption: '', version: 1, position: 0 },
+        expect.objectContaining({ errorBag: 'imageUpdate' }),
+    );
+    expect(wrapper.get('[aria-label="Move image 1 earlier"]').attributes('disabled')).toBeDefined();
+
+    await wrapper.get('[aria-label="Remove image 1: Shot a"]').trigger('click');
+    expect(confirmation.value?.title).toBe('Remove image');
+    expect(confirmation.value?.description).toContain('Remove “Shot a” from your media kit?');
+    expect(confirmation.value?.tone).toBe('danger');
+    expect(api.delete).not.toHaveBeenCalled();
+    confirmation.value!.action();
+    expect(api.delete).toHaveBeenCalledWith('/media-kit/images/a', expect.objectContaining({ data: { version: 1 } }));
+});
+
+it('asks for a saved kit before images and hides the upload when uploads are off', () => {
+    const empty = render({ kit: null, images: [], imageLimits: { max: 12, kilobytes: 5120, uploads: true } });
+    expect(empty.text()).toContain('Save the media kit once before adding images.');
+    expect(empty.get('#kit-image-file').attributes('disabled')).toBeDefined();
+    const off = render({ images: [], imageLimits: { max: 12, kilobytes: 5120, uploads: false } });
+    expect(off.text()).toContain('Image uploads are turned off for this environment.');
 });

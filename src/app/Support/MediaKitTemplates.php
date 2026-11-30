@@ -10,7 +10,7 @@ use RuntimeException;
  */
 class MediaKitTemplates
 {
-    public const SECTIONS = ['audience', 'rates', 'partners'];
+    public const SECTIONS = ['audience', 'portfolio', 'rates', 'partners'];
 
     /** Starter text marks what the creator must replace with square brackets, for example "[Your name]". */
     public const PLACEHOLDER = '/\[[^\[\]\n]{2,120}\]/u';
@@ -46,7 +46,9 @@ class MediaKitTemplates
     public static function rules(): array
     {
         return [
-            'sections' => ['nullable', 'array:audience,rates,partners'],
+            'sections' => ['nullable', 'array:audience,portfolio,rates,partners'],
+            'sections.portfolio' => ['nullable', 'array:visible'],
+            'sections.portfolio.visible' => ['boolean'],
             'sections.audience' => ['nullable', 'array:visible,rows,note'],
             'sections.audience.visible' => ['boolean'],
             'sections.audience.rows' => ['nullable', 'array', 'max:8'],
@@ -84,6 +86,7 @@ class MediaKitTemplates
         $partners = $input['partners'] ?? [];
 
         return [
+            'portfolio' => ['visible' => (bool) ($input['portfolio']['visible'] ?? false)],
             'audience' => [
                 'visible' => (bool) ($audience['visible'] ?? false),
                 'rows' => array_values(array_map(fn ($row) => [
@@ -156,8 +159,8 @@ class MediaKitTemplates
     public static function labels(bool $professional): array
     {
         return $professional
-            ? ['audience' => 'Audience', 'rates' => 'Services', 'partners' => 'Clients']
-            : ['audience' => 'Audience', 'rates' => 'Rates', 'partners' => 'Brand partners'];
+            ? ['audience' => 'Audience', 'portfolio' => 'Portfolio', 'rates' => 'Services', 'partners' => 'Clients']
+            : ['audience' => 'Audience', 'portfolio' => 'Portfolio', 'rates' => 'Rates', 'partners' => 'Brand partners'];
     }
 
     /** "PHP 12,500.00" from canonical minor units, the same form the editor shows. */

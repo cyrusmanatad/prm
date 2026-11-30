@@ -3,7 +3,7 @@
 import definitions from '../../../data/media-kit-templates.json';
 import { fromMinor, money, toMinor } from '../pipeline/money';
 
-export type SectionKey = 'audience' | 'rates' | 'partners';
+export type SectionKey = 'audience' | 'portfolio' | 'rates' | 'partners';
 export type TemplateKey = 'classic' | 'spotlight' | 'minimal';
 
 /** Stored (and submitted) section data. Prices are canonical minor-unit strings; figures are whole numbers. */
@@ -15,6 +15,7 @@ export type AudienceRow = {
 };
 export type RatePackage = { name: string; price_minor: string | null; details: string };
 export type Sections = {
+    portfolio: { visible: boolean };
     audience: { visible: boolean; rows: AudienceRow[]; note: string };
     rates: { visible: boolean; mode: 'packages' | 'on_request'; currency: string; packages: RatePackage[] };
     partners: { visible: boolean; items: { name: string; url: string | null }[] };
@@ -24,6 +25,7 @@ export type Sections = {
 export type AudienceDraft = { platform: string; followers: string; avg_views: string; engagement: string };
 export type PackageDraft = { name: string; price: string; details: string };
 export type SectionsDraft = {
+    portfolio: { visible: boolean };
     audience: { visible: boolean; rows: AudienceDraft[]; note: string };
     rates: { visible: boolean; mode: 'packages' | 'on_request'; currency: string; packages: PackageDraft[] };
     partners: { visible: boolean; items: { name: string; url: string }[] };
@@ -47,12 +49,13 @@ export const PLACEHOLDER = /\[[^[\]\n]{2,120}\]/u;
 
 export function labels(professional: boolean): Record<SectionKey, string> {
     return professional
-        ? { audience: 'Audience', rates: 'Services', partners: 'Clients' }
-        : { audience: 'Audience', rates: 'Rates', partners: 'Brand partners' };
+        ? { audience: 'Audience', portfolio: 'Portfolio', rates: 'Services', partners: 'Clients' }
+        : { audience: 'Audience', portfolio: 'Portfolio', rates: 'Rates', partners: 'Brand partners' };
 }
 
 export function emptySections(): Sections {
     return {
+        portfolio: { visible: false },
         audience: { visible: false, rows: [], note: '' },
         rates: { visible: false, mode: 'packages', currency: 'PHP', packages: [] },
         partners: { visible: false, items: [] },
@@ -63,6 +66,7 @@ export function emptySections(): Sections {
 export function fromStored(value: Partial<Sections> | null | undefined): Sections {
     const base = emptySections();
     return {
+        portfolio: { visible: value?.portfolio?.visible ?? false },
         audience: { ...base.audience, ...value?.audience, rows: value?.audience?.rows ?? [] },
         rates: { ...base.rates, ...value?.rates, packages: value?.rates?.packages ?? [] },
         partners: { ...base.partners, ...value?.partners, items: value?.partners?.items ?? [] },
@@ -73,6 +77,7 @@ const text = (value: number | null) => (value === null ? '' : String(value));
 
 export function toDraft(sections: Sections): SectionsDraft {
     return {
+        portfolio: { visible: sections.portfolio.visible },
         audience: {
             visible: sections.audience.visible,
             note: sections.audience.note,
@@ -128,6 +133,7 @@ export function priceMinor(value: string, currency: string): string | null | und
  */
 type Loose = string | number | null;
 export type SubmittedSections = {
+    portfolio: { visible: boolean };
     audience: {
         visible: boolean;
         note: string;
@@ -147,6 +153,7 @@ export function fromDraft(draft: SectionsDraft): SubmittedSections {
         return Number.isNaN(parsed) ? value : parsed;
     };
     return {
+        portfolio: { visible: draft.portfolio.visible },
         audience: {
             visible: draft.audience.visible,
             note: draft.audience.note.trim(),
@@ -181,6 +188,7 @@ export function fromDraft(draft: SectionsDraft): SubmittedSections {
 export function previewSections(draft: SectionsDraft): Sections {
     const keep = (value: number | null) => (value === null || Number.isNaN(value) ? null : value);
     return {
+        portfolio: { visible: draft.portfolio.visible },
         audience: {
             visible: draft.audience.visible,
             note: draft.audience.note.trim(),

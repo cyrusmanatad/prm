@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\MediaKitImages;
 use App\Services\Pipeline;
 use App\Services\PublicPresence;
 use App\Support\MediaKitTemplates;
@@ -14,7 +15,7 @@ use Inertia\Inertia;
 
 class PublicPresenceController extends Controller
 {
-    public function index(Request $request, Pipeline $pipeline, PublicPresence $presence): mixed
+    public function index(Request $request, Pipeline $pipeline, PublicPresence $presence, MediaKitImages $images): mixed
     {
         if ($request->is('public-presence') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
             return redirect('/partner/media-kit'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
@@ -33,6 +34,8 @@ class PublicPresenceController extends Controller
         $links = $presence->links($org, $status, (int) ($filters['page'] ?? 1));
         $props = ['workspace' => ['id' => $org, 'name' => DB::table('organizations')->where('id', $org)->value('name')], 'canWrite' => $pipeline->canWrite((int) $request->user()->id, $org),
             'kit' => $kit,
+            'images' => $images->list($org),
+            'imageLimits' => ['max' => MediaKitImages::MAX_IMAGES, 'kilobytes' => MediaKitImages::MAX_UPLOAD_KILOBYTES, 'uploads' => (bool) config('uploads.enabled')],
             'links' => $links,
             'summary' => ['views' => (int) ($kit->views ?? 0), 'activeLinks' => $links['counts']['active'], 'leads' => $presence->receivedLeads($org)],
             'filters' => ['status' => $status],
@@ -86,7 +89,7 @@ class PublicPresenceController extends Controller
         return $this->completed($request, ['message' => 'Lead link revoked'], '/partner/media-kit'.($query ? '?'.http_build_query($query) : ''));
     }
 
-    public function kit(string $record): mixed
+    public function kit(string $record, MediaKitImages $images): mixed
     {
         abort_if(DB::selectOne("SELECT app_public_link_suspended('kit',?) AS suspended", [$record])->suspended, 404);
         $kit = DB::selectOne('SELECT * FROM app_public_kit(?::uuid)', [$record]);
@@ -98,6 +101,8 @@ class PublicPresenceController extends Controller
         $sections = MediaKitTemplates::fromStored($layout?->sections ?? '{}');
         $kit->sections = collect(MediaKitTemplates::order($kit->template))->filter(fn ($key) => $sections[$key]['visible'])->mapWithKeys(fn ($key) => [$key => $sections[$key]])->all();
         $kit->labels = MediaKitTemplates::labels($kit->professional);
+        $kit->images = isset($kit->sections['portfolio']) ? $images->publicList($record) : [];
+        $kit->id = $record;
         $kit->social_links = json_decode($kit->social_links, true);
         $kit->bio_html = RichText::fromStored($kit->bio);
         $kit->description = mb_substr(RichText::text($kit->bio_html), 0, 160);

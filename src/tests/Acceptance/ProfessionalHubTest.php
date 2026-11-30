@@ -9,6 +9,7 @@ use App\Services\PlatformAdministration;
 use App\Services\ScheduledNotifications;
 use App\Services\Workspaces;
 use App\Tenancy\TenantContext;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -159,8 +160,23 @@ class ProfessionalHubTest extends AcceptanceCase
         $this->actingAs($user)->putJson('/media-kit', ['title' => 'Consulting portfolio', 'bio' => 'Independent', 'website' => '', 'published' => true, 'consent' => true, 'version' => 0])->assertOk();
         $kit = $this->control->table('media_kits')->where('org_id', $org)->value('id');
         $link = $this->postJson('/lead-links')->assertCreated()->json();
+        // Portfolio images (D48): readable after expiry, but no new image and no removal while work is paused.
+        config(['uploads.enabled' => true]);
+        $this->putJson('/media-kit', ['title' => 'Consulting portfolio', 'bio' => 'Independent', 'published' => true, 'consent' => true, 'sections' => ['portfolio' => ['visible' => true]], 'version' => 1])->assertOk();
+        $png = function (): string {
+            $image = imagecreatetruecolor(20, 20);
+            ob_start();
+            imagepng($image);
+
+            return (string) ob_get_clean();
+        };
+        $image = $this->post('/media-kit/images', ['file' => UploadedFile::fake()->createWithContent('work.png', $png()), 'alt' => 'Workshop'], ['Accept' => 'application/json'])->assertCreated()->json('id');
         $this->activate($org, 1, 'expired');
         $this->get('/kits/'.$kit)->assertOk()->assertSee('Consulting portfolio');
+        $this->get('/kits/'.$kit.'/images/'.$image)->assertOk();
+        $this->assertNotSame(201, $this->post('/media-kit/images', ['file' => UploadedFile::fake()->createWithContent('more.png', $png()), 'alt' => 'More'], ['Accept' => 'application/json'])->status());
+        $this->assertNotSame(200, $this->deleteJson('/media-kit/images/'.$image, ['version' => 1])->status());
+        $this->assertSame(1, $this->control->table('media_kit_images')->where('org_id', $org)->count());
         $token = explode('#', $link['url'])[1];
         $this->postJson('/lead', ['token' => $token, 'idempotency_key' => (string) Str::uuid(), 'brand_name' => 'Public individual', 'contact_name' => 'Name', 'email' => 'client@example.test', 'consent' => true])->assertUnprocessable()->assertDontSee('subscription');
         $this->actingAs($user)->deleteJson('/lead-links/'.$link['id'])->assertOk();

@@ -269,6 +269,9 @@ This revises the D21 reference composition for the live My leads header only. Im
 - **Re-encoding:** every image is decoded and re-encoded before storage, which drops metadata such as location.
 - **Public display:** production shows only images with a clean scan. Staging may show re-encoded unscanned images while its unscanned-upload flags are on.
 
-**Assumption / Open:** production scanning capacity for images, and whether rates should be hidden by default for new kits.
+**Assumption / Open:**
+- Production scanning capacity for images.
+- Whether rates should be hidden by default for new kits.
+- Adding media kit images (and Partner setup files) to the PRIV-05 upload reconciliation, which today covers onboarding uploads only.
 
 Implementation is tracked in the [media kit templates evidence](../m3a/media-kit-templates-evidence.md).
