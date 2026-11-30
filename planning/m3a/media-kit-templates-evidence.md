@@ -94,3 +94,29 @@ Run 2026-11-30 on `feat/media-kit-images`, with the app, acceptance and migrate 
 - R2 streaming performance under load.
 - WebKit and a screen-reader pass.
 - PRIV-05 reconciliation of `media-kit/` keys.
+
+## Follow-up: sticky public preview
+
+**Scope:** user request, 2026-11-30. Branch `ui/sticky-kit-preview`. Local stack only; not deployed.
+
+- **What changed:** from 1100px, the Public page card (link, figures and preview) is `position: sticky` 16px from the top while the long form scrolls beside it.
+- **Height:** the card is capped at the window height, and only the preview inside it scrolls (`overscroll-behavior: contain`). The scrollable preview has `tabindex="0"` so keyboard users can scroll it.
+- **Narrow screens:** below 1100px the Edit / Preview / Lead links switch is unchanged.
+- **Tests:** `media-kit-templates.spec.ts` now waits for the lazy-loaded gallery image to load before checking it.
+
+**Verification:**
+- **Measured while scrolling the form 0 → 900 → 1800px:** the card top went 154 → 16 → 16px at both 1440×900 and 1100×800. Card heights were 815px and 768px, within the window. At 390px the card stays static.
+- **Checks:** `format:check:changed`, `typecheck`, and `MediaKit.test.ts` (12 tests) pass.
+- **Browser journeys:** `media-kit-templates`, `onboarding.spec.ts:154` and `professional-ui`, desktop and mobile, `--workers=1`. 10 passed on the first run; the 2 desktop failures were a slow sign-in ("Please wait…") and the image-load timing fixed above. Re-running `media-kit-templates` and `onboarding.spec.ts:154`: 4 passed, axe included.
+- **Visual check:** captures inspected at 1440px mid-form and deleted.
+
+## Follow-up: rich text editor focus
+
+**Scope:** user report, 2026-11-30, on the same branch as the sticky preview. The Public introduction editor still showed two green rings on focus: the box outline and the generic `.portal-ui :focus-visible` ring on the editable area. Text fields, selects and dropdowns use an accent border with a soft glow (#114).
+
+**Change:** `portal-theme.css` gives the editor box the same accent border and glow while the editable area has focus, removes the box outline and the inner ring, and keeps the red border and glow when the field has an error. Toolbar buttons keep their own focus ring for keyboard users.
+
+**Verification:**
+- **Visual check:** at 1440px, the focused editor and the focused Public title field look the same, and a keyboard-focused toolbar button shows its ring. Captures inspected and deleted.
+- **Checks:** `format:check:changed` and `MediaKit.test.ts` (12 tests) pass.
+- **Browser journeys:** `media-kit-templates`, `onboarding.spec.ts:154` and `professional-ui`, desktop and mobile, `--workers=1`: 12 passed, axe included.
