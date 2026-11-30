@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Pipeline;
 use App\Services\PublicPresence;
+use App\Support\MediaKitTemplates;
 use App\Support\RichText;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -22,10 +23,11 @@ class PublicPresenceController extends Controller
         $filters = $request->validate(['status' => ['nullable', 'in:'.implode(',', PublicPresence::LINK_STATUSES)], 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
         $status = $filters['status'] ?? 'active';
         $org = $request->session()->get('active_org_id');
-        $kit = DB::table('media_kits')->where('org_id', $org)->first(['id', 'title', 'bio', 'website', 'published', 'version', 'views', 'social_links']);
+        $kit = DB::table('media_kits')->where('org_id', $org)->first(['id', 'title', 'bio', 'website', 'published', 'version', 'views', 'social_links', 'template', 'sections']);
         if ($kit) {
             $kit->bio = RichText::fromStored($kit->bio);
             $kit->social_links = array_map(fn ($link) => ['label' => $link['label'] ?? '', 'url' => $link['url'] ?? ''], json_decode($kit->social_links, true));
+            $kit->sections = MediaKitTemplates::fromStored($kit->sections);
             $kit->public_url = url('/kits/'.$kit->id);
         }
         $links = $presence->links($org, $status, (int) ($filters['page'] ?? 1));
@@ -44,12 +46,25 @@ class PublicPresenceController extends Controller
         $d = $request->validate(['title' => ['required', 'string', 'max:160'], 'bio' => ['nullable', 'string', 'max:'.RichText::MAX_HTML], 'website' => ['nullable', 'url:http,https', 'max:500'],
             'published' => ['required', 'boolean'], 'consent' => ['exclude_unless:published,true', 'required', 'accepted'],
             'social_links' => ['nullable', 'array', 'max:8'], 'social_links.*' => ['array:label,url'],
-            'social_links.*.label' => ['required', 'string', 'max:60'], 'social_links.*.url' => ['required', 'url:http,https', 'max:500'], 'version' => ['required', 'integer', 'min:0', 'max:2147483646']]);
+            'social_links.*.label' => ['required', 'string', 'max:60'], 'social_links.*.url' => ['required', 'url:http,https', 'max:500'], 'version' => ['required', 'integer', 'min:0', 'max:2147483646'],
+            'template' => ['nullable', 'string', 'in:'.implode(',', MediaKitTemplates::keys())], ...MediaKitTemplates::rules()]);
         $bio = RichText::sanitize($d['bio'] ?? '');
         if (mb_strlen(RichText::text($bio)) > RichText::MAX_TEXT || strlen($bio) > RichText::MAX_HTML) {
             throw ValidationException::withMessages(['bio' => 'The public introduction may not be longer than 5,000 characters.']);
         }
-        $presence->saveKit((int) $request->user()->id, $request->session()->get('active_org_id'), ['title' => $d['title'], 'bio' => $bio, 'website' => $d['website'] ?? '', 'published' => (bool) $d['published'], 'social_links' => json_encode($d['social_links'] ?? [], JSON_THROW_ON_ERROR)], (int) $d['version']);
+        $org = $request->session()->get('active_org_id');
+        $sections = MediaKitTemplates::normalize($d['sections'] ?? null);
+        // Starter text is never published by accident: every [bracketed] placeholder in a public field must be replaced first.
+        if ($d['published']) {
+            $professional = DB::table('organizations')->where('id', $org)->value('experience') === 'professional';
+            $left = MediaKitTemplates::placeholders($d['title'], RichText::text($bio), $sections, $professional);
+            if ($left) {
+                throw ValidationException::withMessages(['placeholders' => 'Replace the [bracketed] starter text before publishing: '.implode(', ', $left).'.']);
+            }
+        }
+        $presence->saveKit((int) $request->user()->id, $org, ['title' => $d['title'], 'bio' => $bio, 'website' => $d['website'] ?? '', 'published' => (bool) $d['published'],
+            'social_links' => json_encode($d['social_links'] ?? [], JSON_THROW_ON_ERROR), 'template' => $d['template'] ?? 'classic',
+            'sections' => json_encode($sections, JSON_THROW_ON_ERROR)], (int) $d['version']);
 
         return $this->completed($request, ['message' => 'Media kit saved'], '/partner/media-kit');
     }
@@ -77,7 +92,12 @@ class PublicPresenceController extends Controller
         $kit = DB::selectOne('SELECT * FROM app_public_kit(?::uuid)', [$record]);
         abort_unless($kit, 404);
 
+        $layout = DB::selectOne('SELECT * FROM app_public_kit_layout(?::uuid)', [$record]);
         $kit->professional = DB::selectOne('SELECT app_public_profile_experience(?::uuid) AS experience', [$record])->experience === 'professional';
+        $kit->template = in_array($layout?->template, MediaKitTemplates::keys(), true) ? $layout->template : 'classic';
+        $sections = MediaKitTemplates::fromStored($layout?->sections ?? '{}');
+        $kit->sections = collect(MediaKitTemplates::order($kit->template))->filter(fn ($key) => $sections[$key]['visible'])->mapWithKeys(fn ($key) => [$key => $sections[$key]])->all();
+        $kit->labels = MediaKitTemplates::labels($kit->professional);
         $kit->social_links = json_decode($kit->social_links, true);
         $kit->bio_html = RichText::fromStored($kit->bio);
         $kit->description = mb_substr(RichText::text($kit->bio_html), 0, 160);

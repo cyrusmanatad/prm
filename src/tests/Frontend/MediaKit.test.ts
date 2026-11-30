@@ -187,3 +187,92 @@ it('edits a limited set of formatting with an accessible toolbar and visible cha
     await button(wrapper, 'Apply')!.trigger('click');
     expect(wrapper.text()).toContain('Enter a web address or an email link (mailto:).');
 });
+
+it('switches the public layout with a template and saves the choice with the sections (D48)', async () => {
+    const wrapper = render();
+    expect(wrapper.get('[aria-label="Public preview"] .mk').classes()).toContain('mk-classic');
+    await wrapper.get('input[type="radio"][value="spotlight"]').setValue(true);
+    expect(wrapper.get('[aria-label="Public preview"] .mk').classes()).toContain('mk-spotlight');
+    expect(wrapper.text()).toContain('Unsaved changes');
+    // Choosing a layout never touches what the creator wrote.
+    expect((wrapper.get('#kit-title').element as HTMLInputElement).value).toBe('Maya Santos');
+    await wrapper.get('form.kit-editor').trigger('submit');
+    expect(api.put.mock.calls[0]![1]).toMatchObject({
+        template: 'spotlight',
+        sections: { audience: { visible: false, rows: [] }, rates: { mode: 'packages' }, partners: { items: [] } },
+    });
+});
+
+it('fills an empty kit with starter text and blocks publishing until every placeholder is replaced', async () => {
+    const wrapper = render({ kit: null });
+    await button(wrapper, 'Fill with starter text')!.trigger('click');
+    expect(confirmation.value).toBeNull();
+    expect((wrapper.get('#kit-title').element as HTMLInputElement).value).toBe('[Your name] · [Your niche] creator');
+    expect((wrapper.get('#audience-platform-0').element as HTMLInputElement).value).toBe('Instagram');
+    const preview = wrapper.get('[aria-label="Public preview"]');
+    expect(preview.findAll('mark.mk-placeholder').length).toBeGreaterThan(0);
+    const publish = wrapper
+        .findAll('input[type="checkbox"]')
+        .find((input) => input.element.parentElement?.textContent?.includes('Publish this'))!;
+    await publish.setValue(true);
+    expect(wrapper.get('.kit-placeholders').text()).toBe(
+        'Replace the [bracketed] starter text before publishing: Public title, Public introduction, Audience, Rates, Brand partners.',
+    );
+});
+
+it('asks before starter text replaces existing content, and replaces it only when confirmed', async () => {
+    const wrapper = render();
+    await button(wrapper, 'Replace content with starter text…')!.trigger('click');
+    expect(confirmation.value?.title).toBe('Replace content with starter text');
+    expect(confirmation.value?.description).toContain('Replace the title, introduction and sections of Maya Santos');
+    expect((wrapper.get('#kit-title').element as HTMLInputElement).value).toBe('Maya Santos');
+    confirmation.value!.action();
+    await wrapper.vm.$nextTick();
+    expect((wrapper.get('#kit-title').element as HTMLInputElement).value).toBe('[Your name] · [Your niche] creator');
+});
+
+it('converts typed figures and prices for saving and shows only visible sections in the preview', async () => {
+    const wrapper = render({
+        kit: {
+            id: 'kit',
+            title: 'Maya Santos',
+            bio: '<p>Hello</p>',
+            website: '',
+            published: false,
+            version: 2,
+            views: 0,
+            template: 'classic',
+            sections: {
+                audience: {
+                    visible: true,
+                    note: '',
+                    rows: [{ platform: 'Instagram', followers: 12400, avg_views: null, engagement: 4.25 }],
+                },
+                rates: { visible: false, mode: 'packages', currency: 'PHP', packages: [] },
+                partners: { visible: true, items: [{ name: 'Harbor Coffee', url: null }] },
+            },
+        },
+    });
+    const preview = () => wrapper.get('[aria-label="Public preview"]');
+    expect(preview().text()).toContain('12.4K');
+    expect(preview().text()).toContain('4.25% engagement');
+    expect(preview().text()).toContain('Harbor Coffee');
+    expect(preview().text()).not.toContain('Rates');
+    await wrapper.get('#audience-followers-0').setValue('1,250,000');
+    expect(preview().text()).toContain('1.3M');
+    await button(wrapper, 'Add package')!.trigger('click');
+    await wrapper.get('#package-name-0').setValue('Reel package');
+    await wrapper.get('#package-price-0').setValue('1,500');
+    const ratesVisible = wrapper
+        .findAll('input[type="checkbox"]')
+        .filter((input) => input.element.parentElement?.textContent?.includes('Show on public kit'))[1]!;
+    await ratesVisible.setValue(true);
+    expect(preview().text()).toContain('PHP 1,500.00');
+    await wrapper.get('form.kit-editor').trigger('submit');
+    expect(api.put.mock.calls[0]![1]).toMatchObject({
+        sections: {
+            audience: { rows: [{ platform: 'Instagram', followers: 1250000, avg_views: null, engagement: 4.25 }] },
+            rates: { visible: true, packages: [{ name: 'Reel package', price_minor: '150000', details: '' }] },
+        },
+    });
+});

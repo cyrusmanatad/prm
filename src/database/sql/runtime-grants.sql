@@ -72,3 +72,10 @@ DO $$ BEGIN
    public.partner_setup_shares, public.partner_payout_shares, public.partner_contract_templates, public.partner_contract_submissions FROM weavdash_app;
  END IF;
 END $$;
+
+-- Media kit public layout (D48).
+DO $$ BEGIN
+ IF to_regprocedure('public.app_public_kit_layout(uuid)') IS NOT NULL THEN
+  GRANT EXECUTE ON FUNCTION app_public_kit_layout(uuid) TO weavdash_app;
+ END IF;
+END $$;

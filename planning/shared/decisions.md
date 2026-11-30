@@ -197,7 +197,7 @@ Privacy requests are handled by the founders/co-founder and any authorized super
 
 ## D41 — Cloudflare R2 for staging and production
 
-**Confirmed (2026-11-23):** the user chose to retain Cloudflare R2 for staging and use it for production object storage. This settles the provider portion of D04 and supersedes the earlier AWS S3 versus OVH Object Storage alternatives. Continue using Laravel's S3-compatible filesystem abstraction and the existing private, tenant-authorized attachment access model.
+**Confirmed (2026-11-23):** the user chose to retain Cloudflare R2 for staging and use it for production object storage. This settles the provider portion of D04 and supersedes the earlier AWS S3 versus OVH Object Storage alternatives. Continue using Laravel's S3-compatible filesystem abstraction and the existing private, tenant-authorized attachment access model. D48 keeps this model for media kit portfolio images: they are streamed through the application while a kit is published, never from a public bucket or storage URL.
 
 Production account/bucket separation, data location, credentials, budget, retention/deletion, encryption and backup/restore configuration still require preparation and verification. The existing staging integration is not production acceptance. Privacy-export archives currently use separate private local storage; this decision does not migrate them or change their data contract. Existing privacy, scanning, recovery and release gates remain.
 
@@ -241,3 +241,34 @@ D21's relationship model and D23's honest-unavailable rule are unchanged. No fig
 - My leads is titled "My leads", which matches its navigation label. Its date line is removed. The dev-only reference fixture keeps the original D21 greeting composition for the visual reference test.
 
 This revises the D21 reference composition for the live My leads header only. Implementation is tracked in the [Home layout evidence](home-layout-evidence.md).
+
+## D48 — Media kit templates and structured sections
+
+**Confirmed (2026-11-30)** — the user asked for media kit templates that creators pick and then fill in, and chose:
+- **Kit:** a full structured kit, not only a new look.
+- **Starter content:** fixed template text, not AI.
+- **Who:** both Partner and Professional.
+- **Templates:** three to start with.
+- **Images:** portfolio images are part of the feature.
+- **Staging images:** re-encoded, unscanned images may be shown publicly on staging only.
+
+**What creators get**
+- **Templates:** Classic, Spotlight and Minimal, defined once in `resources/data/media-kit-templates.json` and shared by PHP and the editor. A template sets the public layout and the order of sections.
+- **Starter text:** written for Partner and Professional, with what to change in `[brackets]`.
+  - Choosing a template never changes content.
+  - Filling with starter text on a kit that has content asks for confirmation.
+  - The server refuses to publish while any visible field still holds bracketed starter text.
+- **Sections:** stored in `media_kits.sections`; each can be shown or hidden.
+  - **Audience figures:** platform, followers, average views, engagement, plus a short note. Typed by the creator; not connected to or verified with any platform.
+  - **Rates or services:** named packages with an optional price in one currency, or "on request".
+  - **Brand partners or clients:** listed by the creator; not a record of WeavDash partnerships.
+- **Public page:** the onboarding contract's public-fields rule now includes the visible sections, through `app_public_kit_layout`. Consent wording covers "the sections shown on the public kit"; consent is still asked on every save while published (unchanged, Assumption / Open in the media kit evidence).
+
+**Portfolio images (second part)**
+- **Access:** private storage with the existing access model (D41). Images are streamed through Laravel only while the kit is published and consented, and the workspace is neither closing nor suspended.
+- **Re-encoding:** every image is decoded and re-encoded before storage, which drops metadata such as location.
+- **Public display:** production shows only images with a clean scan. Staging may show re-encoded unscanned images while its unscanned-upload flags are on.
+
+**Assumption / Open:** production scanning capacity for images, and whether rates should be hidden by default for new kits.
+
+Implementation is tracked in the [media kit templates evidence](../m3a/media-kit-templates-evidence.md).

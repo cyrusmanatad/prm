@@ -179,7 +179,7 @@ test('media kit publication and inbound lead links are explicit and revocable', 
     const publicPage = await context.newPage();
     await publicPage.goto(new URL(href!, page.url()).href);
     await expect(publicPage.getByRole('heading', { name: 'A public creator kit', exact: true })).toBeVisible();
-    await expect(publicPage.locator('.intro strong')).toHaveText('A public introduction.');
+    await expect(publicPage.locator('.mk-intro strong')).toHaveText('A public introduction.');
     await expect(publicPage.getByRole('link', { name: 'Creator channel', exact: true })).toHaveAttribute(
         'href',
         'https://example.test/channel',

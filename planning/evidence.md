@@ -1,3 +1,5 @@
+**Media kit templates (2026-11-30):** [D48 part 1: templates, structured sections, projection, checks and unverified gates](m3a/media-kit-templates-evidence.md). Local stack only; not deployed.
+
 **Home layout (2026-11-29):** [user design built with fixes: grouping, totals badge, filters, right column, accessibility fix, checks and unverified gates](shared/home-layout-evidence.md). Local stack only; not deployed.
 
 **UI review wave 4 (2026-11-29):** [Partner hub roster (D46): columns, menu, sorting, search, acceptance, journeys and unverified gates](shared/ui-review-wave-4-evidence.md). Local stack only; not deployed.
