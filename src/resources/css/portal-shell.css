@@ -134,6 +134,11 @@
         --wd-portal-gutter: 32px;
     }
 }
+/* Inside the portal the page container sets the width, so the pipeline drops its older standalone 1200px cap (as
+   Professional pages already do) and uses the room a collapsed sidebar gives. */
+.wd-portal-page .wd-pipeline {
+    max-width: none;
+}
 /* Page containers inside the portal shell: shared width, alignment and side gutter. Vertical spacing stays with
    each page. */
 .wd-portal-page,
@@ -182,6 +187,11 @@
     .wd-portal.is-collapsed .wd-portal-sidebar {
         flex-basis: var(--wd-portal-sidebar-collapsed);
         width: var(--wd-portal-sidebar-collapsed);
+    }
+    /* A collapsed sidebar gives its width to the page: content may grow by the space the sidebar released, so its
+       right edge stays where it was with the sidebar open instead of leaving an empty band on wide screens. */
+    .wd-portal.is-collapsed {
+        --wd-portal-content-max: calc(1600px + var(--wd-portal-sidebar) - var(--wd-portal-sidebar-collapsed));
     }
 }
 .wd-portal-sidebar-scroll {
