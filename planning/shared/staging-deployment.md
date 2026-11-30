@@ -1,3 +1,23 @@
+**Sticky media kit preview and editor focus deployed (2026-11-30 UTC):** matching app/web images `5971bd6` (`main` after cyrusmanatad/prm#130 and #131) replace `a07a807`, on the user's request after merging #131. Includes:
+- **#131 (frontend only):** the media kit Public page card stays in view while the form scrolls (1100px and wider), and the introduction editor takes the accent focus border and glow like other fields.
+- **Documentation only:** #130.
+
+No migration, Compose or configuration change. Built locally from a clean `git archive` export (**1,644 files**). App and web asset manifests match (SHA-256 `c50d351657a8dcd4308e5c7c2560231c7d7d115109aa588eccf6665dd8bae681`). Source/destination image-bundle SHA-256 matched `ac35ce5fce7ad7b04f28aebcf7983c526130f49b1de253a63ec4030d865fcefe`. The host `compose.staging.yaml` matches the repository.
+
+Writers paused at about **07:04:48 UTC**. Backup `backups/focus-20261130-0703` contains the database dump (inventory verified), private configuration and reviewer files, Compose files, local private storage and both referenced R2 documents (96 bytes). `migrate` reported nothing to migrate (55 recorded, unchanged); runtime grants refreshed. Every schema and grant check from the previous rollout still passes: media kit templates and images, Partner setup, incentives, campaigns, reconciliation and `lead_registrations` RLS, and the mail budget policy is still disabled. All **77 table counts preserved**, no new tables; only image tags changed in `staging.env`. Services started at **07:05:22 UTC**, about 35 seconds of paused writers. The off-host copy under `/tmp/weavdash-deploy-5971bd6/private/` was taken after the cutover this time, to keep the pause short, and passed all **24 file checksums**. Previous images and volumes retained.
+
+**Rollback:** return the image tags to `a07a807`; no schema change to reverse.
+
+Verification:
+- Six services running, no restarts or OOM kills.
+- Public `/up` and `/login` 200; `/partner/media-kit` redirects guests to sign-in.
+- The served asset manifest matches the build, and the served stylesheet carries the new editor focus rule.
+- GD available; the Partner setup key reports usable in app and worker (value not printed).
+- All **14 monitoring checks `ok`**; no failed jobs and no application error lines since start.
+- Signed-in smoke check not run.
+
+**CI (Open):** clean-setup browser jobs have been failing since before these changes (the stale `join-links` expectation is one known cause). Secret rotation after the 2026-11-19 incident remains pending.
+
 **Media kit templates, portfolio images and collapsed sidebar width deployed (2026-11-30 UTC):** matching app/web images `a07a807` (`main` after cyrusmanatad/prm#126–#129) replace `570f4b1`, on the user's request after merging #129. Includes:
 - **Templates (D48 part 1, #127):** media kit templates and structured sections.
 - **Portfolio images (D48 part 2, #128):** images re-encoded with GD, streamed only for published kits; staging shows re-encoded unscanned images while its unscanned flags are on.
