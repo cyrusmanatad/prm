@@ -64,7 +64,7 @@ class PrivacyExportData
             'reminders' => 'id,pipeline_entry_id,title,due_at,completed_at,version,created_at,updated_at',
             'pipeline_contacts' => 'pipeline_entry_id,contact_id',
             'outreach_templates' => 'id,name,subject,body,version,created_at,updated_at',
-            'media_kits' => 'id,title,bio,website,social_links,published,consented_at,views,version',
+            'media_kits' => 'id,title,bio,website,social_links,template,sections,published,consented_at,views,version',
             'lead_links' => 'id,expires_at,revoked_at,created_at',
             'onboarding_requests' => 'id,pipeline_entry_id,label,status,business_name,contact_name,business_email,website,brief,correction_note,expires_at,version,created_at',
             'onboarding_submissions' => 'id,request_id,revision,snapshot,consent_at',

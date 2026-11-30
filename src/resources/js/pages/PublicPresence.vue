@@ -13,6 +13,24 @@ import FilterChips, { type FilterChip } from '../components/FilterChips.vue';
 import Pagination from '../components/Pagination.vue';
 import StatusBadge, { type BadgeTone } from '../components/StatusBadge.vue';
 import { Button } from '../components/ui/button';
+import '../features/media-kit/kit-editor.css';
+import TemplatePicker from '../features/media-kit/TemplatePicker.vue';
+import AudienceSection from '../features/media-kit/AudienceSection.vue';
+import RatesSection from '../features/media-kit/RatesSection.vue';
+import PartnersSection from '../features/media-kit/PartnersSection.vue';
+import MediaKitView from '../features/media-kit/MediaKitView.vue';
+import {
+    fromDraft,
+    fromStored,
+    labels,
+    placeholders,
+    previewSections,
+    templates,
+    toDraft,
+    type Sections,
+    type SectionsDraft,
+    type TemplateKey,
+} from '../features/media-kit/templates';
 
 type SocialLink = { label: string; url: string };
 type LeadLink = {
@@ -39,6 +57,8 @@ const props = defineProps<{
         views: number;
         social_links?: SocialLink[];
         public_url?: string;
+        template?: TemplateKey;
+        sections?: Partial<Sections>;
     } | null;
     links: {
         items: LeadLink[];
@@ -66,6 +86,8 @@ const fromKit = () => ({
     website: props.kit?.website ?? '',
     socialLinks: props.kit?.social_links?.map((link) => ({ label: link.label, url: link.url })) ?? [],
     published: props.kit?.published ?? false,
+    template: (props.kit?.template && props.kit.template in templates ? props.kit.template : 'classic') as TemplateKey,
+    sections: toDraft(fromStored(props.kit?.sections)),
 });
 const initial = fromKit();
 const title = ref(initial.title);
@@ -73,6 +95,9 @@ const bio = ref(initial.bio);
 const website = ref(initial.website);
 const socialLinks = ref<SocialLink[]>(initial.socialLinks);
 const published = ref(initial.published);
+const template = ref<TemplateKey>(initial.template);
+const sections = ref<SectionsDraft>(initial.sections);
+const sectionLabels = computed(() => labels(professional.value));
 const consent = ref(false);
 const busy = ref(false);
 const version = ref(props.kit?.version ?? 0);
@@ -83,6 +108,8 @@ const snapshot = () =>
         website: website.value,
         socialLinks: socialLinks.value,
         published: published.value,
+        template: template.value,
+        sections: sections.value,
     });
 const saved = ref(snapshot());
 const dirty = computed(() => snapshot() !== saved.value);
@@ -94,6 +121,8 @@ function discard(): void {
     website.value = values.website;
     socialLinks.value = values.socialLinks;
     published.value = values.published;
+    template.value = values.template;
+    sections.value = values.sections;
     consent.value = false;
     saved.value = snapshot();
 }
@@ -121,6 +150,8 @@ function save(): void {
             social_links: socialLinks.value,
             published: published.value,
             consent: consent.value,
+            template: template.value,
+            sections: fromDraft(sections.value),
             version: submittedVersion,
         },
         {
@@ -154,10 +185,34 @@ async function copy(text: string, what: string): Promise<void> {
     noticeTimer = setTimeout(() => (notice.value = ''), 4000);
 }
 onBeforeUnmount(() => clearTimeout(noticeTimer));
-const previewLinks = computed(() => [
-    ...(website.value ? [{ label: 'Visit website', url: website.value }] : []),
-    ...socialLinks.value.filter((link) => link.label && link.url),
-]);
+// Templates (D48): the layout changes at once; starter text replaces the title, introduction and sections.
+const hasContent = computed(
+    () =>
+        !!title.value.trim() ||
+        !!bioText.value.trim() ||
+        sections.value.audience.rows.length > 0 ||
+        sections.value.rates.packages.length > 0 ||
+        sections.value.partners.items.length > 0,
+);
+function applyStarter(): void {
+    const starter = templates[template.value].starter[professional.value ? 'professional' : 'partner'];
+    title.value = starter.title;
+    bio.value = starter.bio;
+    sections.value = toDraft(fromStored(starter.sections));
+}
+function fillStarter(event: Event): void {
+    if (!hasContent.value) return applyStarter();
+    confirmAction(
+        'Replace content with starter text',
+        `Replace the title, introduction and sections of ${title.value.trim() || `this ${noun.value}`} with the ${templates[template.value].label} starter text? Your website and social accounts stay. Nothing is saved until you choose Save, and Discard brings back your saved version.`,
+        applyStarter,
+        event,
+        { local: true },
+    );
+}
+const bioText = computed(() => bio.value.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' '));
+const placeholderFields = computed(() => placeholders(title.value, bioText.value, sections.value, professional.value));
+const preview = computed(() => previewSections(sections.value));
 
 // Lead links.
 const linkLabel = ref('');
@@ -313,6 +368,15 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                     </header>
                     <fieldset class="kit-fields" :disabled="blocked">
                         <legend class="wd-sr-only">{{ professional ? 'Professional profile' : 'Media kit' }}</legend>
+                        <section class="kit-section" aria-labelledby="kit-template-title">
+                            <h3 id="kit-template-title">Template</h3>
+                            <TemplatePicker
+                                v-model="template"
+                                :disabled="blocked"
+                                :has-content="hasContent"
+                                @fill="fillStarter"
+                            />
+                        </section>
                         <section class="kit-section" aria-labelledby="kit-profile-title">
                             <h3 id="kit-profile-title">{{ professional ? 'Identity and introduction' : 'Profile' }}</h3>
                             <FormField
@@ -340,6 +404,23 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                                 :error="errors?.website"
                             />
                         </section>
+                        <AudienceSection
+                            v-model="sections.audience"
+                            :errors="errors"
+                            :heading="sectionLabels.audience"
+                        />
+                        <RatesSection
+                            v-model="sections.rates"
+                            :errors="errors"
+                            :heading="sectionLabels.rates"
+                            :professional="professional"
+                        />
+                        <PartnersSection
+                            v-model="sections.partners"
+                            :errors="errors"
+                            :heading="sectionLabels.partners"
+                            :professional="professional"
+                        />
                         <section class="kit-section" aria-labelledby="social-links-title">
                             <h3 id="social-links-title">
                                 Social accounts <span class="kit-section-meta">{{ socialLinks.length }} of 8</span>
@@ -398,11 +479,18 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                                     type="checkbox"
                                     :aria-invalid="errors?.consent ? true : undefined"
                                     :aria-describedby="errors?.consent ? 'kit-consent-error' : undefined"
-                                />I agree to publish this title, introduction, website and social links for anyone with
-                                the public URL.</label
+                                />I agree to publish this title, introduction, website, social links and the sections
+                                shown on the public {{ noun }} for anyone with the public URL.</label
                             >
                             <p v-if="errors?.consent" id="kit-consent-error" class="wd-field-error" role="alert">
                                 {{ errors.consent }}
+                            </p>
+                            <p v-if="errors?.placeholders" class="wd-field-error" role="alert">
+                                {{ errors.placeholders }}
+                            </p>
+                            <p v-else-if="published && placeholderFields.length" class="kit-placeholders" role="status">
+                                Replace the [bracketed] starter text before publishing:
+                                {{ placeholderFields.join(', ') }}.
                             </p>
                         </section>
                     </fieldset>
@@ -458,14 +546,15 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                     </dl>
                     <h3 class="kit-preview-label">Preview<span v-if="dirty"> · includes unsaved changes</span></h3>
                     <article class="kit-preview" aria-label="Public preview">
-                        <p class="kit-preview-eyebrow">WeavDash · {{ heading }}</p>
-                        <p class="kit-preview-title">{{ title || 'Your public title' }}</p>
-                        <!-- Produced by the editor's limited schema; the server sanitizes it again on save and display. -->
-                        <div v-if="bio" class="kit-preview-intro" v-html="bio"></div>
-                        <p v-else class="wd-hint">Your introduction appears here.</p>
-                        <ul v-if="previewLinks.length" class="kit-preview-links">
-                            <li v-for="link in previewLinks" :key="link.label + link.url">{{ link.label }}</li>
-                        </ul>
+                        <MediaKitView
+                            :template="template"
+                            :title="title"
+                            :bio="bio"
+                            :website="website"
+                            :social-links="socialLinks"
+                            :sections="preview"
+                            :professional="professional"
+                        />
                     </article>
                     <p class="wd-hint kit-pad">Views are counted in total only. Individual visitors are not tracked.</p>
                 </section>
@@ -819,75 +908,32 @@ const panel = ref<'edit' | 'preview' | 'links'>(
 }
 .kit-preview {
     margin: 0 16px 12px;
-    padding: 16px 18px;
     border: 1px solid var(--wd-line);
     border-radius: 10px;
-    background: var(--wd-paper);
-    overflow-wrap: anywhere;
+    overflow: hidden;
 }
-.kit-preview-eyebrow {
-    margin: 0;
-    color: var(--wd-muted);
+/* The public page scales from one font size, so the preview is the same layout at a smaller size. */
+.kit-preview :deep(.mk) {
     font-size: 11px;
 }
-.kit-preview-title {
-    margin: 4px 0 8px;
-    font-family: var(--wd-font-display);
-    font-size: 19px;
-    font-weight: 700;
-    line-height: 1.2;
+.kit-preview :deep(.mk-inner) {
+    padding: 22px 16px;
 }
-.kit-preview-intro {
-    color: var(--wd-body);
-    font-size: 13px;
-    line-height: 1.6;
+.kit-preview :deep(.mk-spotlight .mk-inner) {
+    padding-top: 0;
 }
-.kit-preview-intro :deep(p),
-.kit-preview-intro :deep(ul),
-.kit-preview-intro :deep(ol) {
-    margin: 0 0 8px;
+.kit-preview :deep(.mk-spotlight .mk-hero) {
+    margin: 0 -16px;
+    padding: 22px 16px 18px;
 }
-.kit-preview-intro :deep(ul),
-.kit-preview-intro :deep(ol) {
-    padding-left: 20px;
-}
-.kit-preview-intro :deep(ul) {
-    list-style: disc;
-}
-.kit-preview-intro :deep(ol) {
-    list-style: decimal;
-}
-.kit-preview-intro :deep(li > p) {
+.kit-placeholders {
     margin: 0;
-}
-.kit-preview-intro :deep(h3) {
-    display: block;
-    margin: 10px 0 4px;
-    color: var(--wd-ink);
-    font-family: var(--wd-font-display);
-    font-size: 15px;
-    letter-spacing: 0;
-    text-transform: none;
-}
-.kit-preview-intro :deep(a) {
-    color: var(--wd-brand);
-}
-.kit-preview-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 8px 0 0;
-    padding: 0;
-    list-style: none;
-}
-.kit-preview-links li {
-    padding: 3px 10px;
-    border: 1px solid var(--wd-line);
-    border-radius: 999px;
-    background: var(--wd-surface);
-    color: var(--wd-brand);
-    font-size: 12px;
-    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--wd-warning-bg);
+    color: var(--wd-warning);
+    font-size: 13px;
+    font-weight: 600;
 }
 .kit-lead {
     margin-top: -6px;
@@ -1133,6 +1179,14 @@ const panel = ref<'edit' | 'preview' | 'links'>(
         grid-column: 2;
         justify-self: end;
         width: auto;
+    }
+}
+/* Touch screens and phones: every form control (kept last so it wins over the layout rules above) is at least 44px (WCAG 2.2 target size). */
+@media (max-width: 599px), (pointer: coarse) {
+    .kit-section :deep(.wd-field input),
+    .kit-switch button,
+    .kit-add {
+        min-height: 44px;
     }
 }
 </style>
