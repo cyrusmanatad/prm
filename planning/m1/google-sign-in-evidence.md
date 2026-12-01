@@ -1,6 +1,6 @@
 # Google sign-in
 
-Local implementation on the 2026-11-30 working tree based on `e711d8c`. The Google Cloud setup and live staging round trip are pending.
+Merged in cyrusmanatad/prm#133 and [deployed to staging](../shared/staging-deployment.md) as `2005280` on 2026-11-30. The staging Google OAuth client is set up in Testing status. **Confirmed (2026-12-01):** the user signed in on staging with Google to an existing account. A new signup through a portal is not yet verified on staging.
 
 ## Account behavior
 

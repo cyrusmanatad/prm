@@ -4,7 +4,7 @@ Current carried-forward release work remains active under the stable M1 task IDs
 
 Status: **manual acceptance pending**. Automated foundation gates and external mail trial passed. **Confirmed (D19):** continue M2 development with screen-reader, full browser zoom, and native Safari reviews carried forward. This does not establish M1 manual acceptance or production readiness.
 
-[Google sign-in](google-sign-in-evidence.md) is implemented locally. Staging credentials and a live sign-in are pending.
+[Google sign-in](google-sign-in-evidence.md) is deployed to staging. The user confirmed a Google sign-in to an existing account there; a new Google signup on staging is not yet verified.
 
 ## Implemented foundation slices
 
