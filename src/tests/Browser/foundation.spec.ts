@@ -10,7 +10,9 @@ test('registration, verification, workspace errors, create, and settings', async
     await page.getByRole('link', { name: 'Skip to main content' }).focus();
     await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.getByLabel('Email address')).toBeFocused();
+    // With Google sign-in configured, its button leads the card; otherwise the email field does.
+    const google = page.getByRole('link', { name: 'Sign in with Google' });
+    await expect((await google.count()) ? google : page.getByLabel('Email address')).toBeFocused();
     if (process.env.CAPTURE_BROWSER_IMAGES === '1')
         await page.screenshot({ path: info.outputPath('login.png'), fullPage: true });
     await page.getByRole('button', { name: 'Create an account' }).click();
