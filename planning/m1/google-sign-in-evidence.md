@@ -23,3 +23,18 @@ A matching email prompts existing users to sign in, pass applicable workspace-ow
 - Full acceptance suite with the source mounted as the host user: 285 tests ran. Seven upload/scanner/SMTP tests failed from that setup (private storage `UnableToCreateDirectory`, SMTP recovery fixture), not from auth code. Rerun the full suite in a normally built image before merging.
 - Prettier changed-file check, Vue type checking and Vite production build passed. Vitest passed 297 tests in 49 files.
 - Inspected Chromium at 1280 × 720 and 390 × 844. The official Google button appears below password sign-in, portal links are distinct, account settings fit at both widths and the phone page has no horizontal overflow. The screens reuse FoundationShell, ContentSection, FormField and the shared button. Temporary screenshots were removed.
+
+## Sign-in layout (2026-12-01)
+
+**Confirmed:** the user approved the redesigned sign-in and sign-up card from mockups on 2026-12-01. This replaces the Google image below the password form described above.
+
+- A full-width `GoogleButton` (inline four-colour mark on a white button, per Google branding) leads the card: **Sign in with Google** or **Sign up with Google**, then an "or sign in/up with email" divider. It is hidden while Google is unconfigured and during Google registration.
+- **Forgot password?** sits beside the Password label through a new `label-action` slot on `FormField`; it follows the input in tab order.
+- The footer offers one prompt per line: create an account or sign in, and the other portal's entrance (Partner/Brand sign in or sign up).
+- Links in the auth card use the shared green focus outline.
+
+Checks on `ui/auth-google-layout`:
+
+- Prettier changed-file check, vue-tsc and the Vite build passed. Vitest passed 301 tests in 49 files, including four new `AuthScreen` cases.
+- Chromium against the local app with fixture Google settings, `--project=desktop --project=mobile`: `portals.spec.ts`, `foundation.spec.ts` and `accessibility.spec.ts` passed (14 tests, axe scans included). Two existing assertions now allow for a configured Google entry: the first focusable control on `/login` and the account menu icon count.
+- Inspected 1280 × 800 and 390 × 844 for `/login`, `/brand/login`, `/brand/register`, `/partner/register` and `/forgot-password`: no horizontal overflow; keyboard order is Email, Password, Forgot password?, Sign in. Temporary screenshots were kept outside the repository.

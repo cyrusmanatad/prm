@@ -597,19 +597,67 @@ summary:focus-visible {
 .wd-link-pill:focus-visible {
     text-decoration: none;
 }
-.wd-google-sign-in {
+.wd-google-button {
     display: flex;
-    width: fit-content;
     align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
     min-height: 44px;
-    margin: 12px auto 0;
+    padding: 10px 16px;
+    border: 1px solid var(--wd-control-line);
+    border-radius: 10px;
+    /* Google's branding rules require a white button behind the mark. */
+    background: #fff;
+    color: var(--wd-ink);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
 }
-.wd-google-sign-in img {
-    width: auto;
-    height: 40px;
+.wd-google-button:hover {
+    border-color: var(--wd-muted);
+    background: var(--wd-paper);
 }
-.wd-auth-navigation a + button {
-    margin-inline-start: 12px;
+.wd-google-button svg {
+    flex: none;
+}
+.wd-auth-card a:focus-visible {
+    outline: 3px solid var(--wd-focus);
+    outline-offset: 4px;
+}
+.wd-auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+    font-size: 12px;
+    color: var(--wd-muted);
+}
+.wd-auth-divider::before,
+.wd-auth-divider::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--wd-line);
+}
+.wd-field-with-action {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+}
+.wd-field-with-action > * {
+    grid-column: 1 / -1;
+}
+.wd-field-with-action > label {
+    grid-column: 1;
+    grid-row: 1;
+}
+.wd-field-with-action > .wd-field-action {
+    grid-column: 2;
+    grid-row: 1;
+}
+.wd-field-action .wd-link {
+    min-height: 0;
+    padding: 0;
+    font-size: 12px;
 }
 .wd-auth-navigation {
     margin-top: 16px;
@@ -620,6 +668,17 @@ summary:focus-visible {
 }
 .wd-auth-navigation p {
     margin-bottom: 0;
+}
+/* Sign-in and sign-up footer: one account prompt per line. */
+.wd-auth-navigation-stack {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    margin-top: 20px;
+    color: var(--wd-body);
+}
+.wd-auth-navigation-stack p {
+    margin: 0;
 }
 .wd-verification-email {
     font-size: 15px;

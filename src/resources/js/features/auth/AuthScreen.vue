@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { Button } from '../../components/ui/button';
 import FormField from '../../components/FormField.vue';
+import GoogleButton from './GoogleButton.vue';
 import { useValidationFocus } from '../../composables/useValidationFocus';
 import FoundationShell from '../../layouts/FoundationShell.vue';
 import type { AuthMode, AuthSubmission, FieldErrors } from '../../types/foundation';
@@ -53,6 +54,18 @@ const content = computed(
                 action: 'Resend verification email',
             },
         })[props.mode],
+);
+const showGoogle = computed(
+    () => props.googleEnabled && !props.googleRegistration && (props.mode === 'login' || props.mode === 'register'),
+);
+const googleHref = computed(() => (props.portal ? `/auth/google?portal=${props.portal}` : '/auth/google'));
+// Brand accounts and Partner/Professional accounts use separate entrances; offer the other one.
+const otherPortal = computed(() =>
+    props.portal === 'brand'
+        ? { prompt: 'Working with a brand?', slug: 'partner', name: 'Partner' }
+        : props.portal
+          ? { prompt: 'Representing a brand?', slug: 'brand', name: 'Brand' }
+          : null,
 );
 const needsPassword = computed(() => ['login', 'register', 'reset-password'].includes(props.mode));
 const needsConfirmation = computed(() => ['register', 'reset-password'].includes(props.mode));
@@ -120,6 +133,13 @@ defineExpose({ clearPasswords });
                     Create a new WeavDash account connected to {{ email }}. Choose a password for account security
                     actions. Already use WeavDash? Sign in to that account and connect Google from your account menu.
                 </p>
+                <template v-if="showGoogle">
+                    <GoogleButton
+                        :href="googleHref"
+                        :label="mode === 'register' ? 'Sign up with Google' : 'Sign in with Google'"
+                    />
+                    <p class="wd-auth-divider">or {{ mode === 'register' ? 'sign up' : 'sign in' }} with email</p>
+                </template>
                 <form :aria-busy="processing" @submit.prevent="submit">
                     <fieldset :disabled="processing" class="wd-fields">
                         <legend class="wd-sr-only">{{ content.title }}</legend>
@@ -157,7 +177,13 @@ defineExpose({ clearPasswords });
                                         : undefined
                                 "
                                 :error="errors.password"
-                            />
+                            >
+                                <template v-if="mode === 'login'" #label-action>
+                                    <button type="button" class="wd-link" @click="emit('navigate', 'forgot-password')">
+                                        Forgot password?
+                                    </button>
+                                </template>
+                            </FormField>
                             <FormField
                                 v-if="needsConfirmation"
                                 id="password_confirmation"
@@ -177,29 +203,9 @@ defineExpose({ clearPasswords });
                         }}</Button>
                     </fieldset>
                 </form>
-                <a
-                    v-if="googleEnabled && !googleRegistration && (mode === 'register' || mode === 'login')"
-                    class="wd-google-sign-in"
-                    :href="portal ? '/auth/google?portal=' + portal : '/auth/google'"
-                    ><img src="./google-sign-in.png" alt="Sign in with Google" height="40"
-                /></a>
-                <nav class="wd-auth-navigation" aria-label="Account options">
-                    <template v-if="mode === 'login'">
-                        <a
-                            v-if="portal"
-                            class="wd-link"
-                            :href="portal === 'brand' ? '/partner/login' : '/brand/login'"
-                            >{{ portal === 'brand' ? 'Partner sign in' : 'Brand sign in' }}</a
-                        >
-                        <button
-                            type="button"
-                            class="wd-link"
-                            :disabled="processing"
-                            @click="emit('navigate', 'forgot-password')"
-                        >
-                            Forgot password?
-                        </button>
-                        <p>
+                <nav class="wd-auth-navigation wd-auth-navigation-stack" aria-label="Account options">
+                    <template v-if="mode === 'login' || mode === 'register'">
+                        <p v-if="mode === 'login'">
                             New here?
                             <button
                                 type="button"
@@ -209,6 +215,23 @@ defineExpose({ clearPasswords });
                             >
                                 Create an account
                             </button>
+                        </p>
+                        <p v-else>
+                            Already have an account?
+                            <button
+                                type="button"
+                                class="wd-link"
+                                :disabled="processing"
+                                @click="emit('navigate', 'login')"
+                            >
+                                Sign in
+                            </button>
+                        </p>
+                        <p v-if="otherPortal && !googleRegistration">
+                            {{ otherPortal.prompt }}
+                            <a class="wd-link" :href="`/${otherPortal.slug}/${mode}`"
+                                >{{ otherPortal.name }} {{ mode === 'login' ? 'sign in' : 'sign up' }}</a
+                            >
                         </p>
                     </template>
                     <button
