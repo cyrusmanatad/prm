@@ -1,3 +1,23 @@
+**Sign-in card redesign deployed (2026-12-01 UTC):** matching app/web images `9c03c5a` (`main` after cyrusmanatad/prm#134–#136) replace `2005280`, on the user's request after merging #136. Includes:
+- **#136 (frontend only):** the [sign-in and sign-up card](../m1/google-sign-in-evidence.md#sign-in-layout-2026-12-01) leads with a full-width Google button and an "or with email" divider, places Forgot password beside the Password label, and lists account and portal links in the footer.
+- **Documentation only:** #134 and #135.
+
+No migration, Compose or configuration change. Built locally from a clean `git archive` export (**1,652 files**). App and web asset manifests match (SHA-256 `7a239bd48a782bd143c70ef0f9043b22a0f17e9a3fe1a66896048cfa5180023c`). Source/destination image-bundle SHA-256 matched `12c0c8b721bf19b4b69a21f3d9cd8c9e31982851876081729946aaa4ba7c8060`. The host `compose.staging.yaml` matches the repository (`d73e8af7…`).
+
+Writers paused at about **13:54 UTC**. Backup `backups/signin-20261201-1353` contains the database dump (inventory verified), private configuration and reviewer files, Compose files, local private storage and both referenced R2 documents (96 bytes). `migrate` reported nothing to migrate (56 recorded, unchanged); runtime grants refreshed. Every schema and grant check from the previous rollout still passes, and `weavdash_app` still cannot update, delete or truncate `auth_identities`, which the closure inventory still covers. All **78 table counts preserved**, no new tables; only image tags changed in `staging.env`. Services started at **13:54:55 UTC**, about 30 seconds of paused writers. The off-host copy under `/tmp/weavdash-deploy-9c03c5a/private/` was taken after the cutover and passed all **24 file checksums**. Previous images and volumes retained.
+
+**Rollback:** return the image tags to `2005280`; no schema change to reverse.
+
+Verification:
+- Six services running, no restarts or OOM kills.
+- Public `/up`, `/login`, `/brand/login` and `/partner/register` 200; `/auth/google?portal=brand` still redirects to Google.
+- The served stylesheet carries the new Google button rule. The live `/login` (1280 × 800) and `/brand/login` (390 × 844) show the new card; temporary screenshots removed.
+- Google sign-in reports enabled with the staging callback (values not printed); the existing Google link is intact (1 row). Partner setup key usable in app and worker; GD available.
+- All **14 monitoring checks `ok`**; no failed jobs and no application error lines since start.
+- Signed-in smoke check not run.
+
+**CI (Open):** frontend on `9c03c5a` and `5f2d5ce` stops at the dependency-advisory step on a new critical `cross-spawn` advisory (GHSA-ghv9-86vm-4v8m), reached only through the test dependency `@vue/test-utils`; it is not in the deployed images. Type checks, Vitest and the build passed locally on the branch. The `9c03c5a` backend run was pending at deployment. Secret rotation after the 2026-11-19 incident remains pending.
+
 **Google sign-in deployed (2026-11-30 UTC):** matching app/web images `2005280` (`main` after cyrusmanatad/prm#133) replace `5971bd6`, on the user's request after merging #133. Includes [Google sign-in](../m1/google-sign-in-evidence.md): the shared Google button on the general, Brand, Partner and Professional entrances, account linking with password confirmation, Google signup, and the link in the account privacy export and closure review.
 
 **Configuration and Compose change:** the user created the staging Google OAuth client (Testing status, redirect `https://app-stg.weavdash.com/auth/google/callback`) and added `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` to `staging.env` before the backup (one line each, file mode 600; values not printed). The repository `compose.staging.yaml` now passes them through; the host file was replaced after the backup (SHA-256 `d73e8af75f78ec51979d2ef3fb3963bec13636bfab9b2dd38ac12a4d31efd3b8`, previously `d4f917e9…`). Built locally from a clean `git archive` export (**1,652 files**). App and web asset manifests match (SHA-256 `6f501fea1e100fe3e271dbbe80aab3a50c5dd827da455d45c9ecb4874496c2d3`). Source/destination image-bundle SHA-256 matched `b43e5fb0ccd241df80c0806e3b63d1c4e9e593cc2804bf39134585376a842be9`.
