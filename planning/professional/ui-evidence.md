@@ -10,7 +10,7 @@ The dashboard reuses its existing action section, disabled automation list, rela
 
 The existing presentation test now checks restored headings, all six disabled/unpressed automation controls, absence of the Summary region and actual navigation to the due-reminder destination. A new focused browser journey creates a real synthetic brand invitation, accepts it in Professional, verifies the resulting partnership, tests all five viewport widths, then exercises Cancel/Escape/focus restoration and confirmed termination back to the empty state. Menu/account access and bounds, axe, horizontal overflow and panel order/placement are checked. The layout stays beside the board at 1440px and stacks below it at 320/390/768/1024px, matching the existing flex-basis rules.
 
-Screenshots: empty [desktop](../evidence/professional-ui/panels-empty-desktop.png) / [mobile](../evidence/professional-ui/panels-empty-mobile.png); populated [320px](../evidence/professional-ui/panels-desktop-320.png), [390px](../evidence/professional-ui/panels-desktop-390.png), [768px](../evidence/professional-ui/panels-desktop-768.png), [1024px](../evidence/professional-ui/panels-desktop-1024.png), [1440px](../evidence/professional-ui/panels-desktop-1440.png), and [mobile device at 390px](../evidence/professional-ui/panels-mobile-390.png). The final presentation run also refreshes the nine desktop/mobile after captures, including Client leads above. These supersede earlier screenshots of the removed panels.
+Screenshots: empty desktop (image removed) / mobile (image removed); populated 320px (image removed), 390px (image removed), 768px (image removed), 1024px (image removed), 1440px (image removed), and mobile device at 390px (image removed). The final presentation run also refreshes the nine desktop/mobile after captures, including Client leads above. These supersede earlier screenshots of the removed panels.
 
 | Command (from `src/` unless stated) | Restoration result |
 | --- | --- |
@@ -34,7 +34,7 @@ Earlier checks below retain their original scope.
 
 **Confirmed (2026-11-08):** the Professional logo, wordmark and badge remain together on one line. Removed the brand's wrapping/width limits and all badge margin/mobile sizing overrides. The badge now matches Partner's pill: fully rounded corners, 12% white background, 12px text and 3px/8px padding. At 320px and 390px the Menu/account controls wrap to a second row. Only Professional header CSS changed; shared components, API and data behavior are preserved.
 
-Inspected refreshed header screenshots at [320px](../evidence/professional-ui/header-320.png), [390px](../evidence/professional-ui/header-390.png), [768px](../evidence/professional-ui/header-768.png), [1024px](../evidence/professional-ui/header-1024.png) and [1440px](../evidence/professional-ui/header-1440.png). These supersede the header appearance in earlier workflow captures. Hub width captures, desktop/mobile after captures and menu captures were also refreshed by the existing presentation journey.
+Inspected refreshed header screenshots at 320px (image removed), 390px (image removed), 768px (image removed), 1024px (image removed) and 1440px (image removed). These supersede the header appearance in earlier workflow captures. Hub width captures, desktop/mobile after captures and menu captures were also refreshed by the existing presentation journey.
 
 | Command (from `src/` unless stated) | Result |
 | --- | --- |
@@ -71,15 +71,15 @@ The baseline captures precede this refinement. After captures use the same synth
 
 | Screen | Desktop before | Desktop after | Mobile before | Mobile after |
 | --- | --- | --- | --- | --- |
-| Hub | [Before](../evidence/professional-ui/before-desktop-hub.png) | [After](../evidence/professional-ui/after-desktop-hub.png) | [Before](../evidence/professional-ui/before-mobile-hub.png) | [After](../evidence/professional-ui/after-mobile-hub.png) |
-| Client leads | [Before](../evidence/professional-ui/before-desktop-leads.png) | [After](../evidence/professional-ui/after-desktop-leads.png) | [Before](../evidence/professional-ui/before-mobile-leads.png) | [After](../evidence/professional-ui/after-mobile-leads.png) |
-| Contacts | [Before](../evidence/professional-ui/before-desktop-contacts.png) | [After](../evidence/professional-ui/after-desktop-contacts.png) | [Before](../evidence/professional-ui/before-mobile-contacts.png) | [After](../evidence/professional-ui/after-mobile-contacts.png) |
-| Onboarding | [Before](../evidence/professional-ui/before-desktop-onboarding.png) | [After](../evidence/professional-ui/after-desktop-onboarding.png) | [Before](../evidence/professional-ui/before-mobile-onboarding.png) | [After](../evidence/professional-ui/after-mobile-onboarding.png) |
-| Templates | [Before](../evidence/professional-ui/before-desktop-outreach-templates.png) | [After](../evidence/professional-ui/after-desktop-outreach-templates.png) | [Before](../evidence/professional-ui/before-mobile-outreach-templates.png) | [After](../evidence/professional-ui/after-mobile-outreach-templates.png) |
-| Profile | [Before](../evidence/professional-ui/before-desktop-profile.png) | [After](../evidence/professional-ui/after-desktop-profile.png) | [Before](../evidence/professional-ui/before-mobile-profile.png) | [After](../evidence/professional-ui/after-mobile-profile.png) |
-| Invoices | [Before](../evidence/professional-ui/before-desktop-finance-invoices.png) | [After](../evidence/professional-ui/after-desktop-finance-invoices.png) | [Before](../evidence/professional-ui/before-mobile-finance-invoices.png) | [After](../evidence/professional-ui/after-mobile-finance-invoices.png) |
-| Payments | [Before](../evidence/professional-ui/before-desktop-finance-payments.png) | [After](../evidence/professional-ui/after-desktop-finance-payments.png) | [Before](../evidence/professional-ui/before-mobile-finance-payments.png) | [After](../evidence/professional-ui/after-mobile-finance-payments.png) |
-| Automation | [Before](../evidence/professional-ui/before-desktop-automation.png) | [After](../evidence/professional-ui/after-desktop-automation.png) | [Before](../evidence/professional-ui/before-mobile-automation.png) | [After](../evidence/professional-ui/after-mobile-automation.png) |
+| Hub | Before (image removed) | After (image removed) | Before (image removed) | After (image removed) |
+| Client leads | Before (image removed) | After (image removed) | Before (image removed) | After (image removed) |
+| Contacts | Before (image removed) | After (image removed) | Before (image removed) | After (image removed) |
+| Onboarding | Before (image removed) | After (image removed) | Before (image removed) | After (image removed) |
+| Templates | Before (image removed) | After (image removed) | Before (image removed) | After (image removed) |
+| Profile | Before (image removed) | After (image removed) | Before (image removed) | After (image removed) |
+| Invoices | Before (image removed) | After (image removed) | Before (image removed) | After (image removed) |
+| Payments | Before (image removed) | After (image removed) | Before (image removed) | After (image removed) |
+| Automation | Before (image removed) | After (image removed) | Before (image removed) | After (image removed) |
 
 ## Browser commands and outcomes
 
@@ -101,19 +101,19 @@ All nine initial screens were inspected at desktop/mobile sizes. Empty states, p
 
 | Workflow | Desktop | Mobile |
 | --- | --- | --- |
-| Lead editor | [Screenshot](../evidence/professional-ui/workflow-desktop-lead-editor.png) | [Screenshot](../evidence/professional-ui/workflow-mobile-lead-editor.png) |
-| Contacts and reminders | [Screenshot](../evidence/professional-ui/workflow-desktop-contacts.png) | [Screenshot](../evidence/professional-ui/workflow-mobile-contacts.png) |
-| Prepared template draft | [Screenshot](../evidence/professional-ui/workflow-desktop-templates.png) | [Screenshot](../evidence/professional-ui/workflow-mobile-templates.png) |
-| Published profile | [Screenshot](../evidence/professional-ui/workflow-desktop-profile.png) | [Screenshot](../evidence/professional-ui/workflow-mobile-profile.png) |
-| Canonical invoice detail | [Screenshot](../evidence/professional-ui/workflow-desktop-invoice-detail.png) | [Screenshot](../evidence/professional-ui/workflow-mobile-invoice-detail.png) |
-| Receipt allocation | [Screenshot](../evidence/professional-ui/workflow-desktop-payments.png) | [Screenshot](../evidence/professional-ui/workflow-mobile-payments.png) |
-| Onboarding review | [Screenshot](../evidence/professional-ui/workflow-desktop-onboarding-review.png) | [Screenshot](../evidence/professional-ui/workflow-mobile-onboarding-review.png) |
-| Scheduling and approved draft | [Screenshot](../evidence/professional-ui/workflow-desktop-automation.png) | [Screenshot](../evidence/professional-ui/workflow-mobile-automation.png) |
+| Lead editor | Screenshot (image removed) | Screenshot (image removed) |
+| Contacts and reminders | Screenshot (image removed) | Screenshot (image removed) |
+| Prepared template draft | Screenshot (image removed) | Screenshot (image removed) |
+| Published profile | Screenshot (image removed) | Screenshot (image removed) |
+| Canonical invoice detail | Screenshot (image removed) | Screenshot (image removed) |
+| Receipt allocation | Screenshot (image removed) | Screenshot (image removed) |
+| Onboarding review | Screenshot (image removed) | Screenshot (image removed) |
+| Scheduling and approved draft | Screenshot (image removed) | Screenshot (image removed) |
 
-- Menu disclosure: [desktop project at 390px](../evidence/professional-ui/menu-desktop.png), [mobile](../evidence/professional-ui/menu-mobile.png). Axe reports no violations with the menu open; both viewport modes retain Escape dismissal and trigger focus.
-- Editor footers: [desktop contact](../evidence/professional-ui/editor-desktop-contact.png), [desktop reminder](../evidence/professional-ui/editor-desktop-reminder.png), [mobile contact](../evidence/professional-ui/editor-mobile-contact.png), [mobile reminder](../evidence/professional-ui/editor-mobile-reminder.png). Cancel closes each editor and restores its trigger; first-field focus is retained.
-- Additional hub widths: [320px](../evidence/professional-ui/hub-320.png), [768px](../evidence/professional-ui/hub-768.png), [1024px](../evidence/professional-ui/hub-1024.png), [1440px](../evidence/professional-ui/hub-1440.png). All nine pages also pass overflow checks at those widths. The narrowest header wraps without clipping or hiding Menu/account access.
-- Representative regressions: [Partner desktop](../evidence/professional-ui/regression-portal-partner-desktop.png), [Partner mobile](../evidence/professional-ui/regression-portal-partner-mobile.png), [Brand desktop](../evidence/professional-ui/regression-portal-brand-desktop.png), [Brand mobile](../evidence/professional-ui/regression-portal-brand-mobile.png). Their existing navigation, visual composition and relationship workflows are retained; Professional styles do not apply to them.
+- Menu disclosure: desktop project at 390px (image removed), mobile (image removed). Axe reports no violations with the menu open; both viewport modes retain Escape dismissal and trigger focus.
+- Editor footers: desktop contact (image removed), desktop reminder (image removed), mobile contact (image removed), mobile reminder (image removed). Cancel closes each editor and restores its trigger; first-field focus is retained.
+- Additional hub widths: 320px (image removed), 768px (image removed), 1024px (image removed), 1440px (image removed). All nine pages also pass overflow checks at those widths. The narrowest header wraps without clipping or hiding Menu/account access.
+- Representative regressions: Partner desktop (image removed), Partner mobile (image removed), Brand desktop (image removed), Brand mobile (image removed). Their existing navigation, visual composition and relationship workflows are retained; Professional styles do not apply to them.
 
 ## Remaining manual gates
 

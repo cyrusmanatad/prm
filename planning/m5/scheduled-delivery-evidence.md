@@ -28,7 +28,7 @@ The first reminder browser attempt issued a JSON mutation before workspace creat
 
 ## Desktop screenshots
 
-[1440px](../evidence/m5/scheduled-delivery/scheduled-delivery-1440.png) and [1920px](../evidence/m5/scheduled-delivery/scheduled-delivery-1920.png) were visually inspected: established palette, typography, spacing, shared cards/controls, labelled inputs and readable capture status. These screenshots certify the tested desktop scope only; small-screen acceptance stays with Claude and UI-05 exact reference acceptance remains open.
+1440px (image removed) and 1920px (image removed) were visually inspected: established palette, typography, spacing, shared cards/controls, labelled inputs and readable capture status. These screenshots certify the tested desktop scope only; small-screen acceptance stays with Claude and UI-05 exact reference acceptance remains open.
 
 ## Reproduction
 

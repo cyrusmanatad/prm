@@ -31,9 +31,9 @@ Reused `FormField`, shared `Button`, `ContentSection`, `FoundationShell`, the le
 
 Desktop and mobile screenshots were inspected for alignment with the existing palette, field spacing, readable wrapping, focus styles and overflow. Browser checks cover unchecked defaults, explicit recipient entry, local capture, usable invitation access, replacement ending the prior session, cancellation on revocation and denial of the revoked replacement. Confirmation checks exercise initial Cancel focus, cancellation without mutation, Escape, focus restoration and contained keyboard navigation. All embedded Axe checks passed.
 
-- [Desktop email controls](../evidence/m5/onboarding-email/controls-desktop.png) and [mobile email controls](../evidence/m5/onboarding-email/controls-mobile.png).
-- [Desktop replacement confirmation](../evidence/m5/onboarding-email/replacement-desktop.png) and [mobile replacement confirmation](../evidence/m5/onboarding-email/replacement-mobile.png).
-- [Desktop delivery history](../evidence/m5/onboarding-email/history-desktop.png) and [mobile delivery history](../evidence/m5/onboarding-email/history-mobile.png).
+- Desktop email controls (image removed) and mobile email controls (image removed).
+- Desktop replacement confirmation (image removed) and mobile replacement confirmation (image removed).
+- Desktop delivery history (image removed) and mobile delivery history (image removed).
 
 ## Handoff and remaining gates
 

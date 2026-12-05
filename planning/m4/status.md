@@ -30,7 +30,7 @@ Verified on WSL, Node 24.18.0, Docker PHP 8.5.11, PostgreSQL 16, Redis and local
 
 Concurrency acceptance observes PostgreSQL blocking PIDs. Same-key draft/allocation retries produce one result and audit; competing receipts cannot overallocate a draft; concurrent creates cannot exceed a one-record pilot cap. Failed commands roll back records, audit and reserved keys. Direct RLS attacks cover foreign workspaces and all non-owner finance roles. Direct SQL probes also verify balance/currency bounds, receipt immutability, allocated-draft protection and append-only allocations. All seven quota resource triggers and runtime pilot-administration denial are exercised. Valid public capture retries consume one slot.
 
-The fresh database check does **not** claim a rerun of the entire historical clean-setup matrix. The standalone single-user schema checker was extended for M4; absent host PostgreSQL binaries were replaced for local verification by real Docker PostgreSQL migration/catalog/runtime checks. M4 Linux WebKit/native Safari, screen-reader and full zoom reviews remain unverified in this session. Screenshots were retained and mobile rendering inspected.
+The fresh database check does **not** claim a rerun of the entire historical clean-setup matrix. The standalone single-user schema checker was extended for M4; absent host PostgreSQL binaries were replaced for local verification by real Docker PostgreSQL migration/catalog/runtime checks. M4 Linux WebKit/native Safari, screen-reader and full zoom reviews remain unverified in this session. Screenshots were inspected and later removed; mobile rendering was inspected.
 
 ## UI handoff requirements
 

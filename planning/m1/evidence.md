@@ -4,11 +4,11 @@
 
 | State | Desktop | Mobile |
 |---|---|---|
-| Saved prototype, viewport reference | [Prototype](../evidence/m1/prototype-desktop.png) | [Prototype](../evidence/m1/prototype-mobile.png) |
-| Sign in, keyboard focus | [Login](../evidence/m1/login-desktop.png) | [Login](../evidence/m1/login-mobile.png) |
-| Workspace name validation and focus | [Error](../evidence/m1/workspace-error-desktop.png) | [Error](../evidence/m1/workspace-error-mobile.png) |
-| Disabled create submission | [Loading](../evidence/m1/workspace-loading-desktop.png) | [Loading](../evidence/m1/workspace-loading-mobile.png) |
-| Created and renamed workspace | [Workspaces](../evidence/m1/workspaces-desktop.png) | [Workspaces](../evidence/m1/workspaces-mobile.png) |
+| Saved prototype, viewport reference | Prototype (image removed) | Prototype (image removed) |
+| Sign in, keyboard focus | Login (image removed) | Login (image removed) |
+| Workspace name validation and focus | Error (image removed) | Error (image removed) |
+| Disabled create submission | Loading (image removed) | Loading (image removed) |
+| Created and renamed workspace | Workspaces (image removed) | Workspaces (image removed) |
 
 The saved **Mockup** is a palette/layout reference, not an implemented CRM. Foundation screens implement only M1 account and workspace flows. The prototype is unchanged.
 

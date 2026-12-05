@@ -40,8 +40,8 @@ Browser checks exercise the production bundle at desktop/mobile widths, authenti
 
 ## Inspected screenshots
 
-- [Desktop hub](../evidence/professional-hub/desktop-hub.png), [mobile hub](../evidence/professional-hub/mobile-hub.png).
-- [Desktop profile](../evidence/professional-hub/desktop-profile.png), [mobile profile](../evidence/professional-hub/mobile-profile.png).
-- [Desktop administration](../evidence/professional-hub/desktop-administration.png), [mobile administration](../evidence/professional-hub/mobile-administration.png).
+- Desktop hub (image removed), mobile hub (image removed).
+- Desktop profile (image removed), mobile profile (image removed).
+- Desktop administration (image removed), mobile administration (image removed).
 
 Screenshots use synthetic fixture accounts and display test quotas only. Shared `FoundationShell`, `PartnerChrome`, `ContentSection`, `FormField`, `SelectField`, buttons, `AccountMenu` and `ConfirmationDialog` are reused. Screenshot review corrected section spacing, professional labels and directory search synchronization. All remaining administration/milestone/release work stays tracked in the [register](../shared/remaining-tasks.md).
