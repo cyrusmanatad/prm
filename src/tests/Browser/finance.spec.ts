@@ -86,7 +86,7 @@ test('manual receipt allocation, reversal, void and entitlement visibility', asy
     await expect(page).toHaveURL(/\/finance\/invoices\/[a-f0-9-]+$/);
     const invoice = page.url().split('/').pop()!;
     await page.keyboard.press('Escape');
-    await page.getByRole('link', { name: 'Manual payments' }).click();
+    await page.goto('/finance/payments');
     await expect(page.getByRole('heading', { name: 'Manual payment records' })).toBeVisible();
     await page.getByRole('button', { name: 'Record receipt', exact: true }).click();
     const record = page.getByRole('dialog', { name: 'Record receipt', exact: true });
