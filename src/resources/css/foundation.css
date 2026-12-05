@@ -1514,31 +1514,6 @@ summary:focus-visible {
 .wd-finance {
     overflow-wrap: anywhere;
 }
-.wd-finance-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 6px;
-    margin-bottom: 28px;
-    border: 1px solid var(--wd-line);
-    border-radius: 12px;
-    background: var(--wd-surface);
-}
-.wd-finance-nav a {
-    padding: 10px 14px;
-    border-radius: 8px;
-    color: var(--wd-body);
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
-}
-.wd-finance-nav a:hover {
-    background: var(--wd-paper);
-}
-.wd-finance-nav a[aria-current='page'] {
-    background: var(--wd-brand);
-    color: white;
-}
 .wd-finance a:focus-visible {
     outline: 3px solid var(--wd-focus);
     outline-offset: 2px;
@@ -1651,10 +1626,6 @@ summary:focus-visible {
 @media (max-width: 800px) {
     .wd-finance-columns {
         grid-template-columns: minmax(0, 1fr);
-    }
-    .wd-finance-nav a {
-        flex: 1 1 40%;
-        text-align: center;
     }
 }
 

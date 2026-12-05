@@ -134,7 +134,6 @@ function actions(payment: Payment): RowAction[] {
         :account-name="account.name"
         :account-email="account.email"
         title="Manual payment records"
-        active="payments"
         :workspace-name="workspace.name"
         :status="status"
         :errors="errors.version ? { version: errors.version } : {}"

@@ -20,7 +20,6 @@ defineProps<{
         :account-name="account.name"
         :account-email="account.email"
         :title="professional ? 'Workspace subscription' : 'Pilot entitlements'"
-        active="entitlements"
     >
         <ContentSection :title="professional ? 'Workspace subscription' : 'Pilot plan'"
             ><p>State: {{ entitlements.state }}</p>
