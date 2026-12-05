@@ -275,3 +275,13 @@ This revises the D21 reference composition for the live My leads header only. Im
 - Adding media kit images (and Partner setup files) to the PRIV-05 upload reconciliation, which today covers onboarding uploads only.
 
 Implementation is tracked in the [media kit templates evidence](../m3a/media-kit-templates-evidence.md).
+
+## D49 — Entitlement usage near-limit threshold
+
+**Confirmed (2026-12-06)** — the user confirmed 80% as the near-limit threshold on the Pilot entitlements / Workspace subscription page.
+
+- A resource is **near limit** at 80% or more of its quota. Its usage card turns amber with an "N% used" badge, and the plan summary counts it under "Near limit".
+- At 100% it is **at limit** ("Limit reached", red). A quota of 0 shows as "Not included" and is excluded from both counts.
+- The threshold affects display only. Server-side quota enforcement still blocks new records only when the limit is reached, and nothing is sent or blocked at 80%.
+
+Implemented as `NEAR_LIMIT_SHARE` in [`usage.ts`](../../src/resources/js/features/entitlements/usage.ts), shipped with the Pilot entitlements redesign (cyrusmanatad/prm#143).
