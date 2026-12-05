@@ -134,7 +134,7 @@ test('manual receipt allocation, reversal, void and entitlement visibility', asy
     await voidDialog.getByRole('button', { name: 'Void receipt', exact: true }).click();
     await expect(row).toContainText('Voided');
     await page.goto('/workspace/entitlements');
-    await expect(page.getByText('State: unassigned-development')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No limits configured', exact: true })).toBeVisible();
     await settleNotificationAnimations(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     execFileSync(
@@ -157,8 +157,10 @@ test('manual receipt allocation, reversal, void and entitlement visibility', asy
         { cwd: fileURLToPath(new URL('../../../', import.meta.url)), stdio: ['ignore', 'pipe', 'pipe'] },
     );
     await page.reload();
-    await expect(page.getByText('State: active', { exact: true })).toBeVisible();
-    await expect(page.getByRole('row', { name: 'invoice_drafts 1 0', exact: true })).toBeVisible();
+    await expect(page.locator('.wd-plan-head .wd-badge')).toHaveText('Active');
+    const invoiceUsage = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Private invoice drafts' });
+    await expect(invoiceUsage).toContainText('1 of 0 used');
+    await expect(invoiceUsage).toContainText('Not included');
     await page.goto('/finance/invoices');
     await expect(page.getByRole('heading', { name: 'Private invoice drafts' })).toBeVisible();
     const blocked = await newDraft(page, 'Blocked by pilot quota', 'Blocked', '1.00');
