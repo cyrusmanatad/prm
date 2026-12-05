@@ -118,7 +118,6 @@ function actions(row: Invoice): RowAction[] {
         :account-name="account.name"
         :account-email="account.email"
         title="Private invoice drafts"
-        active="invoices"
         :workspace-name="workspace.name"
         :status="status"
         :errors="invoice || !errors.version ? {} : { version: errors.version }"
