@@ -1,0 +1,196 @@
+/* Pilot entitlements / workspace subscription: plan summary, usage meters and limit rules. */
+.wd-plan-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+}
+.wd-plan-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
+}
+.wd-plan-head h2 {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.wd-plan-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--wd-brand-wash);
+    color: var(--wd-brand);
+}
+.wd-plan-term {
+    display: grid;
+    gap: 6px;
+    margin-top: 16px;
+}
+.wd-plan-dates {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    color: var(--wd-body);
+    font-size: 12px;
+    font-weight: 700;
+}
+.wd-plan-counts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    text-align: center;
+}
+.wd-plan-counts > div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    padding: 12px 6px;
+    border-radius: 12px;
+    background: var(--wd-paper);
+}
+.wd-plan-counts dt {
+    color: var(--wd-muted);
+    font-size: 12px;
+}
+.wd-plan-counts dd {
+    margin: 0;
+    font-family: var(--wd-font-display);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+.wd-plan-counts .is-near {
+    background: var(--wd-warning-bg);
+}
+.wd-plan-counts .is-full {
+    background: var(--wd-danger-bg);
+}
+.wd-plan-counts .is-near :is(dt, dd) {
+    color: var(--wd-warning);
+}
+.wd-plan-counts .is-full :is(dt, dd) {
+    color: var(--wd-danger);
+}
+
+.wd-usage-group {
+    display: grid;
+    gap: 10px;
+}
+.wd-usage-group h3 {
+    margin: 0;
+    color: var(--wd-muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+.wd-content-section .wd-usage-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    padding: 0;
+    list-style: none;
+}
+.wd-usage-meter {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--wd-line);
+    border-radius: 12px;
+    background: var(--wd-surface);
+}
+.wd-usage-meter.is-full {
+    border-color: var(--wd-danger-border);
+}
+.wd-usage-meter-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+}
+.wd-usage-meter h4 {
+    margin: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.wd-usage-meter-figure {
+    margin: 0;
+    color: var(--wd-muted);
+}
+.wd-usage-meter-figure strong {
+    color: var(--wd-ink);
+    font-family: var(--wd-font-display);
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+}
+.wd-usage-meter-track {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--wd-divider);
+}
+.wd-usage-meter-track > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--wd-brand);
+}
+.wd-usage-meter.is-near .wd-usage-meter-track > span {
+    background: var(--wd-stage-pitched);
+}
+.wd-usage-meter.is-full .wd-usage-meter-track > span {
+    background: var(--wd-danger);
+}
+.wd-usage-meter-note {
+    margin: 0;
+    color: var(--wd-muted);
+    font-size: 12px;
+}
+.wd-usage-meter.is-near .wd-usage-meter-note {
+    color: var(--wd-warning);
+}
+.wd-usage-meter.is-full .wd-usage-meter-note {
+    color: var(--wd-danger);
+}
+
+.wd-content-section .wd-limit-rules {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px 20px;
+    padding: 0;
+    list-style: none;
+    color: var(--wd-body);
+}
+.wd-limit-rules li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+.wd-limit-rules svg {
+    flex: none;
+    margin-top: 1px;
+    color: var(--wd-brand);
+}
+.wd-entitlements-footnote {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+}
+.wd-entitlements-footnote svg {
+    flex: none;
+    margin-top: 2px;
+}
+
+@media (max-width: 800px) {
+    .wd-plan-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
