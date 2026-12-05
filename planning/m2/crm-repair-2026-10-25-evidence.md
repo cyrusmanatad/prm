@@ -33,10 +33,10 @@ The final app runs in local Compose project `weavdash`, using synthetic fixtures
 
 ## Visual evidence
 
-- Linked contacts and completed empty state: [desktop](../evidence/crm-repair-2026-10-25/crm-desktop.png), [mobile](../evidence/crm-repair-2026-10-25/crm-mobile.png).
-- Populated filtered directory and reminder page: [desktop](../evidence/crm-repair-2026-10-25/crm-paged-desktop.png), [mobile](../evidence/crm-repair-2026-10-25/crm-paged-mobile.png).
-- Retained stale-edit draft and persistent conflict feedback: [desktop](../evidence/crm-repair-2026-10-25/crm-stale-editor-desktop.png), [mobile](../evidence/crm-repair-2026-10-25/crm-stale-editor-mobile.png).
-- Responsive empty directory: [320px](../evidence/crm-repair-2026-10-25/crm-320.png), [768px](../evidence/crm-repair-2026-10-25/crm-768.png), [1024px](../evidence/crm-repair-2026-10-25/crm-1024.png), [1440px](../evidence/crm-repair-2026-10-25/crm-1440.png).
+- Linked contacts and completed empty state: desktop (image removed), mobile (image removed).
+- Populated filtered directory and reminder page: desktop (image removed), mobile (image removed).
+- Retained stale-edit draft and persistent conflict feedback: desktop (image removed), mobile (image removed).
+- Responsive empty directory: 320px (image removed), 768px (image removed), 1024px (image removed), 1440px (image removed).
 
 Inspected populated desktop, mobile stale editor and 320px empty screenshots: established burgundy/cream palette, shared surfaces/controls and stacked mobile composition remain aligned; no document overflow is observed. Long full-page modal captures include background content outside the viewport; the modal backdrop covers the viewport, and the editor scrolls within its bounds. These CRM checks do not establish broader portal-reference acceptance under UI-05.
 

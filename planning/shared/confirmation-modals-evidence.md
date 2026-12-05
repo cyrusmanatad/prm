@@ -40,15 +40,15 @@ Inspected desktop/mobile modal rendering, readable record/consequence text, focu
 
 | State | Desktop | Mobile |
 |---|---|---|
-| Brand partnership | [View](../evidence/confirmation-modals/brand-partnership-desktop.png) | [View](../evidence/confirmation-modals/brand-partnership-mobile.png) |
-| Partner partnership | [View](../evidence/confirmation-modals/partner-partnership-desktop.png) | [View](../evidence/confirmation-modals/partner-partnership-mobile.png) |
-| Lead drawer deletion | [View](../evidence/confirmation-modals/lead-deletion-desktop.png) | [View](../evidence/confirmation-modals/lead-deletion-mobile.png) |
-| Allocation reversal and reason | [View](../evidence/confirmation-modals/allocation-reversal-desktop.png) | [View](../evidence/confirmation-modals/allocation-reversal-mobile.png) |
-| Stale invoice error | [View](../evidence/confirmation-modals/stale-invoice-desktop.png) | [View](../evidence/confirmation-modals/stale-invoice-mobile.png) |
-| Password error | [View](../evidence/confirmation-modals/password-error-desktop.png) | [View](../evidence/confirmation-modals/password-error-mobile.png) |
-| Document removal | [View](../evidence/confirmation-modals/document-removal-desktop.png) | [View](../evidence/confirmation-modals/document-removal-mobile.png) |
-| Media kit unpublishing | [View](../evidence/confirmation-modals/unpublish-media-kit-desktop.png) | [View](../evidence/confirmation-modals/unpublish-media-kit-mobile.png) |
-| Contact deletion | [View](../evidence/confirmation-modals/delete-contact-desktop.png) | [View](../evidence/confirmation-modals/delete-contact-mobile.png) |
+| Brand partnership | View (image removed) | View (image removed) |
+| Partner partnership | View (image removed) | View (image removed) |
+| Lead drawer deletion | View (image removed) | View (image removed) |
+| Allocation reversal and reason | View (image removed) | View (image removed) |
+| Stale invoice error | View (image removed) | View (image removed) |
+| Password error | View (image removed) | View (image removed) |
+| Document removal | View (image removed) | View (image removed) |
+| Media kit unpublishing | View (image removed) | View (image removed) |
+| Contact deletion | View (image removed) | View (image removed) |
 
 ## Limits
 

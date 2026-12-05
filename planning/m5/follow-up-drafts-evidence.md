@@ -29,7 +29,7 @@ Initial browser launch could not write inherited `src/test-results` artifacts ow
 
 ## Desktop screenshots
 
-[1440px](../evidence/m5/follow-up-drafts/follow-up-drafts-1440.png) and [1920px](../evidence/m5/follow-up-drafts/follow-up-drafts-1920.png) are retained and visually inspected for shared palette, typography, spacing, cards/controls, labels, review text and manual sending status. Small-screen acceptance remains with Claude. These screenshots do not close UI-05 reference/deviation acceptance.
+1440px (image removed) and 1920px (image removed) are retained and visually inspected for shared palette, typography, spacing, cards/controls, labels, review text and manual sending status. Small-screen acceptance remains with Claude. These screenshots do not close UI-05 reference/deviation acceptance.
 
 ## Reproduction and handoff
 

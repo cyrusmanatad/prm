@@ -26,7 +26,7 @@ Initial focused runs exposed two test-harness mistakes: nesting tenant context a
 
 ## Inspected desktop screenshots
 
-[Reply confirmation at 1440px](../evidence/m5/logged-reply/reply-confirmation-1440.png), [cancelled inbox at 1440px](../evidence/m5/logged-reply/reply-inbox-1440.png) and [1920px](../evidence/m5/logged-reply/reply-inbox-1920.png) were visually inspected for shared palette, typography, spacing, field labels, focus/control presentation and readable consequences/history. Small-screen acceptance and broader UI-05 reference/deviation acceptance remain open.
+Reply confirmation at 1440px (image removed), cancelled inbox at 1440px (image removed) and 1920px (image removed) were visually inspected for shared palette, typography, spacing, field labels, focus/control presentation and readable consequences/history. Small-screen acceptance and broader UI-05 reference/deviation acceptance remain open.
 
 ## Reproduction and handoff
 

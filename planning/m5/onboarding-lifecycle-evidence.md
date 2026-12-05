@@ -27,9 +27,9 @@ The first acceptance attempt had a missing required synthetic lead value; the ne
 
 ## Desktop evidence
 
-- [1440px outcome controls](../evidence/m5/onboarding-lifecycle/outcome-review-1440.png) and [1920px outcome controls](../evidence/m5/onboarding-lifecycle/outcome-review-1920.png): linked labels, explicit recipient, visible keyboard focus, established typography/palette, no document overflow.
-- [Accepted return page](../evidence/m5/onboarding-lifecycle/accepted-return-desktop.png): fresh bearer-link access, read-only controls and corrected guidance.
-- [Lifecycle delivery history](../evidence/m5/onboarding-lifecycle/lifecycle-history-desktop.png): event labels and truthful local-capture/cancellation status.
+- 1440px outcome controls (image removed) and 1920px outcome controls (image removed): linked labels, explicit recipient, visible keyboard focus, established typography/palette, no document overflow.
+- Accepted return page (image removed): fresh bearer-link access, read-only controls and corrected guidance.
+- Lifecycle delivery history (image removed): event labels and truthful local-capture/cancellation status.
 
 All four screenshots were visually inspected. Fixtures are disposable synthetic accounts; no external mail was sent. These screenshots do not certify UI-05 exact reference/deviation acceptance or small-screen rendering.
 

@@ -36,8 +36,8 @@ The first broad run had nine passes and three test failures: two expiry expectat
 
 ## Screenshot review
 
-- [Desktop drag targets](../evidence/pipeline-drag/desktop-drag-target.png): matching reference opacity and target treatments; existing portal styling retained.
-- [Desktop pending move](../evidence/pipeline-drag/desktop-pending.png): optimistic target card, disabled controls, retained server counts/totals and explicit pending feedback.
-- [Desktop board](../evidence/pipeline-drag/desktop-board.png) and [mobile board](../evidence/pipeline-drag/mobile-board.png): shared responsive board and horizontally scrollable columns; keyboard/mobile selector journey retained.
+- Desktop drag targets (image removed): matching reference opacity and target treatments; existing portal styling retained.
+- Desktop pending move (image removed): optimistic target card, disabled controls, retained server counts/totals and explicit pending feedback.
+- Desktop board (image removed) and mobile board (image removed): shared responsive board and horizontally scrollable columns; keyboard/mobile selector journey retained.
 
 All four screenshots were visually inspected, including the final horizontally scrolled mobile card. [Source hashes](../evidence/pipeline-drag/source-sha256.json) identify the tested implementation and test files. Screenshots use synthetic accounts and records. Native Safari/WebKit dragging, actual assistive-technology review and production release are unverified; inherited milestone/release gates remain open. M5-07 remains the next unrelated backend slice. No reference branch merge occurred.

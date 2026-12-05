@@ -10,8 +10,8 @@ Backend verification passed 26 identity tests/252 assertions, 27 PostgreSQL test
 
 | Screen | Desktop | Mobile |
 |---|---|---|
-| Partner leads | [Screenshot](../evidence/m3a/partner-navigation/leads-desktop.png) | [Screenshot](../evidence/m3a/partner-navigation/leads-mobile.png) |
-| Lead detail drawer | [Screenshot](../evidence/m3a/partner-navigation/lead-drawer-desktop.png) | [Screenshot](../evidence/m3a/partner-navigation/lead-drawer-mobile.png) |
+| Partner leads | Screenshot (image removed) | Screenshot (image removed) |
+| Lead detail drawer | Screenshot (image removed) | Screenshot (image removed) |
 
 The drawer captures are full-page browser screenshots: the fixed dialog/backdrop occupy the viewport, with the rest of the underlying document retained below. Native modal focus and scrolling were exercised by the browser journeys.
 

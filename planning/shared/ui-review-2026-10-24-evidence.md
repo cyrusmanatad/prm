@@ -70,9 +70,9 @@ The sandbox initially blocked process/Docker access; verification was rerun with
 
 | View | Desktop | Mobile width |
 |---|---|---|
-| Real paginated pipeline, including incorrect Pitched empty state | [1440px](../evidence/ui-review-2026-10-24/pipeline-page-1440.png) | [390px](../evidence/ui-review-2026-10-24/pipeline-page-390.png) |
-| Board search incorrectly misses an older record | [1440px](../evidence/ui-review-2026-10-24/pipeline-missed-search-1440.png) | [390px](../evidence/ui-review-2026-10-24/pipeline-missed-search-390.png) |
-| Focused Brand option before Enter selects creator | [1440px](../evidence/ui-review-2026-10-24/select-keyboard-1440.png) | [390px](../evidence/ui-review-2026-10-24/select-keyboard-390.png) |
-| CRM layout and adjacent action spacing | [Desktop](../evidence/ui-review-2026-10-24/crm-desktop.png) | [Mobile](../evidence/ui-review-2026-10-24/crm-mobile.png) |
-| Template editor and draft-section spacing | [Desktop](../evidence/ui-review-2026-10-24/templates-desktop.png) | [Mobile](../evidence/ui-review-2026-10-24/templates-mobile.png) |
-| Stale-record confirmation, blocked retry and preserved unsaved draft | [Desktop](../evidence/ui-review-2026-10-24/confirmation-stale-desktop.png) | [Mobile](../evidence/ui-review-2026-10-24/confirmation-stale-mobile.png) |
+| Real paginated pipeline, including incorrect Pitched empty state | 1440px (image removed) | 390px (image removed) |
+| Board search incorrectly misses an older record | 1440px (image removed) | 390px (image removed) |
+| Focused Brand option before Enter selects creator | 1440px (image removed) | 390px (image removed) |
+| CRM layout and adjacent action spacing | Desktop (image removed) | Mobile (image removed) |
+| Template editor and draft-section spacing | Desktop (image removed) | Mobile (image removed) |
+| Stale-record confirmation, blocked retry and preserved unsaved draft | Desktop (image removed) | Mobile (image removed) |

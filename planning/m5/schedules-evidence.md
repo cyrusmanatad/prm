@@ -28,7 +28,7 @@ Initial schedule acceptance failed because a helper used PHPUnit's reserved fina
 
 ## Desktop evidence
 
-[1440px preferences and schedule](../evidence/m5/schedules/automation-1440.png) and [1920px preferences and schedule](../evidence/m5/schedules/automation-1920.png) were visually inspected: established palette, typography, cards and controls; linked labels; legible status/timezone copy; no horizontal overflow. These do not certify exact UI-05 reference acceptance or small-screen rendering.
+1440px preferences and schedule (image removed) and 1920px preferences and schedule (image removed) were visually inspected: established palette, typography, cards and controls; linked labels; legible status/timezone copy; no horizontal overflow. These do not certify exact UI-05 reference acceptance or small-screen rendering.
 
 ## Reproduction and environment
 

@@ -43,9 +43,9 @@ Notification tests validate atomic rollback of business intent/audit, explicit s
 
 The UI reuses `FormField`, the shared `Button`, `ContentSection`, foundation colors/focus patterns and the existing portal dialog. Desktop/mobile screenshots were inspected for readable controls, dialog containment, wrapping, established margins and absence of page overflow. Axe runs in both the notification and existing portal journeys. The invitation history uses the same horizontal padding as the brand dashboard.
 
-- [Desktop invitation dialog](../evidence/m5/notification-dialog-desktop.png)
-- [Mobile invitation dialog](../evidence/m5/notification-dialog-mobile.png)
-- [Desktop delivery/cancellation history](../evidence/m5/notification-history-desktop.png)
-- [Mobile delivery/cancellation history](../evidence/m5/notification-history-mobile.png)
+- Desktop invitation dialog (image removed)
+- Mobile invitation dialog (image removed)
+- Desktop delivery/cancellation history (image removed)
+- Mobile delivery/cancellation history (image removed)
 
 Provider transport/recipient delivery and actual email-link opening require a separately authorized trial. Native Safari/WebKit, manual screen-reader/full zoom acceptance and prior release gates remain unverified in this slice.

@@ -41,10 +41,10 @@ From the repository root, build app/migrate and start app using `docker compose 
 
 ## Screenshots and tested source
 
-- Queued invitation over its modal: [desktop](../evidence/notification-feedback-2026-10-25/partner-queued-desktop.png), [mobile](../evidence/notification-feedback-2026-10-25/partner-queued-mobile.png).
-- Persistent clipboard recovery after toast dismissal: [desktop](../evidence/notification-feedback-2026-10-25/clipboard-desktop.png), [mobile](../evidence/notification-feedback-2026-10-25/clipboard-mobile.png).
-- Network guidance: [desktop](../evidence/notification-feedback-2026-10-25/network-desktop.png), [mobile](../evidence/notification-feedback-2026-10-25/network-mobile.png), [320px](../evidence/notification-feedback-2026-10-25/network-320.png), [768px](../evidence/notification-feedback-2026-10-25/network-768.png), [1024px](../evidence/notification-feedback-2026-10-25/network-1024.png), [1440px](../evidence/notification-feedback-2026-10-25/network-1440.png).
-- Honest onboarding capture/cancellation history: [desktop](../evidence/notification-feedback-2026-10-25/onboarding-history-desktop.png), [mobile](../evidence/notification-feedback-2026-10-25/onboarding-history-mobile.png).
+- Queued invitation over its modal: desktop (image removed), mobile (image removed).
+- Persistent clipboard recovery after toast dismissal: desktop (image removed), mobile (image removed).
+- Network guidance: desktop (image removed), mobile (image removed), 320px (image removed), 768px (image removed), 1024px (image removed), 1440px (image removed).
+- Honest onboarding capture/cancellation history: desktop (image removed), mobile (image removed).
 
 [Source/test fingerprints](../evidence/notification-feedback-2026-10-25/source-sha256.json) identify the verified source/test change over `396b0e5`. All seven recorded [runtime source fingerprints](../evidence/notification-feedback-2026-10-25/runtime-sha256.txt) match the checkout; the Docker-built manifest hash records the actual browser-tested bundle separately from the host build. [Source scan](../evidence/notification-feedback-2026-10-25/source-scan.txt) passes its positive control and checks 743 reviewable files with no findings. Text logs have ANSI color/trailing whitespace normalized; results are preserved.
 

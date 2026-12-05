@@ -44,15 +44,15 @@ Selected inspected responsive evidence:
 
 | Screen           | Desktop                       | Tablet                       | Mobile                                               |
 | ---------------- | ----------------------------- | ---------------------------- | ---------------------------------------------------- |
-| Workspaces       | [1440px](../evidence/ui-refinement-2026-10-25/workspaces-1440.png) | [768px](../evidence/ui-refinement-2026-10-25/workspaces-768.png)  | [390px](../evidence/ui-refinement-2026-10-25/workspaces-390.png)                          |
-| CRM empty layout | [1440px](../evidence/ui-refinement-2026-10-25/crm-1440.png)        | [768px](../evidence/ui-refinement-2026-10-25/crm-768.png)         | [320px](../evidence/ui-refinement-2026-10-25/crm-320.png)                                 |
-| Templates        | [1440px](../evidence/ui-refinement-2026-10-25/templates-1440.png)  | [1024px](../evidence/ui-refinement-2026-10-25/templates-1024.png) | [390px](../evidence/ui-refinement-2026-10-25/templates-390.png)                           |
-| Payments         | [1440px](../evidence/ui-refinement-2026-10-25/payments-1440.png)   | [768px](../evidence/ui-refinement-2026-10-25/payments-768.png)    | [390px](../evidence/ui-refinement-2026-10-25/payments-390.png)                            |
-| Add lead         | [1440px](../evidence/ui-refinement-2026-10-25/add-lead-1440.png)   | [1024px](../evidence/ui-refinement-2026-10-25/add-lead-1024.png)  | [390px](../evidence/ui-refinement-2026-10-25/add-lead-390.png), [320px](../evidence/ui-refinement-2026-10-25/add-lead-320.png) |
+| Workspaces       | 1440px (image removed) | 768px (image removed)  | 390px (image removed)                          |
+| CRM empty layout | 1440px (image removed)        | 768px (image removed)         | 320px (image removed)                                 |
+| Templates        | 1440px (image removed)  | 1024px (image removed) | 390px (image removed)                           |
+| Payments         | 1440px (image removed)   | 768px (image removed)    | 390px (image removed)                            |
+| Add lead         | 1440px (image removed)   | 1024px (image removed)  | 390px (image removed), 320px (image removed) |
 
-Populated interaction captures were also inspected: [CRM desktop](../evidence/ui-refinement-2026-10-25/crm-desktop.png), [CRM mobile](../evidence/ui-refinement-2026-10-25/crm-mobile.png), [templates desktop](../evidence/ui-refinement-2026-10-25/templates-desktop.png), [templates mobile](../evidence/ui-refinement-2026-10-25/templates-mobile.png), [contact deletion confirmation](../evidence/ui-refinement-2026-10-25/confirm-delete-contact-desktop.png) and [password-error confirmation on mobile](../evidence/ui-refinement-2026-10-25/confirmation-password-error-mobile.png). The affected journeys retain permission, stale-version, exact-money, cancellation, duplicate-request, draft-preservation and relationship assertions.
+Populated interaction captures were also inspected: CRM desktop (image removed), CRM mobile (image removed), templates desktop (image removed), templates mobile (image removed), contact deletion confirmation (image removed) and password-error confirmation on mobile (image removed). The affected journeys retain permission, stale-version, exact-money, cancellation, duplicate-request, draft-preservation and relationship assertions.
 
-Also inspected: [invoice actions at 1024px](../evidence/ui-refinement-2026-10-25/invoices-1024.png) and the [populated production board at 390px](../evidence/ui-refinement-2026-10-25/pipeline-populated-390.png). Full-page dialog captures include document content beyond the viewport; the native backdrop covers the viewport. These are synthetic local accounts, not production records.
+Also inspected: invoice actions at 1024px (image removed) and the populated production board at 390px (image removed). Full-page dialog captures include document content beyond the viewport; the native backdrop covers the viewport. These are synthetic local accounts, not production records.
 
 Commands from `src/`:
 

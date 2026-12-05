@@ -24,7 +24,7 @@ COMPOSE_PROJECT_NAME=weavdash npx playwright test --project=desktop --project=mo
 
 Result: **35 passed, 2 failed, 1 intentional mobile duplicate skipped**, in 5.6 minutes; see the [complete log](../evidence/m5/four-space-formatting/browser.txt). Both failures are the existing workspace/security accessibility test's WCAG 2.2 `target-size` assertion on the Open partner portal link (`a[href$="leads"]`), on desktop and mobile. The assertions were preserved. The finding is retained as **M1-06** in the [remaining-task register](../shared/remaining-tasks.md); it is not claimed resolved by formatting.
 
-For the affected workspace template, the baseline from `60c580a` and formatted source were parsed/compiled with installed `@vue/compiler-sfc`, using the same filename and scope ID. Generated template code was identical. This establishes that the failing template's rendered output is unchanged by the formatter. See [finding details](../evidence/m5/four-space-formatting/accessibility-findings.json), [desktop failure screenshot](../evidence/m5/four-space-formatting/workspace-target-size-desktop.png) and [mobile failure screenshot](../evidence/m5/four-space-formatting/workspace-target-size-mobile.png).
+For the affected workspace template, the baseline from `60c580a` and formatted source were parsed/compiled with installed `@vue/compiler-sfc`, using the same filename and scope ID. Generated template code was identical. This establishes that the failing template's rendered output is unchanged by the formatter. See [finding details](../evidence/m5/four-space-formatting/accessibility-findings.json), desktop failure screenshot (image removed) and mobile failure screenshot (image removed).
 
 The app was rebuilt from the formatted sources. The local scheduler was paused for deterministic pending-email assertions and restored after the run; mail uses local capture. No provider email or production deployment occurred. Existing milestone implementation/release gates remain open as recorded in the task register, including this additional observed accessibility gap.
 
@@ -32,7 +32,7 @@ The app was rebuilt from the formatted sources. The local scheduler was paused f
 
 Inspected desktop/mobile finance and brand portal screenshots retain the established cards, fields, layout and responsive wrapping. Shared components are reused throughout; the change applies standard Prettier source formatting. Evidence:
 
-- [Desktop finance](../evidence/m5/four-space-formatting/draft-desktop.png), [mobile finance](../evidence/m5/four-space-formatting/draft-mobile.png)
-- [Desktop brand portal](../evidence/m5/four-space-formatting/portal-brand-desktop.png), [mobile brand portal](../evidence/m5/four-space-formatting/portal-brand-mobile.png)
+- Desktop finance (image removed), mobile finance (image removed)
+- Desktop brand portal (image removed), mobile brand portal (image removed)
 
 Formatting/type/component/build gates passed. The broader browser gate remains partially failing under M1-06. Linux WebKit/native Safari and manual screen-reader/full zoom acceptance were not rerun for this follow-up. Source-secret and documentation-link/task-reference checks passed. Captured text logs have trailing whitespace normalized.
