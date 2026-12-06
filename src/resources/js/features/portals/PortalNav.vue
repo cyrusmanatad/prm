@@ -54,7 +54,7 @@ const active = computed(() => activePortalHref(props.experience, page.url ?? '')
                                 aria-disabled="true"
                                 v-bind="collapsed ? { tabindex: 0 } : {}"
                             >
-                                <component :is="item.icon" :size="20" aria-hidden="true" class="wd-portal-nav-icon" />
+                                <component :is="item.icon" :size="18" aria-hidden="true" class="wd-portal-nav-icon" />
                                 <span class="wd-portal-nav-text" :class="{ 'wd-sr-only': collapsed }">
                                     <span class="wd-portal-nav-label">{{ item.label }}</span>
                                     <SoonPill />
@@ -68,7 +68,7 @@ const active = computed(() => activePortalHref(props.experience, page.url ?? '')
                                 v-bind="{ 'aria-current': active === item.href ? 'page' : undefined }"
                                 @click="$emit('navigate')"
                             >
-                                <component :is="item.icon" :size="20" aria-hidden="true" class="wd-portal-nav-icon" />
+                                <component :is="item.icon" :size="18" aria-hidden="true" class="wd-portal-nav-icon" />
                                 <span class="wd-portal-nav-label" :class="{ 'wd-sr-only': collapsed }">{{
                                     item.label
                                 }}</span>

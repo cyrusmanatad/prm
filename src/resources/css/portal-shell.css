@@ -2,11 +2,13 @@
    Uses the foundation tokens, so it follows the personal accent (appearance.css). */
 .wd-portal {
     /* Fits the longest navigation label on one line, including the bold current item. */
-    --wd-portal-sidebar: 288px;
+    --wd-portal-sidebar: 256px;
     /* Content starts one gutter from the sidebar on every page and grows to a shared maximum, left-aligned, so wide
        screens add space on the right instead of around centred content. */
     --wd-portal-gutter: 16px;
-    --wd-portal-content-max: 1600px;
+    /* Sized so the content keeps an equal gutter on both sides up to a 1920px window (sidebar + 1664px). */
+    --wd-portal-content-base: 1664px;
+    --wd-portal-content-max: var(--wd-portal-content-base);
     --wd-portal-sidebar-collapsed: 72px;
     /* One desktop header row; Brand's light header adds its 1px bottom border. */
     --wd-portal-header-height: 64px;
@@ -191,14 +193,16 @@
     /* A collapsed sidebar gives its width to the page: content may grow by the space the sidebar released, so its
        right edge stays where it was with the sidebar open instead of leaving an empty band on wide screens. */
     .wd-portal.is-collapsed {
-        --wd-portal-content-max: calc(1600px + var(--wd-portal-sidebar) - var(--wd-portal-sidebar-collapsed));
+        --wd-portal-content-max: calc(
+            var(--wd-portal-content-base) + var(--wd-portal-sidebar) - var(--wd-portal-sidebar-collapsed)
+        );
     }
 }
 .wd-portal-sidebar-scroll {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding: 16px 12px 8px;
+    padding: 12px 12px 8px;
 }
 .wd-portal.is-collapsed .wd-portal-sidebar-scroll {
     padding-inline: 10px;
@@ -206,16 +210,16 @@
 .wd-portal-collapse {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     min-height: 44px;
     margin: 4px 12px 12px;
-    padding: 0 14px;
+    padding: 0 12px;
     border: 0;
     border-top: 1px solid var(--wd-divider);
     border-radius: 0;
     background: transparent;
     color: var(--wd-body);
-    font: 600 14px var(--wd-font-body);
+    font: 600 13px var(--wd-font-body);
     cursor: pointer;
 }
 .wd-portal.is-collapsed .wd-portal-collapse {
@@ -232,44 +236,44 @@
     border-radius: 10px;
 }
 
-/* Navigation list, shared by the sidebar and the drawer. */
+/* Navigation list, shared by the sidebar and the drawer. Labels match the 14px body text. */
 .wd-portal-nav {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
     font-family: var(--wd-font-body);
 }
 .wd-portal-nav ul {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 .wd-portal-nav-group + .wd-portal-nav-group {
-    padding-top: 8px;
+    padding-top: 6px;
     border-top: 1px solid var(--wd-divider);
 }
 .wd-portal-nav-heading {
     margin: 0;
-    padding: 4px 14px 4px;
+    padding: 6px 12px 2px;
     color: var(--wd-muted);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 .wd-portal-nav-item {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     min-height: 44px;
-    padding: 6px 14px;
+    padding: 6px 12px;
     box-sizing: border-box;
-    border-radius: 10px;
+    border-radius: 8px;
     color: var(--wd-ink);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
     line-height: 1.25;
     text-decoration: none;
@@ -282,7 +286,17 @@ a.wd-portal-nav-item:hover {
 a.wd-portal-nav-item[aria-current='page'] {
     background: var(--wd-brand-soft);
     color: var(--wd-brand);
-    font-weight: 700;
+    font-weight: 650;
+}
+/* Mouse and trackpad users get denser desktop rows, so the full list fits a laptop window; touch screens and the
+   drawer keep 44px targets. 36px stays well above the WCAG 2.2 AA 24px minimum. */
+@media (min-width: 1024px) and (pointer: fine) {
+    .wd-portal-sidebar .wd-portal-nav-item {
+        min-height: 36px;
+    }
+    .wd-portal-collapse {
+        min-height: 40px;
+    }
 }
 .wd-portal-nav-item:focus-visible {
     outline: 3px solid var(--wd-focus);

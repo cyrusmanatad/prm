@@ -1,5 +1,7 @@
 **Google sign-in (2026-11-30)** — [local verification and staging gates](m1/google-sign-in-evidence.md).
 
+**Portal sidebar type and density (2026-12-06):** [14px labels, 36px desktop rows, 256px width, 1664px content cap, checks and measurements](shared/sidebar-density-evidence.md). Local stack only; not deployed.
+
 **Collapsed sidebar width (2026-11-30):** [page width and pipeline cap with a collapsed sidebar, measurements and journeys](shared/collapsed-sidebar-evidence.md). Local stack only; not deployed.
 
 **Media kit enquiry form (2026-12-06):** [D50: switch, contact page, capture limits, checks and unverified gates](m3a/kit-contact-evidence.md). Local stack only; not deployed.
