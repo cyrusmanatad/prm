@@ -1,5 +1,7 @@
 **Google sign-in (2026-11-30)** — [account behavior, staging setup and local verification](m1/google-sign-in-evidence.md).
 
+**Profile and payout redesign (2026-12-06)** — Partner details are grouped with descriptions and a save bar, the preferred payout method stands out, and the placeholder Kit tab is gone from Enablement; see the [evidence](shared/profile-payout-evidence.md).
+
 **Portal sidebar type and density (2026-12-06)** — sidebar labels match 14px body text, desktop rows are 36px (touch keeps 44px) and the sidebar is 256px, so the Partner list fits a laptop window; see the [evidence](shared/sidebar-density-evidence.md).
 
 **Collapsed sidebar width (2026-11-30)** — with the desktop sidebar collapsed, portal pages grow into the freed space (right edge unchanged) and the My leads pipeline drops its old 1200px cap. On branch `ui/collapsed-sidebar-width`; see the [evidence](shared/collapsed-sidebar-evidence.md).
