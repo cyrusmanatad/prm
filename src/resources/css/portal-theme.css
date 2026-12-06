@@ -1730,9 +1730,51 @@
     padding: 0;
     border: 0;
 }
+/* Profile and payout: the details form beside a narrower payout column once there is room (about 3:1). */
+.ps-profile {
+    container-type: inline-size;
+}
+.ps-profile-grid {
+    display: grid;
+    gap: 16px;
+}
+@container (min-width: 960px) {
+    .ps-profile-grid {
+        grid-template-columns: minmax(0, 3fr) minmax(320px, 1fr);
+        align-items: start;
+    }
+}
 .ps-form {
     display: grid;
-    gap: 4px;
+    gap: 20px;
+    container-type: inline-size;
+}
+.ps-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.ps-legend {
+    margin-bottom: 8px;
+    padding: 0;
+    color: var(--wd-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.ps-grid {
+    display: grid;
+    gap: 12px 16px;
+}
+@container (min-width: 520px) {
+    .ps-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ps-span {
+        grid-column: 1 / -1;
+    }
 }
 .ps-methods {
     display: grid;
@@ -1743,8 +1785,7 @@
 }
 .ps-method {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
     padding: 14px;
     border: 1px solid var(--wd-line);
@@ -1754,35 +1795,41 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     background: linear-gradient(135deg, var(--wd-brand), var(--wd-brand-hover));
     color: #fff;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 800;
     text-transform: uppercase;
 }
 .ps-method-body {
     display: grid;
-    flex: 1 1 200px;
+    flex: 1 1 auto;
+    justify-items: start;
     gap: 2px;
     min-width: 0;
 }
+.ps-method-name {
+    overflow-wrap: anywhere;
+}
+/* Preferred on the left and the icon actions on the right, under the method details. */
+.ps-method-foot {
+    display: flex;
+    align-items: center;
+    justify-self: stretch;
+    gap: 8px;
+    margin-top: 6px;
+}
 .ps-method-actions {
     display: flex;
-    gap: 14px;
+    flex: none;
+    gap: 6px;
+    margin-left: auto;
 }
-.ps-method-actions .wd-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-}
-.ps-danger {
-    color: var(--wd-danger);
+.ps-add-method {
+    width: 100%;
 }
 .ps-secure {
     display: flex;
