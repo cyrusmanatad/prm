@@ -17,7 +17,9 @@
 | Security note | One paragraph | Titled three-item list |
 | Enablement tabs | Placeholder "Kit · Soon" for Partner and Brand | Removed |
 
-**Assumption / Open:** the Contact ("Who Brands reach about campaigns and payments.") and Address ("Where Brands send invoices and products.") descriptions are new copy awaiting owner confirmation. A "Make preferred" shortcut was left out: changing a method needs the password and there is no dedicated endpoint, so it stays in the edit dialog.
+**Confirmed (2026-12-06):** the owner approved the Contact ("Who Brands reach about campaigns and payments.") and Address ("Where Brands send invoices and products.") descriptions.
+
+**Proposal:** a "Make preferred" shortcut on each payout card. Not built: changing a method needs the password and there is no dedicated endpoint, so the preferred choice stays in the edit dialog.
 
 ## Verification
 
