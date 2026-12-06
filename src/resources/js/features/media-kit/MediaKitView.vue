@@ -50,9 +50,7 @@ const isPlaceholder = (part: string) => /^\[[^[\]\n]{2,120}\]$/u.test(part);
     <div class="mk" :class="`mk-${template}`">
         <div class="mk-inner">
             <header class="mk-hero">
-                <p class="mk-eyebrow">
-                    WeavDash · {{ professional ? 'Professional profile / portfolio' : 'Media kit' }}
-                </p>
+                <p class="mk-eyebrow">{{ professional ? 'Portfolio' : 'Media kit' }}</p>
                 <p class="mk-title">
                     <template v-if="title"
                         ><template v-for="(part, index) in parts(title)" :key="index"
@@ -139,9 +137,16 @@ const isPlaceholder = (part: string) => /^\[[^[\]\n]{2,120}\]$/u.test(part);
                     <p class="mk-heading">{{ heading.partners }}</p>
                     <ul class="mk-partner-list">
                         <li v-for="(item, index) in partners" :key="index">
-                            <template v-for="(part, i) in parts(item.name)" :key="i"
-                                ><mark v-if="isPlaceholder(part)" class="mk-placeholder">{{ part }}</mark
-                                ><template v-else>{{ part }}</template></template
+                            <a v-if="item.url" :href="item.url" rel="noopener noreferrer nofollow" target="_blank"
+                                >{{ item.name
+                                }}<svg class="mk-partner-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M7 7h10v10M7 17 17 7" /></svg
+                            ></a>
+                            <template v-else
+                                ><template v-for="(part, i) in parts(item.name)" :key="i"
+                                    ><mark v-if="isPlaceholder(part)" class="mk-placeholder">{{ part }}</mark
+                                    ><template v-else>{{ part }}</template></template
+                                ></template
                             >
                         </li>
                     </ul>

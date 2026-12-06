@@ -220,11 +220,32 @@
     background: var(--mk-surface);
     font-weight: 700;
 }
+.mk-partner-list li:has(> a:hover) {
+    border-color: var(--mk-accent);
+}
+/* A linked partner makes the whole card the target, not only the name. */
 .mk-partner-list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
+    margin: -0.7em -0.9em;
+    padding: 0.7em 0.9em;
+    border-radius: inherit;
     text-decoration: none;
 }
 .mk-partner-list a:hover {
     text-decoration: underline;
+}
+.mk-partner-icon {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 .mk-social-list {
     display: flex;
@@ -241,6 +262,9 @@
     outline: 3px solid #2f7f69;
     outline-offset: 2px;
     border-radius: 6px;
+}
+.mk .mk-partner-list a:focus-visible {
+    border-radius: inherit;
 }
 
 /* Spotlight: a deep hero band with the figures as large cards. */
@@ -278,9 +302,19 @@
 .mk-spotlight .mk-packages {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr));
 }
+/* The accent is a strip clipped by the card's corners; a thick top border would taper into them. */
 .mk-spotlight .mk-package {
+    position: relative;
+    overflow: hidden;
     grid-template-columns: minmax(0, 1fr);
-    border-top: 4px solid var(--mk-accent);
+    padding-top: calc(1em + 4px);
+}
+.mk-spotlight .mk-package::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    background: var(--mk-accent);
 }
 
 /* Minimal: white page, narrow column, quiet type and thin rules instead of cards. */
@@ -329,6 +363,11 @@
     font-weight: 600;
 }
 .mk-minimal .mk-partner-list a {
+    justify-content: flex-start;
+    gap: 0.3em;
+    min-height: 1.75em;
+    margin: 0;
+    padding: 0;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
@@ -347,9 +386,10 @@
     }
 }
 
-/* Portfolio (D48 part 2): a responsive grid; each image keeps its own proportions. */
+/* Portfolio (D48 part 2): a responsive grid; each image keeps its own proportions and is never cropped. */
 .mk-gallery {
     display: grid;
+    align-items: start;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr));
     gap: 0.75em;
     padding: 0;
@@ -365,8 +405,6 @@
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
     border-radius: 0.8em;
     background: var(--mk-line);
 }
@@ -382,5 +420,4 @@
 }
 .mk-minimal .mk-shot img {
     border-radius: 0;
-    aspect-ratio: 1;
 }

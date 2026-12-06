@@ -57,12 +57,12 @@ class PublicPresenceController extends Controller
         }
         $org = $request->session()->get('active_org_id');
         $sections = MediaKitTemplates::normalize($d['sections'] ?? null);
-        // Starter text is never published by accident: every [bracketed] placeholder in a public field must be replaced first.
+        // Starter text is never published by accident: every [bracketed] placeholder, or starter sentence left without its brackets, must be replaced first.
         if ($d['published']) {
             $professional = DB::table('organizations')->where('id', $org)->value('experience') === 'professional';
             $left = MediaKitTemplates::placeholders($d['title'], RichText::text($bio), $sections, $professional);
             if ($left) {
-                throw ValidationException::withMessages(['placeholders' => 'Replace the [bracketed] starter text before publishing: '.implode(', ', $left).'.']);
+                throw ValidationException::withMessages(['placeholders' => 'Replace the starter text before publishing: '.implode(', ', $left).'.']);
             }
         }
         $presence->saveKit((int) $request->user()->id, $org, ['title' => $d['title'], 'bio' => $bio, 'website' => $d['website'] ?? '', 'published' => (bool) $d['published'],

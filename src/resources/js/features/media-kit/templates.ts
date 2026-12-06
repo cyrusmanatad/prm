@@ -47,6 +47,35 @@ export const LIMITS = { audience: 8, packages: 6, partners: 24, note: 280, detai
 /** Starter text marks what to replace with square brackets, for example "[Your name]". Same rule as PHP. */
 export const PLACEHOLDER = /\[[^[\]\n]{2,120}\]/u;
 
+/** Lower case, single spaces and no closing full stop. Matches MediaKitTemplates::normalizePhrase. */
+const normalizePhrase = (value: string) => value.replace(/\s+/gu, ' ').trim().toLowerCase().replace(/\.+$/u, '');
+
+/**
+ * Bracketed starter sentences of five or more words. Removing only their brackets still leaves starter text;
+ * shorter phrases such as "your name" are left out because a creator may genuinely write them. Same rule as PHP.
+ */
+export const starterPhrases: string[] = (() => {
+    const phrases = new Set<string>();
+    const visit = (value: unknown): void => {
+        if (typeof value === 'string') {
+            for (const match of value.replace(/<[^>]*>/gu, '').matchAll(/\[([^[\]\n]{2,120})\]/gu)) {
+                const phrase = normalizePhrase(match[1]);
+                if (phrase.split(' ').length >= 5) phrases.add(phrase);
+            }
+        } else if (value && typeof value === 'object') Object.values(value).forEach(visit);
+    };
+    Object.values(definitions.templates).forEach((template) => visit(template.starter));
+    return [...phrases];
+})();
+
+/** Whether a public value still holds starter text: a [bracketed] placeholder or an unchanged starter sentence. */
+export function hasStarterText(value: string): boolean {
+    if (!value) return false;
+    if (PLACEHOLDER.test(value)) return true;
+    const text = normalizePhrase(value);
+    return starterPhrases.some((phrase) => text.includes(phrase));
+}
+
 export function labels(professional: boolean): Record<SectionKey, string> {
     return professional
         ? { audience: 'Audience', portfolio: 'Portfolio', rates: 'Services', partners: 'Clients' }
@@ -216,9 +245,9 @@ export function previewSections(draft: SectionsDraft): Sections {
     };
 }
 
-/** Fields that still contain [bracketed] starter text, named as the server names them. */
+/** Fields that still contain starter text, named as the server names them. */
 export function placeholders(title: string, bioText: string, draft: SectionsDraft, professional: boolean): string[] {
-    const has = (value: string) => PLACEHOLDER.test(value);
+    const has = hasStarterText;
     const label = labels(professional);
     const found: string[] = [];
     if (has(title)) found.push('Public title');

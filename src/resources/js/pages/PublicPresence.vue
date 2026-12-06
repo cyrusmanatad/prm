@@ -504,7 +504,7 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                                 {{ errors.placeholders }}
                             </p>
                             <p v-else-if="published && placeholderFields.length" class="kit-placeholders" role="status">
-                                Replace the [bracketed] starter text before publishing:
+                                Replace the starter text before publishing:
                                 {{ placeholderFields.join(', ') }}.
                             </p>
                         </section>

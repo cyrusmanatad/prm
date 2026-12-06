@@ -3,6 +3,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import PublicPresence from '../../resources/js/pages/PublicPresence.vue';
 import RichTextEditor from '../../resources/js/components/RichTextEditor.vue';
 import { confirmation } from '../../resources/js/composables/useConfirmation';
+import { hasStarterText, starterPhrases } from '../../resources/js/features/media-kit/templates';
 
 const api = vi.hoisted(() => ({
     put: vi.fn(),
@@ -217,8 +218,14 @@ it('fills an empty kit with starter text and blocks publishing until every place
         .find((input) => input.element.parentElement?.textContent?.includes('Publish this'))!;
     await publish.setValue(true);
     expect(wrapper.get('.kit-placeholders').text()).toBe(
-        'Replace the [bracketed] starter text before publishing: Public title, Public introduction, Audience, Rates, Brand partners.',
+        'Replace the starter text before publishing: Public title, Public introduction, Audience, Rates, Brand partners.',
     );
+});
+
+it('treats starter sentences left without their brackets as starter text', () => {
+    expect(starterPhrases).toContain('one sentence about what brands get when they work with you');
+    expect(hasStarterText('One sentence about what brands get when  they work with you.')).toBe(true);
+    expect(hasStarterText('Tell me your name and your service needs.')).toBe(false);
 });
 
 it('asks before starter text replaces existing content, and replaces it only when confirmed', async () => {
