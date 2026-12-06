@@ -7,7 +7,8 @@
       @foreach ($items as $item)
         <li>
           @if ($item['url'])
-            <a href="{{ $item['url'] }}" rel="noopener noreferrer nofollow">{{ $item['name'] }}</a>
+            {{-- The whole card is the link; the arrow marks it as leaving the kit. --}}
+            <a href="{{ $item['url'] }}" rel="noopener noreferrer nofollow">{{ $item['name'] }}<svg class="mk-partner-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7h10v10M7 17 17 7" /></svg></a>
           @else
             {{ $item['name'] }}
           @endif

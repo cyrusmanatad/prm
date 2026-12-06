@@ -27,17 +27,17 @@ test('a creator starts from a template, replaces the starter text and publishes 
     await page.goto('/partner/media-kit');
     await expect(page.getByRole('heading', { level: 1, name: 'Media kit' })).toBeVisible();
 
-    // Starter text fills an empty kit at once; publishing is refused while [brackets] remain.
+    // Starter text fills an empty kit at once; publishing is refused while starter text remains.
     await page.getByRole('radio', { name: /Spotlight/ }).check({ force: true });
     await page.getByRole('button', { name: 'Fill with starter text', exact: true }).click();
     await expect(page.getByLabel('Public title', { exact: true })).toHaveValue('[Your name]');
     await page.getByLabel('Publish this media kit', { exact: true }).check();
-    await expect(page.getByRole('status').filter({ hasText: 'Replace the [bracketed] starter text' })).toContainText(
+    await expect(page.getByRole('status').filter({ hasText: 'Replace the starter text' })).toContainText(
         'Public title, Public introduction, Audience, Rates, Brand partners',
     );
     await page.getByLabel(/I agree to publish/).check();
     await page.getByRole('button', { name: 'Save media kit', exact: true }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Replace the [bracketed] starter text' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Replace the starter text' })).toBeVisible();
     await check(page, mobile);
 
     // A creator who keeps only real content can publish: hide the starter sections and write a title and introduction.

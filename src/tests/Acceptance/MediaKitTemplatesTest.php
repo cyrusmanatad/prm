@@ -59,7 +59,15 @@ class MediaKitTemplatesTest extends AcceptanceCase
         $this->putJson('/media-kit', ['title' => $starter['title'], 'bio' => $starter['bio'], 'published' => false, 'template' => 'classic', 'sections' => $starter['sections'], 'version' => 0])->assertOk();
         $this->putJson('/media-kit', ['title' => $starter['title'], 'bio' => $starter['bio'], 'published' => true, 'consent' => true, 'template' => 'classic', 'sections' => $starter['sections'], 'version' => 1])
             ->assertUnprocessable()->assertJsonValidationErrors(['placeholders'])
-            ->assertJsonPath('errors.placeholders.0', 'Replace the [bracketed] starter text before publishing: Public title, Public introduction, Audience, Rates, Brand partners.');
+            ->assertJsonPath('errors.placeholders.0', 'Replace the starter text before publishing: Public title, Public introduction, Audience, Rates, Brand partners.');
+
+        // Removing only the brackets still leaves starter text; short phrases such as "your name" stay allowed.
+        $unbracketed = $this->sections(['audience' => ['note' => 'Where your audience lives, for example Manila 40%, Cebu 15%'],
+            'rates' => ['packages' => [['name' => 'Reel package', 'price_minor' => '150000', 'details' => 'What is included and the turnaround time']]]]);
+        $this->putJson('/media-kit', ['title' => 'Maya Santos', 'bio' => '<p>One sentence about what brands get when  they work with you</p>', 'published' => true, 'consent' => true, 'template' => 'classic', 'sections' => $unbracketed, 'version' => 1])
+            ->assertUnprocessable()->assertJsonPath('errors.placeholders.0', 'Replace the starter text before publishing: Public introduction, Audience, Rates.');
+        $this->assertTrue(MediaKitTemplates::hasStarterText('ONE SENTENCE ABOUT YOUR APPROACH OR RESULTS.'));
+        $this->assertFalse(MediaKitTemplates::hasStarterText('Tell me your name and your service needs.'));
 
         $hidden = $this->sections(['partners' => ['visible' => false, 'items' => [['name' => '[A brand you have worked with]', 'url' => null]]]]);
         $this->putJson('/media-kit', ['title' => 'Maya Santos', 'bio' => '<p>Real text</p>', 'published' => true, 'consent' => true, 'template' => 'classic', 'sections' => $hidden, 'version' => 1])->assertOk();

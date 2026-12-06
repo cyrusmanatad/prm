@@ -120,3 +120,23 @@ Run 2026-11-30 on `feat/media-kit-images`, with the app, acceptance and migrate 
 - **Visual check:** at 1440px, the focused editor and the focused Public title field look the same, and a keyboard-focused toolbar button shows its ring. Captures inspected and deleted.
 - **Checks:** `format:check:changed` and `MediaKit.test.ts` (12 tests) pass.
 - **Browser journeys:** `media-kit-templates`, `onboarding.spec.ts:154` and `professional-ui`, desktop and mobile, `--workers=1`: 12 passed, axe included.
+
+## Follow-up: public page review fixes
+
+**Scope:** UI/UX review of the public kit page (`/kits/{id}`), 2026-12-06, on `main` at `835f2c4` with uncommitted changes. Fixes 2–8 were approved by the user. Local stack only; not deployed.
+
+- **Starter text without brackets:** publishing is now also refused when a public field still holds a bracketed starter sentence of five or more words with its brackets removed. Matching ignores case, extra spaces and a closing full stop (`MediaKitTemplates::hasStarterText`, mirrored by `hasStarterText` in `templates.ts`). Shorter phrases such as "your name" stay allowed. The message is now "Replace the starter text before publishing: …". Kits that are already published are unchanged until the creator next saves them.
+- **Brand partner links:** a linked partner now makes the whole card the link (47px high, previously only a 22px name), with an arrow icon and the focus ring around the card. In Minimal, the link stays inline and is at least 28px high. The editor preview now shows these links too.
+- **Spotlight rates:** the 4px accent is a strip clipped by the card's corners instead of a thick top border.
+- **Portfolio:** images keep their own proportions in every template (no 4:5 or square crop), as the stylesheet comment already said.
+- **Short kits:** the page is at least the window height, so no white band shows below the kit.
+- **Link previews:** `og:*` tags, `twitter:card`, canonical URL and the app favicons. They use only the title and description the page already shows.
+- **Header label:** "Media kit" or "Portfolio" (was "WeavDash · Media kit" / "WeavDash · Professional profile / portfolio"). "Shared with WeavDash" stays in the footer.
+
+**Verification:**
+- **Checks:** `format:check:changed` (5 files), `typecheck`, `npm run build`, `npm test` (50 files, 308 tests) and Pint pass.
+- **Acceptance (PostgreSQL):** `MediaKit|PublicPresence|Professional|PrivacyClosure|OnboardingSecurity` give 44 tests and 769 assertions, all passing. This includes a new case for starter text without brackets.
+- **Browser journeys:** `media-kit-templates.spec.ts` and `onboarding.spec.ts`, desktop and mobile. All 6 passed, axe included. The JSON reporter could not write `src/test-results/results.json` because the directory is root-owned (from 2026-10-21). This does not affect the test results.
+- **Visual check:** Maya Chen's kit at 1440×900 and 390×844 in Spotlight, Classic and Minimal (the template class was swapped in the browser), plus partner focus and a short page. There is no sideways scrolling. Captures were inspected and then deleted.
+
+**Unverified:** there is no published kit with portfolio images locally, so uncropped images were checked by reading the CSS only.
