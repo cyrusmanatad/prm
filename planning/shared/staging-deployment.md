@@ -1,3 +1,31 @@
+**Media kit enquiry form deployed (2026-12-06 UTC):** matching app/web images `fdee763` (`main` after cyrusmanatad/prm#148–#150) replace `9c03c5a`, on the user's request after merging #150. Includes:
+- **#149:** the [media kit enquiry form](../m3a/kit-contact-evidence.md) (D50). A creator can switch on "Accept enquiries", which adds Contact buttons to the public kit and opens `/kits/{id}/contact`. Each enquiry becomes a private lead, with a cap of 20 per kit a day, a honeypot field and a minimum fill time.
+- **#148:** [public page review fixes](../m3a/media-kit-templates-evidence.md#follow-up-public-page-review-fixes): the starter-text guard, clickable partner cards, uncropped portfolio images, and share and preview tags.
+- **#150 (test and documentation only):** the onboarding summary test expects the new enquiry limit flag.
+
+No Compose or configuration change. Built locally from a clean `git archive` export (**1,316 files** under `src/`). App and web asset manifests match (SHA-256 `67dbf71690c62383c4ec5b4e5b7ea63833a767fdbe31026ad5a61d0ab9b42bab`), and the served manifest matches too. Source/destination image-bundle SHA-256 matched `abbfbd1cdea5394dff3b95d824e33a93a9e6ffdcd12ebb137e87ac8e71e5928e`. The host `compose.staging.yaml` matches the repository (`d73e8af7…`).
+
+Writers paused at **06:49:44 UTC**. Backup `backups/enquiry-20261206` contains the database dump (inventory verified), private configuration and reviewer files, Compose files, local private storage and both referenced R2 documents (96 bytes). One migration applied (`2026_12_06_000001_add_media_kit_enquiries`; 56 → 57 recorded), then runtime grants refreshed. Checks before restart:
+- `media_kits.enquiries` exists and is off for every kit.
+- `kit_enquiry_receipts` is empty and has forced RLS. `weavdash_app` can read it but cannot write to it.
+- The enquiry functions are not executable by `PUBLIC` and are executable by the runtime role.
+- The closure inventory covers the receipts, and the pilot quota trigger accepts a kit capture.
+- Every earlier schema and grant check still passes, and the mail budget policy is still disabled.
+
+All **78 existing table counts preserved**, with one new empty table. Only image tags changed in `staging.env`. Services started at **06:50:50 UTC**, about 1 minute of paused writers. The off-host copy under `/tmp/weavdash-deploy-fdee763/private/` was taken after the cutover and passed all **24 file checksums**. Previous images and volumes retained.
+
+**Rollback:** return the image tags to `9c03c5a`. The migration can be rolled back (`migrate:rollback --step=1`) while no kit has enquiries switched on and no receipt exists; otherwise restore the backup.
+
+Verification:
+- Six services running, with no restarts or OOM kills.
+- Public `/up` and `/login` return 200, `/partner/media-kit` redirects guests to sign-in, and an unknown kit's `/contact` returns 404.
+- Staging has no published kit, so the live Contact button and form were not exercised.
+- Partner setup key usable in app and worker (value not printed); GD available; Google sign-in still enabled with the staging callback.
+- All **14 monitoring checks `ok`**; no failed jobs and no application error lines since start.
+- Signed-in smoke check not run.
+
+**CI:** backend (including the acceptance suite) passed on `fdee763`. The clean-setup browser jobs were still running at deployment, and the WebKit jobs are expected to hit the accepted 15-minute cap. Secret rotation after the 2026-11-19 incident remains pending.
+
 **Sign-in card redesign deployed (2026-12-01 UTC):** matching app/web images `9c03c5a` (`main` after cyrusmanatad/prm#134–#136) replace `2005280`, on the user's request after merging #136. Includes:
 - **#136 (frontend only):** the [sign-in and sign-up card](../m1/google-sign-in-evidence.md#sign-in-layout-2026-12-01) leads with a full-width Google button and an "or with email" divider, places Forgot password beside the Password label, and lists account and portal links in the footer.
 - **Documentation only:** #134 and #135.
