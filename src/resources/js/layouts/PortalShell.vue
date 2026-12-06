@@ -178,7 +178,7 @@ watch(
                                 >
                                     <component
                                         :is="collapsed ? PanelLeftOpen : PanelLeftClose"
-                                        :size="20"
+                                        :size="18"
                                         aria-hidden="true"
                                     />
                                     <span :class="{ 'wd-sr-only': collapsed }">{{
