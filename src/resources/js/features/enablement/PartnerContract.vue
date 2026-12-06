@@ -4,6 +4,7 @@ import { useForm } from '@inertiajs/vue3';
 import { FileText, TriangleAlert } from '@lucide/vue';
 import Breadcrumbs from '../../components/Breadcrumbs.vue';
 import ContentSection from '../../components/ContentSection.vue';
+import DownloadLink from '../../components/DownloadLink.vue';
 import StatusBadge from '../../components/StatusBadge.vue';
 import { Button } from '../../components/ui/button';
 import { dateOnly } from '../admin/format';
@@ -78,7 +79,10 @@ const stateLabel: Record<string, string> = {
                         >From {{ contract.brand_name }} · {{ fileSize(contract.template.size) }}</span
                     ></span
                 >
-                <a class="wd-link" :href="fileHref('template', contract.template.id)">Download</a>
+                <DownloadLink
+                    :href="fileHref('template', contract.template.id)"
+                    :file-name="`${contract.template.name} v${contract.template.version}`"
+                />
             </li>
         </ul>
         <p v-else class="wd-hint">{{ contract.brand_name }} has not provided a contract yet.</p>
@@ -115,7 +119,7 @@ const stateLabel: Record<string, string> = {
                             >Uploaded {{ dateOnly(item.created_at) }} · {{ stateLabel[item.state] }}</span
                         ></span
                     >
-                    <a class="wd-link" :href="fileHref('submission', item.id)">Download</a>
+                    <DownloadLink :href="fileHref('submission', item.id)" :file-name="item.name" />
                 </li>
             </ul>
         </template>

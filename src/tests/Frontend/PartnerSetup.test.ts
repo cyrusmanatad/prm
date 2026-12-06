@@ -283,7 +283,7 @@ it('adds a payout method with the password and keeps the stored value when editi
     expect(wrapper.get('.ps-method').text()).toContain('•••• 4821');
     expect(wrapper.get('.ps-method').text()).toContain('Shared with Northline Living');
 
-    await wrapper.get('.ps-method .wd-link').trigger('click');
+    await wrapper.get('.ps-method [aria-label^="Edit payout method"]').trigger('click');
     expect($('dialog[aria-labelledby="payout-method-title"]').text()).toContain(
         'Currently •••• 4821. Leave empty to keep it.',
     );
