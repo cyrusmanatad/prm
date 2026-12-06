@@ -60,6 +60,7 @@ const props = defineProps<{
         public_url?: string;
         template?: TemplateKey;
         sections?: Partial<Sections>;
+        enquiries?: boolean;
     } | null;
     images?: KitImage[];
     imageLimits?: { max: number; kilobytes: number; uploads: boolean };
@@ -70,7 +71,7 @@ const props = defineProps<{
         total: number;
         counts: Record<LinkStatus, number>;
     };
-    summary?: { views: number; activeLinks: number; leads: number };
+    summary?: { views: number; activeLinks: number; leads: number; enquiryLimitReached?: boolean };
     filters?: { status: LinkStatus };
     issuedLink: string | null;
     errors?: Record<string, string>;
@@ -89,6 +90,7 @@ const fromKit = () => ({
     website: props.kit?.website ?? '',
     socialLinks: props.kit?.social_links?.map((link) => ({ label: link.label, url: link.url })) ?? [],
     published: props.kit?.published ?? false,
+    enquiries: props.kit?.enquiries ?? false,
     template: (props.kit?.template && props.kit.template in templates ? props.kit.template : 'classic') as TemplateKey,
     sections: toDraft(fromStored(props.kit?.sections)),
 });
@@ -98,6 +100,7 @@ const bio = ref(initial.bio);
 const website = ref(initial.website);
 const socialLinks = ref<SocialLink[]>(initial.socialLinks);
 const published = ref(initial.published);
+const enquiries = ref(initial.enquiries);
 const template = ref<TemplateKey>(initial.template);
 const sections = ref<SectionsDraft>(initial.sections);
 const sectionLabels = computed(() => labels(professional.value));
@@ -111,6 +114,7 @@ const snapshot = () =>
         website: website.value,
         socialLinks: socialLinks.value,
         published: published.value,
+        enquiries: enquiries.value,
         template: template.value,
         sections: sections.value,
     });
@@ -124,6 +128,7 @@ function discard(): void {
     website.value = values.website;
     socialLinks.value = values.socialLinks;
     published.value = values.published;
+    enquiries.value = values.enquiries;
     template.value = values.template;
     sections.value = values.sections;
     consent.value = false;
@@ -153,6 +158,7 @@ function save(): void {
             social_links: socialLinks.value,
             published: published.value,
             consent: consent.value,
+            enquiries: enquiries.value,
             template: template.value,
             sections: fromDraft(sections.value),
             version: submittedVersion,
@@ -488,14 +494,41 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                                         : `Only members of ${workspace.name} can see this ${noun}.`
                                 }}
                             </p>
+                            <label class="wd-checkbox"
+                                ><input
+                                    v-model="enquiries"
+                                    type="checkbox"
+                                    aria-describedby="kit-enquiries-hint"
+                                />Accept enquiries from this {{ noun }}</label
+                            >
+                            <p id="kit-enquiries-hint" class="wd-hint kit-indent">
+                                <template v-if="enquiries"
+                                    >Brands can send you their details through a short form, up to 20 a day. Your own
+                                    contact details are never shown, and enquiries arrive in My leads.</template
+                                >
+                                <template v-else-if="published"
+                                    >Brands can't contact you from this {{ noun }} yet. Turn this on to add a Contact
+                                    button and a short enquiry form.</template
+                                >
+                                <template v-else
+                                    >Adds a Contact button and a short enquiry form once the {{ noun }} is
+                                    published.</template
+                                >
+                            </p>
+                            <p v-if="summary?.enquiryLimitReached" class="kit-placeholders" role="status">
+                                This {{ noun }} has received 20 enquiries in the last 24 hours, so the form is paused.
+                                It reopens as those enquiries pass 24 hours.
+                            </p>
                             <label v-if="published" class="wd-checkbox"
                                 ><input
                                     v-model="consent"
                                     type="checkbox"
                                     :aria-invalid="errors?.consent ? true : undefined"
                                     :aria-describedby="errors?.consent ? 'kit-consent-error' : undefined"
-                                />I agree to publish this title, introduction, website, social links and the sections
-                                shown on the public {{ noun }} for anyone with the public URL.</label
+                                />I agree to publish this title, introduction, website, social links{{
+                                    enquiries ? ', the sections shown and an enquiry form' : ' and the sections shown'
+                                }}
+                                on the public {{ noun }} for anyone with the public URL.</label
                             >
                             <p v-if="errors?.consent" id="kit-consent-error" class="wd-field-error" role="alert">
                                 {{ errors.consent }}
@@ -570,6 +603,8 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                             :sections="preview"
                             :images="previewImages"
                             :professional="professional"
+                            :enquiries="enquiries"
+                            :contact-url="isLive && kit?.enquiries ? `${publicUrl}/contact` : undefined"
                         />
                     </article>
                     <p class="wd-hint kit-pad">Views are counted in total only. Individual visitors are not tracked.</p>

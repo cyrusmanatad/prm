@@ -285,3 +285,15 @@ Implementation is tracked in the [media kit templates evidence](../m3a/media-kit
 - The threshold affects display only. Server-side quota enforcement still blocks new records only when the limit is reached, and nothing is sent or blocked at 80%.
 
 Implemented as `NEAR_LIMIT_SHARE` in [`usage.ts`](../../src/resources/js/features/entitlements/usage.ts), shipped with the Pilot entitlements redesign (cyrusmanatad/prm#143).
+
+## D50 — Media kit enquiry form
+
+**Confirmed (2026-12-06)** — the user accepted all five recommended answers in the [kit contact proposal](../m3a/kit-contact-proposal.md):
+
+1. **Contact method:** a kit enquiry form. Showing the creator's email or putting a lead link token on the public kit was rejected. The creator's contact details stay private (D03), and enquiries become CRM leads.
+2. **Default:** "Accept enquiries from this kit" is off by default, and the editor prompts the creator to turn it on when publishing. The consent asked on every save while a kit is published covers it.
+3. **Message:** an optional message of up to 1,000 characters, stored in the lead's private notes and never shown to Brands.
+4. **Abuse limits:** 5 requests per minute per client, a cap of 20 enquiries per kit per day, a hidden honeypot field and a minimum fill time. No CAPTCHA in the first release; review after the pilot.
+5. **Who:** both Partner and Professional kits, as in D48.
+
+There are no email notifications in the first release. Route, table, function and audit names in the proposal are **Proposal / implementation defaults**. **Confirmed (2026-12-06):** the user authorized implementation; it is implemented locally ([evidence](../m3a/kit-contact-evidence.md)).

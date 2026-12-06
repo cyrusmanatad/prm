@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\KitEnquiries;
 use App\Services\MediaKitImages;
 use App\Services\Pipeline;
 use App\Services\PublicPresence;
@@ -15,7 +16,7 @@ use Inertia\Inertia;
 
 class PublicPresenceController extends Controller
 {
-    public function index(Request $request, Pipeline $pipeline, PublicPresence $presence, MediaKitImages $images): mixed
+    public function index(Request $request, Pipeline $pipeline, PublicPresence $presence, MediaKitImages $images, KitEnquiries $enquiries): mixed
     {
         if ($request->is('public-presence') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
             return redirect('/partner/media-kit'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
@@ -24,7 +25,7 @@ class PublicPresenceController extends Controller
         $filters = $request->validate(['status' => ['nullable', 'in:'.implode(',', PublicPresence::LINK_STATUSES)], 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
         $status = $filters['status'] ?? 'active';
         $org = $request->session()->get('active_org_id');
-        $kit = DB::table('media_kits')->where('org_id', $org)->first(['id', 'title', 'bio', 'website', 'published', 'version', 'views', 'social_links', 'template', 'sections']);
+        $kit = DB::table('media_kits')->where('org_id', $org)->first(['id', 'title', 'bio', 'website', 'published', 'version', 'views', 'social_links', 'template', 'sections', 'enquiries']);
         if ($kit) {
             $kit->bio = RichText::fromStored($kit->bio);
             $kit->social_links = array_map(fn ($link) => ['label' => $link['label'] ?? '', 'url' => $link['url'] ?? ''], json_decode($kit->social_links, true));
@@ -32,12 +33,15 @@ class PublicPresenceController extends Controller
             $kit->public_url = url('/kits/'.$kit->id);
         }
         $links = $presence->links($org, $status, (int) ($filters['page'] ?? 1));
+        $enquiry = $enquiries->summary($org);
         $props = ['workspace' => ['id' => $org, 'name' => DB::table('organizations')->where('id', $org)->value('name')], 'canWrite' => $pipeline->canWrite((int) $request->user()->id, $org),
             'kit' => $kit,
             'images' => $images->list($org),
             'imageLimits' => ['max' => MediaKitImages::MAX_IMAGES, 'kilobytes' => MediaKitImages::MAX_UPLOAD_KILOBYTES, 'uploads' => (bool) config('uploads.enabled')],
             'links' => $links,
-            'summary' => ['views' => (int) ($kit->views ?? 0), 'activeLinks' => $links['counts']['active'], 'leads' => $presence->receivedLeads($org)],
+            // Leads received counts lead link captures and kit enquiries (D50).
+            'summary' => ['views' => (int) ($kit->views ?? 0), 'activeLinks' => $links['counts']['active'], 'leads' => $presence->receivedLeads($org) + $enquiry['received'],
+                'enquiryLimitReached' => $enquiry['limitReached']],
             'filters' => ['status' => $status],
             'issuedLink' => $request->session()->has('issued_link') ? Crypt::decryptString($request->session()->get('issued_link')) : null];
 
@@ -50,7 +54,7 @@ class PublicPresenceController extends Controller
             'published' => ['required', 'boolean'], 'consent' => ['exclude_unless:published,true', 'required', 'accepted'],
             'social_links' => ['nullable', 'array', 'max:8'], 'social_links.*' => ['array:label,url'],
             'social_links.*.label' => ['required', 'string', 'max:60'], 'social_links.*.url' => ['required', 'url:http,https', 'max:500'], 'version' => ['required', 'integer', 'min:0', 'max:2147483646'],
-            'template' => ['nullable', 'string', 'in:'.implode(',', MediaKitTemplates::keys())], ...MediaKitTemplates::rules()]);
+            'template' => ['nullable', 'string', 'in:'.implode(',', MediaKitTemplates::keys())], 'enquiries' => ['nullable', 'boolean'], ...MediaKitTemplates::rules()]);
         $bio = RichText::sanitize($d['bio'] ?? '');
         if (mb_strlen(RichText::text($bio)) > RichText::MAX_TEXT || strlen($bio) > RichText::MAX_HTML) {
             throw ValidationException::withMessages(['bio' => 'The public introduction may not be longer than 5,000 characters.']);
@@ -67,7 +71,7 @@ class PublicPresenceController extends Controller
         }
         $presence->saveKit((int) $request->user()->id, $org, ['title' => $d['title'], 'bio' => $bio, 'website' => $d['website'] ?? '', 'published' => (bool) $d['published'],
             'social_links' => json_encode($d['social_links'] ?? [], JSON_THROW_ON_ERROR), 'template' => $d['template'] ?? 'classic',
-            'sections' => json_encode($sections, JSON_THROW_ON_ERROR)], (int) $d['version']);
+            'sections' => json_encode($sections, JSON_THROW_ON_ERROR), 'enquiries' => (bool) ($d['enquiries'] ?? false)], (int) $d['version']);
 
         return $this->completed($request, ['message' => 'Media kit saved'], '/partner/media-kit');
     }
@@ -103,6 +107,8 @@ class PublicPresenceController extends Controller
         $kit->labels = MediaKitTemplates::labels($kit->professional);
         $kit->images = isset($kit->sections['portfolio']) ? $images->publicList($record) : [];
         $kit->id = $record;
+        // The enquiry form (D50) is offered only while the kit takes enquiries.
+        $kit->contact_url = DB::selectOne('SELECT app_public_kit_contact(?::uuid) AS title', [$record])->title !== null ? '/kits/'.$record.'/contact' : null;
         $kit->social_links = json_decode($kit->social_links, true);
         $kit->bio_html = RichText::fromStored($kit->bio);
         $kit->description = mb_substr(RichText::text($kit->bio_html), 0, 160);

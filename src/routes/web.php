@@ -18,6 +18,7 @@ use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\IncentiveController;
 use App\Http\Controllers\InvoiceDraftController;
+use App\Http\Controllers\KitEnquiryController;
 use App\Http\Controllers\LeadRegistrationController;
 use App\Http\Controllers\ManualPaymentController;
 use App\Http\Controllers\MediaKitImageController;
@@ -60,6 +61,9 @@ Route::get('/lead', fn () => Inertia::render('PublicLead'));
 Route::post('/lead', [PublicPresenceController::class, 'capture'])->middleware('throttle:5,1,public-lead:');
 Route::get('/kits/{record}', [PublicPresenceController::class, 'kit'])->whereUuid('record')->middleware('throttle:60,1,public-kit:');
 // A kit page loads up to 12 portfolio images, so images have their own, larger allowance (D48).
+// Media kit enquiry form (D50): the page shares the kit's allowance; sending is limited like lead capture.
+Route::get('/kits/{record}/contact', [KitEnquiryController::class, 'show'])->whereUuid('record')->middleware('throttle:60,1,public-kit:');
+Route::post('/kits/{record}/contact', [KitEnquiryController::class, 'store'])->whereUuid('record')->middleware('throttle:5,1,kit-enquiry:');
 Route::get('/kits/{record}/images/{image}', [MediaKitImageController::class, 'public'])->whereUuid(['record', 'image'])->middleware('throttle:360,1,public-kit-image:');
 // Inertia pages and JSON clients share the same session-protected actions.
 Route::get('/', fn (Request $request) => redirect($request->user()

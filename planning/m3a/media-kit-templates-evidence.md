@@ -140,3 +140,5 @@ Run 2026-11-30 on `feat/media-kit-images`, with the app, acceptance and migrate 
 - **Visual check:** Maya Chen's kit at 1440×900 and 390×844 in Spotlight, Classic and Minimal (the template class was swapped in the browser), plus partner focus and a short page. There is no sideways scrolling. Captures were inspected and then deleted.
 
 **Unverified:** there is no published kit with portfolio images locally, so uncropped images were checked by reading the CSS only.
+
+**Not included:** a contact call to action. It extends the public fields beyond D48, so it is drafted for decision in the [kit contact proposal](kit-contact-proposal.md).

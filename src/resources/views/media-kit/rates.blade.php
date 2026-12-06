@@ -3,7 +3,15 @@
   <section class="mk-section mk-rates" aria-labelledby="mk-rates-title">
     <h2 class="mk-heading" id="mk-rates-title">{{ $heading }}</h2>
     @if ($section['mode'] === 'on_request')
-      <p class="mk-on-request">{{ $professional ? 'Pricing on request. Get in touch to discuss your project.' : 'Rates on request. Get in touch to discuss your campaign.' }}</p>
+      <p class="mk-on-request">
+        {{ $professional ? 'Pricing on request.' : 'Rates on request.' }}
+        @if ($contactUrl)
+          <a href="{{ $contactUrl }}">Get in touch</a>
+        @else
+          Get in touch
+        @endif
+        {{ $professional ? 'to discuss your project.' : 'to discuss your campaign.' }}
+      </p>
     @else
       <ul class="mk-packages">
         @foreach ($packages as $package)
@@ -16,6 +24,9 @@
           </li>
         @endforeach
       </ul>
+      @if ($contactUrl)
+        <p class="mk-rates-contact"><a class="mk-cta" href="{{ $contactUrl }}">Send an enquiry</a></p>
+      @endif
     @endif
   </section>
 @endif

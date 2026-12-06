@@ -18,6 +18,9 @@ const props = defineProps<{
     /** Images visitors may see, in order, with the member-only preview URL. */
     images?: { id: string; alt: string; caption: string; width: number; height: number; url: string }[];
     professional: boolean;
+    /** The enquiry form (D50) is on. The buttons link to it once the kit is live; until then they are only shown. */
+    enquiries?: boolean;
+    contactUrl?: string;
 }>();
 
 const heading = computed(() => labels(props.professional));
@@ -61,8 +64,14 @@ const isPlaceholder = (part: string) => /^\[[^[\]\n]{2,120}\]$/u.test(part);
                 </p>
                 <div v-if="bio" class="mk-intro" v-html="bio"></div>
                 <p v-else class="mk-intro">Your introduction appears here.</p>
-                <ul v-if="website" class="mk-links">
-                    <li><a :href="website" rel="noopener noreferrer" target="_blank">Visit website</a></li>
+                <ul v-if="enquiries || website" class="mk-links">
+                    <li v-if="enquiries">
+                        <a v-if="contactUrl" class="mk-cta" :href="contactUrl" target="_blank">Contact</a>
+                        <span v-else class="mk-cta">Contact</span>
+                    </li>
+                    <li v-if="website">
+                        <a :href="website" rel="noopener noreferrer" target="_blank">Visit website</a>
+                    </li>
                 </ul>
             </header>
             <template v-for="key in ordered" :key="key">
@@ -105,11 +114,10 @@ const isPlaceholder = (part: string) => /^\[[^[\]\n]{2,120}\]$/u.test(part);
                 <section v-else-if="key === 'rates' && shown(key)" class="mk-section mk-rates">
                     <p class="mk-heading">{{ heading.rates }}</p>
                     <p v-if="sections.rates.mode === 'on_request'" class="mk-on-request">
-                        {{
-                            professional
-                                ? 'Pricing on request. Get in touch to discuss your project.'
-                                : 'Rates on request. Get in touch to discuss your campaign.'
-                        }}
+                        {{ professional ? 'Pricing on request.' : 'Rates on request.' }}
+                        <a v-if="enquiries && contactUrl" :href="contactUrl" target="_blank">Get in touch</a
+                        ><template v-else>Get in touch</template>
+                        {{ professional ? 'to discuss your project.' : 'to discuss your campaign.' }}
                     </p>
                     <ul v-else class="mk-packages">
                         <li v-for="(pkg, index) in packages" :key="index" class="mk-package">
@@ -132,6 +140,10 @@ const isPlaceholder = (part: string) => /^\[[^[\]\n]{2,120}\]$/u.test(part);
                             </p>
                         </li>
                     </ul>
+                    <p v-if="enquiries && sections.rates.mode !== 'on_request'" class="mk-rates-contact">
+                        <a v-if="contactUrl" class="mk-cta" :href="contactUrl" target="_blank">Send an enquiry</a>
+                        <span v-else class="mk-cta">Send an enquiry</span>
+                    </p>
                 </section>
                 <section v-else-if="key === 'partners' && shown(key)" class="mk-section mk-partners">
                     <p class="mk-heading">{{ heading.partners }}</p>
