@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { FileText, Upload } from '@lucide/vue';
 import ContentSection from '../../components/ContentSection.vue';
+import DownloadLink from '../../components/DownloadLink.vue';
 import DataTable, { type DataColumn } from '../../components/DataTable.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import PartnerAvatar from '../../components/PartnerAvatar.vue';
@@ -85,7 +86,10 @@ function submit(): void {
                         label="Unscanned (staging only)"
                         tone="neutral"
                 /></span>
-                <a class="wd-link" :href="fileHref('template', latest.id)">Download</a>
+                <DownloadLink
+                    :href="fileHref('template', latest.id)"
+                    :file-name="`${latest.name} v${latest.version}`"
+                />
             </li>
         </ul>
         <EmptyState
@@ -104,7 +108,7 @@ function submit(): void {
                             >Uploaded {{ dateOnly(item.created_at) }} · {{ item.signed }} signed against it</span
                         ></span
                     >
-                    <a class="wd-link" :href="fileHref('template', item.id)">Download</a>
+                    <DownloadLink :href="fileHref('template', item.id)" :file-name="`${item.name} v${item.version}`" />
                 </li>
             </ul>
         </details>
@@ -143,8 +147,8 @@ function submit(): void {
             <template #cell-template="{ row }">{{ row.name }} · v{{ row.version }}</template>
             <template #cell-uploaded="{ row }">{{ dateOnly(row.created_at) }}</template>
             <template #cell-file="{ row }"
-                ><a class="wd-link" :href="fileHref('template', row.id)">Download</a></template
-            >
+                ><DownloadLink :href="fileHref('template', row.id)" :file-name="`${row.name} v${row.version}`"
+            /></template>
         </DataTable>
         <EmptyState v-else title="None yet" description="Every Partner signs the default template." />
     </ContentSection>

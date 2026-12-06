@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { Eye, EyeOff, FileText, TriangleAlert } from '@lucide/vue';
 import DialogClose from '../../components/DialogClose.vue';
+import DownloadLink from '../../components/DownloadLink.vue';
 import FieldGroup from '../../components/FieldGroup.vue';
 import FormField from '../../components/FormField.vue';
 import StatusBadge from '../../components/StatusBadge.vue';
@@ -186,7 +187,10 @@ function acknowledge(event: Event): void {
                             ><strong>{{ panel.template.name }} · v{{ panel.template.version }}</strong
                             ><span class="wd-hint">Your template · {{ fileSize(panel.template.size) }}</span></span
                         >
-                        <a class="wd-link" :href="fileHref('template', panel.template.id)">Download</a>
+                        <DownloadLink
+                            :href="fileHref('template', panel.template.id)"
+                            :file-name="`${panel.template.name} v${panel.template.version}`"
+                        />
                     </li>
                     <li
                         v-for="submission in panel.submissions.filter((s) => s.state !== 'superseded').slice(0, 1)"
@@ -207,7 +211,7 @@ function acknowledge(event: Event): void {
                                 label="Waiting for security scan"
                                 tone="warning"
                         /></span>
-                        <a class="wd-link" :href="fileHref('submission', submission.id)">Download</a>
+                        <DownloadLink :href="fileHref('submission', submission.id)" :file-name="submission.name" />
                     </li>
                 </ul>
                 <p v-if="!panel.template" class="wd-hint">
