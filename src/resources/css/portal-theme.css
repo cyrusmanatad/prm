@@ -1744,29 +1744,59 @@
         align-items: start;
     }
 }
+.ps-details-meta {
+    display: grid;
+    justify-items: end;
+    gap: 6px;
+}
+.ps-shared-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--wd-line);
+    border-radius: 999px;
+    background: var(--wd-paper);
+    color: var(--wd-body);
+    font-size: 12.5px;
+    font-weight: 600;
+}
 .ps-form {
     display: grid;
-    gap: 20px;
+    gap: 0;
     container-type: inline-size;
 }
+/* Each group: its name and purpose in a narrow column beside the fields once there is room. */
 .ps-fieldset {
+    display: grid;
+    gap: 4px 24px;
     min-width: 0;
     margin: 0;
-    padding: 0;
+    padding: 20px 0;
     border: 0;
+    border-top: 1px solid var(--wd-divider);
+}
+.ps-fieldset:first-child {
+    padding-top: 4px;
+    border-top: 0;
 }
 .ps-legend {
-    margin-bottom: 8px;
+    float: left;
+    margin: 0;
     padding: 0;
-    color: var(--wd-muted);
-    font-size: 11px;
+    color: var(--wd-ink);
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+}
+.ps-fieldset-desc {
+    margin: 0 0 8px;
+    color: var(--wd-muted);
+    font-size: 13px;
+    line-height: 1.5;
 }
 .ps-grid {
     display: grid;
-    gap: 12px 16px;
+    gap: 14px 16px;
 }
 @container (min-width: 520px) {
     .ps-grid {
@@ -1776,6 +1806,47 @@
         grid-column: 1 / -1;
     }
 }
+@container (min-width: 720px) {
+    .ps-fieldset {
+        grid-template-columns: 180px minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+    }
+    .ps-fieldset > .ps-grid {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
+    .ps-fieldset-desc {
+        margin: 0;
+    }
+    .ps-address {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .ps-address > * {
+        grid-column: span 3;
+    }
+    .ps-address > .ps-span {
+        grid-column: 1 / -1;
+    }
+    .ps-address > :nth-child(4) {
+        grid-column: span 2;
+    }
+    .ps-address > :nth-child(5) {
+        grid-column: span 4;
+    }
+}
+.ps-form-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--wd-divider);
+}
+.ps-form-foot > p {
+    flex: 1 1 240px;
+    margin: 0;
+}
 .ps-methods {
     display: grid;
     gap: 10px;
@@ -1784,12 +1855,21 @@
     list-style: none;
 }
 .ps-method {
-    display: flex;
-    align-items: flex-start;
+    display: grid;
     gap: 12px;
     padding: 14px;
     border: 1px solid var(--wd-line);
     border-radius: 12px;
+}
+.ps-method.is-preferred {
+    border-color: var(--wd-brand);
+    box-shadow: inset 0 0 0 1px var(--wd-brand);
+    background: var(--wd-brand-wash);
+}
+.ps-method-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
 }
 .ps-method-icon {
     display: grid;
@@ -1798,52 +1878,136 @@
     width: 40px;
     height: 40px;
     border-radius: 10px;
-    background: linear-gradient(135deg, var(--wd-brand), var(--wd-brand-hover));
+    background: var(--wd-brand-soft);
+    color: var(--wd-brand);
+}
+.is-preferred .ps-method-icon {
+    background: var(--wd-brand);
     color: #fff;
-    font-size: 9.5px;
-    font-weight: 800;
-    text-transform: uppercase;
 }
 .ps-method-body {
     display: grid;
     flex: 1 1 auto;
-    justify-items: start;
-    gap: 2px;
+    gap: 3px;
     min-width: 0;
+}
+.ps-method-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
 }
 .ps-method-name {
     overflow-wrap: anywhere;
 }
-/* Preferred on the left and the icon actions on the right, under the method details. */
-.ps-method-foot {
-    display: flex;
-    align-items: center;
-    justify-self: stretch;
-    gap: 8px;
-    margin-top: 6px;
+.ps-method-detail {
+    color: var(--wd-body);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.ps-method-detail .ps-masked {
+    font-size: 12.5px;
 }
 .ps-method-actions {
     display: flex;
     flex: none;
-    gap: 6px;
-    margin-left: auto;
+    gap: 2px;
+    margin: -6px -6px 0 0;
+}
+.ps-icon-button {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--wd-body);
+    cursor: pointer;
+}
+.ps-icon-button:hover {
+    background: var(--wd-brand-soft);
+    color: var(--wd-ink);
+}
+.ps-icon-button.is-danger:hover {
+    background: var(--wd-danger-bg);
+    color: var(--wd-danger);
+}
+.ps-icon-button:focus-visible,
+.ps-add-method:focus-visible {
+    outline: 2px solid var(--wd-focus);
+    outline-offset: 2px;
+}
+.ps-method-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--wd-divider);
+    color: var(--wd-muted);
+    font-size: 12.5px;
+}
+.is-preferred .ps-method-foot {
+    border-top-color: var(--wd-brand-soft);
+    color: var(--wd-body);
+}
+.ps-method-foot > svg {
+    flex: none;
 }
 .ps-add-method {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     width: 100%;
+    min-height: 48px;
+    border: 1.5px dashed var(--wd-control-line);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--wd-ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ps-add-method:hover {
+    border-color: var(--wd-brand);
+    background: var(--wd-brand-wash);
+    color: var(--wd-brand);
 }
 .ps-secure {
     display: flex;
-    gap: 10px;
-    margin: 14px 0 0;
-    padding: 12px 14px;
+    gap: 12px;
+    padding: 14px 16px;
     border-radius: 12px;
     background: var(--wd-brand-wash);
     color: var(--wd-body);
     font-size: 13px;
+    line-height: 1.5;
 }
-.ps-secure > svg {
+.ps-secure-icon {
+    display: grid;
     flex: none;
-    margin-top: 1px;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: var(--wd-surface);
+    color: var(--wd-brand);
+}
+.ps-secure-title {
+    margin: 4px 0 6px;
+    color: var(--wd-ink);
+    font-weight: 700;
+}
+.ps-secure ul {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-left: 18px;
+    list-style: disc;
 }
 .ps-kinds {
     grid-template-columns: repeat(4, minmax(0, 1fr));

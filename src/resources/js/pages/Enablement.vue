@@ -48,12 +48,10 @@ const tabs = computed(() =>
         ? [
               { href: base.value, label: 'Partner setup', current: props.tab === 'setup' },
               { href: `${base.value}?tab=templates`, label: 'Contract templates', current: props.tab === 'templates' },
-              { label: 'Kit', soon: true as const },
           ]
         : [
               { href: base.value, label: 'Setup', current: props.tab === 'setup' && !props.contract },
               { href: `${base.value}?tab=profile`, label: 'Profile and payout', current: props.tab === 'profile' },
-              { label: 'Kit', soon: true as const },
           ],
 );
 

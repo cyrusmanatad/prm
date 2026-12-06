@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
-import { Lock, Pencil, Plus, Trash2 } from '@lucide/vue';
+import { Landmark, Lock, Pencil, Plus, Smartphone, Trash2, UserRoundX, UsersRound, Wallet } from '@lucide/vue';
 import ContentSection from '../../components/ContentSection.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import FormField from '../../components/FormField.vue';
 import StatusBadge from '../../components/StatusBadge.vue';
 import { Button } from '../../components/ui/button';
 import FormDialog from '../admin/FormDialog.vue';
+import { formatDate } from '../entitlements/usage';
 import { payoutKinds, payoutSummary } from './format';
 import type { BrandSetup, PayoutKind, PayoutMethod, SetupProfile } from './types';
 
@@ -22,6 +23,8 @@ const props = defineProps<{
 
 const sharedWith = computed(() => props.brands.filter((b) => b.profile_shared_at).map((b) => b.brand_name));
 const methodBrands = (id: string) => props.brands.filter((b) => b.payout?.method_id === id).map((b) => b.brand_name);
+const kindIcons = { bank: Landmark, gcash: Smartphone, maya: Smartphone, paypal: Wallet };
+const methodTitle = (item: PayoutMethod) => (item.kind === 'bank' ? item.bank_name : payoutKinds[item.kind]);
 const methodName = (item: PayoutMethod) =>
     `${item.kind === 'bank' ? item.bank_name : payoutKinds[item.kind]} · ${item.holder_name}`;
 
@@ -121,12 +124,23 @@ function submitRemove(): void {
                                 Entered once. Brands you share with see changes, marked with an Updated date.
                             </p>
                         </div>
-                        <p v-if="sharedWith.length" class="cp-owner">Shared with {{ sharedWith.join(', ') }}</p>
+                        <div class="ps-details-meta">
+                            <span v-if="sharedWith.length" class="ps-shared-chip"
+                                ><UsersRound :size="14" aria-hidden="true" />Shared with
+                                {{ sharedWith.join(', ') }}</span
+                            >
+                            <span v-if="profile?.updated_at" class="wd-hint"
+                                >Last updated {{ formatDate(profile.updated_at) }}</span
+                            >
+                        </div>
                     </header>
                 </template>
                 <form class="ps-form" novalidate @submit.prevent="saveDetails">
-                    <fieldset class="ps-fieldset">
+                    <fieldset class="ps-fieldset" aria-describedby="setup-contact-desc">
                         <legend class="ps-legend">Contact</legend>
+                        <p id="setup-contact-desc" class="ps-fieldset-desc">
+                            Who Brands reach about campaigns and payments.
+                        </p>
                         <div class="ps-grid">
                             <FormField
                                 id="setup-business"
@@ -164,9 +178,10 @@ function submitRemove(): void {
                             />
                         </div>
                     </fieldset>
-                    <fieldset class="ps-fieldset">
+                    <fieldset class="ps-fieldset" aria-describedby="setup-address-desc">
                         <legend class="ps-legend">Address</legend>
-                        <div class="ps-grid">
+                        <p id="setup-address-desc" class="ps-fieldset-desc">Where Brands send invoices and products.</p>
+                        <div class="ps-grid ps-address">
                             <FormField
                                 id="setup-street"
                                 class="ps-span"
@@ -216,7 +231,10 @@ function submitRemove(): void {
                     <p v-if="details.errors.version" class="wd-field-error" role="alert">
                         {{ details.errors.version }}
                     </p>
-                    <div v-if="canManage" class="cp-actions">
+                    <div v-if="canManage" class="ps-form-foot">
+                        <p v-if="sharedWith.length" class="wd-hint">
+                            {{ sharedWith.join(', ') }} will see saved changes with an Updated date.
+                        </p>
                         <Button type="submit" class="wd-button wd-button-primary" :disabled="details.processing"
                             >Save details</Button
                         >
@@ -237,42 +255,57 @@ function submitRemove(): void {
                     Payout methods are unavailable in this environment until it is configured.
                 </p>
                 <ul v-if="methods.length" class="ps-methods">
-                    <li v-for="item in methods" :key="item.id" class="ps-method">
-                        <span class="ps-method-icon" aria-hidden="true">{{
-                            payoutKinds[item.kind].split(' ')[0]
-                        }}</span>
-                        <span class="ps-method-body">
-                            <strong class="ps-method-name">{{ methodName(item) }}</strong>
-                            <span class="ps-masked">{{ item.masked }}</span>
-                            <span class="wd-hint">{{
+                    <li
+                        v-for="item in methods"
+                        :key="item.id"
+                        class="ps-method"
+                        :class="{ 'is-preferred': item.preferred }"
+                    >
+                        <div class="ps-method-main">
+                            <span class="ps-method-icon" aria-hidden="true"
+                                ><component :is="kindIcons[item.kind]" :size="20"
+                            /></span>
+                            <span class="ps-method-body">
+                                <span class="ps-method-title">
+                                    <strong class="ps-method-name">{{ methodTitle(item) }}</strong>
+                                    <StatusBadge v-if="item.preferred" label="Preferred" tone="success" />
+                                </span>
+                                <span class="ps-method-detail"
+                                    >{{ item.holder_name }} · <span class="ps-masked">{{ item.masked }}</span></span
+                                >
+                            </span>
+                            <span v-if="canManage && payoutAvailable" class="ps-method-actions">
+                                <button
+                                    type="button"
+                                    class="ps-icon-button"
+                                    :aria-label="`Edit payout method ${methodName(item)}`"
+                                    title="Edit"
+                                    @click="openMethod(item, $event)"
+                                >
+                                    <Pencil :size="18" aria-hidden="true" />
+                                </button>
+                                <button
+                                    type="button"
+                                    class="ps-icon-button is-danger"
+                                    :aria-label="`Remove payout method ${methodName(item)}…`"
+                                    title="Remove…"
+                                    @click="openRemove(item, $event)"
+                                >
+                                    <Trash2 :size="18" aria-hidden="true" />
+                                </button>
+                            </span>
+                        </div>
+                        <p class="ps-method-foot">
+                            <component
+                                :is="methodBrands(item.id).length ? UsersRound : UserRoundX"
+                                :size="14"
+                                aria-hidden="true"
+                            />{{
                                 methodBrands(item.id).length
                                     ? `Shared with ${methodBrands(item.id).join(', ')}`
-                                    : 'Not shared'
-                            }}</span>
-                            <span v-if="item.preferred || (canManage && payoutAvailable)" class="ps-method-foot">
-                                <StatusBadge v-if="item.preferred" label="Preferred" tone="neutral" />
-                                <span v-if="canManage && payoutAvailable" class="ps-method-actions">
-                                    <button
-                                        type="button"
-                                        class="wd-table-icon-button"
-                                        :aria-label="`Edit payout method ${methodName(item)}`"
-                                        title="Edit"
-                                        @click="openMethod(item, $event)"
-                                    >
-                                        <Pencil :size="16" aria-hidden="true" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="wd-table-icon-button is-danger"
-                                        :aria-label="`Remove payout method ${methodName(item)}…`"
-                                        title="Remove…"
-                                        @click="openRemove(item, $event)"
-                                    >
-                                        <Trash2 :size="16" aria-hidden="true" />
-                                    </button>
-                                </span>
-                            </span>
-                        </span>
+                                    : 'Not shared with any Brand'
+                            }}
+                        </p>
                     </li>
                 </ul>
                 <EmptyState
@@ -280,20 +313,25 @@ function submitRemove(): void {
                     title="No payout methods yet"
                     description="Add a bank account, GCash, Maya or PayPal, then choose which Brands see it."
                 />
-                <Button
+                <button
                     v-if="canManage && payoutAvailable"
                     type="button"
-                    class="wd-button wd-button-secondary ps-add-method"
+                    class="ps-add-method"
                     @click="openMethod(null, $event)"
-                    ><Plus :size="16" aria-hidden="true" />Add payout method</Button
                 >
-                <p class="ps-secure">
-                    <Lock :size="16" aria-hidden="true" /><span
-                        >Stored encrypted. Brands you share with see it masked; only their owners and admins can reveal
-                        it, and each reveal is logged. Changing a method needs your password, and the Brand is asked to
-                        confirm the change with you before paying.</span
-                    >
-                </p>
+                    <Plus :size="16" aria-hidden="true" />Add payout method
+                </button>
+                <div class="ps-secure">
+                    <span class="ps-secure-icon" aria-hidden="true"><Lock :size="16" /></span>
+                    <div>
+                        <p class="ps-secure-title">How your payout details are protected</p>
+                        <ul>
+                            <li>Stored encrypted and shown masked to Brands you share with.</li>
+                            <li>Only their owners and admins can reveal a number, and each reveal is logged.</li>
+                            <li>Changes need your password, and the Brand confirms with you before paying.</li>
+                        </ul>
+                    </div>
+                </div>
             </ContentSection>
         </div>
     </div>
