@@ -210,8 +210,8 @@ test('Professional presentation, destinations and editor cancellation', async ({
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     await menu.click();
     const nav = page.getByRole('dialog', { name: 'Professional menu' });
-    // Home and the ten existing tools.
-    await expect(nav.getByRole('link')).toHaveCount(11);
+    // Home, the ten existing tools and the owner-only subscription page.
+    await expect(nav.getByRole('link')).toHaveCount(12);
     await expect(nav.getByRole('link', { name: 'Brand sharing', exact: true })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Professional Hub', exact: true })).toHaveAttribute(
         'aria-current',
@@ -228,6 +228,13 @@ test('Professional presentation, destinations and editor cancellation', async ({
     await page.keyboard.press('Escape');
     await expect(menu).toBeFocused();
     await expect(nav).not.toBeVisible();
+    // The subscription page opens inside the professional shell, current in its navigation.
+    await page.goto('/workspace/entitlements');
+    await expect(page.getByRole('heading', { name: 'Workspace subscription', level: 1 })).toBeVisible();
+    await menu.click();
+    await expect(nav.getByRole('link', { name: 'Subscription', exact: true })).toHaveAttribute('aria-current', 'page');
+    await page.keyboard.press('Escape');
+    await page.goto('/professional');
     await page.setViewportSize({ width: 1024, height: 900 });
     const sidebar = page.getByRole('navigation', { name: 'Professional tools', exact: true });
     const clientLeads = sidebar.getByRole('link', { name: 'Client leads', exact: true });

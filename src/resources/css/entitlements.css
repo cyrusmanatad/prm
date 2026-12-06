@@ -30,6 +30,18 @@
     gap: 6px;
     margin-top: 16px;
 }
+.wd-plan-paused {
+    margin: 14px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--wd-warning-bg);
+    color: var(--wd-warning);
+    font-size: 13px;
+}
+.wd-plan-paused.is-danger {
+    background: var(--wd-danger-bg);
+    color: var(--wd-danger);
+}
 .wd-plan-dates {
     display: flex;
     justify-content: space-between;

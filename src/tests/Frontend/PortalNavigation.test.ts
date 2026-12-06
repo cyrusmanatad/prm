@@ -81,6 +81,8 @@ it('defines each experience menu with Home first and every existing unavailable 
     // Professional keeps all ten existing tools after Home and gains no unavailable entries.
     const professional = labels('professional', false).flatMap((group) => group.items);
     expect(professional).toHaveLength(11);
+    expect(professional).not.toContain('Subscription');
+    expect(labels('professional', true).flatMap((group) => group.items)).toContain('Subscription');
     expect(professional.slice(0, 2)).toEqual(['Home', 'Professional Hub']);
     expect(professional.some((label) => label.endsWith('(unavailable)'))).toBe(false);
 });
@@ -117,6 +119,7 @@ it('marks one current item for list, detail, alias, query and fragment addresses
     expect(activePortalHref('professional', '/professional/home')).not.toBe('/professional');
     expect(isPortalPage('partner', '/account/exports')).toBe(false);
     expect(isPortalPage('partner', '/workspace/entitlements')).toBe(true);
+    expect(isPortalPage('professional', '/workspace/entitlements')).toBe(true);
 });
 
 function shell(experience: PortalExperience = 'partner', props: Record<string, unknown> = {}) {

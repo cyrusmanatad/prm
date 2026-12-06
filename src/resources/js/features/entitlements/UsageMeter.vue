@@ -3,19 +3,20 @@ import { computed } from 'vue';
 import StatusBadge from '../../components/StatusBadge.vue';
 import { usagePercent, usageTone, type UsageRow } from './usage';
 
-const props = defineProps<{ row: UsageRow; label: string }>();
+const props = defineProps<{ row: UsageRow; label: string; paused?: boolean }>();
 const tone = computed(() => usageTone(props.row));
 const percent = computed(() => usagePercent(props.row));
 const remaining = computed(() => Math.max(0, props.row.limit - props.row.used));
 const count = computed(() => props.row.used.toLocaleString('en'));
-const note = computed(
-    () =>
-        ({
-            ok: `${remaining.value.toLocaleString('en')} left`,
-            near: `${remaining.value.toLocaleString('en')} left`,
-            full: 'New records are blocked. Existing records stay editable.',
-            excluded: "This plan doesn't allow new records.",
-        })[tone.value],
+const note = computed(() =>
+    props.paused && tone.value !== 'excluded'
+        ? 'New records are paused while the subscription is inactive.'
+        : {
+              ok: `${remaining.value.toLocaleString('en')} left`,
+              near: `${remaining.value.toLocaleString('en')} left`,
+              full: 'New records are blocked. Existing records stay editable.',
+              excluded: "This plan doesn't allow new records.",
+          }[tone.value],
 );
 </script>
 

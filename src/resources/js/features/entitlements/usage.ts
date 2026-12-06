@@ -58,6 +58,18 @@ export function entitlementState(state: string): { label: string; tone: BadgeTon
     );
 }
 
+/** Why work is paused for an inactive professional subscription; empty while active. */
+export function subscriptionPausedMessage(state: string): string {
+    if (state === 'active') return '';
+    const reason =
+        state === 'scheduled'
+            ? 'Access begins at the scheduled start time.'
+            : state === 'expired'
+              ? 'The subscription has ended. Contact your administrator to renew access.'
+              : 'An administrator must activate this workspace.';
+    return `${reason} You can read saved work, export authorized records and manage account security.`;
+}
+
 /** Parse a PostgreSQL timestamptz ("2026-11-01 00:00:00+00") or ISO string. */
 export function parseTimestamp(value: string): Date | null {
     const iso = value

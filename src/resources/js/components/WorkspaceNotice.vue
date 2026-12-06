@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { inject, ref, type Ref } from 'vue';
+import { usePortalContext } from '../composables/usePortalContext';
+const { owner } = usePortalContext();
 const subscription = inject<Ref<{ state: string } | undefined>>('professionalSubscription', ref(undefined));
 defineProps<{ compact?: boolean }>();
 </script>
@@ -28,7 +30,10 @@ defineProps<{ compact?: boolean }>();
                     ? 'Scheduled subscription'
                     : 'Expired subscription'
         }}</span>
-        <Link v-if="subscription.state !== 'active'" class="wd-link" href="/professional"
+        <Link
+            v-if="subscription.state !== 'active'"
+            class="wd-link"
+            :href="owner ? '/workspace/entitlements' : '/professional'"
             >View subscription details</Link
         >
         <p v-if="subscription.state !== 'active'">

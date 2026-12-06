@@ -11,6 +11,8 @@ withDefaults(defineProps<{ accountName?: string; accountEmail?: string; containM
 defineEmits<{ logout: [] }>();
 const page = usePage();
 const current = computed(() => professionalDestination(page.url ?? ''));
+// The Hub and the subscription page explain the subscription themselves, so they skip the access notice.
+const showAccessNotice = computed(() => !['/professional', '/workspace/entitlements'].includes(current.value));
 </script>
 <template>
     <PortalShell
@@ -25,7 +27,7 @@ const current = computed(() => professionalDestination(page.url ?? ''));
     >
         <!-- The Hub shows the subscription in its own card. -->
         <template #notice>
-            <div v-if="current !== '/professional'" class="pro-access"><WorkspaceNotice compact /></div>
+            <div v-if="showAccessNotice" class="pro-access"><WorkspaceNotice compact /></div>
         </template>
         <slot />
     </PortalShell>
