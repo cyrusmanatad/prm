@@ -45,6 +45,7 @@
     - daily cap and the 24-hour roll-off, the pilot quota, the Professional wording, and the 5-per-minute limit.
   - Related suites `KitEnquiries|MediaKit|PublicPresence|Professional|PilotEntitlement|PrivacyClosure|OnboardingSecurity`: 54 tests pass.
   - Full suite: 290 tests, with 2 failures outside this change. `PresentationDatasetTest` requires a fresh disposable database ("Use a fresh disposable database"). `SyntheticRecoveryTest::test_smtp_disconnect…` concerns SMTP recovery. Neither touches media kits. Neither was re-run on `main` for comparison.
+- **Integration (`phpunit.pgsql.xml`):** not run before #149 merged. On `main`, CI then failed `OnboardingTest::test_lead_links_have_labels_statuses_lead_counts_and_pages`, which asserts the exact editor summary and now also receives `enquiryLimitReached`. The expectation was updated in a follow-up fix; `OnboardingTest` passes locally (13 tests). The 4 `PortalTest` cases need the CI-only `test_approved_brand` fixture and were not run locally.
 - **Browser journeys:** `kit-enquiries.spec.ts` (new), `media-kit-templates.spec.ts` and `onboarding.spec.ts`, desktop and mobile: 8 passed, axe and mobile touch targets included. Fixed on the way:
   - the inline "Get in touch" link needed an underline (`link-in-text-block`);
   - the Contact button was 42px on mobile;

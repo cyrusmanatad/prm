@@ -349,7 +349,7 @@ class OnboardingTest extends TestCase
         $this->getJson('/public-presence')
             ->assertJsonPath('links.counts', ['active' => 11, 'expired' => 1, 'revoked' => 1, 'all' => 13])
             ->assertJsonPath('links.total', 11)->assertJsonCount(10, 'links.items')->assertJsonPath('links.items.0.label', 'Batch 9')
-            ->assertJsonPath('summary', ['views' => 0, 'activeLinks' => 11, 'leads' => 2])->assertJsonMissingPath('links.items.0.token_hash');
+            ->assertJsonPath('summary', ['views' => 0, 'activeLinks' => 11, 'leads' => 2, 'enquiryLimitReached' => false])->assertJsonMissingPath('links.items.0.token_hash');
         $this->getJson('/public-presence?page=2')->assertJsonCount(1, 'links.items')->assertJsonPath('links.items.0.label', 'Instagram bio')
             ->assertJsonPath('links.items.0.leads', 2)->assertJsonPath('links.items.0.status', 'active');
         $this->getJson('/public-presence?status=expired')->assertJsonPath('links.items.0.id', $expired)->assertJsonPath('links.items.0.status', 'expired');
