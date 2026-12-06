@@ -17,7 +17,7 @@
 | D05 | Repeat/lost deal lifecycle and future automatic triggers? | D20 confirms explicit Start onboarding with no automatic stage trigger. Further deal lifecycle/automatic transition rules remain open. |
 | D06 | What is paid at launch, and have 20–30 committed pilots been recruited? | Start with useful free/pilot entitlements; validate creator pricing before self-serve billing. Define “10 active brands,” grace/downgrade, and trial policy. |
 | D07 | Must MVP issue real tax invoices/e-sign contracts, or track records/drafts? | Draft/manual records first; accountant-reviewed invoice issuance and integrated signatures later. This narrows PDF Phase 1 and needs explicit approval. |
-| D08 | Is AI pitch drafting a release requirement, and what provider/budget is acceptable? | Optional consent-based pilot behind a flag; template/manual workflow remains usable. Mockup Claude choice is unapproved. |
+| D08 | Is AI pitch drafting a release requirement, and what provider/budget is acceptable? | Optional consent-based pilot behind a flag; template/manual workflow remains usable. **Confirmed (2026-12-01):** Anthropic is the AI provider for WeavDash. Claude Haiku 5.5 is the selected model for the pitch-drafting pilot. The [per-generation consent flow](#d08-pitch-drafting-consent) is approved. Data processing terms and budget remain open. |
 | D09 | MFA enrollment/recovery, admin coverage, and later enterprise federation provider? | Password/session login is confirmed (D15); require MFA for platform operators and workspace owners before production (D18). Enforcement implementation remains pending. Select federation only when enterprise needs justify it. |
 | D10 | Which actions may run without approval? | No automatic external pitches/contracts/financial actions initially; explicit user commands may send an invite. Start with named reminder templates, not rule builder. |
 | D11 | Production retention/deletion, document purposes and jurisdiction? | D20 limits initial collection to business/contact/email/website/brief and excludes tax IDs, permits and shipping. Production retention/deletion and future sensitive collection remain open. The 2026-11-20 [M3-02 contract](../m3/privacy-contract.md#policy-decisions-for-approval) records approved product policy under D40; business jurisdiction, class-specific retention periods, processor verification and implementation remain open. |
@@ -285,6 +285,19 @@ Implementation is tracked in the [media kit templates evidence](../m3a/media-kit
 - The threshold affects display only. Server-side quota enforcement still blocks new records only when the limit is reached, and nothing is sent or blocked at 80%.
 
 Implemented as `NEAR_LIMIT_SHARE` in [`usage.ts`](../../src/resources/js/features/entitlements/usage.ts), shipped with the Pilot entitlements redesign (cyrusmanatad/prm#143).
+
+## D08 pitch drafting consent
+
+**Confirmed (2026-12-01)** for the optional pitch-drafting pilot:
+
+1. **Draft with AI** opens an editable preview of the exact creator content Anthropic will receive. A public bio, brand name and pitch goal are suitable inputs. Exclude private CRM notes, contact details, rates and files from automatic input. Opening, editing or cancelling the preview sends nothing to Anthropic. Manual drafting remains available.
+2. Identify Anthropic and Claude Haiku 5.5 beside the preview and summarize the retention terms for WeavDash’s account. Explain that **Generate draft** sends the displayed text to Anthropic and saves the result as a private, editable draft. Offer **Cancel**. Each generation, including regeneration, requires a fresh click on **Generate draft**.
+3. Record the authorizing user, workspace, timestamp and consent wording version. Keep pitch text out of the consent log. Each authorization covers one transfer. Stopping AI use prevents future transfers but cannot recall text already sent.
+4. Return the draft to its creator for review. Sending it to a brand requires the [existing approval and delivery flow](../m5/delivery-operations-contract.md).
+
+**Proposal (2026-12-06) — handoff to Claude for implementation.** In the Partner and Professional portals, open **Automation and approvals → Write follow-up** and place **Draft with AI** beside **Message subject**. Claude may refine the placement, wording and interaction after reviewing the current composer on desktop and mobile. Record any proposed change to the confirmed consent or sending behavior here for review.
+
+**Assumption / Open:** Confirm the applicable data processing and retention terms before using real creator data, and approve the pilot budget before integration.
 
 ## D50 — Media kit enquiry form
 
