@@ -1,3 +1,25 @@
+**Profile and payout redesign deployed (2026-12-06 UTC):** matching app/web images `54ad76f` (`main` after cyrusmanatad/prm#153–#156) replace `fdee763`, on the user's request. Includes:
+- **#153 (frontend only):** the [Profile and payout redesign](profile-payout-evidence.md) and removal of the placeholder Kit tab from Enablement, plus the [portal sidebar type and density](sidebar-density-evidence.md) changes and the Enablement Download icon link.
+- **Documentation only:** #154, #155 and #156.
+
+No migration, Compose or configuration change. Built locally from a clean `git archive` export of `src/` (**854 files**; earlier entries counted a whole-repository export). App and web asset manifests match (SHA-256 `e605f7d73824c937e57f21711cce2fc07d7b7c495170e77753d31efe44eaabe8`), and the served manifests match too. Source/destination image-bundle SHA-256 matched `2dd9dac81bba0315dd231983ee3acd8304089fe4971bc11b8c71f8c99c6b20da`. The host `compose.staging.yaml` matches the repository (`d73e8af7…`).
+
+Writers paused at **10:09:55 UTC**. Backup `backups/profile-20261206-1008` contains the database dump (inventory verified), private configuration and reviewer files, Compose files, local private storage and both referenced R2 documents (96 bytes). `migrate` reported nothing to migrate; runtime grants refreshed. Every schema and grant check from the previous rollout still passes (the data-only `kit_enquiries_on=0` check was dropped from the cutover script). All **79 table counts preserved**, no new tables; only image tags changed in `staging.env`. Services started at **10:10:59 UTC**, about 1 minute of paused writers. The off-host copy under `/tmp/weavdash-deploy-54ad76f/private/` was taken after the cutover and passed all **24 file checksums**. Previous images and volumes retained.
+
+**Backup cleanup (Confirmed, user request):** after the rollout, the 46 older per-rollout backup sets (`account-menu-20261121-0230` through `enquiry-20261206`) and their checksum files were deleted from `backups/`, keeping `profile-20261206-1008`. The one-off recovery files were kept: the pre-rename dump, counts and private archive, `r2-20261109`, `edge-before-staging-rename.conf`, `compose.alias-transition.yaml`, the pre-sender SMTP copy and `trial-vmstat.txt`. The `img-fdee763.tar` bundle was removed by mistake during the cleanup and restored from the workstation copy (SHA-256 matched `abbfbd1c…`). Restoring a rollout older than `fdee763` from a backup is no longer possible.
+
+**Rollback:** return the image tags to `fdee763`; no schema change to reverse.
+
+Verification:
+- Six services running, with no restarts or OOM kills since start. The previous worker container had 3 restarts before this rollout (cause not investigated; that container was replaced).
+- Public `/up` and `/login` return 200, and `/partner/enablement` redirects guests to sign-in.
+- The served Enablement bundle has no Kit tab.
+- Partner setup key usable in app and worker (value not printed); GD available; Google sign-in still enabled with the staging callback.
+- All **14 monitoring checks `ok`**; no failed jobs and no application error lines since start.
+- Signed-in smoke check not run.
+
+**CI:** not checked at deployment. Secret rotation after the 2026-11-19 incident remains pending.
+
 **Media kit enquiry form deployed (2026-12-06 UTC):** matching app/web images `fdee763` (`main` after cyrusmanatad/prm#148–#150) replace `9c03c5a`, on the user's request after merging #150. Includes:
 - **#149:** the [media kit enquiry form](../m3a/kit-contact-evidence.md) (D50). A creator can switch on "Accept enquiries", which adds Contact buttons to the public kit and opens `/kits/{id}/contact`. Each enquiry becomes a private lead, with a cap of 20 per kit a day, a honeypot field and a minimum fill time.
 - **#148:** [public page review fixes](../m3a/media-kit-templates-evidence.md#follow-up-public-page-review-fixes): the starter-text guard, clickable partner cards, uncropped portfolio images, and share and preview tags.
