@@ -28,7 +28,6 @@
 | `npm test` | 51 files, 313 tests passed |
 | `npm run build` | Passed |
 | Browser: `partner-navigation`, `portal-home`, `professional-ui`, `appearance`, `portals`, `accessibility`, `brand-lead-visibility` (desktop + mobile), after rebuilding the local `app` image | 34 passed |
-
 | Cap follow-up: format check, typecheck, build; browser `partner-navigation`, `portal-home`, `professional-ui`, `appearance`, `portals`, `portal-header`, `pipeline` (desktop + mobile) on the rebuilt image | Passed; 44 browser tests passed |
 | Cap follow-up gaps (Home, My leads, Contacts) | 32/32px at 1024, 1440 and 1920; 32/32px collapsed at 1920; 32/672px at 2560 |
 

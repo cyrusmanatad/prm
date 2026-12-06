@@ -1,5 +1,7 @@
 **Google sign-in (2026-11-30)** — [local verification and staging gates](m1/google-sign-in-evidence.md).
 
+**Profile and payout redesign (2026-12-06):** [grouped details, preferred payout method, Kit tab removal, checks and visual findings](shared/profile-payout-evidence.md). Local stack only; not deployed.
+
 **Portal sidebar type and density (2026-12-06):** [14px labels, 36px desktop rows, 256px width, 1664px content cap, checks and measurements](shared/sidebar-density-evidence.md). Local stack only; not deployed.
 
 **Collapsed sidebar width (2026-11-30):** [page width and pipeline cap with a collapsed sidebar, measurements and journeys](shared/collapsed-sidebar-evidence.md). Local stack only; not deployed.
