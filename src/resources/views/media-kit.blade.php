@@ -28,12 +28,19 @@
           <h1 class="mk-title">{{ $kit->title }}</h1>
           {{-- Sanitized by App\Support\RichText to paragraphs, emphasis, one subheading level, lists and links. --}}
           <div class="mk-intro">{!! $kit->bio_html !!}</div>
-          @if ($kit->website)
-            <ul class="mk-links"><li><a href="{{ $kit->website }}" rel="noopener noreferrer">Visit website</a></li></ul>
+          @if ($kit->contact_url || $kit->website)
+            <ul class="mk-links">
+              @if ($kit->contact_url)
+                <li><a class="mk-cta" href="{{ $kit->contact_url }}">Contact</a></li>
+              @endif
+              @if ($kit->website)
+                <li><a href="{{ $kit->website }}" rel="noopener noreferrer">Visit website</a></li>
+              @endif
+            </ul>
           @endif
         </header>
         @foreach ($kit->sections as $key => $section)
-          @include('media-kit.'.$key, ['section' => $section, 'heading' => $kit->labels[$key], 'professional' => $kit->professional, 'images' => $kit->images, 'kitId' => $kit->id])
+          @include('media-kit.'.$key, ['section' => $section, 'heading' => $kit->labels[$key], 'professional' => $kit->professional, 'images' => $kit->images, 'kitId' => $kit->id, 'contactUrl' => $kit->contact_url])
         @endforeach
         @if ($kit->social_links)
           <section class="mk-section" aria-labelledby="social-title">

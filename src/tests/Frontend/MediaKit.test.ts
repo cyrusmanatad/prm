@@ -222,6 +222,42 @@ it('fills an empty kit with starter text and blocks publishing until every place
     );
 });
 
+it('turns on the enquiry form (D50), shows the Contact button in the preview and names it in the consent', async () => {
+    const wrapper = render({ summary: { views: 12, activeLinks: 12, leads: 9, enquiryLimitReached: true } });
+    const preview = wrapper.get('[aria-label="Public preview"]');
+    expect(preview.find('.mk-cta').exists()).toBe(false);
+    expect(wrapper.text()).toContain("Brands can't contact you from this media kit yet.");
+    expect(wrapper.get('[role="status"].kit-placeholders').text()).toContain('20 enquiries in the last 24 hours');
+    const toggle = wrapper
+        .findAll('input[type="checkbox"]')
+        .find((input) => input.element.parentElement?.textContent?.includes('Accept enquiries'))!;
+    await toggle.setValue(true);
+    // Not saved yet, so the button is shown but does not link anywhere.
+    expect(preview.get('.mk-hero .mk-cta').element.tagName).toBe('SPAN');
+    expect(preview.get('.mk-hero .mk-cta').text()).toBe('Contact');
+    expect(wrapper.text()).toContain('the sections shown and an enquiry form on the public media kit');
+    await wrapper.get('form.kit-editor').trigger('submit');
+    expect(api.put.mock.calls[0]![1]).toMatchObject({ enquiries: true });
+});
+
+it('links the preview Contact button to the live enquiry form once saved', () => {
+    const wrapper = render({
+        kit: {
+            id: 'kit',
+            title: 'Maya Santos',
+            bio: '',
+            website: '',
+            published: true,
+            version: 4,
+            views: 0,
+            public_url: 'https://app.example.test/kits/kit',
+            enquiries: true,
+        },
+    });
+    const cta = wrapper.get('[aria-label="Public preview"] .mk-hero a.mk-cta');
+    expect(cta.attributes('href')).toBe('https://app.example.test/kits/kit/contact');
+});
+
 it('treats starter sentences left without their brackets as starter text', () => {
     expect(starterPhrases).toContain('one sentence about what brands get when they work with you');
     expect(hasStarterText('One sentence about what brands get when  they work with you.')).toBe(true);

@@ -57,7 +57,7 @@ export async function login(page: Page, email: string, password = 'browser-passw
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/workspaces$/);
 }
-export async function mutate(page: Page, path: string, method: string, data: Record<string, string>): Promise<number> {
+export async function mutate(page: Page, path: string, method: string, data: Record<string, unknown>): Promise<number> {
     return page.evaluate(
         async ({ path, method, data }) => {
             const csrf =

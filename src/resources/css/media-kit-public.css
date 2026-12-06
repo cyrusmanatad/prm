@@ -134,6 +134,31 @@
     color: var(--mk-hero-link);
 }
 
+/* Enquiry form (D50): the one filled button on the page. Same pill size as the other links (.mk-links a), only
+ * filled; specific enough to win over the link pill and Minimal text-link styles. */
+.mk {
+    --mk-cta-bg: var(--mk-accent);
+    --mk-cta-ink: #ffffff;
+}
+.mk .mk-links .mk-cta,
+.mk .mk-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25em;
+    padding: 0.35em 0.9em;
+    border: 1px solid var(--mk-cta-bg);
+    border-radius: 999px;
+    background: var(--mk-cta-bg);
+    color: var(--mk-cta-ink);
+    font-size: 0.9em;
+    font-weight: 700;
+    text-decoration: none;
+}
+.mk .mk-links a.mk-cta:hover,
+.mk a.mk-cta:hover {
+    text-decoration: underline;
+}
+
 /* Sections */
 .mk-section {
     display: flex;
@@ -149,6 +174,11 @@
 .mk-note,
 .mk-on-request {
     color: var(--mk-body);
+}
+/* An inline link must not rely on colour alone. */
+.mk-on-request a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 .mk-figures,
 .mk-packages,
@@ -291,6 +321,11 @@
 .mk-spotlight .mk-hero .mk-links a {
     border-color: rgb(255 255 255 / 28%);
 }
+.mk-spotlight .mk-hero .mk-links .mk-cta {
+    border-color: #ffffff;
+    background: #ffffff;
+    color: var(--mk-hero-bg);
+}
 .mk-spotlight .mk-figure {
     border: 0;
     box-shadow: 0 1px 3px rgb(34 26 38 / 10%);
@@ -420,4 +455,14 @@
 }
 .mk-minimal .mk-shot img {
     border-radius: 0;
+}
+
+/* On touch screens and phones every link pill, filled or not, is at least 44px tall so they stay the same size
+ * and easy to tap. */
+@media (pointer: coarse), (max-width: 599px) {
+    .mk .mk-links a,
+    .mk .mk-links .mk-cta,
+    .mk .mk-cta {
+        min-height: 44px;
+    }
 }

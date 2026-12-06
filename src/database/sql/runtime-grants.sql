@@ -92,3 +92,11 @@ DO $$ BEGIN
   REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.media_kit_images FROM weavdash_app;
  END IF;
 END $$;
+
+-- Media kit enquiry form (D50).
+DO $$ BEGIN
+ IF to_regprocedure('public.app_public_kit_contact(uuid)') IS NOT NULL THEN
+  GRANT EXECUTE ON FUNCTION app_public_kit_contact(uuid), app_capture_kit_enquiry(uuid,uuid,text,text,text,text,text,uuid) TO weavdash_app;
+  REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.kit_enquiry_receipts FROM weavdash_app;
+ END IF;
+END $$;
