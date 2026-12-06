@@ -102,8 +102,14 @@ const rules = computed(() =>
                             </header>
                             <div class="wd-plan-term">
                                 <p class="wd-plan-dates">
-                                    <span>{{ formatDate(entitlements.plan.starts_at) }}</span>
-                                    <span>{{ formatDate(entitlements.plan.ends_at) }}</span>
+                                    <span
+                                        ><span class="wd-sr-only">Starts </span
+                                        >{{ formatDate(entitlements.plan.starts_at) }}</span
+                                    >
+                                    <span
+                                        ><span class="wd-sr-only">, ends </span
+                                        >{{ formatDate(entitlements.plan.ends_at) }}</span
+                                    >
                                 </p>
                                 <div v-if="term" class="wd-usage-meter-track" aria-hidden="true">
                                     <span :style="{ width: `${term.percent}%` }" />

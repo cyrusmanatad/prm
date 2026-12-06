@@ -91,15 +91,18 @@
 }
 .wd-content-section .wd-usage-grid {
     display: grid;
+    grid-auto-rows: auto;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 12px;
     padding: 0;
     list-style: none;
 }
+/* Each meter spans four shared rows so titles, figures, bars and notes line up across a row of cards. */
 .wd-usage-meter {
     display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
     gap: 8px;
-    align-content: start;
     min-width: 0;
     padding: 14px 16px;
     border: 1px solid var(--wd-line);
@@ -112,6 +115,7 @@
 .wd-usage-meter-head {
     display: flex;
     flex-wrap: wrap;
+    align-content: flex-start;
     align-items: center;
     justify-content: space-between;
     gap: 6px 8px;
@@ -144,15 +148,16 @@
     background: var(--wd-brand);
 }
 .wd-usage-meter.is-near .wd-usage-meter-track > span {
-    background: var(--wd-stage-pitched);
+    background: var(--wd-warning);
 }
 .wd-usage-meter.is-full .wd-usage-meter-track > span {
     background: var(--wd-danger);
 }
 .wd-usage-meter-note {
+    grid-row: 4;
     margin: 0;
     color: var(--wd-muted);
-    font-size: 12px;
+    font-size: 13px;
 }
 .wd-usage-meter.is-near .wd-usage-meter-note {
     color: var(--wd-warning);
