@@ -95,6 +95,10 @@ it('renders the plan summary, meters and limit states', () => {
     expect(meters[0]!.text()).toContain('3 left');
     expect(meters[2]!.text()).toContain('Limit reached');
     expect(meters[3]!.text()).toContain('Not included');
+    expect(meters[3]!.find('.wd-usage-meter-figure').text()).toBe('1 existing record');
+    expect(meters[3]!.find('.wd-usage-meter-track').exists()).toBe(false);
+    expect(meters[2]!.find('.wd-usage-meter-figure').text()).toBe('10 of 10 used');
+    expect(wrapper.find('.wd-plan-dates').text()).toMatch(/^Starts 1 Nov 2026, ends 30 Jan 2027$/);
     expect(wrapper.text()).toContain('Voided drafts and payments still count toward limits.');
 });
 

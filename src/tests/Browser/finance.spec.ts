@@ -159,7 +159,7 @@ test('manual receipt allocation, reversal, void and entitlement visibility', asy
     await page.reload();
     await expect(page.locator('.wd-plan-head .wd-badge')).toHaveText('Active');
     const invoiceUsage = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Private invoice drafts' });
-    await expect(invoiceUsage).toContainText('1 of 0 used');
+    await expect(invoiceUsage).toContainText('1 existing record');
     await expect(invoiceUsage).toContainText('Not included');
     await page.goto('/finance/invoices');
     await expect(page.getByRole('heading', { name: 'Private invoice drafts' })).toBeVisible();

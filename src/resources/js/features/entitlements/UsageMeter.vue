@@ -7,6 +7,7 @@ const props = defineProps<{ row: UsageRow; label: string }>();
 const tone = computed(() => usageTone(props.row));
 const percent = computed(() => usagePercent(props.row));
 const remaining = computed(() => Math.max(0, props.row.limit - props.row.used));
+const count = computed(() => props.row.used.toLocaleString('en'));
 const note = computed(
     () =>
         ({
@@ -26,10 +27,13 @@ const note = computed(
             <StatusBadge v-else-if="tone === 'full'" label="Limit reached" tone="danger" />
             <StatusBadge v-else-if="tone === 'excluded'" label="Not included" />
         </div>
-        <p class="wd-usage-meter-figure">
-            <strong>{{ row.used.toLocaleString('en') }}</strong> of {{ row.limit.toLocaleString('en') }} used
+        <p v-if="tone === 'excluded'" class="wd-usage-meter-figure">
+            <strong>{{ count }}</strong> existing {{ row.used === 1 ? 'record' : 'records' }}
         </p>
-        <div class="wd-usage-meter-track" aria-hidden="true">
+        <p v-else class="wd-usage-meter-figure">
+            <strong>{{ count }}</strong> of {{ row.limit.toLocaleString('en') }} used
+        </p>
+        <div v-if="tone !== 'excluded'" class="wd-usage-meter-track" aria-hidden="true">
             <span :style="{ width: `${percent}%` }" />
         </div>
         <p class="wd-usage-meter-note">{{ note }}</p>
