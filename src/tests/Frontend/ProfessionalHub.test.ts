@@ -52,6 +52,7 @@ function hub(overrides: Record<string, unknown> = {}) {
                     { resource: 'pipeline_entries', used: 16, limit: 50 },
                     { resource: 'reminders', used: 41, limit: 50 },
                     { resource: 'manual_payments', used: 50, limit: 50 },
+                    { resource: 'outreach_templates', used: 3, limit: 0 },
                 ],
             },
             isOwner: true,
@@ -118,10 +119,13 @@ it('shows count pills, the published profile and usage warnings', () => {
     expect(tool('Profile / portfolio').text()).toContain('Published');
     expect(tool('Brand sharing').attributes('href')).toBe('/professional/brand-sharing');
     const usage = wrapper.findAll('.hub-usage li');
-    expect(usage[0]!.classes()).toEqual([]);
+    expect(usage[0]!.classes()).toEqual(['is-ok']);
     expect(usage[1]!.classes()).toContain('is-near');
     expect(usage[2]!.classes()).toContain('is-full');
     expect(usage[2]!.text()).toContain('50 / 50 · limit reached');
+    expect(usage[3]!.text()).toContain('3 existing · not included');
+    expect(usage[3]!.find('.hub-usage-bar').exists()).toBe(false);
+    expect(wrapper.get('a[href="/workspace/entitlements"]').text()).toBe('View subscription details');
 });
 
 it('hides finance from members and adding leads while writes are paused', () => {

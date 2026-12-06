@@ -112,3 +112,23 @@ it('shows the unassigned and pending activation states', () => {
     expect(professional.find('.wd-empty-state h3').text()).toBe('Activation is pending');
     expect(professional.find('.wd-badge').text()).toBe('Pending activation');
 });
+
+it('shows why work is paused on an inactive professional subscription', () => {
+    const wrapper = render('professional', {
+        state: 'expired',
+        plan: {
+            name: 'Annual',
+            version: 1,
+            assignment_version: 1,
+            starts_at: '2025-11-01 00:00:00+00',
+            ends_at: '2026-11-01 00:00:00+00',
+        },
+        usage,
+    });
+    expect(wrapper.get('.wd-plan-paused').classes()).toContain('is-danger');
+    expect(wrapper.get('.wd-plan-paused').text()).toContain('Contact your administrator to renew access.');
+    const notes = wrapper.findAll('.wd-usage-meter-note').map((note) => note.text());
+    expect(notes.slice(0, 3)).toEqual(Array(3).fill('New records are paused while the subscription is inactive.'));
+    expect(notes[3]).toBe("This plan doesn't allow new records.");
+    expect(render('partner', { state: 'expired', plan: null, usage: [] }).find('.wd-plan-paused').exists()).toBe(false);
+});

@@ -12,6 +12,7 @@ import UsageMeter from '../features/entitlements/UsageMeter.vue';
 import {
     entitlementState,
     formatDate,
+    subscriptionPausedMessage,
     termProgress,
     usageGroups,
     usageSummary,
@@ -32,6 +33,7 @@ const state = computed(() => entitlementState(props.entitlements.state));
 const term = computed(() =>
     props.entitlements.plan ? termProgress(props.entitlements.plan.starts_at, props.entitlements.plan.ends_at) : null,
 );
+const pausedMessage = computed(() => (professional.value ? subscriptionPausedMessage(props.entitlements.state) : ''));
 const groups = computed(() => usageGroups(props.entitlements.usage));
 const summary = computed(() => usageSummary(props.entitlements.usage));
 const rules = computed(() =>
@@ -116,6 +118,13 @@ const rules = computed(() =>
                                 </div>
                                 <p v-if="term" class="wd-hint">{{ term.summary }}</p>
                             </div>
+                            <p
+                                v-if="pausedMessage"
+                                class="wd-plan-paused"
+                                :class="{ 'is-danger': entitlements.state === 'expired' }"
+                            >
+                                {{ pausedMessage }}
+                            </p>
                         </div>
                         <dl class="wd-plan-counts" aria-label="Usage summary">
                             <div>
@@ -139,7 +148,13 @@ const rules = computed(() =>
                 <div v-for="group in groups" :key="group.label" class="wd-usage-group">
                     <h3>{{ group.label }}</h3>
                     <ul class="wd-usage-grid">
-                        <UsageMeter v-for="row in group.rows" :key="row.resource" :row="row" :label="row.label" />
+                        <UsageMeter
+                            v-for="row in group.rows"
+                            :key="row.resource"
+                            :row="row"
+                            :label="row.label"
+                            :paused="!!pausedMessage"
+                        />
                     </ul>
                 </div>
             </ContentSection>

@@ -20,6 +20,7 @@ import EmptyState from '../components/EmptyState.vue';
 import FilterChips, { type FilterChip } from '../components/FilterChips.vue';
 import StatusBadge, { type BadgeTone } from '../components/StatusBadge.vue';
 import { recordResourceLabel } from '../features/entitlements/resources';
+import { subscriptionPausedMessage, usagePercent, usageTone } from '../features/entitlements/usage';
 import { pipelineStages } from '../features/pipeline/stages';
 import { professionalGroups } from '../features/portals/professionalNavigation';
 
@@ -62,16 +63,7 @@ const stateBadge = computed<{ label: string; tone: BadgeTone }>(
             scheduled: { label: 'Scheduled', tone: 'neutral' as const },
         })[props.subscription.state] ?? { label: 'Expired', tone: 'danger' as const },
 );
-const pausedMessage = computed(() =>
-    props.subscription.state === 'active'
-        ? ''
-        : (props.subscription.state === 'scheduled'
-              ? 'Access begins at the scheduled start time.'
-              : props.subscription.state === 'expired'
-                ? 'The subscription has ended. Contact your administrator to renew access.'
-                : 'An administrator must activate this workspace.') +
-          ' You can read saved work, export authorized records and manage account security.',
-);
+const pausedMessage = computed(() => subscriptionPausedMessage(props.subscription.state));
 function utc(value: string): string {
     return (
         new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(
@@ -80,15 +72,12 @@ function utc(value: string): string {
     );
 }
 const usage = computed(() =>
-    props.subscription.usage.map((row) => {
-        const ratio = row.limit > 0 ? row.used / row.limit : 1;
-        return {
-            ...row,
-            label: recordResourceLabel(row.resource),
-            percent: Math.min(100, Math.round(ratio * 100)),
-            level: ratio >= 1 ? 'full' : ratio >= 0.8 ? 'near' : '',
-        };
-    }),
+    props.subscription.usage.map((row) => ({
+        ...row,
+        label: recordResourceLabel(row.resource),
+        percent: usagePercent(row),
+        tone: usageTone(row),
+    })),
 );
 
 const openStages = computed(() =>
@@ -430,22 +419,27 @@ const exports = computed(() =>
                             <template v-if="usage.length">
                                 <h3>Record usage</h3>
                                 <ul class="hub-usage">
-                                    <li
-                                        v-for="row in usage"
-                                        :key="row.resource"
-                                        :class="row.level && `is-${row.level}`"
-                                    >
+                                    <li v-for="row in usage" :key="row.resource" :class="`is-${row.tone}`">
                                         <span>{{ row.label }}</span>
-                                        <span class="hub-usage-count"
-                                            >{{ row.used }} / {{ row.limit
-                                            }}<template v-if="row.level === 'full'"> · limit reached</template></span
+                                        <span v-if="row.tone === 'excluded'" class="hub-usage-count"
+                                            >{{ row.used }} existing · not included</span
                                         >
-                                        <span class="hub-usage-bar" aria-hidden="true"
+                                        <span v-else class="hub-usage-count"
+                                            >{{ row.used }} / {{ row.limit
+                                            }}<template v-if="row.tone === 'full'"> · limit reached</template></span
+                                        >
+                                        <span v-if="row.tone !== 'excluded'" class="hub-usage-bar" aria-hidden="true"
                                             ><i :style="{ width: `${row.percent}%` }"
                                         /></span>
                                     </li>
                                 </ul>
                             </template>
+                            <Link
+                                v-if="isOwner && subscription.plan"
+                                class="wd-link hub-plan-link"
+                                href="/workspace/entitlements"
+                                >View subscription details</Link
+                            >
                         </div>
                     </section>
 
@@ -825,6 +819,12 @@ const exports = computed(() =>
 .hub-plan-dates dd {
     margin: 0;
 }
+.hub-plan-link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+}
 .hub-plan-message {
     margin: 0;
     padding: 8px 10px;
@@ -865,13 +865,17 @@ const exports = computed(() =>
     display: block;
     height: 100%;
     border-radius: 999px;
-    background: var(--wd-stage-onboarded);
+    background: var(--wd-brand);
+}
+.hub-usage .is-excluded .hub-usage-count {
+    color: var(--wd-muted);
+    font-weight: 400;
 }
 .hub-usage .is-near .hub-usage-count {
     color: var(--wd-warning);
 }
 .hub-usage .is-near .hub-usage-bar i {
-    background: var(--wd-stage-pitched);
+    background: var(--wd-warning);
 }
 .hub-usage .is-full .hub-usage-count {
     color: var(--wd-danger);

@@ -181,6 +181,7 @@ export const portalNavigation: Record<PortalExperience, PortalGroup[]> = {
             items: [
                 { label: 'Private invoice drafts', icon: Receipt, href: '/professional/finance/invoices' },
                 { label: 'Manual payment records', icon: Wallet, href: '/professional/finance/payments' },
+                { label: 'Subscription', icon: ShieldCheck, href: '/workspace/entitlements', ownerOnly: true },
             ],
         },
     ],
