@@ -31,7 +31,7 @@ const props = withDefaults(
         accountEmail?: string;
         /** Overrides the shared workspace name, for example on design fixtures. */
         workspaceName?: string;
-        /** Brand keeps its approved white header (D23); Partner and Professional use burgundy. */
+        /** Brand keeps its approved white header (D23); Partner and Professional use the accent color. */
         tone?: 'inverse' | 'light';
         /** False when the page supplies its own `<main id="main-content">`. */
         containMain?: boolean;

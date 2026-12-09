@@ -37,3 +37,19 @@ Commands ran on 2026-11-24 against the working tree. PostgreSQL and browser chec
 **Not verified:** WebKit/Safari, screen readers, true browser zoom, the full browser suite beyond the listed specs, the `phpunit.pgsql.xml` integration suite and an admin page screenshot (admin current-nav uses the same token). Commit, PR and CI remain open.
 
 **Integration choice (Open):** implemented on local branch `feat/appearance-preference`, created from `feat/portal-navigation-home`; intended as a dependent PR targeting that branch rather than extending PR #95. Not committed or pushed.
+
+## Purple default (2026-12-09)
+
+**Confirmed (2026-12-09):** Purple `#641d73` is the default accent; Burgundy `#8e1650` stays selectable. Token sets in `foundation.css`, `portal-theme.css` and `app.css` now declare Purple; `appearance.css` overrides for `data-appearance='burgundy'`. Guests (login, register, recovery) and public pages get Purple. Migration `2026_12_09_000001_default_appearance_to_purple` sets the column default to `purple` and moves every stored `burgundy` to `purple`, because stored values cannot be told apart from the old default; rollback restores only the column default. Unchanged: `BrandLogo`/favicon circle, media-kit public accent, mail theme and categorical blush avatar.
+
+| Command                                                                                                  | Result                                                                                            |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `npm run format:check:changed`, `npm run typecheck`, `npm run build`, Pint (changed PHP)                 | Pass                                                                                              |
+| `npm test`                                                                                               | 51 files, 313 tests pass                                                                          |
+| `artisan test --filter='Appearance\|PrivacyExport'` (container)                                          | 8 tests pass                                                                                      |
+| Acceptance `--filter 'AppearancePreference\|PrivacyExport'` after local migrate                          | 14 tests, 194 assertions pass                                                                     |
+| `npm run test:browser -- appearance --project=desktop --project=mobile`                                  | 3/4 first run (mobile save toast timeout); mobile rerun 2/2 pass                                  |
+
+**Visual inspection (temporary screenshots, deleted):** login and register at 1440×900 and 390×844: root `purple`, `--wd-brand` `#641d73`, primary button `rgb(100, 29, 115)`, no horizontal overflow. The logo's Burgundy circle remains on the Purple header, as it already did for Purple accounts.
+
+**Not verified:** WebKit, the full browser suite and staging. Staging accounts move to Purple when the migration runs there.
