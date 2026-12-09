@@ -2,14 +2,14 @@ import { router } from '@inertiajs/vue3';
 
 /** Personal accent colors. The server allowlists the same values; anything else shows the default. */
 export const appearances = [
-    { value: 'burgundy', label: 'Burgundy', description: 'The WeavDash default' },
-    { value: 'purple', label: 'Purple', description: 'A deeper violet accent' },
+    { value: 'purple', label: 'Purple', description: 'The WeavDash default' },
+    { value: 'burgundy', label: 'Burgundy', description: 'The original WeavDash accent' },
 ] as const;
 
 export type Appearance = (typeof appearances)[number]['value'];
 
 export function normalizeAppearance(value: unknown): Appearance {
-    return appearances.some((option) => option.value === value) ? (value as Appearance) : 'burgundy';
+    return appearances.some((option) => option.value === value) ? (value as Appearance) : 'purple';
 }
 
 /**

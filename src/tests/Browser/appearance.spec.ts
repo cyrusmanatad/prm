@@ -12,10 +12,10 @@ import {
     smallTouchTargets,
 } from './helpers';
 
-const BURGUNDY = 'rgb(142, 22, 80)';
 const PURPLE = 'rgb(100, 29, 115)';
-const PURPLE_SOFT = 'rgb(237, 225, 242)';
+const BURGUNDY = 'rgb(142, 22, 80)';
 const BURGUNDY_SOFT = 'rgb(246, 227, 236)';
+const PURPLE_SOFT = 'rgb(237, 225, 242)';
 
 const rootAppearance = (page: Page) => page.evaluate(() => document.documentElement.dataset.appearance);
 const token = (page: Page, name: string) =>
@@ -38,7 +38,7 @@ async function signOut(page: Page) {
     await expect(page).toHaveURL(/\/login$/);
 }
 
-async function choose(page: Page, label: 'Burgundy' | 'Purple') {
+async function choose(page: Page, label: 'Purple' | 'Burgundy') {
     await page.getByRole('radio', { name: new RegExp(`^${label}`) }).check();
     await page.getByRole('button', { name: 'Save appearance', exact: true }).click();
     await expect(page.getByText('Appearance saved')).toBeVisible();
@@ -55,12 +55,12 @@ test('a saved accent follows the account across pages, overlays, sign-in and oth
     const workspace = fixture('seed-workspaces', email);
     fixture('seed', otherEmail);
 
-    // Guests and new accounts get Burgundy without saving anything.
+    // Guests and new accounts get Purple without saving anything.
     await page.goto('/login');
-    expect(await rootAppearance(page)).toBe('burgundy');
+    expect(await rootAppearance(page)).toBe('purple');
     await login(page, email);
-    expect(await rootAppearance(page)).toBe('burgundy');
-    expect(await token(page, '--wd-brand')).toBe('#8e1650');
+    expect(await rootAppearance(page)).toBe('purple');
+    expect(await token(page, '--wd-brand')).toBe('#641d73');
 
     // The account menu (teleported) reaches the Appearance page.
     const menu = await openAccountMenu(page);
@@ -68,7 +68,7 @@ test('a saved accent follows the account across pages, overlays, sign-in and oth
     await expect(page).toHaveURL(/\/account\/appearance$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Appearance' })).toBeVisible();
     const group = page.getByRole('group', { name: 'Accent color' });
-    await expect(group.getByRole('radio', { name: /^Burgundy/ })).toBeChecked();
+    await expect(group.getByRole('radio', { name: /^Purple/ })).toBeChecked();
     await expect(group.getByText('Current', { exact: true })).toHaveCount(1);
     expect(await noOverflow(page)).toBe(true);
     if (mobile) expect(await smallTouchTargets(page)).toEqual([]);
@@ -77,13 +77,13 @@ test('a saved accent follows the account across pages, overlays, sign-in and oth
     // Selecting alone changes nothing; Save applies the server-confirmed value without a reload.
     await page.evaluate(() => ((window as unknown as { marker: number }).marker = 1));
     if (mobile) {
-        await group.getByRole('radio', { name: /^Purple/ }).check();
+        await group.getByRole('radio', { name: /^Burgundy/ }).check();
     } else {
-        await group.getByRole('radio', { name: /^Burgundy/ }).focus();
+        await group.getByRole('radio', { name: /^Purple/ }).focus();
         await page.keyboard.press('ArrowDown');
-        await expect(group.getByRole('radio', { name: /^Purple/ })).toBeChecked();
+        await expect(group.getByRole('radio', { name: /^Burgundy/ })).toBeChecked();
     }
-    expect(await rootAppearance(page)).toBe('burgundy');
+    expect(await rootAppearance(page)).toBe('purple');
     const save = page.getByRole('button', { name: 'Save appearance', exact: true });
     if (mobile) await save.click();
     else {
@@ -91,35 +91,35 @@ test('a saved accent follows the account across pages, overlays, sign-in and oth
         await page.keyboard.press('Enter');
     }
     await expect(page.getByText('Appearance saved')).toBeVisible();
-    await expect.poll(() => rootAppearance(page)).toBe('purple');
+    await expect.poll(() => rootAppearance(page)).toBe('burgundy');
     expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(1);
-    expect(await token(page, '--wd-brand')).toBe('#641d73');
+    expect(await token(page, '--wd-brand')).toBe('#8e1650');
     await page.mouse.move(0, 0);
     await save.evaluate((button) => button.blur());
-    await expect(save).toHaveCSS('background-color', PURPLE);
-    await expect(page.locator('.wd-link').first()).toHaveCSS('color', PURPLE);
-    await expect(group.getByRole('radio', { name: /^Purple.*Current/ })).toBeChecked();
+    await expect(save).toHaveCSS('background-color', BURGUNDY);
+    await expect(page.locator('.wd-link').first()).toHaveCSS('color', BURGUNDY);
+    await expect(group.getByRole('radio', { name: /^Burgundy.*Current/ })).toBeChecked();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
     // Back restores an earlier page from history with its old props; the confirmed accent stays.
     await page.goBack();
     await expect(page).not.toHaveURL(/about:blank/);
-    expect(await rootAppearance(page)).toBe('purple');
+    expect(await rootAppearance(page)).toBe('burgundy');
     await page.goto('/account/appearance');
     // The server renders the saved value before hydration, and a reload keeps it.
-    expect(await initialAppearance(page, '/account/appearance')).toBe('purple');
+    expect(await initialAppearance(page, '/account/appearance')).toBe('burgundy');
     await page.reload();
-    expect(await rootAppearance(page)).toBe('purple');
+    expect(await rootAppearance(page)).toBe('burgundy');
 
     // Inertia navigation into the portal keeps it on the shell, current item and teleported overlays.
     expect(await mutate(page, '/workspace/select', 'POST', { org_id: workspace.own })).toBe(200);
     await page.goto('/partner/home');
-    expect(await rootAppearance(page)).toBe('purple');
-    if (!mobile) await expect(page.locator('.wd-portal-header')).toHaveCSS('background-color', PURPLE);
+    expect(await rootAppearance(page)).toBe('burgundy');
+    if (!mobile) await expect(page.locator('.wd-portal-header')).toHaveCSS('background-color', BURGUNDY);
     const nav = await portalNavigation(page, 'Partner');
     const current = nav.locator('[aria-current="page"]');
     await expect(current).toHaveText('Home');
-    await expect(current).toHaveCSS('background-color', PURPLE_SOFT);
+    await expect(current).toHaveCSS('background-color', BURGUNDY_SOFT);
     if (mobile) {
         // The drawer is a teleported Reka dialog; it inherits the root tokens.
         await expect(page.getByRole('dialog', { name: 'Partner menu' })).toBeVisible();
@@ -128,11 +128,11 @@ test('a saved accent follows the account across pages, overlays, sign-in and oth
         await nav.getByRole('link', { name: 'My leads', exact: true }).click();
     }
     await expect(page).toHaveURL(/\/partner\/leads$/);
-    expect(await rootAppearance(page)).toBe('purple');
+    expect(await rootAppearance(page)).toBe('burgundy');
     const accountMenu = await openAccountMenu(page);
     const firstItem = accountMenu.getByRole('menuitem').first();
     await firstItem.hover();
-    await expect(firstItem).toHaveCSS('color', PURPLE);
+    await expect(firstItem).toHaveCSS('color', BURGUNDY);
     await page.keyboard.press('Escape');
     // A partial reload (Home refresh) omits the shared prop and keeps the applied value.
     await page.goto('/partner/home');
@@ -142,38 +142,38 @@ test('a saved accent follows the account across pages, overlays, sign-in and oth
     );
     await page.getByRole('button', { name: /Refresh overview/ }).click();
     expect((await (await partial).json()).props.appearance).toBeUndefined();
-    expect(await rootAppearance(page)).toBe('purple');
+    expect(await rootAppearance(page)).toBe('burgundy');
 
     // An invalid value is rejected and changes nothing.
     expect(await mutate(page, '/account/appearance', 'POST', { appearance: 'teal' })).toBe(422);
     await page.reload();
-    expect(await rootAppearance(page)).toBe('purple');
-
-    // Sign-out and the next account in the same browser return to Burgundy.
-    await signOut(page);
     expect(await rootAppearance(page)).toBe('burgundy');
-    expect(await initialAppearance(page, '/login')).toBe('burgundy');
+
+    // Sign-out and the next account in the same browser return to Purple.
+    await signOut(page);
+    expect(await rootAppearance(page)).toBe('purple');
+    expect(await initialAppearance(page, '/login')).toBe('purple');
     await login(page, otherEmail);
-    expect(await rootAppearance(page)).toBe('burgundy');
-    expect(await token(page, '--wd-brand')).toBe('#8e1650');
+    expect(await rootAppearance(page)).toBe('purple');
+    expect(await token(page, '--wd-brand')).toBe('#641d73');
     await signOut(page);
 
-    // Signing in again restores Purple, and switching back to Burgundy works.
+    // Signing in again restores Burgundy, and switching back to Purple works.
     await login(page, email);
-    expect(await rootAppearance(page)).toBe('purple');
+    expect(await rootAppearance(page)).toBe('burgundy');
     await page.goto('/account/appearance');
-    await choose(page, 'Burgundy');
-    await expect.poll(() => rootAppearance(page)).toBe('burgundy');
+    await choose(page, 'Purple');
+    await expect.poll(() => rootAppearance(page)).toBe('purple');
     // Measure the resting state, not hover or focus.
     await page.mouse.move(0, 0);
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await expect(page.getByRole('button', { name: 'Save appearance', exact: true })).toHaveCSS(
         'background-color',
-        BURGUNDY,
+        PURPLE,
     );
 });
 
-test('Brand keeps its light header and Professional its shell in Purple; public pages stay Burgundy', async ({
+test('Brand keeps its light header and Professional its shell in Burgundy; public pages stay Purple', async ({
     page,
 }, info) => {
     test.setTimeout(150_000);
@@ -184,19 +184,19 @@ test('Brand keeps its light header and Professional its shell in Purple; public 
     fixture('seed', brandEmail);
     approvedBrand(brandEmail, 'Hue Brand');
     await login(page, brandEmail);
-    expect(await mutate(page, '/account/appearance', 'POST', { appearance: 'purple' })).toBe(200);
+    expect(await mutate(page, '/account/appearance', 'POST', { appearance: 'burgundy' })).toBe(200);
     await page.reload();
     await openBrandHub(page, 'Hue Brand');
-    expect(await rootAppearance(page)).toBe('purple');
+    expect(await rootAppearance(page)).toBe('burgundy');
     await expect(page.locator('.wd-portal-header')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     const nav = await portalNavigation(page, 'Brand');
-    await expect(nav.locator('[aria-current="page"]')).toHaveCSS('background-color', PURPLE_SOFT);
+    await expect(nav.locator('[aria-current="page"]')).toHaveCSS('background-color', BURGUNDY_SOFT);
     if (mobile) await page.keyboard.press('Escape');
     expect(await noOverflow(page)).toBe(true);
 
-    // Shared and public pages keep the default accent for a signed-in Purple account.
+    // Shared and public pages keep the default accent for a signed-in Burgundy account.
     await page.goto('/lead');
-    expect(await rootAppearance(page)).toBe('burgundy');
+    expect(await rootAppearance(page)).toBe('purple');
     await page.goto('/workspaces');
     await signOut(page);
 
@@ -207,15 +207,15 @@ test('Brand keeps its light header and Professional its shell in Purple; public 
     await page.getByLabel('Password', { exact: true }).fill('browser-password-123');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/professional\/home$/);
-    expect(await rootAppearance(page)).toBe('burgundy');
-    const proNav = await portalNavigation(page, 'Professional');
-    await expect(proNav.locator('[aria-current="page"]')).toHaveCSS('background-color', BURGUNDY_SOFT);
-    if (mobile) await page.keyboard.press('Escape');
-    expect(await mutate(page, '/account/appearance', 'POST', { appearance: 'purple' })).toBe(200);
-    await page.reload();
     expect(await rootAppearance(page)).toBe('purple');
-    const purpleNav = await portalNavigation(page, 'Professional');
-    await expect(purpleNav.locator('[aria-current="page"]')).toHaveCSS('background-color', PURPLE_SOFT);
+    const proNav = await portalNavigation(page, 'Professional');
+    await expect(proNav.locator('[aria-current="page"]')).toHaveCSS('background-color', PURPLE_SOFT);
+    if (mobile) await page.keyboard.press('Escape');
+    expect(await mutate(page, '/account/appearance', 'POST', { appearance: 'burgundy' })).toBe(200);
+    await page.reload();
+    expect(await rootAppearance(page)).toBe('burgundy');
+    const burgundyNav = await portalNavigation(page, 'Professional');
+    await expect(burgundyNav.locator('[aria-current="page"]')).toHaveCSS('background-color', BURGUNDY_SOFT);
     if (mobile) await page.keyboard.press('Escape');
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

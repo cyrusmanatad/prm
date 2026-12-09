@@ -1723,7 +1723,7 @@ function reloadSelected(): void {
     color: var(--wd-muted);
 }
 .timeline li.is-conversation .timeline-icon {
-    background: var(--color-blush, #f6e3ec);
+    background: var(--color-blush, #ede1f2);
 }
 .timeline-card {
     flex: 1;

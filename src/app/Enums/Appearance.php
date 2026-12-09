@@ -16,7 +16,7 @@ enum Appearance: string
     /** Any absent or unrecognized stored value falls back to the default. */
     public static function normalize(mixed $value): self
     {
-        return (is_string($value) ? self::tryFrom($value) : null) ?? self::Burgundy;
+        return (is_string($value) ? self::tryFrom($value) : null) ?? self::Purple;
     }
 
     /** The accent for this response: the signed-in account's saved choice, or the default for guests and public pages. */
@@ -24,6 +24,6 @@ enum Appearance: string
     {
         $user = $request->user();
 
-        return $user && ! $request->is(...self::PUBLIC_PATHS) ? self::normalize($user->appearance) : self::Burgundy;
+        return $user && ! $request->is(...self::PUBLIC_PATHS) ? self::normalize($user->appearance) : self::Purple;
     }
 }
