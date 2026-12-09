@@ -37,3 +37,6 @@ Thumbs.db
 
 # Private presentation login roster; never commit account passwords.
 /docs/demo-stg.json
+
+# Local Claude Code worktrees.
+/.claude/worktrees/
