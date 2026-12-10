@@ -1,0 +1,82 @@
+{
+    "$schema": "https://json.schemastore.org/claude-code-settings.json",
+    "hooks": {
+        "PostToolUse": [
+            {
+                "matcher": "Edit|Write",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-edited.py\"",
+                        "timeout": 90
+                    }
+                ]
+            }
+        ]
+    },
+    "permissions": {
+        "allow": [
+            "Bash(git status*)",
+            "Bash(git diff*)",
+            "Bash(git log*)",
+            "Bash(git show*)",
+            "Bash(git branch*)",
+            "Bash(git worktree list*)",
+            "Bash(gh pr view *)",
+            "Bash(gh pr list*)",
+            "Bash(gh pr diff *)",
+            "Bash(gh pr checks *)",
+            "Bash(gh run view *)",
+            "Bash(gh run list*)",
+            "Bash(npm run *)",
+            "Bash(npm test*)",
+            "Bash(npx prettier *)",
+            "Bash(npx vitest *)",
+            "Bash(npx vue-tsc *)",
+            "Bash(npx playwright test *)",
+            "Bash(COMPOSE_PROJECT_NAME=* npx playwright test *)",
+            "Bash(COMPOSE_PROJECT_NAME=* npm run test:browser*)",
+            "Bash(php -l *)",
+            "Bash(php artisan test*)",
+            "Bash(vendor/bin/pint *)",
+            "Bash(vendor/bin/phpunit *)",
+            "Bash(docker compose ps*)",
+            "Bash(docker compose logs *)",
+            "Bash(docker compose --env-file src/.env ps*)",
+            "Bash(docker compose --env-file src/.env logs *)",
+            "Bash(docker compose --env-file src/.env exec *)"
+        ],
+        "ask": [
+            "Bash(git push *)",
+            "Bash(git reset --hard*)",
+            "Bash(git clean *)",
+            "Bash(gh pr create *)",
+            "Bash(gh pr merge *)",
+            "Bash(ssh *)",
+            "Bash(scp *)",
+            "Bash(rsync *)",
+            "Bash(*staging.env*)",
+            "Bash(docker compose * down*)",
+            "Bash(docker volume rm *)"
+        ],
+        "deny": [
+            "Read(**/.env)",
+            "Read(**/.env.backup)",
+            "Read(**/.env.production)",
+            "Read(**/staging.env)",
+            "Read(**/smtp.env)",
+            "Read(**/storage.env)",
+            "Read(**/reviewers.json)",
+            "Read(docs/demo-user.txt)",
+            "Read(docs/demo-stg.json)",
+            "Read(src/auth.json)",
+            "Read(src/storage/*.key)",
+            "Bash(git push --force*)",
+            "Bash(git push -f*)",
+            "Bash(git push * --force*)",
+            "Bash(git push * -f*)",
+            "Bash(*migrate:fresh*)",
+            "Bash(*db:wipe*)"
+        ]
+    }
+}

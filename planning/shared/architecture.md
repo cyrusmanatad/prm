@@ -16,6 +16,8 @@
 | Laravel queues + scheduler | Separate queue worker and scheduler processes from the same application image; named reminder/digest jobs with persisted intent and idempotency. |
 | Laravel filesystem | Private object storage abstraction; Cloudflare R2 is confirmed for staging and production under [D41](decisions.md#d41--cloudflare-r2-for-staging-and-production). Production configuration and acceptance remain open. |
 
+**As built (verified against the code on 2026-12-10):** the implementation differs from the planned Laravel row above. Domain persistence uses service classes in `src/app/Services` with the query builder, raw SQL and `app_*` PostgreSQL functions; `User` is the only Eloquent model. Authorization uses service checks such as `app_has_membership(...)` plus RLS, with no Laravel Policies or Gates. Validation is mostly inline in controllers (two Form Requests, for login and registration). Schema changes are SQL files under `src/database/sql/` loaded by thin migrations. `App\Tenancy\TenantContext` owns the tenant transaction for requests (`WorkspaceContext`) and jobs (`TenantJobContext`). Treat these as the current conventions; a move to Policies, Form Requests or Eloquent models is an **Assumption / Open** item requiring a decision. Area conventions are in the nested `AGENTS.md` files under `src/`.
+
 No framework versions are pinned during planning. Select maintained compatible releases and lock dependencies only when implementation is authorized. React, Next.js, NestJS, Supabase, Inngest, and BullMQ are not selected application dependencies; references in the source analysis describe historical mockup content.
 
 ## Boundaries and request flow

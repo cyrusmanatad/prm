@@ -1,0 +1,44 @@
+---
+name: verify-change
+description: Choose and run the WeavDash checks required for the current changes (formatting, types, PHP and PostgreSQL suites, browser journeys) and report exact results. Use before claiming work is complete, committing or opening a PR.
+---
+
+# Verify a WeavDash change
+
+## 1. Scope
+
+Run `git status --short` and `git diff --name-only <base>...` (usually `main`). Group changed files by area.
+
+## 2. Required checks by area
+
+Run npm and PHP commands from `src/`, and Compose commands from the repository root with `--env-file src/.env`.
+
+| Changed | Run |
+|---|---|
+| `resources/js/**`, `resources/css/**`, frontend tests | `npm run format:check:changed`, `npm run typecheck`, `npm test`, `npm run build` |
+| Visible UI | Relevant specs: `COMPOSE_PROJECT_NAME=weavdash npm run test:browser -- <spec> --project=desktop --project=mobile`, plus visual inspection at desktop and mobile widths |
+| `app/**`, `routes/**`, `config/**` PHP | `php -l <files>`, `vendor/bin/pint --test`, `php artisan test --compact`, then the relevant PostgreSQL acceptance classes |
+| `database/**` | `python3 scripts/check-postgres-schema.py`, migrate and grant (see below), RLS SQL suites, `phpunit -c phpunit.pgsql.xml`, relevant acceptance classes |
+| Tenant, role, privacy or authorization logic | Acceptance or Integration coverage of a denied cross-workspace case, even if PHP-only |
+| `composer.*`, `package*.json` | `composer validate --strict` and `composer audit`, or `node scripts/check-npm-audit.mjs` |
+| Markdown in `src/` | `npm run format:check:changed` (Prettier covers it) |
+| `planning/**`, root docs | Relative links resolve; indexes updated |
+
+## 3. PostgreSQL suites need a disposable database
+
+The RLS fixtures install test-only helpers and the acceptance suite writes synthetic data. Before running them against the shared `weavdash` stack, confirm that its database holds no demo or presentation data the user wants to keep; otherwise use a separate Compose project (`-p <name>`) or ask. Commands (see the root README):
+
+```sh
+docker compose --env-file src/.env run --rm migrate
+docker compose --env-file src/.env run --rm migrate php scripts/grant-runtime.php
+docker compose --env-file src/.env exec -T postgres psql -U postgres -d weavdash -v ON_ERROR_STOP=1 < src/tests/Integration/rls-fixtures.sql
+docker compose --env-file src/.env exec -T postgres psql -U postgres -d weavdash -v ON_ERROR_STOP=1 < src/tests/Integration/rls.sql
+docker compose --env-file src/.env run --rm app vendor/bin/phpunit -c phpunit.pgsql.xml
+docker compose --env-file src/.env run --rm -T acceptance vendor/bin/phpunit -c phpunit.acceptance.xml --filter '<TestClass>'
+```
+
+Only one session at a time should run Acceptance or Browser suites against a given stack.
+
+## 4. Report
+
+List each command with its pass/fail result and counts, and the revision tested. Name every required check you did not run and why. A failure is reported with its output, never summarized as passing. WebKit projects run in CI only.

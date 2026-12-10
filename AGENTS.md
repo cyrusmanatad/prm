@@ -11,6 +11,26 @@ WeavDash is a Laravel application with Vue 3, TypeScript, Inertia, PostgreSQL, a
 
 Read the relevant milestone contract/status and inspect existing changes before editing. Preserve unfinished work from other sessions.
 
+## Product and Architecture as Built
+
+WeavDash is a creator-first platform for finding, pitching, onboarding and retaining brand partners. It has Partner (creator), Brand and Professional portal experiences, workspace roles `owner`, `admin`, `manager`, `member` and `viewer`, and a platform administration console. See [project overview](planning/shared/project-overview.md) and [architecture](planning/shared/architecture.md).
+
+Follow these established patterns; changing them requires an approved decision:
+
+- **Tenancy:** PostgreSQL row-level security. `App\Tenancy\TenantContext` owns the outermost transaction, sets `app.actor_id`/`app.org_id` and refuses privileged roles; `WorkspaceContext` (requests) and `TenantJobContext` (jobs) wrap tenant work in it. The runtime role is `weavdash_app`; only migrations use `weavdash_migrator`.
+- **Backend:** controllers delegate to `app/Services`, which use the query builder, raw SQL and `app_*` SQL functions. `User` is the only Eloquent model; there are no Policies. Services authorize with `app_has_membership(...)` checks; validation is mostly inline.
+- **Schema:** migrations load `database/sql/*.sql` with forced RLS, policies, grants and privacy inventory updates.
+- **Frontend:** Inertia pages in `resources/js/pages`, domain parts in `resources/js/features/<domain>`, shared components in `resources/js/components`. No client router or route helper.
+
+Area-specific conventions live in nested `AGENTS.md` files under `src/app/`, `src/database/`, `src/resources/js/` and `src/tests/`. Shared agent skills live in `.agents/skills/`: `continue-milestone`, `verify-change`, `sql-schema-change` and `record-handoff`.
+
+## Safety Boundaries
+
+- Never read, print or commit secrets: `.env` files, `staging.env`, `smtp.env`, `storage.env`, `reviewers.json`, `docs/demo-user.txt`, `docs/demo-stg.json`.
+- Staging access, deployment, pushes, merges and external messages require explicit approval in the current session. Production is out of scope.
+- Do not run destructive database or Docker commands (`migrate:fresh`, `db:wipe`, volume removal) without approval; use disposable Compose projects for destructive probes.
+- Tenant isolation is proven only against real PostgreSQL RLS, never SQLite.
+
 ## Build, Test, and Development Commands
 
 Run npm, Composer, and Artisan commands from `src/`; run Docker Compose from the repository root with `--env-file src/.env`. See [README.md](README.md) for setup and test prerequisites.

@@ -1,0 +1,12 @@
+# Frontend Conventions (`src/resources/js`)
+
+Root [AGENTS.md](../../../AGENTS.md) UI standards are mandatory; this file only maps where things live.
+
+- **Pages:** Inertia pages are flat files in `pages/`, resolved by name in `app.ts`. Layouts: `FoundationShell`, `PortalShell`, `ProfessionalShell`, `AdminShell`.
+- **Feature code:** domain components, dialogs, composables and types go in `features/<domain>/` (for example `features/finance/`). Shared presentation goes in `components/`.
+- **Reuse before adding:** `FormField`, `FieldGroup`, `SelectField`, `MultiSelectField`, `ContentSection`, `DataTable`, `FilterBar`, `FilterChips`, `Pagination`, `EmptyState`, `StatusBadge`, `StatCard`, `RecordHeader`, `RowActionMenu`, `Tabs`, `TabNav`, `DetailList`, `UnavailableNotice`, and the shadcn-vue button in `components/ui/button`.
+- **Composables:** `confirmAction` from `useConfirmation` (destructive actions), `useNotify`/`useFlashToast` (feedback), `useValidationFocus`, `useDialogFocus`, `useListFilters`, `usePortalContext`, `useWorkspaceExperience`, `useAppearance`.
+- **Navigation:** use Inertia `router`, `Link` and `useForm` with plain URL strings; there is no route helper, client router or Pinia store.
+- **Styling:** use tokens and classes from `resources/css/foundation.css` (`--wd-*`), `portal-theme.css` and `app.css`. Purple is the default accent and Burgundy is optional (`useAppearance`). Do not hard-code colours.
+- **Types:** TypeScript with typed page props; shared types live in `types/` or the feature's `types.ts`.
+- **Checks:** `npm run format:check:changed`, `npm run typecheck`, `npm test`, `npm run build`, then relevant browser specs at desktop and mobile.
