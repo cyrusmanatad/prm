@@ -22,6 +22,7 @@ jobs:
       - name: Scan reviewable source for secrets
         run: |
           PYTHONDONTWRITEBYTECODE=1 python3 src/scripts/test-secret-exceptions.py
+          PYTHONDONTWRITEBYTECODE=1 python3 src/scripts/test-source-links.py
           python3 src/scripts/check-secrets.py
       - name: Generate disposable configuration
         run: |

@@ -18,6 +18,11 @@ import subprocess
 import tempfile
 import time
 
+import sys
+
+sys.dont_write_bytecode = True  # Keep untracked __pycache__ out of the listing this script copies.
+from source_links import reviewed_symlink  # noqa: E402
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -41,11 +46,12 @@ def main():
         source = Path(directory)
         files = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'],
                                cwd=root, check=True, capture_output=True).stdout
-        for raw in set(files.split(b'\0')) - {b''}:
-            relative = Path(os.fsdecode(raw))
+        paths = {Path(os.fsdecode(raw)) for raw in set(files.split(b'\0')) - {b''}}
+        for relative in paths:
             original = root / relative
-            if original.is_symlink():
-                raise RuntimeError(f'Review source symlink before setup: {relative}')
+            # In-checkout links (agent skill folders) are not needed to build or run the application.
+            if reviewed_symlink(root, relative, paths):
+                continue
             if original.is_file():
                 target = source / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
