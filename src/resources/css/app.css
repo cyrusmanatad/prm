@@ -4,6 +4,15 @@
 @import './portal-theme.css';
 @import './appearance.css';
 
+/* Page-change progress bar (Inertia, top edge). It follows the personal accent, except over the accent-coloured
+   headers (portal, administration and foundation), where an accent bar would vanish; there it uses mint. */
+:root {
+    --wd-progress: var(--wd-brand);
+}
+:root:has(.wd-portal:not(.wd-portal-light), .wd-admin, .wd-header:not(.wd-header-brand)) {
+    --wd-progress: var(--wd-mint);
+}
+
 /* Unlayered so stacked shadcn `bg-primary` cannot make destroy look like save. */
 .wd-button.wd-button-danger {
     background: var(--wd-danger);
