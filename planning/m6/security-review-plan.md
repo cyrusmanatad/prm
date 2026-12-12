@@ -48,7 +48,7 @@ Who accepts residual Medium and Low risk is also **Assumption / Open**; it belon
 1. Database audit and suite baseline (steps 3 and 4). **Done 2026-12-12** ([evidence](security-review-evidence.md#slice-1-database-audit-and-suite-baseline-2026-12-12)).
 2. Identities and the web surface. **Done 2026-12-12** ([evidence](security-review-evidence.md#slice-2-identities-and-web-surface-2026-12-12)).
 3. Sharing and capabilities. **Done 2026-12-12** ([evidence](security-review-evidence.md#slice-3-sharing-and-capabilities-2026-12-12)).
-4. Uploads, exports and closure.
+4. Uploads, exports and closure. **Done 2026-12-12** ([evidence](security-review-evidence.md#slice-4-uploads-exports-and-closure-2026-12-12)).
 5. Workers, finance, entitlements and logs.
 
 Each slice ends with an evidence entry and a handoff update. Fixes are proposed separately and are not part of these slices.
