@@ -2,7 +2,7 @@
 
 ## Third slice: long-held transactions, 2026-12-12
 
-Scope: branch `feat/monitoring-transaction-age`, working tree based on `d1cd40b`. Adds `db_transaction_age` ([contract](monitoring-contract.md#signals)): the age of the oldest open transaction of another `weavdash_app` session, read from `pg_stat_activity`. No schema, route or UI change. Local verification only: not committed, deployed or exercised on staging. **M6-03 remains open.**
+Scope: branch `feat/monitoring-transaction-age`, working tree based on `d1cd40b`; merged in cyrusmanatad/prm#164 as `971b4a1` after all seven CI checks passed on `4c0cfbd` (backend, components, GitGuardian and clean-setup in Chromium and Linux WebKit, desktop and mobile). Adds `db_transaction_age` ([contract](monitoring-contract.md#signals)): the age of the oldest open transaction of another `weavdash_app` session, read from `pg_stat_activity`. No schema, route or UI change. Not deployed or exercised on staging. **M6-03 remains open.**
 
 Environment: disposable Compose project `weavdash-mon` (existing `weavdash-app` image with the working tree mounted, PHP 8.5.11, PostgreSQL 16, Redis, no ClamAV, no published ports, logs to stderr), freshly migrated and granted, then removed.
 
@@ -14,7 +14,7 @@ Environment: disposable Compose project `weavdash-mon` (existing `weavdash-app` 
 | PHP unit/feature (in container, host user) | **67 tests / 789 assertions passed.** As the image user, five storage tests fail with `UnableToCreateDirectory` on the mounted tree; environmental. |
 | `php -l`, Pint | Passed. |
 
-Not verified: staging exercise and alert mail, transactions held by migration or operator sessions (not visible to the runtime role by design), Integration suite and CI (no database change).
+Not verified: staging exercise and alert mail, transactions held by migration or operator sessions (not visible to the runtime role by design).
 
 ## Second slice: memory and slow statements, 2026-12-12
 
