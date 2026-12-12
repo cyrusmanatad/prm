@@ -127,3 +127,35 @@ Details are held privately until each fix is merged.
 ### Not covered
 
 Whether outbox items already claimed by a worker stop on closure (slice 5), actual PHP memory limits and storage permissions on staging, live scanner behaviour, and runtime checks.
+
+## Slice 5: workers, finance, entitlements and logs, 2026-12-12
+
+**Revision:** `src/` identical to `main` `2481add`. Read-only code review of queued jobs, tenant context, the notification outbox and scheduler, invoice drafts and manual payments, pilot quotas and the Professional write guard, exception reporting, failed-job storage and monitoring output. An independent `tenancy-reviewer` reviewed the same code; its main claims were re-checked. No tests, runtime, staging or edge checks were run in this slice.
+
+### Controls confirmed
+
+- Jobs carry only scalar IDs. Tenant settings are transaction-local, `TenantContext` refuses to run inside an open transaction or as a privileged role, and no tenant state is cached between jobs (`Integration/RedisWorkerTest`).
+- Each job re-checks membership, suspension and closure under a lock before acting. Work that falls due during a suspension is skipped and never replayed (`NotificationOutboxTest`, `BusinessScheduleTest`, `PlatformGovernanceTest`).
+- A delivery reservation commits before the mail server is contacted. An interrupted send becomes `uncertain` and is never resent (`NotificationOutboxTest`, `DeliveryOperationsTest`).
+- Finance is owner-only both in the services and in row-level security on every finance table. Composite foreign keys and a guard trigger keep allocations within the workspace, the currency and the invoice bounds, and reusing an idempotency key with changed details returns 409 (`FinanceIsolationTest`, `InvoiceDraftTest`, `ManualPaymentTest`).
+- Pilot quotas are enforced by a database trigger under a per-workspace lock, and expired or future plans count as inactive. The Professional subscription guard is a database trigger on finance and schedule writes (`PilotEntitlementTest`, `ProfessionalHubTest`).
+- Exception reports and failed-job records keep only the exception class, code frames and a validated SQLSTATE. Slow-query logs, request telemetry and alert mail carry no SQL, URLs or recipients. Debug mode is off by default and on staging (`ExceptionRedactionTest`, `FailedJobRedactionTest`, `MonitoringTest`).
+
+### Findings
+
+| Severity | Count | Status |
+| --- | --- | --- |
+| Critical | 0 | — |
+| High | 0 | — |
+| Medium | 4 | Fixes not yet approved |
+| Low | 4 | Hygiene, documentation and one behaviour to confirm |
+
+Details are held privately until each fix is merged. The review of historical staging `failed_jobs` rows stays a separate approval in the [monitoring contract](monitoring-contract.md).
+
+### Not covered
+
+Redis persistence and access control, staging log level, and runtime checks. Which further record types should count toward pilot quotas is a product decision (**Assumption / Open**), not a finding.
+
+## Review summary after slices 1–5
+
+All five planned slices are done at `main` revisions `13aa4bc`–`2481add`. Across them: **0 Critical, 2 High** (both user-confirmed, fix before pilot), **17 Medium and 18 Low**. No fix has been made. Each fix is a separate Level 3 change that needs approval, and later features need a delta pass. M6-05 stays open until the High findings are fixed and Medium and Low findings are fixed or accepted with a recorded reason. Who accepts residual risk remains **Assumption / Open** under M6-06 and M6-09.
