@@ -1,5 +1,21 @@
 **2026-11-18 local follow-up:** framework exception reporting and newly persisted database-UUID failed-job exception text now exclude messages, SQL/bindings, context and trace arguments. New mail-budget monitoring warns at 80% of either active allocation. Tests, scope and remaining custom-log/historical-payload/provider-spend limits are in [readiness evidence](readiness-evidence.md). Not deployed by this change; external alert ownership/provider and final checks remain open.
 
+## Third slice: long-held transactions, 2026-12-12
+
+Scope: branch `feat/monitoring-transaction-age`, working tree based on `d1cd40b`. Adds `db_transaction_age` ([contract](monitoring-contract.md#signals)): the age of the oldest open transaction of another `weavdash_app` session, read from `pg_stat_activity`. No schema, route or UI change. Local verification only: not committed, deployed or exercised on staging. **M6-03 remains open.**
+
+Environment: disposable Compose project `weavdash-mon` (existing `weavdash-app` image with the working tree mounted, PHP 8.5.11, PostgreSQL 16, Redis, no ClamAV, no published ports, logs to stderr), freshly migrated and granted, then removed.
+
+| Gate | Result |
+|---|---|
+| New test failed first | `MonitoringTest::test_the_oldest_open_runtime_transaction_is_measured_by_age_only` errored (no `db_transaction_age`) before the change. |
+| `MonitoringTest` | **11 tests / 115 assertions passed.** New case: 0 with no other transaction; a second runtime connection holding a transaction for 3 s is reported (value 3–59 s, breached at a 2 s limit) while the evaluating session's own transaction is excluded; 0 again after rollback. |
+| Full acceptance suite, fresh database | **293 tests / 6,923 assertions: 285 passed, 3 skipped, 5 failed.** The same five failed on `main` in the [second slice](#second-slice-memory-and-slow-statements-2026-12-12): two `MediaKitImagesTest` and one `OnboardingSecurityTest` case (no ClamAV), `SyntheticRecoveryTest` SMTP disconnect and `ProfessionalHubTest::test_expired_public_profile_stays_readable_and_capture_is_paused`. |
+| PHP unit/feature (in container, host user) | **67 tests / 789 assertions passed.** As the image user, five storage tests fail with `UnableToCreateDirectory` on the mounted tree; environmental. |
+| `php -l`, Pint | Passed. |
+
+Not verified: staging exercise and alert mail, transactions held by migration or operator sessions (not visible to the runtime role by design), Integration suite and CI (no database change).
+
 ## Second slice: memory and slow statements, 2026-12-12
 
 Scope: branch `feat/monitoring-memory-slow-queries`, working tree based on `65fd069`. Adds `memory_used` and `db_slow_queries` ([contract](monitoring-contract.md#signals)); no schema, route or UI change. Local verification only: not committed, deployed or exercised on staging. **M6-03 remains open.**
