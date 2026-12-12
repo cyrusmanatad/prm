@@ -154,6 +154,7 @@ These now sit with their owning milestone/workstream topics. Their inclusion her
 | Visual reviews | [October 24 review](shared/ui-review-2026-10-24-evidence.md), [October 25 plan review](shared/ui-plan-review-2026-10-25-evidence.md), [UI refinement](shared/ui-refinement-2026-10-25-evidence.md), [portal reference review](shared/portal-reference-review-2026-10-26-evidence.md) |
 | Branding | [Favicon](shared/favicon-evidence.md) |
 | Monitoring | [M6-03 first slice](m6/monitoring-evidence.md), [second slice](m6/monitoring-evidence.md#second-slice-memory-and-slow-statements-2026-12-12), [third slice](m6/monitoring-evidence.md#third-slice-long-held-transactions-2026-12-12) |
+| Security review | [M6-05 slice 1: database audit and suite baseline](m6/security-review-evidence.md#slice-1-database-audit-and-suite-baseline-2026-12-12) |
 
 - [Staging deployment and verification](shared/staging-deployment.md) — registration, private uploads, email, data-preserving staging rename, resource trial and recovery.
 - [Staging domain and email verification](shared/staging-domain-and-email-evidence.md) — canonical hostname, origin TLS, legacy redirect, corrected Brevo DNS conflict and user-confirmed password-reset email receipt (2026-11-23).

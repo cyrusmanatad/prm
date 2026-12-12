@@ -1,6 +1,6 @@
 # M6-05 Threat, Privacy and Isolation Review Plan
 
-**Proposal (2026-12-12), awaiting approval.** No review step runs and no code changes until this plan is approved. Source requirement: M6-05 in the [task register](../shared/remaining-tasks.md) and the identity and privacy row of the [readiness contract](readiness-contract.md). The register notes that the review depends on the final feature set, so this first pass records the revision it covered and will need a delta pass for later features.
+**Confirmed (user, 2026-12-12):** plan, scope, severity scale and the disposable `weavdash-m605` Compose project approved; slice 1 started. Fixes still need separate approval. Source requirement: M6-05 in the [task register](../shared/remaining-tasks.md) and the identity and privacy row of the [readiness contract](readiness-contract.md). The register notes that the review depends on the final feature set, so this first pass records the revision it covered and will need a delta pass for later features.
 
 ## Goal
 
@@ -34,7 +34,7 @@ Out of scope: staging and production systems, live data, an external penetration
 
 ## Severity
 
-**Assumption / Open:** proposed scale for your confirmation.
+**Confirmed (user, 2026-12-12).**
 
 - **Critical:** another workspace's or person's private data is readable or writable, authentication or MFA can be bypassed, or a privileged role is reachable at runtime. Blocks launch.
 - **High:** a control holds only in the application with no database backstop where the design requires one, or a sensitive value reaches logs. Fix before pilot.
@@ -45,7 +45,7 @@ Who accepts residual Medium and Low risk is also **Assumption / Open**; it belon
 
 ## Slices
 
-1. Database audit and suite baseline (steps 3 and 4).
+1. Database audit and suite baseline (steps 3 and 4). **Done 2026-12-12** ([evidence](security-review-evidence.md#slice-1-database-audit-and-suite-baseline-2026-12-12)).
 2. Identities and the web surface.
 3. Sharing and capabilities.
 4. Uploads, exports and closure.
