@@ -77,8 +77,8 @@ A few tables are created by PHP migrations instead and have no tenant row-level 
 | `pilot_plan_versions`, `pilot_assignments`, `pilot_admin_events` | `pilot-entitlements.sql` | [M4 status](../m4/status.md) |
 | `account_recovery_codes`, `account_security_events` | `owner-mfa.sql` | [owner MFA contract](../m1/owner-mfa-contract.md) |
 | `partner_invitations` | `portals.sql` | [M3A portal contract](../m3a/portal-contract.md) |
-| `partner_join_links` | `partner-join-links.sql` | [Brand join links evidence](../m3a/brand-join-links-evidence.md) (no separate contract) |
-| `media_kit_images` | `media-kit-images.sql` | [media kit templates evidence](../m3a/media-kit-templates-evidence.md) (no separate contract) |
+| `partner_join_links` | `partner-join-links.sql` | [M3A portal contract](../m3a/portal-contract.md#reusable-brand-sign-up-links-and-codes) |
+| `media_kit_images` | `media-kit-images.sql` | [media kit templates evidence](../m3a/media-kit-templates-evidence.md#part-2-portfolio-images) (no separate contract; the evidence records the data and privacy rules) |
 | `kit_enquiry_receipts` | `media-kit-enquiries.sql` | [D50 enquiry proposal](../m3a/kit-contact-proposal.md) |
 | `upload_reconciliation_runs`, `upload_reconciliation_findings` | `upload-reconciliation.sql` | [PRIV-05 orphan report](../m3/orphan-report-evidence.md) |
 | `follow_up_drafts` | `follow-up-drafts.sql` | [M5 follow-up drafts contract](../m5/follow-up-drafts-contract.md) |

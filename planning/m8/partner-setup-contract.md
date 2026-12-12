@@ -62,7 +62,7 @@
 | `POST /brand/enablement/submissions/{id}/{accept|changes}` | Brand owner/admin | Decide a signed copy (version checked) |
 | `POST /brand/enablement/partners/{partnership}/reveal` | Brand owner/admin + password | JSON with the full payout details |
 | `POST /brand/enablement/partners/{partnership}/acknowledge` | Brand owner/admin | Clear the change flag |
-| `GET …/files/{kind}/{id}` | either side, by row visibility | Download a template or signed copy |
+| `GET /enablement/files/{template|submission}/{id}` | either side, by row visibility | Download a template or signed copy (no portal prefix) |
 
 ## Deployment notes
 
