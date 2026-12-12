@@ -89,8 +89,8 @@ Live proxy configuration, staging environment values, SQL bodies of the MFA and 
 
 | Severity | Count | Status |
 | --- | --- | --- |
-| Critical | 0 | One High finding may meet the Critical definition; its severity needs the user's confirmation |
-| High | 1 | Fix not yet approved |
+| Critical | 0 | — |
+| High | 1 | Severity confirmed by the user 2026-12-12; fix before pilot; fix not yet approved |
 | Medium | 2 | Fixes not yet approved |
 | Low | 5 | Hygiene and defence in depth |
 
