@@ -36,9 +36,12 @@ Use composite unique keys `(org_id, id)` and composite foreign keys for same-own
 | Later campaigns | collaborations, campaign_partners, deliverables, approvals, contracts, immutable contract_versions, contract_signatures |
 | Later attribution | integration_connections/store identities, webhook_receipts, tracking_links, discount_codes, orders, order_lines, refunds, attributions, commission_rule_versions |
 | Later financial ledger | commission_entries, commission_events, payout_methods, payouts, payout_attempts, payout_items, tax_certificates |
-| Later PRM/AI | program_tiers, incentives, lead_registrations/claims, enablement_assets/events, ai_insights, ai_feedback |
+| Brand incentives and Partner setup | Implemented: `incentives`, `incentive_partners`, `incentive_awards`, `incentive_award_registrations` (D44); `partner_setup_profiles`, `partner_setup_shares`, `partner_payout_methods`, `partner_payout_shares`, `partner_contract_templates`, `partner_contract_submissions` (D45 Part A); `lead_registrations` (D38). See [implemented tables](#implemented-tables-index) |
+| Later PRM/AI | program_tiers, lead claims, enablement kit assets/events (D45 Part B), ai_insights, ai_feedback |
 
 Proposed relationships: organization → many memberships/pipeline entries; pipeline entry → many activities and onboarding requests; request → many submission versions; invoice → many lines and allocations. Shared collaboration → participants and explicit document grants. Add full campaigns/ledger tables only in their implementation phase.
+
+**As built:** the groups above are the original planning model. Implemented names differ in places: packaging is `pilot_plan_versions` and `pilot_assignments`, not subscriptions or billing events; money records are `invoice_drafts`, `invoice_draft_lines`, `manual_payments`, `payment_allocations` and `payment_allocation_reversals`; outbox work is `notification_outbox`. The [index below](#implemented-tables-index) lists where each implemented table is defined.
 
 ## Constraints and lifecycle
 
@@ -60,6 +63,27 @@ Proposed relationships: organization → many memberships/pipeline entries; pipe
 Record actor, organization, event, subject, time, correlation ID, and redacted changes. Plan monthly audit partitions, including a default/future partition creation strategy. Define retention before collecting IPs, kit views, tax documents, or AI inputs. Export/deletion must traverse storage, jobs, integrations, and consent records; preserve only justified financial/audit retention and record exceptions.
 
 Migration tests must prove RLS is enabled, policy coverage is complete, wrong-tenant writes fail, shared grants are narrow, and revoked memberships lose access. Include connection-pool reuse and background jobs. Schema-per-tenant or dedicated databases remain future options for contractual isolation/residency; avoid premature migration complexity.
+
+## Implemented tables index
+
+Tables created under `src/database/sql/` that the notes below do not describe, with their defining file and contract. Every tenant table has forced row-level security; see each contract for policies, grants and functions. Checked against the SQL files on 2026-12-12.
+
+| Tables | SQL file | Contract or record |
+|---|---|---|
+| `invoice_drafts`, `invoice_draft_lines`, `financial_commands` | `invoice-drafts.sql` | [M4 finance contract](../m4/finance-contract.md) |
+| `manual_payments`, `payment_allocations`, `payment_allocation_reversals`, `payment_commands` | `manual-payments.sql` | [M4 finance contract](../m4/finance-contract.md) |
+| `pilot_plan_versions`, `pilot_assignments`, `pilot_admin_events` | `pilot-entitlements.sql` | [M4 status](../m4/status.md) |
+| `account_recovery_codes`, `account_security_events` | `owner-mfa.sql` | [owner MFA contract](../m1/owner-mfa-contract.md) |
+| `partner_invitations` | `portals.sql` | [M3A portal contract](../m3a/portal-contract.md) |
+| `partner_join_links` | `partner-join-links.sql` | [Brand join links evidence](../m3a/brand-join-links-evidence.md) (no separate contract) |
+| `media_kit_images` | `media-kit-images.sql` | [media kit templates evidence](../m3a/media-kit-templates-evidence.md) (no separate contract) |
+| `kit_enquiry_receipts` | `media-kit-enquiries.sql` | [D50 enquiry proposal](../m3a/kit-contact-proposal.md) |
+| `upload_reconciliation_runs`, `upload_reconciliation_findings` | `upload-reconciliation.sql` | [PRIV-05 orphan report](../m3/orphan-report-evidence.md) |
+| `follow_up_drafts` | `follow-up-drafts.sql` | [M5 follow-up drafts contract](../m5/follow-up-drafts-contract.md) |
+| `notification_delivery_windows` | `delivery-controls.sql` | [M5 delivery operations contract](../m5/delivery-operations-contract.md) |
+| `incentives`, `incentive_partners`, `incentive_awards`, `incentive_award_registrations` | `incentives.sql` | [M8 incentives contract](../m8/incentives-contract.md) |
+| `partner_setup_profiles`, `partner_setup_shares`, `partner_payout_methods`, `partner_payout_shares`, `partner_contract_templates`, `partner_contract_submissions` | `partner-setup.sql` | [M8 Partner setup contract](../m8/partner-setup-contract.md) |
+| `monitor_checks` | `monitoring.sql` | [M6-03 monitoring contract](../m6/monitoring-contract.md#redaction-and-correlation) (function-only, no policy) |
 
 ## M2 implementation note
 
