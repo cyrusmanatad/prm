@@ -47,10 +47,23 @@ withDefaults(
 );
 
 const trigger = ref<HTMLButtonElement>();
-/** The menu closes and returns focus first; the action then runs, so a dialog it opens keeps focus. */
+let pending: (() => void) | null = null;
+/** Holds the action until the menu has fully closed, so focus the menu returns cannot override a dialog it opens. */
 function run(action: RowAction): void {
     const source = trigger.value;
-    if (action.select && source) setTimeout(() => action.select!(source), 0);
+    if (action.select && source) pending = () => action.select!(source);
+}
+/**
+ * The menu returns focus to its trigger only after it unmounts, which WebKit does later than Chromium. Take over that
+ * step: focus the trigger, then run the action, so a confirmation dialog keeps its initial focus on Cancel.
+ */
+function closed(event: Event): void {
+    const action = pending;
+    pending = null;
+    if (!action) return;
+    event.preventDefault();
+    trigger.value?.focus();
+    action();
 }
 </script>
 
@@ -70,7 +83,12 @@ function run(action: RowAction): void {
             </button>
         </DropdownMenuTrigger>
         <DropdownMenuPortal :disabled="inline">
-            <DropdownMenuContent :align="align" :side-offset="4" class="wd-account-menu wd-row-menu">
+            <DropdownMenuContent
+                :align="align"
+                :side-offset="4"
+                class="wd-account-menu wd-row-menu"
+                @close-auto-focus="closed"
+            >
                 <DropdownMenuLabel v-if="heading" class="wd-row-menu-heading">{{ heading }}</DropdownMenuLabel>
                 <template v-for="action in actions" :key="action.label">
                     <DropdownMenuSeparator v-if="action.separated" class="wd-row-menu-separator" />
