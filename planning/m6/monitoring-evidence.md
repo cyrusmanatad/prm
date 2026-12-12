@@ -1,5 +1,16 @@
 **2026-11-18 local follow-up:** framework exception reporting and newly persisted database-UUID failed-job exception text now exclude messages, SQL/bindings, context and trace arguments. New mail-budget monitoring warns at 80% of either active allocation. Tests, scope and remaining custom-log/historical-payload/provider-spend limits are in [readiness evidence](readiness-evidence.md). Not deployed by this change; external alert ownership/provider and final checks remain open.
 
+## Contract correction: exception-log redaction, 2026-12-12
+
+Scope: documentation only. The [contract](monitoring-contract.md) still listed exception-log redaction as not done, although `0b1b6bf` (2026-11-18) added `ReportSanitizedException` and `SanitizedFailedJobProvider`. Corrected in cyrusmanatad/prm#169, merged into `main` as `2bce7d8`. No code change.
+
+| Gate | Result |
+|---|---|
+| `php artisan test --filter='ExceptionRedactionTest\|FailedJobRedactionTest'` on the local `weavdash` stack at `1e09ef3` | **4 tests / 26 assertions passed.** |
+| Relative links | `readiness-evidence.md` resolves. |
+
+Not verified: historical `failed_jobs` payloads and custom log calls (still open in the contract); CI was not awaited (Markdown-only PR).
+
 ## Third slice: long-held transactions, 2026-12-12
 
 Scope: branch `feat/monitoring-transaction-age`, working tree based on `d1cd40b`; merged in cyrusmanatad/prm#164 as `971b4a1` after all seven CI checks passed on `4c0cfbd` (backend, components, GitGuardian and clean-setup in Chromium and Linux WebKit, desktop and mobile). Adds `db_transaction_age` ([contract](monitoring-contract.md#signals)): the age of the oldest open transaction of another `weavdash_app` session, read from `pg_stat_activity`. No schema, route or UI change. Not deployed or exercised on staging. **M6-03 remains open.**
