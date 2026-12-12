@@ -1,3 +1,29 @@
+**Monitoring slices two and three deployed (2026-12-12 UTC):** matching app/web images `27ea02b` (`main` after cyrusmanatad/prm#157–#170) replace `54ad76f`, on the user's request. Includes:
+- **#163, #164:** M6-03 [host memory, slow-statement and long-held transaction checks](../m6/monitoring-evidence.md#staging-exercise-slices-two-and-three-2026-12-12-utc).
+- **#158:** Purple becomes the default accent; its migration moves every Burgundy account to Purple.
+- **#166:** PHP security updates. **#167:** row-menu confirmation focus in WebKit.
+- **Configuration, CI and documentation only:** #157, #159–#162, #165, #168–#170.
+
+No Compose or configuration change (host Compose checksum unchanged since `2005280`). Built locally from a clean `git archive` export of `src/` (**866 files**). App and web asset manifests match (SHA-256 `2a158febab0e4a81364807d093c26af25f4a63cd7e5b110f6a1131bb0a465328`), and the served manifest matches too. Image bundle SHA-256 `fd3c2cfc7376de3ebdd062a9e7b428da9adbb2240b769330153a3e6566b9290c`, identical on both ends.
+
+Writers paused at **08:08:39 UTC**. Backup `backups/mon3-20261212-0807` contains the database dump (inventory verified), private configuration and reviewer files, Compose files, local private storage, both referenced R2 documents (96 bytes) and the accent distribution before the migration (25 Burgundy, 5 Purple). One migration applied (`2026_12_09_000001_default_appearance_to_purple`); runtime grants refreshed. Schema checks:
+- `users.appearance` defaults to Purple and no account is Burgundy (30 Purple).
+- Every earlier schema and grant check still passes, and the mail budget policy is still disabled.
+
+All **79 table counts preserved**; no new tables. Only image tags changed in `staging.env`. Services started at **08:13:45 UTC**, about 5 minutes of paused writers. The off-host copy under `/tmp/weavdash-deploy-27ea02b/private/` passed all **25 file checksums**.
+
+**Rollback:** return the image tags to `54ad76f`. The migration's down step restores only the old column default; accounts stay Purple unless the backup is restored.
+
+Verification:
+- Six services running, with no restarts or OOM kills since start. Before the rollout the worker showed 141 restarts in six days: `queue:work --max-time=3600` exits with code 0 every hour and the restart policy starts it again, so these are expected, not crashes.
+- Public `/up` and `/login` return 200, and `/partner/enablement` redirects guests to sign-in.
+- Partner setup key usable in app and worker (value not printed); GD available; Google sign-in still enabled with the staging callback.
+- All **17 monitoring checks `ok`** (three new); no failed jobs and no `application.exception` lines since start. Host memory 54–56% used.
+- `db_transaction_age` and `db_slow_queries` exercised; see the [monitoring evidence](../m6/monitoring-evidence.md#staging-exercise-slices-two-and-three-2026-12-12-utc).
+- Signed-in smoke check not run.
+
+**CI:** all checks passed on the code PRs (#164, #167); not rechecked at deployment. Secret rotation after the 2026-11-19 incident remains pending.
+
 **Profile and payout redesign deployed (2026-12-06 UTC):** matching app/web images `54ad76f` (`main` after cyrusmanatad/prm#153–#156) replace `fdee763`, on the user's request. Includes:
 - **#153 (frontend only):** the [Profile and payout redesign](profile-payout-evidence.md) and removal of the placeholder Kit tab from Enablement, plus the [portal sidebar type and density](sidebar-density-evidence.md) changes and the Enablement Download icon link.
 - **Documentation only:** #154, #155 and #156.

@@ -1,5 +1,20 @@
 **2026-11-18 local follow-up:** framework exception reporting and newly persisted database-UUID failed-job exception text now exclude messages, SQL/bindings, context and trace arguments. New mail-budget monitoring warns at 80% of either active allocation. Tests, scope and remaining custom-log/historical-payload/provider-spend limits are in [readiness evidence](readiness-evidence.md). Not deployed by this change; external alert ownership/provider and final checks remain open.
 
+## Staging exercise: slices two and three, 2026-12-12 UTC
+
+Deployed to staging as images `27ea02b` ([staging record](../shared/staging-deployment.md)). Alert mail goes to the one user-provided address through the existing SMTP provider.
+
+| Exercise | Result |
+|---|---|
+| Baseline | All seventeen checks `ok` within a minute of start: `memory_used` 54, `db_slow_queries` 0, `db_transaction_age` 0. |
+| Real fault: `db_transaction_age` | A runtime-role connection in the app container held an idle transaction from 08:16:24 for 450 s. The scheduled check fired at 08:22:04 (value 338 s, limit 300) and recovered at 08:24:06 after the rollback. Both lines are in the scheduler's JSON log. An earlier 330 s hold ended before any run measured it at the limit; checks run once a minute, so a hold must outlast the limit by about a minute. |
+| Alert path by one-off override: `db_slow_queries` | A manual `monitor:check` at 08:15:24 with the limit set to 0 put the check in `firing`; the next scheduled run recovered it at 08:16:06 (logged). The override run's own alert line went to that command's discarded output, so the state is the evidence. This exercises alert state and mail, not a real slow statement. |
+| `memory_used` | Measured only (54–56%). Its 5-minute hold means an override cannot fire it before a normal scheduled run resets it. |
+
+No `monitor.mail_failed` lines were logged. Expected mail: 4 messages (2 alerts, 2 recoveries). **Inbox receipt is not confirmed here.**
+
+Now exercised on staging: nine of seventeen checks. Not exercised: `memory_used`, `redis`, `queue_depth`, `outbox_uncertain`, `mail_transport`, `delivery_budget`, `upload_scan_backlog` and `db_connections`; a real slow statement; reminders; the dead-man request.
+
 ## Contract correction: exception-log redaction, 2026-12-12
 
 Scope: documentation only. The [contract](monitoring-contract.md) still listed exception-log redaction as not done, although `0b1b6bf` (2026-11-18) added `ReportSanitizedException` and `SanitizedFailedJobProvider`. Corrected in cyrusmanatad/prm#169, merged into `main` as `2bce7d8`. No code change.
