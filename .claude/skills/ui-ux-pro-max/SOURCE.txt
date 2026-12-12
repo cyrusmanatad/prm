@@ -1,1 +1,2 @@
 upstream: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill @ d13dcbe (v2.15.0)
+local modification (WeavDash, 2026-12-12): added `disable-model-invocation: true` to SKILL.md frontmatter so the skill runs only when invoked as /ui-ux-pro-max; WeavDash's approved UI (AGENTS.md, foundation.css) takes precedence over its style, palette and font guidance. No other upstream files changed.

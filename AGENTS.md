@@ -31,12 +31,22 @@ Area-specific conventions live in nested `AGENTS.md` files under `src/app/`, `sr
 - Do not run destructive database or Docker commands (`migrate:fresh`, `db:wipe`, volume removal) without approval; use disposable Compose projects for destructive probes.
 - Tenant isolation is proven only against real PostgreSQL RLS, never SQLite.
 
+## Change Levels
+
+Classify a change by its riskiest file, not its size; when unsure, choose the higher level.
+
+- **Level 1, simple and low risk:** copy, documentation, styling or a contained fix that does not touch data access, authorization, tenancy, schema or shared component behaviour. Read the adjacent code, make the change and run the checks for the touched area. No plan, formal review or handoff is required.
+- **Level 2, standard feature:** a page, endpoint, service or behaviour change within one domain. Confirm open requirements first, add tests with the behaviour, and run the area checks, including relevant browser specs for visible changes. Review only the affected domain: tenancy review for backend changes that touch tenant data or authorization, UI review for significant user-facing changes. Record the handoff when a milestone slice ends.
+- **Level 3, complex or high risk:** anything under `src/database`; tenancy, RLS, grants, `app_has_membership` checks, roles, authorization, authentication or privacy; or work spanning several domains. Write the plan in the planning layout first (for example `planning/<milestone>/<topic>-plan.md`, labelled **Proposal** until approved), work on its own branch or worktree, run the PostgreSQL suites on a disposable database, and get a tenancy and security review, adding a UI review only when screens change significantly. Record the handoff.
+
+At every level, unresolved business or architectural decisions (**Assumption / Open** items, new patterns, scope changes) need explicit approval before they become behaviour. A plan or a generic workflow skill never authorizes them.
+
 ## Build, Test, and Development Commands
 
 Run npm, Composer, and Artisan commands from `src/`; run Docker Compose from the repository root with `--env-file src/.env`. See [README.md](README.md) for setup and test prerequisites.
 
 - `npm run format:changed`: apply Prettier to new/modified frontend files.
-- `npm run format:check:changed`: verify that those files are formatted; also enforced in frontend CI.
+- `npm run format:check:changed`: verify that those files are formatted; also enforced in frontend CI. It skips Markdown, so check changed `src/**/*.md` files with `npm run format:check -- <paths>`.
 - `npm run format -- <paths>` / `npm run format:check -- <paths>`: format/check explicit files, including already committed files in a milestone.
 - `npm run typecheck`, `npm test`, `npm run build`: frontend types, component tests, and production build.
 - `COMPOSE_PROJECT_NAME=weavdash npm run test:browser -- <spec> --project=desktop --project=mobile`: relevant browser journeys against the running local app.
