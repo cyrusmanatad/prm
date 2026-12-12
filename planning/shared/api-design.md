@@ -45,7 +45,7 @@ Endpoint suffixes beginning `/` in a family share the listed organization prefix
 
 ## Laravel web security
 
-Use Laravel session authentication and CSRF protection for Inertia routes. Policies and Form Requests enforce organization permissions before model serialization or mutation. Shared and deferred Inertia props, partial reloads, and relation loading must remain inside an authorized tenant context. Clear client state on workspace switch/logout; never share tenant data through generic global props. Public capability forms have scoped sessions and CSRF protection where applicable; external webhooks use signature verification rather than browser CSRF tokens. Sanctum is an optional later tool for actual token/API consumers, not a requirement for Inertia login.
+Use Laravel session authentication and CSRF protection for Inertia routes. **As built:** controllers delegate to `app/Services`, which check workspace roles with `app_has_membership(...)` inside the tenant context before reading or changing data (for example `InvoiceDrafts::authorize()`); forced PostgreSQL row-level security is the second boundary. There are no Policies or Gates, and validation is mostly inline: Form Requests are used only for login and registration. Earlier planning text named Policies and Form Requests; changing the established pattern needs an approved decision (see [architecture](architecture.md)). Shared and deferred Inertia props, partial reloads, and relation loading must remain inside an authorized tenant context. Clear client state on workspace switch/logout; never share tenant data through generic global props. Public capability forms have scoped sessions and CSRF protection where applicable; external webhooks use signature verification rather than browser CSRF tokens. Sanctum is an optional later tool for actual token/API consumers, not a requirement for Inertia login.
 
 ## Future resource APIs
 
@@ -69,6 +69,19 @@ Subsequent M2 contracts cover [contacts/reminders](../m2/crm-contract.md) and [m
 ### Partner page URLs (D24)
 
 Partner HTML/Inertia pages now use `/partner/leads`, `/partner/contacts`, `/partner/outreach-templates`, `/partner/onboarding` and `/partner/media-kit`. The old `/partner`, `/pipeline`, `/crm`, `/outreach-templates`, `/onboarding-requests` and `/public-presence` page URLs redirect with their query strings. Existing JSON clients and mutation/document endpoints remain compatible; the URL consolidation does not change authorization or storage. Inbox/Earnings/Autopilot URLs remain reserved. D42 enables the [Brand and Partner campaign pages](../m7/campaign-brief-contract.md). See the [partner route contract](../m3a/portal-contract.md#partner-navigation-and-lead-consolidation-follow-up).
+
+## Other implemented route contracts
+
+These session/CSRF-protected web routes are implemented in `src/routes/web.php`; their exact inputs, projections and authorization are in each contract, not repeated here. None is part of the proposed `/api/v1` families.
+
+| Routes | Contract |
+|---|---|
+| `/finance/invoices`, `/finance/payments`, `/finance/allocations` | [M4 finance contract](../m4/finance-contract.md) |
+| `/professional`, `/professional/*`, `/professional/exports/{resource}` | [Professional hub contract](../professional/hub-contract.md) (PRO-04 exports); page URLs in the [portal navigation handoff](portal-navigation-home-handoff.md) |
+| `/{experience}/campaigns` (Brand and Partner) | [M7 campaign brief contract](../m7/campaign-brief-contract.md) |
+| `/{experience}/incentives` (Brand and Partner) | [M8 incentives contract](../m8/incentives-contract.md) |
+| `/{experience}/enablement`, `/enablement/files/{kind}/{file}` | [M8 Partner setup contract](../m8/partner-setup-contract.md#routes) (D45 Part A). Its route table omits `GET /enablement/files/{kind}/{file}`, which downloads a `template` or `submission` contract PDF as an attachment |
+| `/{portal}/login`, `/{portal}/register`, `/partnerships/*`, `/partner-invitations`, `/join`, `/partner-join-link` | [M3A portal contract](../m3a/portal-contract.md#identity-and-routes) |
 
 ## Administration routes
 
