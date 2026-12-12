@@ -38,3 +38,33 @@ Details are held privately until each fix is merged.
 ### Not covered
 
 Function bodies and per-function grants, policy expressions per command, and application code paths outside this audit. Slices 2–5 cover these areas.
+
+## Slice 2: identities and web surface, 2026-12-12
+
+**Revision:** `src/` identical to `main` `41d8425`. Read-only code review of sign-in, registration, password reset, email verification, session revocation, Google sign-in, owner and operator MFA, suspension and closure enforcement, CSRF, cookies, shared page data and response headers. An independent `tenancy-reviewer` reviewed the same code; its main claims were re-checked. No tests, runtime, staging or edge checks were run in this slice.
+
+### Controls confirmed
+
+- Sessions are regenerated on sign-in, registration and MFA proof, and invalidated with a new CSRF token on sign-out; revoking sessions and resetting a password delete the account's database sessions.
+- Sign-in failure messages do not depend on whether an account exists, and forgot-password gives the same response for known and unknown emails.
+- No open redirect was found: the stored intended URL is dropped at sign-in, and MFA and administration return paths stay on the site.
+- Google sign-in requires a verified Google email and the OAuth state check, binds the callback to the session that started it, and never links an account by email match alone: linking needs the current password.
+- Suspension, account closure and owner MFA are enforced on every web request in that order; before MFA passes an owner reaches only sign-out, email verification and the authenticator page.
+- Authenticator codes are single-use under a row lock.
+- There are no CSRF exemptions; session cookies are HTTP-only and `SameSite=Lax`, and secure on staging.
+- Shared page data is limited to the signed-in account's own details and display-only workspace hints read under row-level security; private responses send `no-store, private` and `no-referrer`.
+
+### Findings
+
+| Severity | Count | Status |
+| --- | --- | --- |
+| Critical | 0 | — |
+| High | 0 | — |
+| Medium | 4 | Fixes not yet approved; one depends on live configuration that was not checked |
+| Low | 3 | Hygiene and defence in depth |
+
+Details are held privately until each fix is merged.
+
+### Not covered
+
+Live proxy configuration, staging environment values, SQL bodies of the MFA and session functions, and runtime checks. Slices 3–5 cover the remaining areas.
