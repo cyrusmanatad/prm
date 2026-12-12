@@ -68,6 +68,8 @@ Migration tests must prove RLS is enabled, policy coverage is complete, wrong-te
 
 Tables created under `src/database/sql/` that the notes below do not describe, with their defining file and contract. Every tenant table has forced row-level security; see each contract for policies, grants and functions. Checked against the SQL files on 2026-12-12.
 
+A few tables are created by PHP migrations instead and have no tenant row-level security, because they are account-level or framework tables: `users`, `sessions`, `password_reset_tokens`, `auth_identities` (Google sign-in, one provider subject per account; the runtime role may insert and read but not update or delete it; [evidence](../m1/google-sign-in-evidence.md)), and Laravel's `cache`, `cache_locks`, `jobs`, `job_batches` and `failed_jobs`.
+
 | Tables | SQL file | Contract or record |
 |---|---|---|
 | `invoice_drafts`, `invoice_draft_lines`, `financial_commands` | `invoice-drafts.sql` | [M4 finance contract](../m4/finance-contract.md) |
