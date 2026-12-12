@@ -32,8 +32,10 @@ Thresholds are **Proposals** for a small pilot, set in `src/config/monitoring.ph
 | `disk_used` | Percentage used on the filesystem holding `storage/`. | 85% | none |
 | `http_errors` | Responses with status 500 or above in the last five minutes. | 5 | none |
 | `http_slow` | Responses slower than 2 s in the last five minutes. | 10 | none |
+| `db_slow_queries` | Database statements slower than 1 s (`MONITORING_SLOW_QUERY_MS`) in the last five minutes, counted by every web, worker and scheduler process. | 10 | none |
+| `memory_used` | Percentage of host memory not available (`MemTotal` − `MemAvailable` in `/proc/meminfo`, as the scheduler container reads it). Omitted when the file cannot be read. | 90% | 5 min |
 
-Request counts are per-minute Redis counters written after each response; `/up` is excluded.
+Request counts are per-minute Redis counters written after each response; `/up` is excluded. Slow statements use the same per-minute counters (`monitor:db:*`) and log `monitor.slow_query` with the connection name and duration only, never the SQL or bindings. **Proposal (2026-12-12):** these two in-application signals stand in for PostgreSQL slow-query logging and host memory monitoring. Without lxcfs, `/proc/meminfo` in a container reports the whole host, not a container memory limit.
 
 ## What watches the monitor
 
@@ -65,7 +67,7 @@ Request counts are per-minute Redis counters written after each response; `/up` 
 | Dead-man service and an external uptime check of `/up` | **Assumption / Open.** Needs a provider choice. |
 | Exercise each alert and its recovery on staging, including real mail delivery | Partly done: deployed; seven of fourteen checks exercised (one by a real fault). Seven checks, reminders and inbox receipt remain. |
 | Exception-log redaction | Not done. |
-| Host memory, container restarts and database slow queries | Not collected; they need host-level or PostgreSQL configuration outside the application. |
+| Host memory, container restarts and database slow queries | **2026-12-12, local only:** host memory and slow statements are measured in the application ([evidence](monitoring-evidence.md#second-slice-memory-and-slow-statements-2026-12-12)). Container restarts, per-container memory limits and statements that never finish (long-held transactions) are not observed. |
 | Scanner health | Only the scan backlog is observed. Staging runs without a scanner. |
 | Provider spend | Only budget deferrals are observed; real limits and provider-side spend wait for M5-09. |
 | Readiness-contract "storage" for object storage | Only local disk is measured. |

@@ -19,7 +19,16 @@ return [
         'window_minutes' => 5,
     ],
 
+    // Database statements at least this slow are counted (never logged with their SQL or bindings) by every process.
+    'database' => [
+        'enabled' => (bool) env('MONITORING_DB_QUERIES', true),
+        'slow_ms' => (int) env('MONITORING_SLOW_QUERY_MS', 1000),
+    ],
+
     'disk_path' => env('MONITORING_DISK_PATH', storage_path()),
+
+    // Host memory as the scheduler's container sees it. Without lxcfs this is the whole host, not the container limit.
+    'meminfo_path' => env('MONITORING_MEMINFO_PATH', '/proc/meminfo'),
 
     'checks' => [
         'redis' => ['limit' => 1, 'hold' => 120],
@@ -34,8 +43,10 @@ return [
         'schedule_lateness' => ['limit' => (int) env('MONITORING_SCHEDULE_LATE', 600), 'hold' => 0],
         'upload_scan_backlog' => ['limit' => 1, 'hold' => 900],
         'db_connections' => ['limit' => (int) env('MONITORING_DB_CONNECTIONS_PERCENT', 80), 'hold' => 180],
+        'memory_used' => ['limit' => (int) env('MONITORING_MEMORY_PERCENT', 90), 'hold' => 300],
         'disk_used' => ['limit' => (int) env('MONITORING_DISK_PERCENT', 85), 'hold' => 0],
         'http_errors' => ['limit' => (int) env('MONITORING_HTTP_ERRORS', 5), 'hold' => 0],
         'http_slow' => ['limit' => (int) env('MONITORING_HTTP_SLOW', 10), 'hold' => 0],
+        'db_slow_queries' => ['limit' => (int) env('MONITORING_DB_SLOW_QUERIES', 10), 'hold' => 0],
     ],
 ];

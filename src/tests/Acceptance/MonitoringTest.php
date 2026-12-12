@@ -7,6 +7,7 @@ use App\Services\Monitoring;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
 
@@ -195,5 +196,50 @@ class MonitoringTest extends AcceptanceCase
         $this->get('/up')->assertOk();
         $this->assertSame((int) $after['total'], (int) Redis::connection()->hgetall($next)['total']);
         $this->assertGreaterThanOrEqual(1, app(Monitoring::class)->measure()['http_slow']['value']);
+    }
+
+    public function test_host_memory_is_read_from_meminfo_and_omitted_when_unreadable(): void
+    {
+        $meminfo = tempnam(sys_get_temp_dir(), 'meminfo');
+        try {
+            file_put_contents($meminfo, "MemTotal:        4000000 kB\nMemFree:          100000 kB\nMemAvailable:     300000 kB\n");
+            config(['monitoring.meminfo_path' => $meminfo]);
+            $measured = app(Monitoring::class)->measure();
+            // 3,700,000 of 4,000,000 kB is not available: 92.5%, rounded down.
+            $this->assertSame(['value' => 92, 'breached' => true], $measured['memory_used']);
+
+            // A file without the fields, or no file, leaves the check unobserved rather than healthy.
+            file_put_contents($meminfo, "MemTotal: 4000000 kB\n");
+            $this->assertArrayNotHasKey('memory_used', app(Monitoring::class)->measure());
+            config(['monitoring.meminfo_path' => $meminfo.'.missing']);
+            $this->assertArrayNotHasKey('memory_used', app(Monitoring::class)->measure());
+        } finally {
+            @unlink($meminfo);
+        }
+    }
+
+    public function test_slow_queries_are_counted_and_logged_without_their_statement(): void
+    {
+        Log::spy();
+        $key = 'monitor:db:'.gmdate('YmdHi');
+        $before = (int) Redis::connection()->hget($key, 'slow');
+        config(['monitoring.database.slow_ms' => 0]);
+        DB::select('SELECT ? AS secret', ['synthetic-binding-value']);
+        config(['monitoring.database.slow_ms' => 60000]);
+
+        $next = 'monitor:db:'.gmdate('YmdHi');
+        $this->assertGreaterThanOrEqual(($next === $key ? $before : 0) + 1, (int) Redis::connection()->hget($next, 'slow'));
+        $this->assertGreaterThan(0, Redis::connection()->ttl($next));
+        $this->assertGreaterThanOrEqual(1, app(Monitoring::class)->measure()['db_slow_queries']['value']);
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context) => $message === 'monitor.slow_query'
+            && array_keys($context) === ['connection', 'ms']
+            && ! str_contains(json_encode($context), 'synthetic-binding-value')
+            && ! str_contains(json_encode($context), 'SELECT'));
+
+        // Disabled counting leaves the bucket unchanged.
+        $count = (int) Redis::connection()->hget($next, 'slow');
+        config(['monitoring.database.enabled' => false, 'monitoring.database.slow_ms' => 0]);
+        DB::select('SELECT 1');
+        $this->assertSame($count, (int) Redis::connection()->hget('monitor:db:'.gmdate('YmdHi'), 'slow'));
     }
 }
