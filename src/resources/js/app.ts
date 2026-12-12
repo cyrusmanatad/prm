@@ -45,6 +45,6 @@ void createInertiaApp({
         registerFlashToasts(props.initialPage.props);
         syncAppearance();
     },
-    // Follows the personal accent on the document root.
-    progress: { color: 'var(--wd-brand)' },
+    // Accent or mint depending on the header behind it; see --wd-progress in app.css.
+    progress: { color: 'var(--wd-progress)' },
 });
