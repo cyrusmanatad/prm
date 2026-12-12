@@ -2,7 +2,7 @@
 
 # M6 Pilot and Production Readiness Status
 
-**M6-03 third slice (2026-12-12, merged in cyrusmanatad/prm#164, not deployed):** long-held runtime transaction check `db_transaction_age`; all CI checks passed ([evidence](monitoring-evidence.md#third-slice-long-held-transactions-2026-12-12)). Container restarts, alert ownership and the dead-man provider remain open.
+**M6-03 third slice (2026-12-12, merged in cyrusmanatad/prm#164, deployed to staging as `27ea02b` and exercised there):** long-held runtime transaction check `db_transaction_age`; all CI checks passed ([evidence](monitoring-evidence.md#third-slice-long-held-transactions-2026-12-12)). Container restarts, alert ownership and the dead-man provider remain open.
 
 **M6-03 second slice (2026-12-12, merged in cyrusmanatad/prm#163):** host memory and slow database statement checks on `feat/monitoring-memory-slow-queries` ([evidence](monitoring-evidence.md#second-slice-memory-and-slow-statements-2026-12-12)).
 
