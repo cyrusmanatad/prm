@@ -48,7 +48,7 @@ Request counts are per-minute Redis counters written after each response; `/up` 
 - **Alert state is function-only.** `monitor_checks` has forced row security and no policy; the runtime role changes it only through `app_monitor_record`.
 - **Correlation IDs.** Every request receives a server-generated `X-Request-Id`, added to the log context of that request and of the jobs it queues. A client-supplied ID is ignored.
 - **Request logs.** Server errors and slow requests log method, route pattern, status and duration. The URL is never logged, because public capability links carry tokens in their path.
-- **Not yet covered:** framework exception logs are unchanged. A database exception can still log a statement with its bound values. Redacting TINs, tokens, account references and document content from exception output remains open below.
+- **Exception logs.** Reported exceptions log `application.exception` with the exception class, file/line frames and a validated SQLSTATE only: no message, SQL, bindings, URL or custom context. New failed-job exception strings use the same sanitizer; job payloads are kept for recovery. Implemented in `0b1b6bf` (2026-11-18); see the [readiness evidence](readiness-evidence.md). Rows already in `failed_jobs` and custom log calls still need review.
 
 ## Configuration
 
@@ -67,7 +67,7 @@ Request counts are per-minute Redis counters written after each response; `/up` 
 | Alert ownership: who receives alerts, who responds, and out-of-hours expectations | **Assumption / Open.** Staging sends to one user-provided address; production recipients and response ownership are undecided. |
 | Dead-man service and an external uptime check of `/up` | **Assumption / Open.** Needs a provider choice. |
 | Exercise each alert and its recovery on staging, including real mail delivery | Partly done: deployed; seven of fourteen checks exercised (one by a real fault). Seven checks, reminders and inbox receipt remain. |
-| Exception-log redaction | Not done. |
+| Exception-log redaction | Framework exceptions and new failed jobs are redacted ([readiness evidence](readiness-evidence.md)). Open: review historical `failed_jobs` payloads and custom log calls. |
 | Host memory, container restarts and database slow queries | **2026-12-12, merged (#163), not deployed:** host memory and slow statements are measured in the application ([evidence](monitoring-evidence.md#second-slice-memory-and-slow-statements-2026-12-12)). Container restarts and per-container memory limits are not observed. **2026-12-12, merged (#164), not deployed:** long-held runtime transactions are measured by `db_transaction_age` ([evidence](monitoring-evidence.md#third-slice-long-held-transactions-2026-12-12)); migration and operator sessions are not. |
 | Scanner health | Only the scan backlog is observed. Staging runs without a scanner. |
 | Provider spend | Only budget deferrals are observed; real limits and provider-side spend wait for M5-09. |
