@@ -15,6 +15,26 @@ No `monitor.mail_failed` lines were logged. Expected mail: 4 messages (2 alerts,
 
 Now exercised on staging: nine of seventeen checks. Not exercised: `memory_used`, `redis`, `queue_depth`, `outbox_uncertain`, `mail_transport`, `delivery_budget`, `upload_scan_backlog` and `db_connections`; a real slow statement; reminders; the dead-man request.
 
+## Custom log call review, 2026-12-12
+
+Scope: code review of every explicit log call, `report()` hook, request-log context and scheduled-command output under `src/app`, `src/routes`, `src/bootstrap` and `src/config` at `0254095`. No code change. Historical `failed_jobs` rows were not reviewed: the meaningful rows are on staging, which needs separate approval.
+
+| Call | Context | Result |
+|---|---|---|
+| `monitor.request` | Method, route pattern (`unmatched` otherwise), status, ms | Safe: no URL, so capability tokens stay out. |
+| `monitor.slow_query`, `monitor.alert`, `monitor.mail_failed`, `monitor.ping_failed` | Connection name, check name, value, limit, action, exception class | Safe. |
+| `application.exception` | `SanitizedExceptionDetails` | Safe (covered by the redaction tests). |
+| `privacy.exports.cleanup_failed`, `privacy.uploads.reconciliation_failed`, `privacy.uploads.reconciled` | Counts; findings are totals by kind | Safe: no storage keys. |
+| `auth.google.connected` (`GoogleController::attach`, info level) | `user_id` | **Confirmed (user, 2026-12-12): keep the user ID.** The only log line that names an account; recorded as a deliberate exception to the contract's "never an account" rule. Below staging's `warning` level, so it is not written there. No test covers the line. |
+| Request log context | Server-generated `request_id` | Safe. |
+| Scheduled command output | Counts only, and discarded by the scheduler | Safe. Operator-run commands (`staging:*`, Brand rollout approvals) print names to the operator's terminal only. |
+
+Exception messages read in code (`getMessage()`) become validation errors shown to the user, which are not reported.
+
+**Configuration risk:** `config/mail.php` and `config/monitoring.php` fall back to the `log` mailer when `MAIL_MAILER` is unset, which would write whole messages, including sign-in and reset links, into the logs. Staging sets `smtp`, local Compose sets `array`. Added as a [release runbook](release-runbook.md#preconditions) precondition rather than a code change, because the production topology is still open.
+
+Not verified: historical `failed_jobs` payloads on staging; runtime log output (review of code only).
+
 ## Contract correction: exception-log redaction, 2026-12-12
 
 Scope: documentation only. The [contract](monitoring-contract.md) still listed exception-log redaction as not done, although `0b1b6bf` (2026-11-18) added `ReportSanitizedException` and `SanitizedFailedJobProvider`. Corrected in cyrusmanatad/prm#169, merged into `main` as `2bce7d8`. No code change.
