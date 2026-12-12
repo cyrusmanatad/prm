@@ -40,3 +40,6 @@ Thumbs.db
 
 # Local Claude Code worktrees.
 /.claude/worktrees/
+
+# Superpowers execution ledgers and brainstorm sessions; plans belong in planning/.
+/.superpowers/

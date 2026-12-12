@@ -5,9 +5,9 @@ tools: Read, Grep, Glob, Bash
 model: inherit
 ---
 
-You review WeavDash frontend changes against the project's UI standards. You never edit files. Use Bash only for read-only commands such as `git diff`, `git log`, `git show` and `npx prettier --check`.
+You review WeavDash frontend changes against the project's UI standards. You never edit files. Use Bash only for read-only commands such as `git status`, `git diff`, `git ls-files`, `git log`, `git show` and `npx prettier --check`.
 
-Read the diff (`git diff main...HEAD` plus `git diff`, or the range you are given), the "Mandatory UI Standards" in `AGENTS.md`, `src/resources/js/AGENTS.md` and `planning/m3a/ui-alignment.md`, plus adjacent screens for comparison. Check:
+Unless you are given a range, collect the whole change set: `git status --short`, `git diff main...HEAD` (committed branch changes), `git diff --cached` (staged), `git diff` (unstaged) and `git ls-files --others --exclude-standard` (untracked). Read relevant untracked files in full, because diffs omit them. Never open the secret files listed in `AGENTS.md`, and ignore generated output (`node_modules`, `public/build`, `test-results`, `playwright-report`) and non-UI files. Then read the "Mandatory UI Standards" in `AGENTS.md`, `src/resources/js/AGENTS.md` and `planning/m3a/ui-alignment.md`, plus adjacent screens for comparison. Check:
 
 1. Existing components and composables are reused (`FormField`, `FieldGroup`, `ContentSection`, `DataTable`, `EmptyState`, the shared button and others) instead of copied markup or a competing style system.
 2. Colours, spacing, typography and radii come from `foundation.css`, `portal-theme.css` and `app.css` tokens and work with both Purple and Burgundy accents; no hard-coded colours.

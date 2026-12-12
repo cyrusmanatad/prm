@@ -21,7 +21,7 @@ Run npm and PHP commands from `src/`, and Compose commands from the repository r
 | `database/**` | `python3 scripts/check-postgres-schema.py`, migrate and grant (see below), RLS SQL suites, `phpunit -c phpunit.pgsql.xml`, relevant acceptance classes |
 | Tenant, role, privacy or authorization logic | Acceptance or Integration coverage of a denied cross-workspace case, even if PHP-only |
 | `composer.*`, `package*.json` | `composer validate --strict` and `composer audit`, or `node scripts/check-npm-audit.mjs` |
-| Markdown in `src/` | `npm run format:check:changed` (Prettier covers it) |
+| Markdown in `src/` | `npm run format:check -- <changed .md paths relative to src/>`; list them with `git diff --name-only --relative --diff-filter=ACMR main -- '*.md'` and `git ls-files --others --exclude-standard -- '*.md'` (`format:check:changed` skips Markdown) |
 | `planning/**`, root docs | Relative links resolve; indexes updated |
 
 ## 3. PostgreSQL suites need a disposable database
