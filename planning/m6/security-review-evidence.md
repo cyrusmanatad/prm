@@ -68,3 +68,34 @@ Details are held privately until each fix is merged.
 ### Not covered
 
 Live proxy configuration, staging environment values, SQL bodies of the MFA and session functions, and runtime checks. Slices 3–5 cover the remaining areas.
+
+## Slice 3: sharing and capabilities, 2026-12-12
+
+**Revision:** `src/` identical to `main` `a442020`. Read-only code review of Partner invitations and acceptance, reusable join links, onboarding invitation and return-link capabilities, public media kits, kit enquiries and lead links, Brand lead visibility (D38), Partner setup sharing, payout reveal and contract files (D45), and operator support access. An independent `tenancy-reviewer` reviewed the same code; its main claims were re-checked in the SQL and tests, and one was set aside because suspension already ends support grants. No tests, runtime, staging or edge checks were run in this slice.
+
+### Controls confirmed
+
+- Invitation, onboarding, return-link and lead-link tokens are 256-bit random values. They are stored only as SHA-256 hashes, travel in URL fragments or POST bodies, and expire. Outbox copies are encrypted and cleared once sent or cancelled.
+- Invitation acceptance needs a verified account whose email matches the invitation, owner or admin of a creator workspace, and a row lock. It is single use, and revocation that holds the lock first denies a waiting acceptance (`PartnershipSecurityTest`).
+- Issuing a join link replaces the previous one. Joining needs owner or admin of a creator workspace, a verified account and the membership lock; viewer, member and manager are refused (`JoinLinkTest`). Join codes are throttled 10 per minute.
+- Onboarding exchange is single use and opens a session of at most 24 hours bound to one request ID. Renewal deletes sessions, revocation denies a waiting capability, and capabilities see only their own request's rows (`OnboardingSecurityTest`, `OnboardingLifecycleTest`).
+- Public kits, kit images and enquiries are served only for a published, consented kit, and unpublished or suspended kits answer like a missing one (`KitEnquiriesTest`, `MediaKitImagesTest`). Lead and enquiry capture use idempotency keys and throttles.
+- A Brand reads a registered lead only while it is active, its partnership is active and neither side is suspended. Withdrawal, source deletion, partnership end and suspension remove access (`BrandLeadVisibilityTest`).
+- Payout secrets are encrypted with a separate key. Reveal requires Brand owner or admin, the account password, an active shared relationship, an audit entry and `no-store`; a Brand member is refused (`PartnerSetupTest`).
+- Support access requires the operator's own grant approved by a workspace owner. It is limited to the requested areas through a fixed projection, lasts at most 24 hours, is audited on every view and ends on workspace suspension or closure (`PlatformGovernanceTest`).
+- Every `SECURITY DEFINER` function on these paths fixes `search_path` and is not executable by `PUBLIC`.
+
+### Findings
+
+| Severity | Count | Status |
+| --- | --- | --- |
+| Critical | 0 | — |
+| High | 1 | Severity confirmed by the user 2026-12-12; fix before pilot; fix not yet approved |
+| Medium | 2 | Fixes not yet approved |
+| Low | 5 | Hygiene and defence in depth |
+
+Details are held privately until each fix is merged.
+
+### Not covered
+
+Upload content handling and scan-state integrity (slice 4), live throttling behind the proxy (see slice 2), runtime checks and `Integration/rls.sql` coverage of these tables, which rely on Acceptance tests as `weavdash_app` instead.
