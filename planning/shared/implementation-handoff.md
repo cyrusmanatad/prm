@@ -6,12 +6,12 @@ This page is the single resume point for Claude, Codex and human developers. Kee
 
 Updated: 2026-12-12. Facts below were checked against Git and the planning records on that date.
 
-- **`main`:** `65fd069` (2026-12-10), after cyrusmanatad/prm#160–#162 (AI agent configuration).
+- **`main`:** `d1cd40b` (2026-12-12), after cyrusmanatad/prm#163 (second M6-03 monitoring slice: host memory and slow statements).
 - **Staging:** the latest recorded rollout is images `54ad76f` (2026-12-06); later `main` merges are not recorded as deployed. See the [staging record](staging-deployment.md). Staging secret rotation after the 2026-11-19 incident remains pending.
 - **Handed to Claude (Proposal, 2026-12-06):** optional AI pitch drafting under [D08](decisions.md#d08-pitch-drafting-consent) and FUT-02 in the [task register](remaining-tasks.md). Data processing and retention terms and the pilot budget must be confirmed before integration.
 - **AI development configuration (2026-12-10):** shared conventions in `AGENTS.md` and nested `src/**/AGENTS.md`, shared skills in `.agents/skills/`, and Claude settings, agents and hooks in `.claude/`.
-- **M6-03 monitoring, second slice (2026-12-12, user-selected priority):** `memory_used` and `db_slow_queries` checks on branch `feat/monitoring-memory-slow-queries` from `65fd069`, uncommitted. Monitoring acceptance passes; full acceptance shows only five failures that also fail on `main` ([evidence](../m6/monitoring-evidence.md#second-slice-memory-and-slow-statements-2026-12-12)).
-- **Next step:** commit and open a PR for that branch after approval, then exercise both checks on staging after a separately approved rollout. Remaining M6-03 items (alert ownership, dead-man/uptime provider) are **Assumption / Open**.
+- **M6-03 monitoring, third slice (2026-12-12, user-selected priority):** `db_transaction_age` (oldest open runtime transaction) on branch `feat/monitoring-transaction-age` from `d1cd40b`, uncommitted. Monitoring acceptance passes; full acceptance shows only the five failures that also fail on `main` ([evidence](../m6/monitoring-evidence.md#third-slice-long-held-transactions-2026-12-12)).
+- **Next step:** commit and open a PR for that branch after approval, then exercise the memory, slow-statement and transaction-age checks on staging after a separately approved rollout. Remaining M6-03 items (alert ownership, dead-man/uptime provider) are **Assumption / Open**; container restarts are unobserved.
 
 ## How to resume
 

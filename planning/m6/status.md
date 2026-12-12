@@ -2,7 +2,9 @@
 
 # M6 Pilot and Production Readiness Status
 
-**M6-03 second slice (2026-12-12, local, uncommitted):** host memory and slow database statement checks on `feat/monitoring-memory-slow-queries` ([evidence](monitoring-evidence.md#second-slice-memory-and-slow-statements-2026-12-12)).
+**M6-03 third slice (2026-12-12, local, uncommitted):** long-held runtime transaction check `db_transaction_age` on `feat/monitoring-transaction-age` from `d1cd40b` ([evidence](monitoring-evidence.md#third-slice-long-held-transactions-2026-12-12)). Container restarts, alert ownership and the dead-man provider remain open.
+
+**M6-03 second slice (2026-12-12, merged in cyrusmanatad/prm#163):** host memory and slow database statement checks on `feat/monitoring-memory-slow-queries` ([evidence](monitoring-evidence.md#second-slice-memory-and-slow-statements-2026-12-12)).
 
 **M6-03 checkpoint (2026-11-18):** a first monitoring slice is implemented on `feat/monitoring`, based on `0adb9c7`: scheduled checks for worker/queue, failed jobs, outbox, schedules, upload scans, database connections, disk and request errors/latency, with email/log alerts, a dead-man request and request correlation IDs. See the [contract](monitoring-contract.md) and [local verification](monitoring-evidence.md). Deployed to staging from the unmerged branch and partly exercised there (2026-11-17 UTC); production alert ownership and the dead-man provider are undecided, so M6-03 and M6 remain open.
 

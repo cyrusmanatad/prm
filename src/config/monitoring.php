@@ -48,5 +48,7 @@ return [
         'http_errors' => ['limit' => (int) env('MONITORING_HTTP_ERRORS', 5), 'hold' => 0],
         'http_slow' => ['limit' => (int) env('MONITORING_HTTP_SLOW', 10), 'hold' => 0],
         'db_slow_queries' => ['limit' => (int) env('MONITORING_DB_SLOW_QUERIES', 10), 'hold' => 0],
+        // Requests and jobs (worker --timeout=60) finish well inside this; the value is already a duration, so no hold.
+        'db_transaction_age' => ['limit' => (int) env('MONITORING_DB_TRANSACTION_AGE', 300), 'hold' => 0],
     ],
 ];

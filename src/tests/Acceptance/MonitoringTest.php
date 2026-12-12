@@ -242,4 +242,34 @@ class MonitoringTest extends AcceptanceCase
         DB::select('SELECT 1');
         $this->assertSame($count, (int) Redis::connection()->hget('monitor:db:'.gmdate('YmdHi'), 'slow'));
     }
+
+    public function test_the_oldest_open_runtime_transaction_is_measured_by_age_only(): void
+    {
+        config(['database.connections.monitor_probe' => config('database.connections.pgsql')]);
+        $probe = DB::connection('monitor_probe');
+        try {
+            config(['monitoring.checks.db_transaction_age.limit' => 2]);
+            $baseline = app(Monitoring::class)->measure()['db_transaction_age'];
+            $this->assertSame(['value' => 0, 'breached' => false], $baseline);
+
+            // Another runtime session holds a transaction open; the evaluating session's own is excluded.
+            $probe->beginTransaction();
+            $probe->select("SELECT 'synthetic-statement-text'");
+            DB::beginTransaction();
+            sleep(3);
+            $measured = app(Monitoring::class)->measure()['db_transaction_age'];
+            DB::rollBack();
+            $this->assertTrue($measured['breached']);
+            $this->assertGreaterThanOrEqual(3, $measured['value']);
+            $this->assertLessThan(60, $measured['value']);
+
+            $probe->rollBack();
+            $this->assertSame(['value' => 0, 'breached' => false], app(Monitoring::class)->measure()['db_transaction_age']);
+        } finally {
+            while ($probe->transactionLevel() > 0) {
+                $probe->rollBack();
+            }
+            DB::purge('monitor_probe');
+        }
+    }
 }

@@ -36,6 +36,7 @@ class Monitoring
         'http_errors' => ['Requests are failing with server errors', 'responses in the last five minutes'],
         'http_slow' => ['Requests are slow', 'responses in the last five minutes'],
         'db_slow_queries' => ['Database statements are slow', 'statements in the last five minutes'],
+        'db_transaction_age' => ['A database transaction has been open too long', 'seconds open for the oldest'],
     ];
 
     /**
@@ -57,6 +58,7 @@ class Monitoring
             'schedule_lateness' => $snapshot['schedule_late'] ?? 0,
             'upload_scan_backlog' => $snapshot['uploads_pending'],
             'db_connections' => (int) floor(100 * $snapshot['db_connections'] / max(1, $snapshot['db_connection_limit'])),
+            'db_transaction_age' => $this->oldestTransactionAge(),
         ];
         $mailBudget = json_decode(DB::selectOne('SELECT app_mail_budget_snapshot() AS data')->data, true, flags: JSON_THROW_ON_ERROR);
         if ($mailBudget['enabled']) {
@@ -178,6 +180,19 @@ class Monitoring
         }
 
         return ['http_errors' => $errors, 'http_slow' => $slow, 'db_slow_queries' => $queries];
+    }
+
+    /**
+     * Seconds the oldest open transaction of another runtime session has been running, or 0 when there is none.
+     * PostgreSQL shows transaction start times only for sessions of the same role, so migration and operator
+     * sessions are not observed. Only the age is read: never the statement, client or session identity.
+     */
+    private function oldestTransactionAge(): int
+    {
+        return (int) DB::selectOne(
+            'SELECT coalesce(floor(extract(epoch FROM clock_timestamp()-min(xact_start))),0)::bigint AS age FROM pg_stat_activity'
+            .' WHERE datname=current_database() AND usename=current_user AND pid<>pg_backend_pid() AND xact_start IS NOT NULL'
+        )->age;
     }
 
     /** Percentage of host memory not available to new work, or null when /proc/meminfo cannot be read. */
