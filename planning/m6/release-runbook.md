@@ -7,6 +7,7 @@ Date: 2026-11-18. Scope: M6-04 preparation for the [readiness candidate](readine
 - Record the exact candidate commit and matching app/web image digests, current images, migration list and effective configuration parity across app/worker/scheduler. Build outside the VPS. The Redis installer verifies the pinned official 6.3.0 source checksum and retries incomplete downloads.
 - Close or explicitly resolve the current candidate's tests and dependency advisories. The unpatched picomatch advisory still fails the unchanged audit gate; a successful image build does not waive it.
 - Agree the environment, recipient scope, provider-wide usage allocation, disabled paid overage and activation window. The [approved budget targets](../m5/sending-budget-proposal.md) do not authorize deployment or purchases. Zero in old per-minute configuration means unlimited/unconfigured, not disabled delivery.
+- Set `MAIL_MAILER` (and `TRANSACTIONAL_MAIL_MAILER`/`MONITORING_MAILER` where used) to a real transport in app, worker and scheduler. Unset, Laravel falls back to the `log` mailer, which writes whole messages, including sign-in and reset links, into the logs. Nothing in the application refuses that fallback ([log review](monitoring-evidence.md#custom-log-call-review-2026-12-12)).
 - For live data, first resolve hosting/processing regions, privacy/retention, scanner requirements, operator ownership, recovery objectives and explicit rollout approval. Staging's unscanned-upload exception is not production acceptance.
 
 ## Backup and deployment order
