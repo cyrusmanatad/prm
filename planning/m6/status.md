@@ -2,6 +2,8 @@
 
 # M6 Pilot and Production Readiness Status
 
+**M6-03 second slice (2026-12-12, local, uncommitted):** host memory and slow database statement checks on `feat/monitoring-memory-slow-queries` ([evidence](monitoring-evidence.md#second-slice-memory-and-slow-statements-2026-12-12)).
+
 **M6-03 checkpoint (2026-11-18):** a first monitoring slice is implemented on `feat/monitoring`, based on `0adb9c7`: scheduled checks for worker/queue, failed jobs, outbox, schedules, upload scans, database connections, disk and request errors/latency, with email/log alerts, a dead-man request and request correlation IDs. See the [contract](monitoring-contract.md) and [local verification](monitoring-evidence.md). Deployed to staging from the unmerged branch and partly exercised there (2026-11-17 UTC); production alert ownership and the dead-man provider are undecided, so M6-03 and M6 remain open.
 
 **M5-08 checkpoint (2026-11-09, D30):** explicit approved follow-up email, opt-in account-only review notices, fair dispatch/leasing/backoff, configurable PostgreSQL budgets and scoped MFA operator diagnostics/resolutions are implemented on `m5/delivery-operations-2026-11-09`, based on `23f1f60`. See the [contract](../m5/delivery-operations-contract.md) and [local verification/environment](../m5/delivery-operations-evidence.md). **Next independent backend work: M5-10 synthetic recovery.** M5-09 provider trials, actual production rate/daily/spend limits, broader administration/small-screen/manual/CI and inherited release gates remain open; M5/M6 are incomplete. No shared/staging migration, real operator provisioning, external mail or deployment occurred. Older checkpoints below retain their historical scope.

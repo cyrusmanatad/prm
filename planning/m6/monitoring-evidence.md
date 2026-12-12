@@ -1,5 +1,21 @@
 **2026-11-18 local follow-up:** framework exception reporting and newly persisted database-UUID failed-job exception text now exclude messages, SQL/bindings, context and trace arguments. New mail-budget monitoring warns at 80% of either active allocation. Tests, scope and remaining custom-log/historical-payload/provider-spend limits are in [readiness evidence](readiness-evidence.md). Not deployed by this change; external alert ownership/provider and final checks remain open.
 
+## Second slice: memory and slow statements, 2026-12-12
+
+Scope: branch `feat/monitoring-memory-slow-queries`, working tree based on `65fd069`. Adds `memory_used` and `db_slow_queries` ([contract](monitoring-contract.md#signals)); no schema, route or UI change. Local verification only: not committed, deployed or exercised on staging. **M6-03 remains open.**
+
+Environment: disposable Compose project `weavdash-mon` (existing `weavdash-app` image with the working tree mounted, PHP 8.5.11, PostgreSQL 16, Redis, no ClamAV, no published ports), freshly migrated and granted.
+
+| Gate | Result |
+|---|---|
+| New tests failed first | `MonitoringTest`: the memory test errored (no `memory_used`) and the slow-statement test failed (no count) before the change. |
+| `MonitoringTest`, `MailBudgetTest`, `PlatformConsoleTest` | **38 tests / 654 assertions passed.** New cases: memory from a fixture `meminfo` (92% breached), omitted for a file without the fields and for a missing file; a slow statement increments the per-minute counter with a TTL, appears in `measure()`, and is logged with only `connection` and `ms` (no SQL, no binding value); disabled counting adds nothing. |
+| Full acceptance suite, fresh database | **292 tests / 6,915 assertions: 284 passed, 3 skipped, 5 failed.** The same five fail with the change stashed: two `MediaKitImagesTest` and one `OnboardingSecurityTest` case need ClamAV, `SyntheticRecoveryTest` SMTP disconnect (known fixture failure) and `ProfessionalHubTest::test_expired_public_profile_stays_readable_and_capture_is_paused` (404; not investigated). On a reused database `PresentationDatasetTest` also refuses to run, as designed. |
+| PHP unit/feature (in container) | **67 tests / 789 assertions passed.** |
+| `php -l`, Pint | Passed. |
+
+Not verified: staging exercise and alert mail for both checks, real slow-statement load, host-versus-container memory readings on the staging host, Integration suite and CI (no database change).
+
 # M6-03 monitoring verification — 2026-11-18
 
 Scope: first monitoring slice on `feat/monitoring`, working tree based on `0adb9c7`. [Contract](monitoring-contract.md). Local verification only: no staging or production migration, deployment or external mail. **M6-03 remains open.**

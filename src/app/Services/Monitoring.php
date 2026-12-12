@@ -31,9 +31,11 @@ class Monitoring
         'schedule_lateness' => ['Due schedules have not been materialized', 'seconds overdue for the oldest'],
         'upload_scan_backlog' => ['Uploaded documents are waiting for a scan result', 'documents'],
         'db_connections' => ['Database connections are near the server limit', 'percent of the limit'],
+        'memory_used' => ['Host memory is nearly exhausted', 'percent used'],
         'disk_used' => ['Storage is filling up', 'percent used'],
         'http_errors' => ['Requests are failing with server errors', 'responses in the last five minutes'],
         'http_slow' => ['Requests are slow', 'responses in the last five minutes'],
+        'db_slow_queries' => ['Database statements are slow', 'statements in the last five minutes'],
     ];
 
     /**
@@ -72,11 +74,16 @@ class Monitoring
             $values['disk_used'] = (int) floor(100 * ($total - $free) / $total);
         }
 
+        $memory = $this->memoryUsed();
+        if ($memory !== null) {
+            $values['memory_used'] = $memory;
+        }
+
         try {
             Redis::connection()->ping();
             $values['redis'] = 0;
             $values['queue_depth'] = Queue::connection('redis')->size((string) config('queue.connections.redis.queue', 'default'));
-            $values += $this->requestCounts();
+            $values += $this->windowCounts();
         } catch (Throwable) {
             $values['redis'] = 1;
         }
@@ -118,15 +125,38 @@ class Monitoring
     /** Count one finished request in the current minute. Never throws: telemetry must not break a response. */
     public function countRequest(int $status, float $milliseconds): void
     {
+        $fields = ['total'];
+        if ($status >= 500) {
+            $fields[] = 'errors';
+        }
+        if ($milliseconds >= config('monitoring.http.slow_ms')) {
+            $fields[] = 'slow';
+        }
+        $this->increment('monitor:http:', $fields);
+    }
+
+    /**
+     * Count and log one slow database statement. Only the connection name and duration are kept: the SQL and its
+     * bindings can hold tokens and personal data. Never throws: telemetry must not break the statement's caller.
+     */
+    public function countSlowQuery(string $connection, float $milliseconds): void
+    {
+        $this->increment('monitor:db:', ['slow']);
         try {
-            $key = 'monitor:http:'.gmdate('YmdHi');
-            Redis::connection()->pipeline(function ($pipe) use ($key, $status, $milliseconds) {
-                $pipe->hincrby($key, 'total', 1);
-                if ($status >= 500) {
-                    $pipe->hincrby($key, 'errors', 1);
-                }
-                if ($milliseconds >= config('monitoring.http.slow_ms')) {
-                    $pipe->hincrby($key, 'slow', 1);
+            Log::warning('monitor.slow_query', ['connection' => $connection, 'ms' => (int) $milliseconds]);
+        } catch (Throwable) {
+            // A failing log channel must not fail the query that was measured.
+        }
+    }
+
+    /** @param list<string> $fields */
+    private function increment(string $prefix, array $fields): void
+    {
+        try {
+            $key = $prefix.gmdate('YmdHi');
+            Redis::connection()->pipeline(function ($pipe) use ($key, $fields) {
+                foreach ($fields as $field) {
+                    $pipe->hincrby($key, $field, 1);
                 }
                 $pipe->expire($key, 900);
             });
@@ -135,17 +165,33 @@ class Monitoring
         }
     }
 
-    /** @return array{http_errors: int, http_slow: int} */
-    private function requestCounts(): array
+    /** @return array{http_errors: int, http_slow: int, db_slow_queries: int} */
+    private function windowCounts(): array
     {
-        $errors = $slow = 0;
+        $errors = $slow = $queries = 0;
         for ($minute = 0; $minute < config('monitoring.http.window_minutes'); $minute++) {
-            $bucket = Redis::connection()->hgetall('monitor:http:'.gmdate('YmdHi', time() - 60 * $minute));
+            $stamp = gmdate('YmdHi', time() - 60 * $minute);
+            $bucket = Redis::connection()->hgetall('monitor:http:'.$stamp);
             $errors += (int) ($bucket['errors'] ?? 0);
             $slow += (int) ($bucket['slow'] ?? 0);
+            $queries += (int) (Redis::connection()->hget('monitor:db:'.$stamp, 'slow') ?: 0);
         }
 
-        return ['http_errors' => $errors, 'http_slow' => $slow];
+        return ['http_errors' => $errors, 'http_slow' => $slow, 'db_slow_queries' => $queries];
+    }
+
+    /** Percentage of host memory not available to new work, or null when /proc/meminfo cannot be read. */
+    private function memoryUsed(): ?int
+    {
+        $content = @file_get_contents((string) config('monitoring.meminfo_path'));
+        if ($content === false
+            || ! preg_match('/^MemTotal:\s+(\d+) kB$/m', $content, $total)
+            || ! preg_match('/^MemAvailable:\s+(\d+) kB$/m', $content, $available)
+            || (int) $total[1] === 0) {
+            return null;
+        }
+
+        return (int) floor(100 * ((int) $total[1] - (int) $available[1]) / (int) $total[1]);
     }
 
     private function announce(string $action, string $name, ?int $value, int $limit): void

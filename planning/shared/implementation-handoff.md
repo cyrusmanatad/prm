@@ -4,13 +4,14 @@ This page is the single resume point for Claude, Codex and human developers. Kee
 
 ## Current state
 
-Updated: 2026-12-10. Facts below were checked against Git and the planning records on that date.
+Updated: 2026-12-12. Facts below were checked against Git and the planning records on that date.
 
-- **`main`:** `47a37e0` (2026-12-09), after cyrusmanatad/prm#158 (Purple default accent) and cyrusmanatad/prm#159 (vendored agent skills). No open pull requests.
+- **`main`:** `65fd069` (2026-12-10), after cyrusmanatad/prm#160–#162 (AI agent configuration).
 - **Staging:** the latest recorded rollout is images `54ad76f` (2026-12-06); later `main` merges are not recorded as deployed. See the [staging record](staging-deployment.md). Staging secret rotation after the 2026-11-19 incident remains pending.
 - **Handed to Claude (Proposal, 2026-12-06):** optional AI pitch drafting under [D08](decisions.md#d08-pitch-drafting-consent) and FUT-02 in the [task register](remaining-tasks.md). Data processing and retention terms and the pilot budget must be confirmed before integration.
 - **AI development configuration (2026-12-10):** shared conventions in `AGENTS.md` and nested `src/**/AGENTS.md`, shared skills in `.agents/skills/`, and Claude settings, agents and hooks in `.claude/`.
-- **Next step:** **Assumption / Open** — the user has not named the next priority. Confirm it, then use the [remaining tasks](remaining-tasks.md) register and the active milestone's `status.md`.
+- **M6-03 monitoring, second slice (2026-12-12, user-selected priority):** `memory_used` and `db_slow_queries` checks on branch `feat/monitoring-memory-slow-queries` from `65fd069`, uncommitted. Monitoring acceptance passes; full acceptance shows only five failures that also fail on `main` ([evidence](../m6/monitoring-evidence.md#second-slice-memory-and-slow-statements-2026-12-12)).
+- **Next step:** commit and open a PR for that branch after approval, then exercise both checks on staging after a separately approved rollout. Remaining M6-03 items (alert ownership, dead-man/uptime provider) are **Assumption / Open**.
 
 ## How to resume
 
