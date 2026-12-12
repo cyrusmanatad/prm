@@ -214,7 +214,7 @@ The console covers account and workspace directories, plans and assignments, not
 - **Support access needs the workspace owner's approval.** An operator requests read-only access to named record areas for at most 24 hours; an owner approves, declines or ends it at `/workspace/support-access`, linked from workspace settings.
 - **Cleanup is dry run only.** Operators mark synthetic accounts and workspaces and record a manifest of what a cleanup would touch. Nothing in the application deletes them.
 - **Suspension pauses, it does not delete.** The other party in a partnership sees it as Paused. Scheduled work and email that fall due during a suspension are skipped or cancelled and are not sent after reactivation.
-- **Diagnostics are not monitoring.** `/admin/operations` needs the scheduler running for its heartbeat and does not report worker, scanner or mail-provider health.
+- **Diagnostics are not monitoring.** `/admin/operations` needs the scheduler running for its heartbeat and does not report worker, scanner or mail-provider health. Alerting is the separate scheduled `monitor:check`; see the [monitoring contract](planning/m6/monitoring-contract.md).
 
 ## Durable partner invitation email (M5 first slice)
 

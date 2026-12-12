@@ -1,6 +1,6 @@
 # M6-03 Monitoring Contract
 
-Status: **first slice implemented, deployed to staging and partly exercised there (2026-11-17 UTC); M6-03 remains open.** Branch `feat/monitoring` (PR #34), based on `0adb9c7`. [Verification](monitoring-evidence.md). Source requirement: [operations](../shared/deployment-and-operations.md#recovery-observability-and-launch-gates) and [M6-03](../shared/remaining-tasks.md).
+Status: **three slices merged and deployed to staging as `27ea02b` (2026-12-12); nine of seventeen checks exercised there; M6-03 remains open.** The first slice (PR #34, 2026-11-17) added the scheduled checks, alert state, alerts and correlation IDs; the second (#163) host memory and slow statements; the third (#164) long-held transactions. [Verification](monitoring-evidence.md). Source requirement: [operations](../shared/deployment-and-operations.md#recovery-observability-and-launch-gates) and [M6-03](../shared/remaining-tasks.md).
 
 ## Approach
 
