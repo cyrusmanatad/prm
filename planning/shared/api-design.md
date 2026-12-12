@@ -80,7 +80,7 @@ These session/CSRF-protected web routes are implemented in `src/routes/web.php`;
 | `/professional`, `/professional/*`, `/professional/exports/{resource}` | [Professional hub contract](../professional/hub-contract.md) (PRO-04 exports); page URLs in the [portal navigation handoff](portal-navigation-home-handoff.md) |
 | `/{experience}/campaigns` (Brand and Partner) | [M7 campaign brief contract](../m7/campaign-brief-contract.md) |
 | `/{experience}/incentives` (Brand and Partner) | [M8 incentives contract](../m8/incentives-contract.md) |
-| `/{experience}/enablement`, `/enablement/files/{kind}/{file}` | [M8 Partner setup contract](../m8/partner-setup-contract.md#routes) (D45 Part A). Its route table omits `GET /enablement/files/{kind}/{file}`, which downloads a `template` or `submission` contract PDF as an attachment |
+| `/{experience}/enablement`, `/enablement/files/{kind}/{file}` | [M8 Partner setup contract](../m8/partner-setup-contract.md#routes) (D45 Part A) |
 | `/{portal}/login`, `/{portal}/register`, `/partnerships/*`, `/partner-invitations`, `/join`, `/partner-join-link` | [M3A portal contract](../m3a/portal-contract.md#identity-and-routes) |
 
 ## Administration routes
