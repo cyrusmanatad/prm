@@ -6,12 +6,13 @@ This page is the single resume point for Claude, Codex and human developers. Kee
 
 Updated: 2026-12-12. Facts below were checked against Git and the planning records on that date.
 
-- **`main`:** `d1cd40b` (2026-12-12), after cyrusmanatad/prm#163 (second M6-03 monitoring slice: host memory and slow statements).
+- **`main`:** `971b4a1` (2026-12-12), after cyrusmanatad/prm#163–#167 (M6-03 monitoring slices two and three, CI repairs, PHP security updates, WebKit menu focus fix). All seven CI checks pass on #164 and #167.
 - **Staging:** the latest recorded rollout is images `54ad76f` (2026-12-06); later `main` merges are not recorded as deployed. See the [staging record](staging-deployment.md). Staging secret rotation after the 2026-11-19 incident remains pending.
 - **Handed to Claude (Proposal, 2026-12-06):** optional AI pitch drafting under [D08](decisions.md#d08-pitch-drafting-consent) and FUT-02 in the [task register](remaining-tasks.md). Data processing and retention terms and the pilot budget must be confirmed before integration.
 - **AI development configuration (2026-12-10):** shared conventions in `AGENTS.md` and nested `src/**/AGENTS.md`, shared skills in `.agents/skills/`, and Claude settings, agents and hooks in `.claude/`.
-- **M6-03 monitoring, third slice (2026-12-12, user-selected priority):** `db_transaction_age` (oldest open runtime transaction) on branch `feat/monitoring-transaction-age` from `d1cd40b`, uncommitted. Monitoring acceptance passes; full acceptance shows only the five failures that also fail on `main` ([evidence](../m6/monitoring-evidence.md#third-slice-long-held-transactions-2026-12-12)).
-- **Next step:** commit and open a PR for that branch after approval, then exercise the memory, slow-statement and transaction-age checks on staging after a separately approved rollout. Remaining M6-03 items (alert ownership, dead-man/uptime provider) are **Assumption / Open**; container restarts are unobserved.
+- **M6-03 monitoring, third slice (2026-12-12, user-selected priority):** `db_transaction_age` (oldest open runtime transaction) merged in cyrusmanatad/prm#164 ([evidence](../m6/monitoring-evidence.md#third-slice-long-held-transactions-2026-12-12)). Not deployed.
+- **CI restored (2026-12-12):** Actions jobs had not started since billing failed while the repository was private; it is public again. Three failures that this had hidden are fixed: the source-copy scripts refused the `.claude/skills` symlinks (#165), `composer audit` flagged 16 advisories (#166: Laravel 13.46.0, Guzzle 8.7.0, commonmark 2.10.12, Carbon 3.15.2; Symfony stays on 7.4) and WebKit lost the confirmation dialog's initial focus when opened from a row menu (#167). The WebKit browser step still takes 12–15 minutes against its 900 s limit, so a slow runner can time out without a failed test.
+- **Next step:** exercise the memory, slow-statement and transaction-age checks on staging after a separately approved rollout of current `main`. Remaining M6-03 items (alert ownership, dead-man/uptime provider) are **Assumption / Open**; container restarts are unobserved.
 
 ## How to resume
 
