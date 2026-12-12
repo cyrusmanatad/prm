@@ -14,6 +14,11 @@ import string
 import subprocess
 import tempfile
 
+import sys
+
+sys.dont_write_bytecode = True  # Keep untracked __pycache__ out of the listing this script copies.
+from source_links import reviewed_symlink  # noqa: E402
+
 IMAGE = ('ghcr.io/gitleaks/gitleaks:v8.30.1@'
          'sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f')
 
@@ -71,11 +76,12 @@ def main():
         listed = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'],
                                 cwd=root, check=True, capture_output=True).stdout
         count = 0
-        for raw in set(listed.split(b'\0')) - {b''}:
-            relative = Path(os.fsdecode(raw))
+        paths = {Path(os.fsdecode(raw)) for raw in set(listed.split(b'\0')) - {b''}}
+        for relative in paths:
             original = root / relative
-            if original.is_symlink():
-                raise RuntimeError(f'Review source symlink before scanning: {relative}')
+            # In-checkout links are skipped: their listed targets are scanned at their real paths.
+            if reviewed_symlink(root, relative, paths):
+                continue
             if not original.is_file():
                 continue
             target = source / relative
