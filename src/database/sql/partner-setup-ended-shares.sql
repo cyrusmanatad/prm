@@ -16,6 +16,8 @@ BEGIN
   email = EXCLUDED.email, street = EXCLUDED.street, city = EXCLUDED.city, region = EXCLUDED.region, postal_code = EXCLUDED.postal_code,
   country = EXCLUDED.country, updated_by = EXCLUDED.updated_by, updated_at = now(), version = p.version + 1;
  snapshot := public.app_partner_profile_json(public.app_org());
+ -- Hold the active relationships so an ending that is in progress either commits first (and is skipped below) or waits.
+ PERFORM 1 FROM public.partnerships WHERE creator_org_id = public.app_org() AND status = 'active' ORDER BY id FOR SHARE;
  UPDATE public.partner_setup_shares s SET profile = snapshot, updated_at = now() WHERE s.creator_org_id = public.app_org() AND s.profile IS NOT NULL
   AND EXISTS (SELECT 1 FROM public.partnerships p WHERE p.id = s.partnership_id AND p.status = 'active');
  INSERT INTO public.audit_logs(id, org_id, actor_id, event, subject_id) VALUES (gen_random_uuid(), public.app_org(), public.app_actor(), 'partner_setup.profile_saved', public.app_org());
@@ -23,10 +25,3 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION app_save_setup_profile(integer,jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app_save_setup_profile(integer,jsonb) TO weavdash_app;
-
--- Repair. Before this fix, saves also refreshed ended relationships, so a former Brand could hold details it was never
--- given. The true last-shared copy is not kept anywhere, so such snapshots are cleared rather than restored
--- (Confirmed, user decision 2026-12-12). The Brand keeps the Partner's name and contracts. Untouched rows stay as they are.
-UPDATE public.partner_setup_shares s SET profile = NULL, shared_at = NULL
-FROM public.partnerships p
-WHERE p.id = s.partnership_id AND p.status = 'revoked' AND s.profile IS NOT NULL AND s.updated_at > p.revoked_at;
