@@ -100,3 +100,19 @@ DO $$ BEGIN
   REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.kit_enquiry_receipts FROM weavdash_app;
  END IF;
 END $$;
+
+-- Identity access (M6-05 S1-01): no deletes; updates and inserts only for the columns the runtime writes. Email
+-- verification and the authenticator change through their guarded functions. Skipped after a rollback.
+DO $$ BEGIN
+ IF to_regprocedure('public.app_verify_account_email(text)') IS NOT NULL THEN
+  REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.users FROM weavdash_app;
+  GRANT UPDATE (password, remember_token, appearance, registration_workspace_id, registration_workspace_kind,
+   registration_workspace_experience, updated_at) ON public.users TO weavdash_app;
+  REVOKE INSERT ON public.users FROM weavdash_app;
+  GRANT INSERT (name, email, password, remember_token, registration_workspace_id, registration_workspace_kind,
+   registration_workspace_experience, appearance, created_at, updated_at) ON public.users TO weavdash_app;
+  REVOKE UPDATE, TRUNCATE, REFERENCES, TRIGGER ON public.password_reset_tokens FROM weavdash_app;
+  REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.sessions FROM weavdash_app;
+  GRANT EXECUTE ON FUNCTION app_advance_authenticator_counter(bigint), app_enrol_authenticator(text,bigint), app_verify_account_email(text) TO weavdash_app;
+ END IF;
+END $$;

@@ -50,7 +50,11 @@ class PlatformController extends Controller
             if ($matched === null) {
                 throw ValidationException::withMessages(['code' => 'Enter a fresh authenticator code.']);
             }
-            DB::table('users')->where('id', $user->id)->update(['admin_totp_secret' => $encrypted, 'admin_totp_confirmed_at' => $user->admin_totp_confirmed_at ?? now(), 'admin_totp_counter' => $matched]);
+            if ($user->admin_totp_confirmed_at) {
+                DB::select('SELECT app_advance_authenticator_counter(?)', [$matched]);
+            } else {
+                DB::select('SELECT app_enrol_authenticator(?,?)', [$encrypted, $matched]);
+            }
             DB::select('SELECT app_platform_audit(?,?,?)', [$user->admin_totp_confirmed_at ? 'mfa.verified' : 'mfa.enrolled', (string) $user->id, 'Password and authenticator verified']);
             $request->session()->forget('platform_enrollment');
             $request->session()->regenerate();

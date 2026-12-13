@@ -9,6 +9,7 @@ use App\Services\PlatformAdministration;
 use App\Services\ScheduledNotifications;
 use App\Services\Workspaces;
 use App\Tenancy\TenantContext;
+use Database\Factories\UserFactory;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -189,7 +190,7 @@ class ProfessionalHubTest extends AcceptanceCase
         $user = User::where('email', $email)->firstOrFail();
         $this->assertSame('professional', $user->registration_workspace_experience);
         $this->get('/professional')->assertRedirect('/verify-email');
-        $user->markEmailAsVerified();
+        UserFactory::verify($user);
         $this->actingAs($user->fresh());
         $this->withSession(['portal' => null])->get('/portal/enter')->assertRedirect('/professional/home');
         $org = $this->control->table('memberships')->where('user_id', $user->id)->value('org_id');

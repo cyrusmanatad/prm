@@ -64,11 +64,11 @@ class AuthenticatorController extends Controller
                 return null;
             }
             if (! $setup) {
-                DB::table('users')->where('id', $id)->update(['admin_totp_counter' => $counter]);
+                DB::select('SELECT app_advance_authenticator_counter(?)', [$counter]);
 
                 return [];
             }
-            DB::table('users')->where('id', $id)->update(['admin_totp_secret' => $pending['secret'], 'admin_totp_confirmed_at' => now(), 'admin_totp_counter' => $counter]);
+            DB::select('SELECT app_enrol_authenticator(?,?)', [$pending['secret'], $counter]);
             $operator = json_decode(DB::selectOne('SELECT app_account_mfa_state() AS data')->data, true)['operator'];
             $codes = $operator ? [] : $this->authenticator->recoveryCodes();
             DB::select('SELECT app_account_set_recovery_codes(?::text[])', ['{'.implode(',', $codes).'}']);
@@ -124,7 +124,7 @@ class AuthenticatorController extends Controller
                 return null;
             }
             $codes = $this->authenticator->recoveryCodes();
-            DB::table('users')->where('id', $id)->update(['admin_totp_counter' => $counter]);
+            DB::select('SELECT app_advance_authenticator_counter(?)', [$counter]);
             DB::select('SELECT app_account_set_recovery_codes(?::text[])', ['{'.implode(',', $codes).'}']);
             DB::select('SELECT app_account_security_event(?)', ['recovery_codes.regenerated']);
 

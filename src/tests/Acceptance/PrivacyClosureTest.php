@@ -34,7 +34,13 @@ class PrivacyClosureTest extends AcceptanceCase
 
     private function person(bool $enrolled = true): User
     {
-        return User::factory()->create(['password' => Hash::make(self::PASSWORD), 'admin_totp_secret' => $enrolled ? encrypt(self::SECRET) : null, 'admin_totp_confirmed_at' => $enrolled ? now() : null]);
+        $user = User::factory()->create(['password' => Hash::make(self::PASSWORD)]);
+        if ($enrolled) {
+            // The runtime role cannot set up an authenticator directly (M6-05 S1-01).
+            $this->control->table('users')->where('id', $user->id)->update(['admin_totp_secret' => encrypt(self::SECRET), 'admin_totp_confirmed_at' => now()]);
+        }
+
+        return $user->refresh();
     }
 
     private function credentials(User $user): array
