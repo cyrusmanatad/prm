@@ -45,6 +45,7 @@ x-backend: &backend
     QUEUE_CONNECTION: redis
     CACHE_STORE: redis
     SESSION_DRIVER: database
+    SESSION_ENCRYPT: 'true'
     SESSION_SECURE_COOKIE: 'true'
     SESSION_COOKIE: ${SESSION_COOKIE:-weavdash_staging_session}
     MAIL_MAILER: smtp

@@ -147,7 +147,7 @@ Whether outbox items already claimed by a worker stop on closure (slice 5), actu
 | --- | --- | --- |
 | Critical | 0 | — |
 | High | 0 | — |
-| Medium | 4 | Fixes not yet approved |
+| Medium | 4 | [S5-01](#s5-01-fix-secrets-kept-out-of-the-session) fixed on branch `fix/session-secrets`, pending merge; the other three not yet approved |
 | Low | 4 | Hygiene, documentation and one behaviour to confirm |
 
 Details are held privately until each fix is merged. The review of historical staging `failed_jobs` rows stays a separate approval in the [monitoring contract](monitoring-contract.md).
@@ -158,7 +158,7 @@ Redis persistence and access control, staging log level, and runtime checks. Whi
 
 ## Review summary after slices 1–5
 
-All five planned slices are done at `main` revisions `13aa4bc`–`2481add`. Across them: **0 Critical, 2 High** (both user-confirmed, fix before pilot), **17 Medium and 18 Low**. The slice 3 High is fixed and merged in cyrusmanatad/prm#189 ([below](#s3-01-fix-profile-edits-reaching-ended-relationships)); the slice 1 High is fixed and merged in cyrusmanatad/prm#192 ([below](#s1-01-fix-narrowly-scoped-identity-access)). Both High findings are fixed; no Medium or Low fix has been made. Each fix is a separate Level 3 change that needs approval, and later features need a delta pass. M6-05 stays open until the High findings are fixed and Medium and Low findings are fixed or accepted with a recorded reason. Who accepts residual risk remains **Assumption / Open** under M6-06 and M6-09.
+All five planned slices are done at `main` revisions `13aa4bc`–`2481add`. Across them: **0 Critical, 2 High** (both user-confirmed, fix before pilot), **17 Medium and 18 Low**. The slice 3 High is fixed and merged in cyrusmanatad/prm#189 ([below](#s3-01-fix-profile-edits-reaching-ended-relationships)); the slice 1 High is fixed and merged in cyrusmanatad/prm#192 ([below](#s1-01-fix-narrowly-scoped-identity-access)). Both High findings are fixed. The first Medium fix, S5-01, is on branch `fix/session-secrets` ([below](#s5-01-fix-secrets-kept-out-of-the-session)), pending merge. Each fix is a separate Level 3 change that needs approval, and later features need a delta pass. M6-05 stays open until the High findings are fixed and Medium and Low findings are fixed or accepted with a recorded reason. Who accepts residual risk remains **Assumption / Open** under M6-06 and M6-09.
 
 ## S3-01 fix: profile edits reaching ended relationships
 
@@ -226,3 +226,34 @@ Date 2026-12-13. Branch `fix/identity-access`, base `6e1563f`, commits `7221647`
 - **Deployment order:** the migration and the code must ship together, and a rollback must take both back. Old code fails against the new grants (MFA and email verification); new code fails without the functions.
 - Staging: the migration and grant run need separate authorization; not done.
 - A refused counter in a race would surface as a server error rather than a validation message; the callers lock the account row first, so it is not expected to occur.
+
+## S5-01 fix: secrets kept out of the session
+
+Date 2026-12-13. Branch `fix/session-secrets`, base `55e24c2`. Level 3 (privacy and secrets); the user approved the plan and its three decisions on 2026-12-13, including turning on session encryption.
+
+- **Finding (Medium):** when a payout method save failed validation (for example a wrong password), Laravel redirected back and flashed the input except the `dontFlash` list, which did not include `value`. The account number, mobile number or PayPal email was then stored in plaintext in `sessions.payload` until the next request, against the Partner setup contract rule that secrets never enter flash messages. `recovery_code` on the authenticator recovery step was flashed the same way. Session encryption was off. A new Acceptance test observed the plaintext payout value in the stored payload before the fix.
+- **Fix:**
+  - `bootstrap/app.php`: `dontFlash` adds `recovery_code` and `value`. Only the payout form uses a top-level `value` field, and the frontend never reads flashed input, so no screen changes.
+  - Session payloads are encrypted at rest: `config/session.php` defaults `encrypt` to `true`, `compose.yaml` and `compose.staging.yaml` set `SESSION_ENCRYPT: 'true'` in the runtime environment (which overrides `env_file`), and `.env.example` now says `true`.
+- **Rollout effect (Confirmed by the user 2026-12-13):** existing plaintext sessions cannot be decrypted and are treated as empty, so every user signs in once more after the rollout; rolling back has the same effect. In-progress MFA enrolment, Google linking and join steps held in the session restart. Rotating `APP_KEY` without `APP_PREVIOUS_KEYS` also signs everyone out, as it already did for cookies.
+- **Local environments:** a developer `src/.env` copied from the old example still says `SESSION_ENCRYPT=false`. Compose overrides it, but commands run outside Compose (for example `php artisan serve` on the host) keep sessions unencrypted until that line is changed.
+
+### Verification (disposable Compose project `weavdash-s501`)
+
+| Check | Result |
+| --- | --- |
+| New tests written first: payout save and recovery code flash tests, encrypted payload test (Acceptance, as `weavdash_app`, raw row read through the control connection) | All three failed before the fix (the stored payload held the payout value and the Partner's name in plaintext), pass after |
+| `SessionConfigTest` (SQLite): the config default with no `SESSION_ENCRYPT` set | Fails with the old default, passes after |
+| Acceptance (`phpunit.acceptance.xml`) | 304 tests, 7,099 assertions, 3 skipped; one failure, the known `SyntheticRecoveryTest` SMTP case. `PartnerSetupTest` and `OwnerMfaTest` rerun after the review follow-ups: OK, 19 tests |
+| Integration (`phpunit.pgsql.xml`) | OK, 45 tests, 923 assertions |
+| Unit and Feature (SQLite) | 68 passed |
+| `php -l`, `pint --test` on changed PHP | Pass |
+| `tenancy-reviewer` | No blocking or Medium issue. Low: the encrypted-payload test passes on either the Compose setting or the config default; fixed by adding `SessionConfigTest` for the default. The test now also deletes its session row |
+| Security review (independent agent; `/security-review` not run) | No vulnerability found. No other secret field is flashed, and nothing reads `sessions.payload` (revocation deletes by `user_id`). Notes on rollout sign-out and old local `.env` files are recorded above |
+| Browser, desktop and mobile, branch app on the disposable project with `session.encrypt` true | `enablement.spec.ts` (Partner setup, wrong-password error, reveal, contract) 2 passed; `owner-mfa.spec.ts` with owner MFA enforced and `REQUIRE_OWNER_MFA=1` 2 passed |
+
+### Not verified
+
+- CI on the PR, including WebKit.
+- Staging: the one-time sign-out and the `compose.staging.yaml` change need a separately authorized rollout; not done.
+- Personal, non-secret fields (emails, phone, address, reasons) are still flashed on validation failure, now only in encrypted form. Flashing no input at all would need a separate decision.
