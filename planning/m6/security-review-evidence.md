@@ -90,7 +90,7 @@ Live proxy configuration, staging environment values, SQL bodies of the MFA and 
 | Severity | Count | Status |
 | --- | --- | --- |
 | Critical | 0 | — |
-| High | 1 | Severity confirmed by the user 2026-12-12; **fixed** on branch `fix/partner-profile-snapshot` ([S3-01](#s3-01-fix-profile-edits-reaching-ended-relationships)) |
+| High | 1 | Severity confirmed by the user 2026-12-12; **fixed** in cyrusmanatad/prm#189 ([S3-01](#s3-01-fix-profile-edits-reaching-ended-relationships)) |
 | Medium | 2 | Fixes not yet approved |
 | Low | 5 | Hygiene and defence in depth |
 
@@ -158,11 +158,11 @@ Redis persistence and access control, staging log level, and runtime checks. Whi
 
 ## Review summary after slices 1–5
 
-All five planned slices are done at `main` revisions `13aa4bc`–`2481add`. Across them: **0 Critical, 2 High** (both user-confirmed, fix before pilot), **17 Medium and 18 Low**. The slice 3 High is fixed on branch `fix/partner-profile-snapshot` ([below](#s3-01-fix-profile-edits-reaching-ended-relationships)); no other fix has been made. Each fix is a separate Level 3 change that needs approval, and later features need a delta pass. M6-05 stays open until the High findings are fixed and Medium and Low findings are fixed or accepted with a recorded reason. Who accepts residual risk remains **Assumption / Open** under M6-06 and M6-09.
+All five planned slices are done at `main` revisions `13aa4bc`–`2481add`. Across them: **0 Critical, 2 High** (both user-confirmed, fix before pilot), **17 Medium and 18 Low**. The slice 3 High is fixed and merged in cyrusmanatad/prm#189 ([below](#s3-01-fix-profile-edits-reaching-ended-relationships)); no other fix has been made. Each fix is a separate Level 3 change that needs approval, and later features need a delta pass. M6-05 stays open until the High findings are fixed and Medium and Low findings are fixed or accepted with a recorded reason. Who accepts residual risk remains **Assumption / Open** under M6-06 and M6-09.
 
 ## S3-01 fix: profile edits reaching ended relationships
 
-Date 2026-12-12. Branch `fix/partner-profile-snapshot`, base `871e918`, commits `e016568` and `bfa667d`. Level 3, plan approved by the user for native execution.
+Date 2026-12-12. Branch `fix/partner-profile-snapshot`, base `871e918`, commits `e016568` and `bfa667d`; merged 2026-12-13 in cyrusmanatad/prm#189 as `de8adad`. Level 3, plan approved by the user for native execution.
 
 - **Finding (High, Confirmed by the user 2026-12-12):** `app_save_setup_profile` refreshed every shared profile snapshot of the Partner, including those of ended relationships. After either side ended a relationship, later Partner edits (phone, email, address) reached the former Brand, though the contract promises only the profile as last shared.
 - **Fix:** migration `2026_12_12_000001_freeze_ended_partner_setup_shares` redefines the function (`database/sql/partner-setup-ended-shares.sql`). A save refreshes only shares whose relationship is active, and first locks the Partner's active relationships `FOR SHARE`, so an ending in progress either commits first and is skipped, or waits.
@@ -186,7 +186,7 @@ Date 2026-12-12. Branch `fix/partner-profile-snapshot`, base `871e918`, commits 
 
 ### Not verified
 
-- The full Acceptance suite was not rerun after the final test-only timestamp fix; the `PartnerSetupTest` class was.
+- Locally, the full Acceptance suite was not rerun after the final test-only timestamp fix. CI on #189 ran it in all four clean-setup jobs and the backend job: all seven checks pass, after one rerun of `clean-setup (desktop)` (an unrelated `MonitoringTest` timing flake, fixed in cyrusmanatad/prm#190) and `clean-setup (webkit-desktop)` (the known 900 s browser limit).
 - Staging: the migration and its repair need a separately authorized migration run; how many staging rows the repair clears is unknown.
 - A save that started before an ending but committed after it under the old function has `updated_at` before `revoked_at` and is not cleared (accepted limitation, under-clears).
 
