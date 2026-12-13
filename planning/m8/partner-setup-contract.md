@@ -19,7 +19,7 @@
   - Partner owners and admins edit the profile and payout methods, change sharing, and upload signed copies.
   - Brand owners and admins upload templates, accept or request a new copy, reveal payout details and acknowledge changes.
   - Other members of either workspace read. Viewers cannot write.
-- **Profile sharing:** the share row stores a snapshot that is refreshed whenever the Partner saves the profile. The Brand reads only the snapshot. Stopping sharing clears it. After a relationship ends, the snapshot stays readable to the Brand as the last shared profile.
+- **Profile sharing:** the share row stores a snapshot that is refreshed whenever the Partner saves the profile, for active relationships only. The Brand reads only the snapshot. Stopping sharing clears it. After a relationship ends, the snapshot stays readable to the Brand as the last shared profile, and later edits no longer reach it (M6-05 S3-01, [evidence](../m6/security-review-evidence.md#s3-01-fix-profile-edits-reaching-ended-relationships)). Snapshots refreshed after an end before that fix were cleared (**Confirmed**, user decision 2026-12-12).
 - **Payout sharing:**
   - Shares at most one method per relationship. The Brand reads the masked snapshot only while the relationship is active and both workspaces are available, enforced by row security.
   - The full secret comes only from `app_reveal_payout(relationship)`. It requires a Brand owner or admin and an active share, writes the `payout_method.revealed` audit entry, and returns the ciphertext, which PHP decrypts.
@@ -40,7 +40,7 @@
   - Downloads check row visibility, the scan state and the checksum, and are served as attachments with `nosniff` and a sandbox CSP.
 - **Relationship end:**
   - The payout share stops being readable and revealable.
-  - The Brand keeps the profile snapshot, templates and submissions.
+  - The Brand keeps the profile snapshot as last shared, templates and submissions. Profile edits after the end do not reach it.
   - The Partner keeps its profile, methods and own submissions, but can no longer download that Brand's template or upload to it.
 - **Audit:** profile saved, method added, changed and removed, share changed, payout revealed, change acknowledged, template uploaded, signed copy uploaded, contract accepted, new copy requested.
 - **Privacy:**

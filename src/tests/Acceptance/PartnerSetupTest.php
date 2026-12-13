@@ -8,6 +8,7 @@ use App\Services\UploadScanner;
 use App\Services\Workspaces;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Support\BrandFixture;
@@ -168,6 +169,76 @@ class PartnerSetupTest extends AcceptanceCase
         $panel->assertJsonPath('panel.payout', null)->assertJsonPath('panel.profile.business_name', 'Maya Chen Studio');
         $this->getJson('/brand/enablement?show=ended')->assertJsonPath('partners.0.active', false)->assertJsonPath('figures.partners', 0);
         $this->assertSame([], app(TenantContext::class)->run($brand->id, $bo, fn () => \DB::table('partner_payout_shares')->get()->all()));
+    }
+
+    public function test_profile_edits_after_a_relationship_ends_do_not_reach_the_former_brand(): void
+    {
+        [$brand, $bo, $partner, $po, $relationship] = $this->setUpPair();
+        [$other, $oo] = $this->brand();
+        $current = $this->connect($oo, $po);
+        $this->as($partner, $po)->putJson("/partner/enablement/shares/$relationship", ['profile' => true, 'method' => null])->assertOk();
+        $this->putJson("/partner/enablement/shares/$current", ['profile' => true, 'method' => null])->assertOk();
+
+        // The Partner ends one relationship, then changes its contact details.
+        $this->deleteJson("/partnerships/$relationship")->assertOk();
+        $frozen = $this->control->table('partner_setup_shares')->where('partnership_id', $relationship)->value('updated_at');
+        $this->putJson('/partner/enablement/profile', $this->profile(['version' => 1, 'phone' => '+63 917 000 1111', 'city' => 'Pasig']))->assertOk();
+
+        // The former Brand keeps the profile as last shared; the current Brand sees the change.
+        $this->as($brand, $bo)->getJson("/brand/enablement?partner=$relationship")->assertOk()
+            ->assertJsonPath('panel.active', false)->assertJsonPath('panel.profile.city', 'Quezon City')
+            ->assertJsonPath('panel.profile.phone', '+63 917 555 0142')
+            ->assertJsonMissing(['text' => 'Details updated']);
+        $this->assertEquals($frozen, $this->control->table('partner_setup_shares')->where('partnership_id', $relationship)->value('updated_at'));
+        $this->as($other, $oo)->getJson("/brand/enablement?partner=$current")->assertJsonPath('panel.profile.city', 'Pasig')
+            ->assertJsonPath('panel.profile.phone', '+63 917 000 1111');
+        // Neither Brand reads the other's relationship.
+        $this->getJson("/brand/enablement?partner=$relationship")->assertNotFound();
+        $this->as($brand, $bo)->getJson("/brand/enablement?partner=$current")->assertNotFound();
+    }
+
+    public function test_snapshots_refreshed_after_a_relationship_ended_are_cleared_once(): void
+    {
+        [, , $partner, $po, $first] = $this->setUpPair();
+        [$brandB, $kept] = $this->brand();
+        [$brandC, $stale] = $this->brand();
+        [$brandD, $late] = $this->brand();
+        $shares = ['active' => $first, 'kept' => $this->connect($kept, $po), 'stale' => $this->connect($stale, $po), 'late' => $this->connect($late, $po)];
+        foreach ($shares as $relationship) {
+            $this->as($partner, $po)->putJson("/partner/enablement/shares/$relationship", ['profile' => true, 'method' => null])->assertOk();
+        }
+        $this->deleteJson('/partnerships/'.$shares['kept'])->assertOk();
+        $this->deleteJson('/partnerships/'.$shares['stale'])->assertOk();
+        $this->deleteJson('/partnerships/'.$shares['late'])->assertOk();
+        // Reproduce rows written before the fix. "stale": a profile save refreshed it after the relationship ended, so
+        // its time matches that save's audit entry. "late": its last write after the end time was a sharing change that
+        // committed while the ending waited, which is a genuine last-shared copy.
+        foreach (['stale' => 1, 'late' => 2] as $kind => $minutes) {
+            $at = Carbon::parse($this->control->table('partnerships')->where('id', $shares[$kind])->value('revoked_at'))
+                ->addMinutes($minutes)->format('Y-m-d H:i:s.uP');
+            $this->control->table('partner_setup_shares')->where('partnership_id', $shares[$kind])
+                ->update(['profile' => json_encode(['business_name' => 'Maya Chen Studio', 'city' => 'Pasig']), 'updated_at' => $at]);
+            if ($kind === 'stale') {
+                $this->control->table('audit_logs')->insert(['id' => (string) Str::uuid(), 'org_id' => $po, 'actor_id' => $partner->id,
+                    'event' => 'partner_setup.profile_saved', 'subject_id' => $po, 'occurred_at' => $at]);
+            }
+        }
+        $untouched = [$shares['active'], $shares['kept'], $shares['late']];
+        $before = $this->control->table('partner_setup_shares')->whereIn('partnership_id', $untouched)->orderBy('partnership_id')->get()->all();
+
+        $repair = file_get_contents(database_path('sql/partner-setup-ended-shares-repair.sql'));
+        $this->control->unprepared($repair);
+        $this->control->unprepared($repair);
+
+        $this->assertEquals($before, $this->control->table('partner_setup_shares')->whereIn('partnership_id', $untouched)->orderBy('partnership_id')->get()->all());
+        $cleared = $this->control->table('partner_setup_shares')->where('partnership_id', $shares['stale'])->first();
+        $this->assertNull($cleared->profile);
+        $this->assertNull($cleared->shared_at);
+        $this->as($brandC, $stale)->getJson('/brand/enablement?partner='.$shares['stale'])->assertOk()
+            ->assertJsonPath('panel.profile', null)->assertJsonPath('panel.partner_name', $cleared->partner_name);
+        $this->as($brandB, $kept)->getJson('/brand/enablement?partner='.$shares['kept'])->assertJsonPath('panel.profile.city', 'Quezon City');
+        $this->getJson('/brand/enablement?partner='.$shares['stale'])->assertNotFound();
+        $this->as($brandD, $late)->getJson('/brand/enablement?partner='.$shares['late'])->assertJsonPath('panel.profile.city', 'Pasig');
     }
 
     public function test_contract_template_signed_copy_review_and_downloads_follow_the_flow_and_stay_scoped(): void
