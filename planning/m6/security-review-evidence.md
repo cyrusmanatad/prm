@@ -147,7 +147,7 @@ Whether outbox items already claimed by a worker stop on closure (slice 5), actu
 | --- | --- | --- |
 | Critical | 0 | — |
 | High | 0 | — |
-| Medium | 4 | [S5-01](#s5-01-fix-secrets-kept-out-of-the-session) fixed on branch `fix/session-secrets`, pending merge; the other three not yet approved |
+| Medium | 4 | [S5-01](#s5-01-fix-secrets-kept-out-of-the-session) **fixed** in cyrusmanatad/prm#195; the other three not yet approved |
 | Low | 4 | Hygiene, documentation and one behaviour to confirm |
 
 Details are held privately until each fix is merged. The review of historical staging `failed_jobs` rows stays a separate approval in the [monitoring contract](monitoring-contract.md).
@@ -158,7 +158,7 @@ Redis persistence and access control, staging log level, and runtime checks. Whi
 
 ## Review summary after slices 1–5
 
-All five planned slices are done at `main` revisions `13aa4bc`–`2481add`. Across them: **0 Critical, 2 High** (both user-confirmed, fix before pilot), **17 Medium and 18 Low**. The slice 3 High is fixed and merged in cyrusmanatad/prm#189 ([below](#s3-01-fix-profile-edits-reaching-ended-relationships)); the slice 1 High is fixed and merged in cyrusmanatad/prm#192 ([below](#s1-01-fix-narrowly-scoped-identity-access)). Both High findings are fixed. The first Medium fix, S5-01, is on branch `fix/session-secrets` ([below](#s5-01-fix-secrets-kept-out-of-the-session)), pending merge. Each fix is a separate Level 3 change that needs approval, and later features need a delta pass. M6-05 stays open until the High findings are fixed and Medium and Low findings are fixed or accepted with a recorded reason. Who accepts residual risk remains **Assumption / Open** under M6-06 and M6-09.
+All five planned slices are done at `main` revisions `13aa4bc`–`2481add`. Across them: **0 Critical, 2 High** (both user-confirmed, fix before pilot), **17 Medium and 18 Low**. The slice 3 High is fixed and merged in cyrusmanatad/prm#189 ([below](#s3-01-fix-profile-edits-reaching-ended-relationships)); the slice 1 High is fixed and merged in cyrusmanatad/prm#192 ([below](#s1-01-fix-narrowly-scoped-identity-access)). Both High findings are fixed. The first Medium fix, S5-01, is merged in cyrusmanatad/prm#195 ([below](#s5-01-fix-secrets-kept-out-of-the-session)). Each fix is a separate Level 3 change that needs approval, and later features need a delta pass. M6-05 stays open until the High findings are fixed and Medium and Low findings are fixed or accepted with a recorded reason. Who accepts residual risk remains **Assumption / Open** under M6-06 and M6-09.
 
 ## S3-01 fix: profile edits reaching ended relationships
 
@@ -229,7 +229,7 @@ Date 2026-12-13. Branch `fix/identity-access`, base `6e1563f`, commits `7221647`
 
 ## S5-01 fix: secrets kept out of the session
 
-Date 2026-12-13. Branch `fix/session-secrets`, base `55e24c2`. Level 3 (privacy and secrets); the user approved the plan and its three decisions on 2026-12-13, including turning on session encryption.
+Date 2026-12-13. Branch `fix/session-secrets`, base `55e24c2`, commits `168c351` (fix) and `8721e01` (browser fixture), plus a temporary trace setting and its revert (`0070749`, `f5ebef7`); merged 2026-12-13 in cyrusmanatad/prm#195 as `7eefa24`. Level 3 (privacy and secrets); the user approved the plan and its three decisions on 2026-12-13, including turning on session encryption.
 
 - **Finding (Medium):** when a payout method save failed validation (for example a wrong password), Laravel redirected back and flashed the input except the `dontFlash` list, which did not include `value`. The account number, mobile number or PayPal email was then stored in plaintext in `sessions.payload` until the next request, against the Partner setup contract rule that secrets never enter flash messages. `recovery_code` on the authenticator recovery step was flashed the same way. Session encryption was off. A new Acceptance test observed the plaintext payout value in the stored payload before the fix.
 - **Fix:**
@@ -252,9 +252,10 @@ Date 2026-12-13. Branch `fix/session-secrets`, base `55e24c2`. Level 3 (privacy 
 | Security review (independent agent; `/security-review` not run) | No vulnerability found. No other secret field is flashed, and no application code reads `sessions.payload` (revocation deletes by `user_id`); neither review covered the browser fixtures, where CI found one reader. Notes on rollout sign-out and old local `.env` files are recorded above |
 | Browser, desktop and mobile, branch app on the disposable project with `session.encrypt` true | `enablement.spec.ts` (Partner setup, wrong-password error, reveal, contract) 2 passed; `owner-mfa.spec.ts` with owner MFA enforced and `REQUIRE_OWNER_MFA=1` 2 passed; `join-links.spec.ts` 4 passed after the fixture fix below |
 | CI on the first push (`168c351`) | `backend` and `components` pass. `join-links.spec.ts` "existing identity … can join from Professional" failed on mobile, WebKit desktop and WebKit mobile (76 or 75 other browser tests passed): its CLI fixture `tests/Browser/join-context-fixture.php` rewrote the raw session payload as plain JSON. The fixture now decrypts and re-encrypts when `session.encrypt` is on. `clean-setup (desktop)` failed before checkout code ran, on a 403 from the runner's Microsoft package repository |
+| CI on later pushes | WebKit mobile timed out twice in `brand-lead-visibility.spec.ts` (180 s test limit), then passed; a run with traces kept showed a click stalled behind a hovered toast, which pauses its auto-close, until the test limit. A rerun of `main` at the same time passed; per-job suite times for this PR stayed within the range of earlier `main` runs (0.97–1.40 against 0.99–1.41 of the control), and toast and flash behaviour is the same with encryption on and off. Final head `f5ebef7`: all seven checks pass after one rerun of two jobs that hit time limits without a failing test |
 
 ### Not verified
 
-- CI on the PR, including WebKit.
 - Staging: the one-time sign-out and the `compose.staging.yaml` change need a separately authorized rollout; not done.
 - Personal, non-secret fields (emails, phone, address, reasons) are still flashed on validation failure, now only in encrypted form. Flashing no input at all would need a separate decision.
+- Browser clicks have no action timeout, so a click blocked by a hovered toast stalls until the test limit instead of failing fast. A separate test change could add a short action timeout or dismiss toasts first.
