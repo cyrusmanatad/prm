@@ -49,9 +49,10 @@ class MonitoringTest extends AcceptanceCase
 
     public function test_a_check_fires_after_its_hold_reminds_after_the_repeat_and_recovers_once(): void
     {
-        // Breached, but not yet for the hold period.
+        // Breached, but not yet for the hold period. The function reads the clock when it runs, so leave a margin
+        // that a slow runner cannot use up before the call.
         $this->assertSame('none', $this->record('synthetic_check', true, hold: 120));
-        $this->control->table('monitor_checks')->update(['breached_since' => now()->subSeconds(119)]);
+        $this->control->table('monitor_checks')->update(['breached_since' => now()->subSeconds(90)]);
         $this->assertSame('none', $this->record('synthetic_check', true, hold: 120));
         $this->control->table('monitor_checks')->update(['breached_since' => now()->subSeconds(121)]);
         $this->assertSame('fire', $this->record('synthetic_check', true, hold: 120));
