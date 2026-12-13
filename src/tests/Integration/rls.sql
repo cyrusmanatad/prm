@@ -409,3 +409,54 @@ DO $$ DECLARE unsafe text; BEGIN
     END IF;
 END $$;
 SELECT 'RLS_CHECKS_PASSED';
+-- M6-05 S1-01: the runtime keeps only the identity access the framework and the app use. Protected account
+-- columns change only through guarded functions.
+SET ROLE weavdash_app;
+DO $$ DECLARE s text; BEGIN
+    FOREACH s IN ARRAY ARRAY[
+        'UPDATE public.users SET admin_totp_confirmed_at = now() WHERE false',
+        'UPDATE public.users SET admin_totp_secret = ''x'' WHERE false',
+        'UPDATE public.users SET admin_totp_counter = 1 WHERE false',
+        'UPDATE public.users SET email_verified_at = now() WHERE false',
+        'UPDATE public.users SET email = ''x@example.test'' WHERE false',
+        'UPDATE public.users SET name = ''x'' WHERE false',
+        'DELETE FROM public.users WHERE false',
+        'TRUNCATE public.users CASCADE',
+        'UPDATE public.password_reset_tokens SET token = ''x'' WHERE false',
+        'INSERT INTO public.users (name, email, password, email_verified_at) SELECT ''x'', ''x@example.test'', ''x'', now() WHERE false',
+        'INSERT INTO public.users (name, email, password, admin_totp_confirmed_at) SELECT ''x'', ''x@example.test'', ''x'', now() WHERE false'
+    ] LOOP
+        BEGIN
+            EXECUTE s;
+            RAISE EXCEPTION 'runtime identity write allowed: %', s USING ERRCODE = 'P0001';
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END;
+    END LOOP;
+END $$;
+RESET ROLE;
+DO $$ DECLARE missing text; unsafe text; BEGIN
+    -- What the framework and the app still need.
+    SELECT string_agg(c, ', ') INTO missing FROM unnest(ARRAY['password','remember_token','appearance','registration_workspace_id',
+        'registration_workspace_kind','registration_workspace_experience','updated_at']) c
+        WHERE NOT has_column_privilege('weavdash_app', 'public.users', c, 'UPDATE');
+    IF missing IS NOT NULL THEN RAISE EXCEPTION 'runtime lost a needed users update: %', missing; END IF;
+    SELECT string_agg(t || ':' || p, ', ') INTO missing FROM (VALUES ('users','SELECT'),('sessions','SELECT'),('sessions','INSERT'),('sessions','UPDATE'),
+        ('sessions','DELETE'),('password_reset_tokens','SELECT'),('password_reset_tokens','INSERT'),('password_reset_tokens','DELETE')) v(t, p)
+        WHERE NOT has_table_privilege('weavdash_app', 'public.' || t, p);
+    IF missing IS NOT NULL THEN RAISE EXCEPTION 'runtime lost needed identity access: %', missing; END IF;
+    SELECT string_agg(t || ':' || p, ', ') INTO unsafe FROM unnest(ARRAY['users','sessions','password_reset_tokens']) t, unnest(ARRAY['TRUNCATE','REFERENCES','TRIGGER']) p
+        WHERE has_table_privilege('weavdash_app', 'public.' || t, p);
+    IF unsafe IS NOT NULL THEN RAISE EXCEPTION 'runtime keeps identity table privileges: %', unsafe; END IF;
+    SELECT string_agg(p.oid::regprocedure::text, ', ') INTO unsafe FROM pg_proc p
+        WHERE p.proname IN ('app_advance_authenticator_counter','app_enrol_authenticator','app_verify_account_email')
+        AND (NOT p.prosecdef OR NOT coalesce(p.proconfig::text,'') LIKE '%search_path=pg_catalog, public%' OR has_function_privilege('public', p.oid, 'EXECUTE')
+             OR NOT has_function_privilege('weavdash_app', p.oid, 'EXECUTE'));
+    IF unsafe IS NOT NULL THEN RAISE EXCEPTION 'identity function without fixed search path, definer rights, runtime execute or with PUBLIC execute: %', unsafe; END IF;
+    IF (SELECT count(*) FROM pg_proc WHERE proname IN ('app_advance_authenticator_counter','app_enrol_authenticator','app_verify_account_email')) <> 3 THEN
+        RAISE EXCEPTION 'identity functions missing';
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.account_security_events'::regclass AND contype = 'f' AND confdeltype <> 'a') THEN
+        RAISE EXCEPTION 'deleting an account still cascades into account_security_events';
+    END IF;
+END $$;
+SELECT 'IDENTITY_ACCESS_CHECKS_PASSED';

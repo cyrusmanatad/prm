@@ -48,10 +48,10 @@ class PlatformAdministration
         if (! Hash::check($password, $user->password)) {
             throw ValidationException::withMessages(['password' => 'Enter your current password.']);
         }
-        abort_unless($user->admin_totp_secret, 403);
+        abort_unless($user->admin_totp_secret && $user->admin_totp_confirmed_at, 403);
         $counter = app(Authenticator::class)->match(decrypt($user->admin_totp_secret), $user->admin_totp_counter, $code);
         if ($counter !== null) {
-            DB::table('users')->where('id', $user->id)->update(['admin_totp_counter' => $counter]);
+            DB::select('SELECT app_advance_authenticator_counter(?)', [$counter]);
 
             return;
         }

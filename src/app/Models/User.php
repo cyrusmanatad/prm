@@ -25,6 +25,23 @@ class User extends Authenticatable implements MustVerifyEmail
         app(PrivacyAccess::class)->mail((int) $this->id, fn () => $this->notify(new VerifyEmail));
     }
 
+    /**
+     * On PostgreSQL the runtime cannot write `email_verified_at`; the guarded function verifies the request actor's
+     * current address (M6-05 S1-01). Call it inside a TenantContext for this account.
+     */
+    public function markEmailAsVerified(): bool
+    {
+        $connection = $this->getConnection();
+        if ($connection->getDriverName() !== 'pgsql') {
+            return parent::markEmailAsVerified();
+        }
+        $changed = (bool) $connection->selectOne('SELECT app_verify_account_email(?) AS changed', [$this->email])->changed;
+        $this->forceFill(['email_verified_at' => $connection->table('users')->where('id', $this->id)->value('email_verified_at')]);
+        $this->syncOriginalAttribute('email_verified_at');
+
+        return $changed;
+    }
+
     public function sendPasswordResetNotification($token): void
     {
         app(PrivacyAccess::class)->mail((int) $this->id, fn () => $this->notify(new ResetPassword($token)));

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\PrivacyExportData;
 use App\Services\Workspaces;
 use App\Tenancy\TenantContext;
+use Database\Factories\UserFactory;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -202,7 +203,7 @@ class PortalTest extends TestCase
         $user = User::where('email', $email)->firstOrFail();
         $this->assertCount(0, app(Workspaces::class)->listing($user->id));
         $this->post('/logout')->assertRedirect('/login');
-        $user->markEmailAsVerified();
+        UserFactory::verify($user);
         // Brand registration leads to a request for review and creates no workspace (D37).
         $this->actingAs($user)->get('/portal/enter')->assertRedirect('/brand/requests');
         $this->get('/portal/enter')->assertRedirect('/brand/requests');

@@ -56,7 +56,7 @@ class PrivacyExports
                 if ($counter === null) {
                     return ['field' => 'code', 'message' => 'Enter a fresh authenticator code.'];
                 }
-                DB::table('users')->where('id', $actor)->update(['admin_totp_counter' => $counter]);
+                DB::select('SELECT app_advance_authenticator_counter(?)', [$counter]);
             }
 
             return ['basis' => $this->basis($user)];
