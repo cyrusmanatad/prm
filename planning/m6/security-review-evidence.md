@@ -29,7 +29,7 @@ An independent `tenancy-reviewer` assessed the raw audit output and the SQL; its
 | Severity | Count | Status |
 | --- | --- | --- |
 | Critical | 0 | — |
-| High | 1 | Severity confirmed by the user 2026-12-12; fix before pilot; fix not yet approved |
+| High | 1 | Severity confirmed by the user 2026-12-12; **fixed** on branch `fix/identity-access` ([S1-01](#s1-01-fix-narrowly-scoped-identity-access)) |
 | Medium | 2 | One is the per-function review that slices 2–5 cover |
 | Low | 2 | Hygiene |
 
@@ -158,7 +158,7 @@ Redis persistence and access control, staging log level, and runtime checks. Whi
 
 ## Review summary after slices 1–5
 
-All five planned slices are done at `main` revisions `13aa4bc`–`2481add`. Across them: **0 Critical, 2 High** (both user-confirmed, fix before pilot), **17 Medium and 18 Low**. The slice 3 High is fixed and merged in cyrusmanatad/prm#189 ([below](#s3-01-fix-profile-edits-reaching-ended-relationships)); no other fix has been made. Each fix is a separate Level 3 change that needs approval, and later features need a delta pass. M6-05 stays open until the High findings are fixed and Medium and Low findings are fixed or accepted with a recorded reason. Who accepts residual risk remains **Assumption / Open** under M6-06 and M6-09.
+All five planned slices are done at `main` revisions `13aa4bc`–`2481add`. Across them: **0 Critical, 2 High** (both user-confirmed, fix before pilot), **17 Medium and 18 Low**. The slice 3 High is fixed and merged in cyrusmanatad/prm#189 ([below](#s3-01-fix-profile-edits-reaching-ended-relationships)); the slice 1 High is fixed on branch `fix/identity-access` ([below](#s1-01-fix-narrowly-scoped-identity-access)), not yet merged; no other fix has been made. Each fix is a separate Level 3 change that needs approval, and later features need a delta pass. M6-05 stays open until the High findings are fixed and Medium and Low findings are fixed or accepted with a recorded reason. Who accepts residual risk remains **Assumption / Open** under M6-06 and M6-09.
 
 ## S3-01 fix: profile edits reaching ended relationships
 
@@ -190,3 +190,40 @@ Date 2026-12-12. Branch `fix/partner-profile-snapshot`, base `871e918`, commits 
 - Staging: the migration and its repair need a separately authorized migration run; how many staging rows the repair clears is unknown.
 - A save that started before an ending but committed after it under the old function has `updated_at` before `revoked_at` and is not cleared (accepted limitation, under-clears).
 
+
+## S1-01 fix: narrowly scoped identity access
+
+Date 2026-12-13. Branch `fix/identity-access`, base `6e1563f`. Level 3; the user approved the plan and its five decisions on 2026-12-13.
+
+- **Finding (High, Confirmed by the user 2026-12-12):** `users`, `sessions` and `password_reset_tokens` have no RLS and the runtime role held full `SELECT`, `INSERT`, `UPDATE` and `DELETE` on them through the blanket grant. Runtime SQL reached through an injection or logic bug could delete accounts (cascading into append-only `account_security_events`), mark an email as verified, or set `users.admin_totp_confirmed_at`, which the database operator checks treat as MFA enrolment. The database design requires narrowly scoped identity access.
+- **Fix:** migration `2026_12_13_000001_narrow_identity_access` loads `database/sql/identity-access.sql`, mirrored in `runtime-grants.sql`:
+  - `users`: no `DELETE`, `TRUNCATE`, `REFERENCES` or `TRIGGER`; `UPDATE` only on `password`, `remember_token`, `appearance`, `registration_workspace_*` and `updated_at`; `INSERT` without `email_verified_at` and `admin_totp_*`. `password_reset_tokens` loses `UPDATE`; `sessions` keeps row access for the session driver.
+  - `email_verified_at` and `admin_totp_*` change only through `SECURITY DEFINER` functions on the request actor's own row: `app_verify_account_email` (requires the account's current address, sets the time once), `app_enrol_authenticator` (requires a secret) and `app_advance_authenticator_counter` (enrolled accounts only, strictly forward). The authenticator controllers, operator step-up, privacy export verification and `User::markEmailAsVerified` call them; email verification now runs inside the account's `TenantContext`.
+  - `account_security_events.user_id` no longer cascades: an account with security history cannot be deleted, not even by the table owner.
+- **Decisions (Confirmed by the user 2026-12-13):** the functions check shape, not the TOTP code, which PHP verifies, and runtime SQL can still set the actor and call them; runtime keeps reading `users.password` and the `sessions` rows (accepted residual risk; owner to be named under M6-06/M6-09).
+- **Console tools:** decision 5 planned console-only functions for `platform:grant`, `staging:bootstrap` and the presentation seeders. All three already refuse to run unless connected as `weavdash_migrator`, which owns the tables and is unaffected by runtime grants, so they are unchanged and no console functions were added.
+- **Fixtures:** `UserFactory` inserts accounts unverified when the role may not insert `email_verified_at`, then verifies them through the function. This covers the Acceptance, Integration and runtime-role browser fixtures without a control connection. Four test files that set protected columns as the runtime role now use the control connection or the function. The SQLite feature test keeps the tampered-link denial; the valid-link case moved to Acceptance, because verifying needs PostgreSQL.
+- **Rollback:** `down()` loads `identity-access-down.sql`: drops the functions, restores the cascade and the previous table grants. No data is discarded. The `runtime-grants.sql` block is skipped once the functions are gone.
+
+### Verification (disposable Compose project `weavdash-s101`)
+
+| Check | Result |
+| --- | --- |
+| New checks written first: `rls.sql` identity block and `IdentityAccessTest` (6 tests) | Failed before the fix (direct writes allowed, functions missing), pass after |
+| `rls-fixtures.sql` + `rls.sql` on a fresh database | `RLS_CHECKS_PASSED`, `IDENTITY_ACCESS_CHECKS_PASSED` |
+| Integration (`phpunit.pgsql.xml`) | OK, 45 tests, 923 assertions |
+| Acceptance (`phpunit.acceptance.xml`) | 301 tests, 7,064 assertions, 3 skipped; one failure, the known `SyntheticRecoveryTest` SMTP case |
+| Unit and Feature (SQLite) | 67 passed after moving the valid-link case to Acceptance |
+| `migrate:rollback --step=1`, grants, then migrate and grants again | Grants and cascade restored, then narrowed again; functions dropped and recreated |
+| `php -l`, `pint --test` on changed PHP | Pass |
+| `tenancy-reviewer` | No blocking or Medium issue. One Low fixed: operator step-up now also requires `admin_totp_confirmed_at`, so a secret without confirmation is refused with 403 instead of a database error; the five affected Acceptance classes then passed (48 tests) |
+| Security review (independent agent; `/security-review` not run) | No vulnerability or regression found |
+| Browser, desktop and mobile, branch app on the disposable project | `foundation.spec.ts` (registration, verification, recovery, session revocation) 4 passed; `administration.spec.ts` (operator enrolment and step-up) 31 passed, 1 skipped; `owner-mfa.spec.ts` with owner MFA enforced and `REQUIRE_OWNER_MFA=1` 2 passed. A first combined run with enforcement on failed the foundation and administration specs, which expect owners to reach `/workspaces` without enforcement; they pass with the standard setting |
+
+### Not verified
+
+- WebKit and the other browser specs were not run on this branch.
+- The full Acceptance suite was not rerun after the final step-up guard change and the moved valid-link test; the affected classes were.
+- **Deployment order:** the migration and the code must ship together, and a rollback must take both back. Old code fails against the new grants (MFA and email verification); new code fails without the functions.
+- Staging: the migration and grant run need separate authorization.
+- A refused counter in a race would surface as a server error rather than a validation message; the callers lock the account row first, so it is not expected to occur.
