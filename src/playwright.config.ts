@@ -14,7 +14,7 @@ export default defineConfig({
     reporter: [['list'], ['json', { outputFile: 'test-results/results.json' }]],
     use: {
         baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:8000',
-        trace: 'retain-on-failure', // TEMPORARY: diagnose the WebKit mobile timeout on #195; revert before merge.
+        trace: 'off',
         screenshot: 'off',
     },
     projects: [
