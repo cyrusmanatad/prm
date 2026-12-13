@@ -29,7 +29,7 @@ An independent `tenancy-reviewer` assessed the raw audit output and the SQL; its
 | Severity | Count | Status |
 | --- | --- | --- |
 | Critical | 0 | — |
-| High | 1 | Severity confirmed by the user 2026-12-12; **fixed** on branch `fix/identity-access` ([S1-01](#s1-01-fix-narrowly-scoped-identity-access)) |
+| High | 1 | Severity confirmed by the user 2026-12-12; **fixed** in cyrusmanatad/prm#192 ([S1-01](#s1-01-fix-narrowly-scoped-identity-access)) |
 | Medium | 2 | One is the per-function review that slices 2–5 cover |
 | Low | 2 | Hygiene |
 
@@ -158,7 +158,7 @@ Redis persistence and access control, staging log level, and runtime checks. Whi
 
 ## Review summary after slices 1–5
 
-All five planned slices are done at `main` revisions `13aa4bc`–`2481add`. Across them: **0 Critical, 2 High** (both user-confirmed, fix before pilot), **17 Medium and 18 Low**. The slice 3 High is fixed and merged in cyrusmanatad/prm#189 ([below](#s3-01-fix-profile-edits-reaching-ended-relationships)); the slice 1 High is fixed on branch `fix/identity-access` ([below](#s1-01-fix-narrowly-scoped-identity-access)), not yet merged; no other fix has been made. Each fix is a separate Level 3 change that needs approval, and later features need a delta pass. M6-05 stays open until the High findings are fixed and Medium and Low findings are fixed or accepted with a recorded reason. Who accepts residual risk remains **Assumption / Open** under M6-06 and M6-09.
+All five planned slices are done at `main` revisions `13aa4bc`–`2481add`. Across them: **0 Critical, 2 High** (both user-confirmed, fix before pilot), **17 Medium and 18 Low**. The slice 3 High is fixed and merged in cyrusmanatad/prm#189 ([below](#s3-01-fix-profile-edits-reaching-ended-relationships)); the slice 1 High is fixed and merged in cyrusmanatad/prm#192 ([below](#s1-01-fix-narrowly-scoped-identity-access)). Both High findings are fixed; no Medium or Low fix has been made. Each fix is a separate Level 3 change that needs approval, and later features need a delta pass. M6-05 stays open until the High findings are fixed and Medium and Low findings are fixed or accepted with a recorded reason. Who accepts residual risk remains **Assumption / Open** under M6-06 and M6-09.
 
 ## S3-01 fix: profile edits reaching ended relationships
 
@@ -193,7 +193,7 @@ Date 2026-12-12. Branch `fix/partner-profile-snapshot`, base `871e918`, commits 
 
 ## S1-01 fix: narrowly scoped identity access
 
-Date 2026-12-13. Branch `fix/identity-access`, base `6e1563f`. Level 3; the user approved the plan and its five decisions on 2026-12-13.
+Date 2026-12-13. Branch `fix/identity-access`, base `6e1563f`, commits `7221647` and `c15c5a0`, then `main` merged in after the Pint security update (cyrusmanatad/prm#193); merged 2026-12-13 in cyrusmanatad/prm#192 as `625961c`. Level 3; the user approved the plan and its five decisions on 2026-12-13.
 
 - **Finding (High, Confirmed by the user 2026-12-12):** `users`, `sessions` and `password_reset_tokens` have no RLS and the runtime role held full `SELECT`, `INSERT`, `UPDATE` and `DELETE` on them through the blanket grant. Runtime SQL reached through an injection or logic bug could delete accounts (cascading into append-only `account_security_events`), mark an email as verified, or set `users.admin_totp_confirmed_at`, which the database operator checks treat as MFA enrolment. The database design requires narrowly scoped identity access.
 - **Fix:** migration `2026_12_13_000001_narrow_identity_access` loads `database/sql/identity-access.sql`, mirrored in `runtime-grants.sql`:
@@ -222,8 +222,7 @@ Date 2026-12-13. Branch `fix/identity-access`, base `6e1563f`. Level 3; the user
 
 ### Not verified
 
-- WebKit and the other browser specs were not run on this branch.
-- The full Acceptance suite was not rerun after the final step-up guard change and the moved valid-link test; the affected classes were.
+- Locally, the full Acceptance suite was not rerun after the final step-up guard change and the moved valid-link test; the affected classes were. CI on #192 (head `533066c`) then ran the backend job and all four clean-setup jobs, including WebKit: all seven checks pass. The first CI run had stopped at `composer audit` on a new `laravel/pint` advisory that also failed `main`, fixed in #193.
 - **Deployment order:** the migration and the code must ship together, and a rollback must take both back. Old code fails against the new grants (MFA and email verification); new code fails without the functions.
-- Staging: the migration and grant run need separate authorization.
+- Staging: the migration and grant run need separate authorization; not done.
 - A refused counter in a race would surface as a server error rather than a validation message; the callers lock the account row first, so it is not expected to occur.
