@@ -13,11 +13,15 @@ if (PHP_SAPI !== 'cli' || ! $app->environment(['local', 'testing']) || ! preg_ma
     throw new RuntimeException('Synthetic local join identity required.');
 }
 $user = User::where('email', $email)->firstOrFail();
+// Session payloads are encrypted at rest unless the environment opts out.
+$encrypted = (bool) config('session.encrypt');
 foreach (DB::table('sessions')->where('user_id', $user->id)->get() as $session) {
-    $data = json_decode(base64_decode($session->payload), true, flags: JSON_THROW_ON_ERROR);
+    $raw = base64_decode($session->payload);
+    $data = json_decode($encrypted ? decrypt($raw) : $raw, true, flags: JSON_THROW_ON_ERROR);
     if (isset($data['partnership_join'])) {
         $data['partnership_join']['expires'] = time() - 1;
-        DB::table('sessions')->where('id', $session->id)->update(['payload' => base64_encode(json_encode($data, JSON_THROW_ON_ERROR))]);
+        $json = json_encode($data, JSON_THROW_ON_ERROR);
+        DB::table('sessions')->where('id', $session->id)->update(['payload' => base64_encode($encrypted ? encrypt($json) : $json)]);
     }
 }
 echo "Expired synthetic join context.\n";

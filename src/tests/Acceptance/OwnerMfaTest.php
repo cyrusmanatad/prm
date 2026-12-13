@@ -168,6 +168,16 @@ class OwnerMfaTest extends AcceptanceCase
         $this->assertSame(9, $this->control->table('account_recovery_codes')->where('user_id', $owner->id)->whereNull('used_at')->count());
     }
 
+    public function test_a_failed_recovery_code_is_not_kept_in_the_session(): void
+    {
+        [$owner] = $this->owner();
+        $this->enroll($owner);
+        $this->fresh($owner)->from('/account/authenticator')->post('/account/authenticator/recover', ['recovery_code' => 'ABCDE-FGHIJ', 'remember' => 'kept'])
+            ->assertRedirect('/account/authenticator')->assertSessionHasErrors('recovery_code');
+        $this->assertSame('kept', session()->getOldInput('remember'));
+        $this->assertFalse(session()->hasOldInput('recovery_code'));
+    }
+
     public function test_recovery_codes_are_regenerated_and_an_authenticator_replaced_only_from_a_verified_session(): void
     {
         [$owner] = $this->owner();

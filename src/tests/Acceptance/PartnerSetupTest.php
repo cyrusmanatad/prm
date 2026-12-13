@@ -145,6 +145,37 @@ class PartnerSetupTest extends AcceptanceCase
         $this->assertTrue($this->control->table('audit_logs')->where('event', 'payout_method.revealed')->where('subject_id', $relationship)->where('org_id', $bo)->exists());
     }
 
+    public function test_a_failed_payout_save_keeps_the_payout_value_and_password_out_of_the_session(): void
+    {
+        [$partner, $po] = $this->creator();
+        // A wrong password, then a malformed value: both redirect back with the other fields flashed.
+        foreach ([['value' => '09175550142', 'password' => 'wrong-password'], ['value' => '0917555014x', 'password' => self::PASSWORD]] as $attempt) {
+            $this->as($partner, $po)->from('/partner/enablement')->post('/partner/enablement/payout-methods', ['kind' => 'gcash', 'holder_name' => 'Maya Chen', ...$attempt])
+                ->assertRedirect('/partner/enablement')->assertSessionHasErrors();
+            $this->assertSame('Maya Chen', session()->getOldInput('holder_name'));
+            $this->assertFalse(session()->hasOldInput('value'));
+            $this->assertFalse(session()->hasOldInput('password'));
+            $this->flushSession();
+        }
+    }
+
+    public function test_a_session_written_after_a_failed_payout_save_is_encrypted_at_rest(): void
+    {
+        [$partner, $po] = $this->creator();
+        // The runtime driver; the Acceptance configuration otherwise keeps sessions in memory.
+        config(['session.driver' => 'database']);
+        $this->as($partner, $po)->from('/partner/enablement')->post('/partner/enablement/payout-methods', ['kind' => 'gcash', 'holder_name' => 'Maya Chen Payee',
+            'value' => '09175550142', 'password' => 'wrong-password'])->assertRedirect('/partner/enablement');
+        $id = app('session')->driver('database')->getId();
+        $payload = base64_decode((string) $this->control->table('sessions')->where('id', $id)->value('payload'), true);
+        $this->assertNotEmpty($payload);
+        $this->assertStringNotContainsString('Maya Chen Payee', $payload);
+        $this->assertStringNotContainsString('09175550142', $payload);
+        $this->assertStringNotContainsString('active_org_id', $payload);
+        $this->assertArrayHasKey('mac', json_decode(base64_decode($payload), true) ?? []);
+        $this->control->table('sessions')->where('id', $id)->delete();
+    }
+
     public function test_a_changed_payout_method_is_flagged_until_acknowledged_and_disappears_when_the_relationship_ends(): void
     {
         [$brand, $bo, $partner, $po, $relationship, $method] = $this->setUpPair();
