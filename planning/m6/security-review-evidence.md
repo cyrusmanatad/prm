@@ -249,8 +249,9 @@ Date 2026-12-13. Branch `fix/session-secrets`, base `55e24c2`. Level 3 (privacy 
 | Unit and Feature (SQLite) | 68 passed |
 | `php -l`, `pint --test` on changed PHP | Pass |
 | `tenancy-reviewer` | No blocking or Medium issue. Low: the encrypted-payload test passes on either the Compose setting or the config default; fixed by adding `SessionConfigTest` for the default. The test now also deletes its session row |
-| Security review (independent agent; `/security-review` not run) | No vulnerability found. No other secret field is flashed, and nothing reads `sessions.payload` (revocation deletes by `user_id`). Notes on rollout sign-out and old local `.env` files are recorded above |
-| Browser, desktop and mobile, branch app on the disposable project with `session.encrypt` true | `enablement.spec.ts` (Partner setup, wrong-password error, reveal, contract) 2 passed; `owner-mfa.spec.ts` with owner MFA enforced and `REQUIRE_OWNER_MFA=1` 2 passed |
+| Security review (independent agent; `/security-review` not run) | No vulnerability found. No other secret field is flashed, and no application code reads `sessions.payload` (revocation deletes by `user_id`); neither review covered the browser fixtures, where CI found one reader. Notes on rollout sign-out and old local `.env` files are recorded above |
+| Browser, desktop and mobile, branch app on the disposable project with `session.encrypt` true | `enablement.spec.ts` (Partner setup, wrong-password error, reveal, contract) 2 passed; `owner-mfa.spec.ts` with owner MFA enforced and `REQUIRE_OWNER_MFA=1` 2 passed; `join-links.spec.ts` 4 passed after the fixture fix below |
+| CI on the first push (`168c351`) | `backend` and `components` pass. `join-links.spec.ts` "existing identity … can join from Professional" failed on mobile, WebKit desktop and WebKit mobile (76 or 75 other browser tests passed): its CLI fixture `tests/Browser/join-context-fixture.php` rewrote the raw session payload as plain JSON. The fixture now decrypts and re-encrypts when `session.encrypt` is on. `clean-setup (desktop)` failed before checkout code ran, on a 403 from the runner's Microsoft package repository |
 
 ### Not verified
 
