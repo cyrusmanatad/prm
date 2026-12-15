@@ -66,7 +66,7 @@ class PrivacyExports
             throw ValidationException::withMessages([$result['field'] => $result['message']]);
         }
         $this->authenticator->passed($actor);
-        $request->session()->regenerate();
+        $request->session()->regenerate(destroy: true);
         $request->session()->put('privacy_verified', ['actor' => $actor, 'at' => time(), 'basis' => $result['basis']]);
     }
 

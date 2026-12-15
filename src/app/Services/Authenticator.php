@@ -34,7 +34,7 @@ class Authenticator
 
     public function prove(Request $request): void
     {
-        $request->session()->regenerate();
+        $request->session()->regenerate(destroy: true);
         $request->session()->put('account_mfa', ['user' => (int) $request->user()->id, 'at' => time()]);
     }
 

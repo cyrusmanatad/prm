@@ -39,7 +39,7 @@ class PlatformController extends Controller
     {
         $data = $request->validate(['password' => ['required', 'string'], 'code' => ['required', 'regex:/^[0-9]{6}$/D']]);
 
-        return $admin->run($request, function ($grant) use ($request, $data, $admin) {
+        $grant = $admin->run($request, function ($grant) use ($request, $data) {
             $user = DB::table('users')->where('id', $request->user()->id)->lockForUpdate()->first();
             abort_unless(Hash::check($data['password'], $user->password), 403);
             $pending = $request->session()->get('platform_enrollment');
@@ -56,16 +56,18 @@ class PlatformController extends Controller
                 DB::select('SELECT app_enrol_authenticator(?,?)', [$encrypted, $matched]);
             }
             DB::select('SELECT app_platform_audit(?,?,?)', [$user->admin_totp_confirmed_at ? 'mfa.verified' : 'mfa.enrolled', (string) $user->id, 'Password and authenticator verified']);
-            $request->session()->forget('platform_enrollment');
-            $request->session()->regenerate();
-            // Password and a fresh code also satisfy the account's sign-in check.
-            $request->session()->put('account_mfa', ['user' => (int) $user->id, 'at' => time()]);
-            $request->session()->put('platform_mfa', ['user' => $user->id, 'version' => $grant->version, 'until' => time() + 900]);
 
-            DB::select("SELECT set_config('app.admin_version',?,true)", [(string) $grant->version]);
-
-            return redirect($admin->intended($request, '/admin'));
+            return $grant;
         }, false);
+        // Only after the commit: a rollback must neither restore the replaced session nor leave proof in the new one.
+        $user = (int) $request->user()->id;
+        $request->session()->forget('platform_enrollment');
+        $request->session()->regenerate(destroy: true);
+        // Password and a fresh code also satisfy the account's sign-in check.
+        $request->session()->put('account_mfa', ['user' => $user, 'at' => time()]);
+        $request->session()->put('platform_mfa', ['user' => $user, 'version' => $grant->version, 'until' => time() + 900]);
+
+        return redirect($admin->intended($request, '/admin'));
     }
 
     public function index(Request $request, PlatformAdministration $admin): mixed

@@ -46,7 +46,6 @@ class PortalController extends Controller
             return redirect($preference === 'brand' && ! collect($listing)->contains('kind', 'brand') ? '/brand/requests' : '/workspaces');
         }
         $request->session()->put('active_org_id', $selected->id);
-        $request->session()->regenerate();
 
         // Signing in lands on the workspace's Home (D47).
         return redirect($request->session()->has('partnership_token') && $selected->kind === 'creator' ? '/partnerships/accept' : ($selected->kind === 'brand' ? '/brand/home' : ($selected->experience === 'professional' ? '/professional/home' : '/partner/home')));
