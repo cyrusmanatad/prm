@@ -53,7 +53,7 @@ class RegisteredUserController extends Controller
             $emailPaused = true;
         }
         Auth::login($user);
-        $request->session()->regenerate();
+        $request->session()->regenerate(destroy: true);
 
         return $this->completed($request, ['message' => $emailPaused
             ? 'Your account was created. Verification email is temporarily paused; request a link later.'

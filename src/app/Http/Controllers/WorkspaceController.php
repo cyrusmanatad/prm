@@ -44,7 +44,6 @@ class WorkspaceController extends Controller
             ['kind.in' => 'Brand workspaces are created after review. Submit a Brand workspace request instead.']);
         $orgId = $workspaces->create((int) $request->user()->id, $data['name'], 'creator', experience: $data['experience'] ?? 'partner');
         $request->session()->put('active_org_id', $orgId);
-        $request->session()->regenerate();
 
         return $this->completed($request, ['id' => $orgId, 'message' => 'Workspace created'], $request->session()->has('partnership_join') ? '/join/select' : '/workspaces', 201);
     }
@@ -54,8 +53,8 @@ class WorkspaceController extends Controller
         $data = $request->validate(['org_id' => ['required', 'uuid']]);
         $workspaces->select((int) $request->user()->id, $data['org_id']);
         $request->session()->forget('portal');
+        // The session is kept: choosing a workspace proves nothing new, and access is checked on every request.
         $request->session()->put('active_org_id', $data['org_id']);
-        $request->session()->regenerate();
 
         return $this->completed($request, ['message' => 'Workspace selected'], $request->session()->has('partnership_join') ? '/join/select' : ($request->session()->has('partnership_token') ? '/partnerships/accept' : '/workspaces'));
     }

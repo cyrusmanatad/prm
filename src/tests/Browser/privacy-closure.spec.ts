@@ -160,6 +160,8 @@ test('platform owner assigns and records a metadata-only privacy review', async 
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByLabel('Authenticator code', { exact: true }).fill(await code());
     await page.getByRole('button', { name: 'Verify and continue', exact: true }).click();
+    // Verification replaces the session, so let it finish before opening another page.
+    await expect(page).toHaveURL(/\/admin\/privacy-requests/);
     // Each request opens from its row in a drawer that carries the same name the card had.
     const name = `${data.label} — request ${data.request.slice(0, 8)}`;
     const request = page.getByRole('dialog', { name, exact: true });

@@ -38,7 +38,7 @@ class SessionController extends Controller
         } else {
             $request->session()->forget('portal');
         }
-        $request->session()->regenerate();
+        $request->session()->regenerate(destroy: true);
         // Credited once, to the creator workspace this sign-in enters, after suspension, verification and MFA checks (D38).
         $request->session()->put(WorkspaceContext::SIGN_IN, ['user' => (int) $request->user()->id, 'at' => time()]);
 

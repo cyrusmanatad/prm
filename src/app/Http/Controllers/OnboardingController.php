@@ -120,7 +120,7 @@ class OnboardingController extends Controller
         $token = $request->validate(['token' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/']])['token'];
         $secret = $service->exchange($token);
         $id = $service->publicRun($secret, fn ($org, $id) => $id);
-        $request->session()->regenerate();
+        $request->session()->regenerate(destroy: true);
         $request->session()->put('onboarding.'.$id, Crypt::encryptString($secret));
 
         return $this->completed($request, ['message' => 'Invitation opened', 'id' => $id], '/onboarding/form/'.$id);
