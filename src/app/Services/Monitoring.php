@@ -156,7 +156,8 @@ class Monitoring
     {
         try {
             $key = $prefix.gmdate('YmdHi');
-            Redis::connection()->pipeline(function ($pipe) use ($key, $fields) {
+            // Short timeouts: this can run inside a transaction that holds locks (see config/database.php).
+            Redis::connection('monitoring')->pipeline(function ($pipe) use ($key, $fields) {
                 foreach ($fields as $field) {
                     $pipe->hincrby($key, $field, 1);
                 }

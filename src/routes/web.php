@@ -69,6 +69,9 @@ Route::get('/kits/{record}/images/{image}', [MediaKitImageController::class, 'pu
 Route::get('/', fn (Request $request) => redirect($request->user()
     ? ($request->user()->hasVerifiedEmail() ? '/workspaces' : '/verify-email') : '/login'));
 Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->middleware('throttle:20,1,google-callback:');
+// Open to guests: a sign-out may carry an ID that an identity check replaced a moment ago. Not throttled, because the
+// limiter needs the cache and signing out must work without it.
+Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
 Route::middleware('guest')->group(function (): void {
     Route::get('/auth/google', [GoogleController::class, 'start'])->middleware('throttle:20,1,google-start:');
     Route::get('/auth/google/register', [GoogleController::class, 'registration']);
@@ -93,7 +96,6 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/reset-password', [PasswordController::class, 'reset'])->middleware('throttle:5,1,reset:')->name('password.update');
 });
 Route::middleware('auth')->group(function (): void {
-    Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
     Route::delete('/sessions', RevokeSessionsController::class)->middleware('throttle:5,1,sessions:');
     Route::get('/verify-email', fn (Request $request) => $request->user()->hasVerifiedEmail()
         ? redirect($request->session()->has('partnership_join') ? '/portal/enter' : '/workspaces')

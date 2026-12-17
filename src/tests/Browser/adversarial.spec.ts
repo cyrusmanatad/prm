@@ -85,3 +85,53 @@ test('session fixation, CSRF failure, logout replay, and reset of two live sessi
         await Promise.all([replay.close(), other.close(), reset.close()]);
     }
 });
+
+test('sign-out in one tab during an identity check in another ends every session', async ({
+    page,
+    context,
+    browser,
+}, info) => {
+    test.setTimeout(60_000);
+    const email = `m1-browser-overlap-${Date.now()}@example.test`;
+    fixture('seed', email);
+    await login(page, email);
+    const other = await context.newPage();
+    await other.goto('/workspaces');
+    await other.getByRole('button', { name: 'Account menu' }).click();
+    const signOut = other.getByRole('menuitem', { name: 'Sign out', exact: true });
+    await expect(signOut).toBeVisible();
+    const sessions = [await context.cookies()];
+    const json = { Accept: 'application/json', 'Sec-Fetch-Site': 'same-origin' };
+    const check = page.request.post('/account/exports/verify', {
+        headers: json,
+        data: { password: 'browser-password-123' },
+    });
+    let answered = false;
+    void check.then(() => (answered = true));
+    let overlapped = false;
+    other.on('request', (request) => {
+        if (request.url().endsWith('/logout')) overlapped = !answered;
+    });
+    await signOut.click();
+    const verified = await check;
+    await expect(other).toHaveURL(/\/login$/);
+    expect(overlapped).toBe(true);
+    const replaced = verified
+        .headersArray()
+        .filter((header) => header.name.toLowerCase() === 'set-cookie')
+        .map((header) => header.value.split(';')[0]!)
+        .map((pair) => ({ name: pair.slice(0, pair.indexOf('=')), value: pair.slice(pair.indexOf('=') + 1) }));
+    sessions.push(sessions[0]!.map((cookie) => ({ ...cookie, ...replaced.find(({ name }) => name === cookie.name) })));
+    sessions.push(await context.cookies());
+    for (const cookies of sessions) {
+        const replay = await browser.newContext({ baseURL: info.project.use.baseURL });
+        try {
+            await replay.addCookies(cookies);
+            expect((await replay.request.get('/account', { headers: json })).status()).toBe(401);
+        } finally {
+            await replay.close();
+        }
+    }
+    await page.goto('/account');
+    await expect(page).toHaveURL(/\/login$/);
+});

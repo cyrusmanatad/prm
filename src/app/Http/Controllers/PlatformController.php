@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Authenticator;
 use App\Services\PlatformAdministration;
+use App\Session\SessionRotation;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +63,7 @@ class PlatformController extends Controller
         // Only after the commit: a rollback must neither restore the replaced session nor leave proof in the new one.
         $user = (int) $request->user()->id;
         $request->session()->forget('platform_enrollment');
-        $request->session()->regenerate(destroy: true);
+        SessionRotation::rotate($request);
         // Password and a fresh code also satisfy the account's sign-in check.
         $request->session()->put('account_mfa', ['user' => $user, 'at' => time()]);
         $request->session()->put('platform_mfa', ['user' => $user, 'version' => $grant->version, 'until' => time() + 900]);
