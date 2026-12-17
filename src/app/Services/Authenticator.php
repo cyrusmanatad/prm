@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Session\SessionRotation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,7 +35,7 @@ class Authenticator
 
     public function prove(Request $request): void
     {
-        $request->session()->regenerate(destroy: true);
+        SessionRotation::rotate($request);
         $request->session()->put('account_mfa', ['user' => (int) $request->user()->id, 'at' => time()]);
     }
 
