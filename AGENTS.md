@@ -11,6 +11,10 @@ WeavDash is a Laravel application with Vue 3, TypeScript, Inertia, PostgreSQL, a
 
 Read the relevant milestone contract/status and inspect existing changes before editing. Preserve unfinished work from other sessions.
 
+## Frontend Rebuild
+
+**Confirmed (2026-12-15, D51):** the Vue frontend in `src/resources/js` is frozen and will be replaced by a React application and a separate Next.js marketing site. Start with [planning/revamp/status.md](planning/revamp/status.md). Conditional, provisional and deferred decisions in [D51](planning/shared/decisions.md#d51--frontend-rebuild-in-react) are not approved. Until the rebuild adds its own instructions, the rules below describe the current application. Backend, security and M6 work continues.
+
 ## Product and Architecture as Built
 
 WeavDash is a creator-first platform for finding, pitching, onboarding and retaining brand partners. It has Partner (creator), Brand and Professional portal experiences, workspace roles `owner`, `admin`, `manager`, `member` and `viewer`, and a platform administration console. See [project overview](planning/shared/project-overview.md) and [architecture](planning/shared/architecture.md).

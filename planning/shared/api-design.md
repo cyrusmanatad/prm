@@ -1,5 +1,7 @@
 # Web and API Design
 
+**As built (2026-12-15):** there is no `routes/api.php`, no `/api/v1` or `/orgs/{orgId}` route and no error-code field. The application uses the session-protected routes in `src/routes/web.php`, most of which also return JSON. The families and error format below are the original proposal. The JSON surface for the React application is planned in [Laravel integration](../revamp/api-and-security.md), and `/api/v1` stays reserved for an external API.
+
 ## Contract and boundaries
 
 The approved Laravel + Vue/Inertia application uses Laravel web routes and controllers for page navigation and form actions. Inertia page props carry explicit authorized data; normal web mutations use redirect/session validation flows. Use shared domain services so later API endpoints do not duplicate business logic.

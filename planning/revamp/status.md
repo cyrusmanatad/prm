@@ -1,0 +1,45 @@
+# Frontend rebuild: status
+
+Updated: 2026-12-15. This is the starting point for the rebuild. Plan and decisions: [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
+
+## Current state
+
+| Phase 1 task | Status |
+|---|---|
+| 1.1 Planning package, decisions, document conflicts | Done; waiting for user review |
+| 1.2 Vue reference and freeze notice | Done. Uses the existing tag `pre-frontend-revamp` (`1c3bddd`) |
+| 1.3 Parity register | Done: [parity](parity.md) |
+| 1.4 Baseline | Done: [baseline](baseline-evidence.md). All suites pass; one flaky test and the known WebKit limit recorded |
+| 1.5 Spike S1, API routing | Not started. Needs user approval |
+| 1.6 Spike S2, workspace isolation | Not started. Needs user approval |
+| 1.7 Spike S3, contract generation | Not started. Needs user approval |
+| 1.8 Spike S4, dependency set | Not started. Needs user approval |
+| 1.9 Feasibility report, gate G1 | Not started |
+
+**Not authorized yet:** spikes, application code, new dependencies, repository restructuring, CI or infrastructure changes.
+
+## Open decisions
+
+| Decision | Decided at |
+|---|---|
+| R3 API routing, R13 request-scoped workspace | Gate G1 |
+| R9 Home and Hub merge | Gate G2 |
+| R7 contract method (final), R12 pilot timing | Gate G3 |
+| R11 contact endpoint | Separate approval; mail link until then |
+
+## Files
+
+| File | Contents | Plan sections |
+|---|---|---|
+| [overview](overview.md) | Context, summary, risks, assumptions, blockers | A1, A2, H |
+| [assessment](assessment.md) | Existing system, roles, API gaps, limits, evidence status | B1, B3–B7 |
+| [parity](parity.md) | Capabilities to keep, route map | B2 |
+| [architecture](architecture.md) | Repository, React app, state, data, dependencies | C1–C5, C8, C9 |
+| [api-and-security](api-and-security.md) | Laravel integration, contracts, spikes S1–S3, tenancy | C6, C7 |
+| [design](design.md) | Direction, navigation, design system, prototype | D |
+| [marketing](marketing.md) | Public site, deferred contact endpoint | E |
+| [quality-and-delivery](quality-and-delivery.md) | Tests, infrastructure, Vue reference, agent workflow | F |
+| [roadmap](roadmap.md) | Phases, tasks, gates | G |
+| [baseline-evidence](baseline-evidence.md) | Test and runtime results before the rebuild | F1 |
+
+Section A3 of the plan is decision D51.

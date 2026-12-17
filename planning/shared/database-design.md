@@ -53,7 +53,7 @@ Proposed relationships: organization → many memberships/pipeline entries; pipe
 - Later order key: `(brand_org_id, integration_connection_id, external_order_id)`. Deduplicate delivery IDs separately; handle updated orders and out-of-order/refund events, not just duplicate inserts.
 - Later commission earnings, adjustments, reversals, and settlements append new entries/events referencing original entries and rule versions. Lock reservation/settlement to prevent duplicate payment. Separate payout attempts from a unique commission settlement allocation so failed attempts can retry safely.
 - Shared order details expose only the creator's relevant attribution/commission projection, not unrelated customer/order data. Payout account details are not shared with ordinary collaborators.
-- Documents store Laravel filesystem disk, object key, metadata/checksum, and scan state; private Cloudflare R2 objects ([D41](decisions.md#d41--cloudflare-r2-for-staging-and-production)) use short-lived authorized URLs. Object-key prefixes alone do not enforce tenant isolation. Verify signing, lifecycle, and upload behavior required by the production configuration before release. Encrypt TIN/payment references with managed key rotation; keep keys separate from database backups.
+- Documents store Laravel filesystem disk, object key, metadata/checksum, and scan state; private Cloudflare R2 objects ([D41](decisions.md#d41--cloudflare-r2-for-staging-and-production)) are streamed through Laravel after authorization (as built; no signed object URLs are issued). Object-key prefixes alone do not enforce tenant isolation. Verify signing, lifecycle, and upload behavior required by the production configuration before release. Encrypt TIN/payment references with managed key rotation; keep keys separate from database backups.
 - Tenant-leading indexes: pipeline `(org_id, stage, next_action_due)`, activity `(org_id, pipeline_entry_id, occurred_at)`, pending jobs `(status, due_at)`, and invoice `(org_id, status, due_at)`.
 
 ## Audit, retention, and migration
@@ -127,7 +127,7 @@ Implemented by `platform-activation.sql`, `delivery-controls.sql`, `platform-con
 
 | Table | Purpose | Key columns and states |
 |---|---|---|
-| `platform_grants` | Platform authority for one identity | `user_id` (primary key), `permissions text[]` limited to the ten capabilities, `version`, `revoked_at` |
+| `platform_grants` | Platform authority for one identity | `user_id` (primary key), `permissions text[]` limited to the eleven capabilities, `version`, `revoked_at` |
 | `platform_audit` | Append-only administration audit | `actor_id` (null for offline actions), `operator` label, `event`, `target`, required `reason`, `occurred_at` |
 | `notification_resolutions` | Operator's closure of an uncertain send | `notification_id` (primary key), `resolution` in `transport_accepted`, `not_sent`, `unknown_closed`; one per notification, never changed |
 | `platform_observations` | Latest scheduler heartbeat | `source` (only `scheduler`), `observed_at` |
@@ -139,7 +139,7 @@ Implemented by `platform-activation.sql`, `delivery-controls.sql`, `platform-con
 
 Operator authenticator state is three columns on `users`: `admin_totp_secret` (encrypted), `admin_totp_confirmed_at` and `admin_totp_counter` (last accepted time step, so a code is single use).
 
-**Capabilities:** `platform.owner`, `directory.read`, `plans.assign`, `notifications.read`, `notifications.reconcile`, `operations.read`, `audit.read`, `access.manage`, `support.request`, `cleanup.review`. `platform.owner` implies the other nine. A check constraint on `platform_grants.permissions` rejects any other value.
+**Capabilities:** `platform.owner`, `directory.read`, `plans.assign`, `notifications.read`, `notifications.reconcile`, `operations.read`, `audit.read`, `access.manage`, `support.request`, `cleanup.review`, `brands.review` (added with Brand approval, D37). `platform.owner` implies the other ten. A check constraint on `platform_grants.permissions` rejects any other value.
 
 **Integrity rules:**
 
