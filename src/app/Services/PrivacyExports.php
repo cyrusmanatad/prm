@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Session\SessionRotation;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class PrivacyExports
             throw ValidationException::withMessages([$result['field'] => $result['message']]);
         }
         $this->authenticator->passed($actor);
-        $request->session()->regenerate();
+        SessionRotation::rotate($request);
         $request->session()->put('privacy_verified', ['actor' => $actor, 'at' => time(), 'basis' => $result['basis']]);
     }
 

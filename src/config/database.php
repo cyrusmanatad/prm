@@ -179,6 +179,37 @@ return [
             'backoff_cap' => env('REDIS_BACKOFF_CAP', 1000),
         ],
 
+        // Request and slow-query counters (App\Services\Monitoring). They can be written inside a transaction that holds
+        // locks, such as a session rename, so a stalled Redis gives up at once; the counters skip that write.
+        'monitoring' => [
+            'url' => env('REDIS_URL'),
+            'host' => env('REDIS_HOST', '127.0.0.1'),
+            'username' => env('REDIS_USERNAME'),
+            'password' => env('REDIS_PASSWORD'),
+            'port' => env('REDIS_PORT', '6379'),
+            'database' => env('REDIS_DB', '0'),
+            'timeout' => 0.5,
+            'read_timeout' => 0.5,
+            'max_retries' => 0,
+        ],
+
+        // Records session replacements while the session row is locked (App\Session\SessionRotation). Short limits keep
+        // a stalled Redis from holding up sign-out and revocation; the replacement then fails and changes nothing.
+        'session-successors' => [
+            'url' => env('REDIS_URL'),
+            'host' => env('REDIS_HOST', '127.0.0.1'),
+            'username' => env('REDIS_USERNAME'),
+            'password' => env('REDIS_PASSWORD'),
+            'port' => env('REDIS_PORT', '6379'),
+            'database' => env('REDIS_CACHE_DB', '1'),
+            'timeout' => 1.0,
+            'read_timeout' => 1.0,
+            'max_retries' => 1,
+            'backoff_algorithm' => 'constant',
+            'backoff_base' => 100,
+            'backoff_cap' => 100,
+        ],
+
     ],
 
 ];

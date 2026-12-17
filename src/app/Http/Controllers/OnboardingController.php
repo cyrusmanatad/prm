@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\Onboarding;
 use App\Services\OnboardingDocuments;
 use App\Services\Pipeline;
+use App\Session\SessionRotation;
 use Closure;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
@@ -120,7 +121,7 @@ class OnboardingController extends Controller
         $token = $request->validate(['token' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/']])['token'];
         $secret = $service->exchange($token);
         $id = $service->publicRun($secret, fn ($org, $id) => $id);
-        $request->session()->regenerate();
+        SessionRotation::rotate($request);
         $request->session()->put('onboarding.'.$id, Crypt::encryptString($secret));
 
         return $this->completed($request, ['message' => 'Invitation opened', 'id' => $id], '/onboarding/form/'.$id);
