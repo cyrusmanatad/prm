@@ -1,5 +1,7 @@
 # Frontend Conventions (`src/resources/js`)
 
+**Frozen (2026-12-15, D51):** this Vue application is the functional reference for the React rebuild. Add no features or redesign here. Security fixes are allowed; ask before any other change. New screens belong to the [rebuild plan](../../../planning/revamp/status.md), which has not started implementation.
+
 Root [AGENTS.md](../../../AGENTS.md) UI standards are mandatory; this file only maps where things live.
 
 - **Pages:** Inertia pages are flat files in `pages/`, resolved by name in `app.ts`. Layouts: `FoundationShell`, `PortalShell`, `ProfessionalShell`, `AdminShell`.

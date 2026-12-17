@@ -1,3 +1,5 @@
+**Frontend rebuild baseline (2026-12-15):** [suite results, known failures and runtime checks at `pre-frontend-revamp`](revamp/baseline-evidence.md). Disposable local stack.
+
 **Google sign-in (2026-11-30)** — [local verification and staging gates](m1/google-sign-in-evidence.md).
 
 **Profile and payout redesign (2026-12-06):** [grouped details, preferred payout method, Kit tab removal, checks and visual findings](shared/profile-payout-evidence.md). Local stack only; not deployed.

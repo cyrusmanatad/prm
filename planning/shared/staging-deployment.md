@@ -1,3 +1,34 @@
+**Security fixes and session reset deployed (2026-12-17 UTC):** matching app/web images `a2c74b2` (`main` after cyrusmanatad/prm#171–#199) replace `27ea02b`, on the user's request. Includes:
+- **#189:** S3-01 Partner profile snapshot fix, with migration `2026_12_12_000001_freeze_ended_partner_setup_shares`.
+- **#192:** S1-01 identity access fix, with migration `2026_12_13_000001_narrow_identity_access`.
+- **#195, #197, #198:** session fixes. Session payloads are encrypted (`SESSION_ENCRYPT: 'true'` in `compose.staging.yaml`), identity checks replace the session, and sign-out and revocation end sessions that requests still in progress would otherwise keep. `/logout` is not throttled ([D52](decisions.md#d52--logout-is-exempt-from-route-throttling)).
+- **#193, #199:** Pint, Guzzle 8.8.1, Symfony 7.4.27 and phpdotenv 5.8.1 security updates. Laravel stays 13.46.0.
+- **#172:** progress bar UI. **Tests, CI and documentation only:** the other PRs.
+
+**Compose change:** the host `compose.staging.yaml` differed from the repository copy only by the `SESSION_ENCRYPT` line; it was replaced after backup. Only image tags changed in `staging.env`. Built locally from a clean `git archive` export of `src/` (**879 files**). App and web asset manifests match (SHA-256 `20dd649fc1ea4ee79ec2f52dbbbd4602dbcd9e37f0d18bd604b4bca840b139f3`). Image bundle SHA-256 `fc05f8429438e3ee0b3dbadef3d1ca292eda5e488e929d952a8e5c5ee62cf26d`, identical on both ends.
+
+`web`, `scheduler`, `worker` and `app` were stopped at **19:15:28 UTC**, and checked to be stopped before the backup, the migrations and the session reset, so old and new application code never ran together. Backup `backups/s602-20261217-1914` contains the database dump (inventory verified), private configuration and reviewer files, Compose files, local private storage and both referenced R2 documents (96 bytes). **The dump was test-restored** into a temporary database in the same cluster: all table counts matched, then the database was dropped. The off-host copy passed all **23 file checksums**.
+
+Two migrations applied; runtime grants refreshed. Schema checks:
+- The three new identity functions are executable by the runtime role only; the runtime role has no table-level `UPDATE` or `DELETE` on `users` and keeps column updates such as `password`; `sessions` keeps its DML grants without `TRUNCATE`.
+- The S3-01 repair found no snapshot to clear.
+- Every forced-RLS table is unchanged and the mail budget policy is still disabled.
+
+All **79 table counts preserved**; no new tables. **All 26 session rows were deleted once** while no application container ran (none was signed in); everyone signs in again. Services started at **19:18:19 UTC**, about 3 minutes of paused writers. No old application container remains.
+
+**Rollback:** return the image tags to `27ea02b` and restore the previous Compose file, without running old and new containers together. The old code needs the previous grants, so first run `migrate:rollback --step=2` with the `a2c74b2` image: the S1-01 down step restores the grants, and the S3-01 down step restores the previous function. Sessions are not restored.
+
+Verification:
+- Six services running, with no restarts or OOM kills since start; host memory 907 of 1,642 MiB used.
+- All **17 monitoring checks `ok`**; no failed jobs and no `application.exception` or web error lines since start. Request counters recorded.
+- Session encryption on; the `default`, `session-successors` and `monitoring` Redis connections respond.
+- RLS: the runtime role without an actor or workspace sees no organizations, memberships or pipeline entries.
+- Partner setup key usable in app and worker (value not printed); Google sign-in still enabled.
+- **Smoke test through the public HTTPS endpoint (PHP-FPM), 25/25 passed** with two synthetic accounts, deleted afterwards: public pages; guest sign-out; sign-in storing one encrypted session; authenticator setup and the sign-in authenticator check each replacing the session and refusing the previous cookie; sign-out with a just-replaced cookie ending the new session; "revoke all sessions" from a second browser signing out both.
+- Not verified: infrastructure-level abuse protection (no web server rate rule in this repository; edge rules not inspected); Redis timeout behaviour on staging; password-reset revocation; browser journeys against staging.
+
+**CI:** #199 passed all seven checks; #198 passed six of seven, `clean-setup (webkit-mobile)` hit the known 900 s limit with no failed test. Secret rotation after the 2026-11-19 incident remains pending.
+
 **Monitoring slices two and three deployed (2026-12-12 UTC):** matching app/web images `27ea02b` (`main` after cyrusmanatad/prm#157–#170) replace `54ad76f`, on the user's request. Includes:
 - **#163, #164:** M6-03 [host memory, slow-statement and long-held transaction checks](../m6/monitoring-evidence.md#staging-exercise-slices-two-and-three-2026-12-12-utc).
 - **#158:** Purple becomes the default accent; its migration moves every Burgundy account to Purple.

@@ -1,0 +1,177 @@
+# Frontend rebuild: Laravel integration, authentication and tenancy
+
+Source: the plan approved on 2026-12-15. Section codes (B4, C6 and so on) are kept so references work across files; [status](status.md) maps them.
+
+**Open:** R3 (routing mechanism) and R13 (request-scoped workspace) are undecided until gate G1. See [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
+
+## C6. Laravel integration
+
+**The client contract is fixed; the routing mechanism is not.** React calls `/api/app/...`, always receives JSON or a file, and never sees a redirect. How Laravel registers those routes can change later without touching React.
+
+**Options compared**
+
+| | A. Prefix rewriting | B. Explicit separate routes | C. Shared route definitions |
+|---|---|---|---|
+| How | Early middleware removes `/api/app`, forces JSON and reuses existing routes | New route file pointing at the same controllers | One definition file registered twice, for web and for API, each with its own middleware |
+| Migration cost | Lowest | Highest: about 200 routes duplicated | Medium: path checks must be replaced first |
+| Path checks | Unchanged | Break | Break unless replaced |
+| Security risk | One route table and one set of throttles. The real URL is hidden from code reading the original request | Drift: a limit or constraint added to one copy only | Low once checks no longer use paths |
+| Maintainability | Implicit and surprising in logs and debugging | Clear but repetitive | Clear, single source |
+| After Vue retires | Must be removed or kept as a permanent oddity | Already final | Drop the web registration; nothing else changes |
+
+**Path-based checks are the deciding issue.** The code has about 25. Under B or C without changes they misbehave like this:
+
+| Check | Effect if the path gains a prefix |
+|---|---|
+| `UploadRestrictions` (`onboarding/form/*/documents`) | **Fails open:** uploads accepted while disabled |
+| `WorkspaceContext` (`professional/*`) | **Fails open:** the experience check is skipped, leaving only later checks |
+| `PortalController::revoke` (`partner-invitations/*`) | **Wrong action:** an invitation is treated as a partnership |
+| `PortalController` (`brand`) | **Wrong context:** Brand page handled as Partner |
+| `EnforceOwnerMfa`, `EnforcePrivacyClosure` exemptions | **Fails closed:** users locked out of the pages that unblock them |
+| `HomeController` (`segment(1)`), `bootstrap/app.php` messages | Wrong result or message |
+
+**Recommendation.** Use A for the transition if S1 passes, and C as the permanent shape, reached when Vue is removed (task 10b.2). Moving to C means replacing each path check with a route name or route attribute, with tests. If S1 rejects A, go straight to C. B is the last resort.
+
+**Spike S1: API routing.** Runs in a throwaway worktree with a disposable Compose project, and covers A and C on the same sample: sign-in, MFA challenge, workspace select, lead list/create/update, onboarding upload, CSV and document download, partner invitation revoke, verification link.
+
+| Area | Must be shown |
+|---|---|
+| Route resolution | All routes resolve to the same controller, constraints and parameters with and without the prefix; unknown paths return JSON 404; encoded, doubled and nested prefixes are rejected |
+| Middleware order | Recorded order is identical to the web surface; rewriting happens before routing and after trusted-proxy handling |
+| Authentication, authorization | Guest, unverified, suspended, closing, MFA-pending and each role get the same decision on both surfaces |
+| CSRF | Against a **running server**: cross-site refused, missing token refused when `Sec-Fetch-Site` is absent, same-origin accepted |
+| Rate limits | Both surfaces share one counter, so alternating between them does not double the allowance. Sign-out stays unthrottled on both surfaces (D52), and no other route loses its limit |
+| Session changes | After sign-in and an authenticator check replace the session, the next write on each surface succeeds with the refreshed token, and sign-out with the token from before the change behaves as on the web surface |
+| Signed URLs | Verification links still validate; a signed path cannot be used through the prefix |
+| RLS and tenancy | Existing cross-tenant denials pass through `/api/app`; runtime role still `weavdash_app` |
+| Files | Upload, scan-pending denial, download headers and the disabled-upload switch |
+| Errors, redirects | Every non-2xx is JSON with a code; no 3xx leaves the surface |
+| Vue | Existing PHP and browser suites give the baseline result |
+| Independence from Inertia | With Inertia removed in the spike, sampled endpoints still pass; a list of what must be replaced is produced, including `no-store` and referrer headers now set by `HandleInertiaRequests` |
+
+**S1 passes** only if every row passes, no existing test changes its result, and no check fails open. One failed security row rejects that option. You review the written result before R3 is decided.
+
+**Additive backend work**, delivered when a slice needs it
+
+| ID | Change | Needed by |
+|---|---|---|
+| API-1 | `/api/app` surface, plus a sweep test over the route list: JSON or file, never HTML or a redirect | Slice |
+| API-2 | `GET /session/context`: user, verification, MFA and closure state, active workspace (id, kind, experience, role), workspaces, plan state, feature flags, accent, operator capabilities, pending step | Slice |
+| API-3 | `code` on every error, beside the existing `message`, `errors` and `X-Request-Id` | Slice |
+| API-4 | `next` returned from `completed()` on this surface, as a named step rather than a URL | Slice |
+| API-5a | JSON workspace entry. State-changing GETs become POSTs here | Slice |
+| API-5b | JSON for join and accept, invitation preparation, Google settings/connect, Auth page context, kit enquiry | Its wave |
+| API-6 | Workspace header, per C7 | Slice |
+| API-7 | Removed: `/partner/leads` already returns this ([baseline](baseline-evidence.md#runtime-checks)) | – |
+| API-8 | Admin step-up, capabilities and overview | Wave 5 |
+
+**Initial codes:** `unauthenticated`, `email_unverified`, `owner_mfa_required`, `admin_step_up_required`, `account_closing`, `account_suspended`, `workspace_suspended`, `membership_revoked`, `workspace_required`, `workspace_mismatch`, `plan_inactive`, `forbidden`, `not_found`, `version_conflict`, `conflict`, `csrf_expired`, `quota_exceeded`, `validation_failed`, `rate_limited`, `mail_paused`.
+
+None of this needs a schema change. `/api/app` is private to our app; `/api/v1` stays reserved for a future external API.
+
+**Contract lifecycle.** Fixtures are generated, never edited.
+
+| Step | Rule |
+|---|---|
+| 1. Generate | A recorder in the PostgreSQL acceptance suite calls `/api/app` as the real runtime role and writes `contracts/fixtures/<endpoint>/<scenario>.json` with status, selected headers and body |
+| 2. Deterministic data | Fixed synthetic seed and ordering. Because some times and IDs come from PostgreSQL, the recorder replaces UUIDs, timestamps, tokens and request IDs with stable values of the **same format**, keeping references between records intact |
+| 3. Verify backend | CI regenerates everything on a clean database and fails if `contracts/` differs from what is committed |
+| 4. Verify frontend | Zod schemas parse every fixture in strict mode, so unknown, missing or retyped fields fail |
+| 5. Mock | Mock Service Worker may load only these fixtures. Lint blocks hand-written response bodies. Tests may vary a fixture only through a helper that re-parses it with the schema |
+| 6. Coverage | A manifest lists each endpoint used by the app with its required scenarios. CI fails if the app calls an endpoint missing from it |
+| 7. Review | Fixture changes appear in the pull request. Any removal or type change needs a compatibility note and the frontend change |
+| 8. Live check | End-to-end tests keep schema parsing on against real Laravel |
+
+Steps 3 and 4 run when **either** side changes, so stale fixtures cannot pass unnoticed.
+
+**Required scenarios per endpoint, where they apply:** success, empty, read-only role, signed out, MFA required, forbidden, not found, validation failed, version conflict, quota exceeded, rate limited, workspace mismatch.
+
+**Conventions**
+- **Lists:** new or revised endpoints return `{items, page: {kind: "cursor"|"number", next?, number?, size, total?}}`. Others pass through the client adapter until their wave.
+- **Record versions:** `version` in, new `version` out. A stale write is 409 `version_conflict`.
+- **API compatibility:** `/api/app` has no version number, but the backend must support the current **and previous** frontend release, because they deploy separately. Add first, migrate the client, remove later.
+- **Runtime:** production parsing ignores unknown fields. A failed parse shows the error state and reports route and field names only.
+
+OpenAPI stays deferred until an external consumer exists (FUT-05). Spike S3 proves steps 1–4 on the leads endpoints, including two runs on different days giving identical files.
+
+**Client module:** one `http()` wrapper handles the base path, CSRF header, workspace header, timeout, parsing and error normalisation into `ApiError {status, code, message, fieldErrors, requestId, retryAfter}`. No Axios.
+
+## C7. Authentication, authorization and tenancy
+
+- **Session:** keep Laravel's HttpOnly, SameSite=Lax, host-only cookie. The marketing domain never receives it. No CORS policy is needed. Since `a2c74b2` the stored session is encrypted, and its ID is replaced at sign-in and after authenticator checks, so the client must read the current `XSRF-TOKEN` cookie for each request rather than keep a copy.
+- **Sign-out:** `/logout` stays exempt from route throttling under [D52](../shared/decisions.md#d52--logout-is-exempt-from-route-throttling). The exception covers that route only and must not spread to other authentication routes on the `/api/app` surface.
+- **CSRF:** Laravel accepts a same-origin `Sec-Fetch-Site` header or a valid token. Send `X-XSRF-TOKEN` as well, for browsers without the header. On 419, refresh the session once and then ask the user to retry.
+- **Start-up:** load `/session/context`, then route by pending step: verify email → closure → authenticator → Google link → invitation → workspace → app.
+- **Guards:** layout routes check the session snapshot. Navigation shows only what role and capability allow. Guards are for usability; Laravel decides.
+
+### Workspace isolation under concurrency
+
+**What the code guarantees today (source-verified)**
+- Each request reads the workspace once from its own session copy. `WorkspaceContext` then opens one transaction, sets the actor and workspace for that transaction only, and locks the active membership row.
+- A running transaction therefore stays in one workspace even if another tab switches. Membership changes wait for it, or it is refused. `ConcurrentMembershipTest` covers both orders.
+- RLS limits every query to that workspace.
+
+**What it does not guarantee**
+
+| Risk | Cause in the code | Effect |
+|---|---|---|
+| Write to an unintended workspace | A tab showing A sends a write after another tab selected B | Valid write in B by an authorized user: wrong place, not a data leak |
+| A switch is undone | A slower request that started before the switch can answer after it | Browser may go back to workspace A |
+| Lost session values | Every request, including reads, saves the whole session; the last save wins | Invitation, Google or MFA progress can vanish. MFA fails safe: the user is asked again |
+| Aborted write still commits | Aborting `fetch` does not stop PHP or PostgreSQL | The client believes nothing happened |
+| Late data in the wrong cache | A response for A arrives after the switch | Old workspace data on screen |
+
+**Options**
+
+| | 1. Header as a check | 2. Header as the source (R13) |
+|---|---|---|
+| Behaviour | Request refused if header and session disagree | `/api/app` uses the header's workspace; the existing membership lock still decides access |
+| Two tabs, two workspaces | Not possible; the second tab must reload | Works safely |
+| Undone switch | Detected, not prevented | Harmless: the session no longer decides |
+| Other session values racing | Remains | Remains; needs the flow rules below |
+| RLS and `TenantContext` | No change | No change: both already take the workspace per request |
+| Code impact | One middleware | About 70 controller reads of `active_org_id` use one request-level accessor. Vue keeps the session behaviour |
+| Review | Standard | Level 3 plan, tenancy and security review |
+
+**Recommendation:** build option 1 for safety and prove option 2 in spike S2. If S2 passes and you approve R13, adopt option 2 **before** the vertical slice so no module is built on the weaker model. Otherwise the slice runs on option 1, which refuses mismatches safely. In both cases a missing or malformed header on a workspace route is refused, never defaulted. Plain file links and images cannot send headers, so their URLs carry the workspace ID as a query value checked by the same rule. It is an identifier, not a secret, and grants nothing by itself.
+
+**Client rules**
+- **Pending writes:** switching waits for running writes to finish, up to their timeout. It never aborts them. If the result is unknown, the app says so and rechecks the record. Finance and public forms can safely repeat with the same idempotency key; other creates are never repeated automatically.
+- **Pending reads:** cancel them, but also treat cancellation as advisory.
+- **Late responses:** each workspace gets its own cache generation. Query functions capture workspace and generation at the start and discard a result if either changed. Responses also carry the workspace ID, which must match. Keys already contain the workspace.
+- **Mutation callbacks** use the captured workspace, never "the current one".
+- **Session-changing steps** (sign-in, MFA, switch, invitation, Google) run alone: other requests are drained first and other tabs are asked to pause.
+- **Server side:** S2 also tests Laravel's per-session lock on those steps and how the session is handled on a plain switch. Any such change needs security review.
+- **Permission changes:** Laravel checks every request. A 403 reloads the context. Because there is no push channel, an idle screen may show already loaded data until the next request or focus refetch; reload context on focus.
+
+**Spike S2 and permanent acceptance tests.** Each runs against a real server with PostgreSQL and deliberate delays:
+
+| ID | Scenario | Expected |
+|---|---|---|
+| T1 | Tab 1 in A writes after tab 2 selects B | Option 1: 409 and no row written. Option 2: written in A only |
+| T2 | Slow read in A finishes after switching to B | B stays active; no A data shown or cached under B |
+| T3 | Slow write in A commits during the switch | Exactly one row in A; result reported under A |
+| T4 | Client aborts a write that has started | Commit or rollback is complete; client rechecks; no duplicate |
+| T5 | 20 parallel mixed A and B requests, repeated 50 times | No row in or from the wrong workspace |
+| T6 | Header names a workspace without membership, or malformed | 403 or 422, no existence hint, no write |
+| T7 | Membership revoked or demoted before and during a write | Existing lock order holds; later requests refused |
+| T8 | MFA, invitation or Google step with parallel reads | No step lost, or it fails safe with a clear message |
+| T9 | Sign-out during slow requests, then Back | Session not revived; nothing private shown |
+| T10 | Same database connection reused across workspaces | No actor or workspace carried over |
+
+S2 passes when T1–T10 pass with zero wrong-workspace rows. T1–T10 then run in CI permanently. S2 runs against `a2c74b2` or later: the session handler there already refuses some late session writes and ends replaced sessions at sign-out, so the "lost session values" risk, T8 and T9 are measured on that behaviour, not on the reference tag.
+
+### Session and access events
+
+| Event | Client behaviour |
+|---|---|
+| Switch workspace | Confirm unsaved changes → block new writes → let running writes finish → cancel reads → select → raise the cache generation and remove all `['ws']` data → reload context → go Home → notify other tabs |
+| `workspace_mismatch` | Stop, remove workspace data, show "This workspace was changed in another tab", offer to continue in the current one |
+| Sign out or 401 | Clear all queries, notify other tabs, full reload to sign-in. Keep only a safe internal return path |
+| Role or access change (403) | Reload context; if the role changed, remove workspace data and re-render |
+| Owner MFA or admin step-up | Go to the challenge and return to an allowlisted internal path |
+| Browser Back after sign-out | Recheck the session when a page is restored from cache |
+
+**Other protections:** strict Content-Security-Policy; server-sanitized HTML rendered through a read-only allowlist; fragment tokens (`/join#`, `/onboarding#token=`, `/lead#token=`, `/partnerships/accept#`) read once, stripped and kept in memory; passwords, codes and payout details never cached or logged; no third-party scripts in the PRM.
+
+**Team management (designed, not built):** components take permissions from context and the prototype includes a Team screen. Building it needs new endpoints, SQL functions, invitations and a tenancy and security review under a separate approval.

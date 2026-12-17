@@ -46,7 +46,7 @@ An owner cannot change their own grant, and the last usable platform owner canno
 
 ## Organization permissions
 
-Proposed MVP policy uses the PDF roles with explicit capabilities. Laravel policies/gates and Form Requests enforce them for web actions and JSON endpoints; PostgreSQL RLS provides the independent database boundary. **As built:** there are no Policies or Gates. Each service checks the roles an action allows with `app_has_membership(?::uuid, ARRAY[...])` inside the tenant transaction, and forced RLS repeats the check in the database; finance is owner-only (`InvoiceDrafts`, `ManualPayments`; M4-03). The table below is the planned default; each feature contract records the roles it actually allows:
+Proposed MVP policy uses the PDF roles with explicit capabilities. Laravel policies/gates and Form Requests enforce them for web actions and JSON endpoints; PostgreSQL RLS provides the independent database boundary. **As built:** there are no Policies or Gates. Each service checks the roles an action allows with `app_has_membership(?::uuid, ARRAY[...])` inside the tenant transaction, and forced RLS repeats the check in the database; finance is owner-only (`InvoiceDrafts`, `ManualPayments`; M4-03). The table below is the planned default; each feature contract records the roles it actually allows. **Not built:** there is no way to invite workspace members, change roles or transfer ownership, so every real membership is `owner`. Team management is designed but deferred in [D51](decisions.md#d51--frontend-rebuild-in-react):
 
 | Role | Default permissions |
 |---|---|
