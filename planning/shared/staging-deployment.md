@@ -1,7 +1,7 @@
 **Security fixes and session reset deployed (2026-12-17 UTC):** matching app/web images `a2c74b2` (`main` after cyrusmanatad/prm#171–#199) replace `27ea02b`, on the user's request. Includes:
 - **#189:** S3-01 Partner profile snapshot fix, with migration `2026_12_12_000001_freeze_ended_partner_setup_shares`.
 - **#192:** S1-01 identity access fix, with migration `2026_12_13_000001_narrow_identity_access`.
-- **#195, #197, #198:** session fixes. Session payloads are encrypted (`SESSION_ENCRYPT: 'true'` in `compose.staging.yaml`), identity checks replace the session, and sign-out and revocation end sessions that requests still in progress would otherwise keep. `/logout` is intentionally not throttled (exception accepted by the user; see #198).
+- **#195, #197, #198:** session fixes. Session payloads are encrypted (`SESSION_ENCRYPT: 'true'` in `compose.staging.yaml`), identity checks replace the session, and sign-out and revocation end sessions that requests still in progress would otherwise keep. `/logout` is not throttled ([D52](decisions.md#d52--logout-is-exempt-from-route-throttling)).
 - **#193, #199:** Pint, Guzzle 8.8.1, Symfony 7.4.27 and phpdotenv 5.8.1 security updates. Laravel stays 13.46.0.
 - **#172:** progress bar UI. **Tests, CI and documentation only:** the other PRs.
 

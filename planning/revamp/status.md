@@ -1,6 +1,6 @@
 # Frontend rebuild: status
 
-Updated: 2026-12-15. This is the starting point for the rebuild. Plan and decisions: [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
+Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisions: [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
 
 ## Current state
 
@@ -15,6 +15,8 @@ Updated: 2026-12-15. This is the starting point for the rebuild. Plan and decisi
 | 1.7 Spike S3, contract generation | Not started. Needs user approval |
 | 1.8 Spike S4, dependency set | Not started. Needs user approval |
 | 1.9 Feasibility report, gate G1 | Not started |
+
+**Backend baseline for technical work (2026-12-18):** spikes and later backend experiments start from `main` at `a2c74b2`, which also runs on staging. Since the reference tag it adds the S1-01 and S3-01 migrations, session fixes (sessions are encrypted and replaced after sign-in and authenticator checks; sign-out and revocation also end replaced sessions) and dependency security updates; see the [baseline update](baseline-evidence.md#backend-baseline-update-a2c74b2-2026-12-18). The tag `pre-frontend-revamp` (`1c3bddd`) stays the **Vue functional reference**. `/logout` is exempt from route throttling ([D52](../shared/decisions.md#d52--logout-is-exempt-from-route-throttling)); the exemption covers that route only.
 
 **Not authorized yet:** spikes, application code, new dependencies, repository restructuring, CI or infrastructure changes.
 

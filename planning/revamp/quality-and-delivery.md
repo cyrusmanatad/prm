@@ -70,7 +70,7 @@ A long-lived legacy branch or copied folder would drift or be edited by mistake.
 
 ## F4. Agent and team workflow
 
-- **Instructions:** root `AGENTS.md` stays the shared source of truth. Its Vue-specific UI section moves to `src/resources/js/AGENTS.md` with a freeze notice. Add short `AGENTS.md` files in `apps/prm`, `apps/web` and `packages/ui`; `CLAUDE.md` files only import them.
+- **Instructions:** root `AGENTS.md` stays the shared source of truth. Its Vue-specific UI section moves to `src/resources/js/AGENTS.md` with a freeze notice. Add short `AGENTS.md` files in `apps/prm`, `apps/web` and `packages/ui`; `CLAUDE.md` files only import them. The new `AGENTS.md` files note that `/logout` is the only unthrottled authentication route ([D52](../shared/decisions.md#d52--logout-is-exempt-from-route-throttling)).
 - **Tooling:** extend the format hook, deny rules, `verify-change` and `ui-reviewer` to the new folders.
 - **Ownership:** one agent per feature folder. `packages/ui`, the lockfile, `lib/http`, the route tree and `src/database` have one writer at a time. Shared changes merge first.
 - **Parallel work:** one branch and worktree per slice, named `revamp/<phase>-<slice>`. Each worktree uses its own ports and Compose project. Only one session runs acceptance or browser suites on the shared stack.

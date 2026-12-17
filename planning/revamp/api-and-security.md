@@ -40,7 +40,8 @@ Source: the plan approved on 2026-12-15. Section codes (B4, C6 and so on) are ke
 | Middleware order | Recorded order is identical to the web surface; rewriting happens before routing and after trusted-proxy handling |
 | Authentication, authorization | Guest, unverified, suspended, closing, MFA-pending and each role get the same decision on both surfaces |
 | CSRF | Against a **running server**: cross-site refused, missing token refused when `Sec-Fetch-Site` is absent, same-origin accepted |
-| Rate limits | Both surfaces share one counter, so alternating between them does not double the allowance |
+| Rate limits | Both surfaces share one counter, so alternating between them does not double the allowance. Sign-out stays unthrottled on both surfaces (D52), and no other route loses its limit |
+| Session changes | After sign-in and an authenticator check replace the session, the next write on each surface succeeds with the refreshed token, and sign-out with the token from before the change behaves as on the web surface |
 | Signed URLs | Verification links still validate; a signed path cannot be used through the prefix |
 | RLS and tenancy | Existing cross-tenant denials pass through `/api/app`; runtime role still `weavdash_app` |
 | Files | Upload, scan-pending denial, download headers and the disabled-upload switch |
@@ -97,7 +98,8 @@ OpenAPI stays deferred until an external consumer exists (FUT-05). Spike S3 prov
 
 ## C7. Authentication, authorization and tenancy
 
-- **Session:** keep Laravel's HttpOnly, SameSite=Lax, host-only cookie. The marketing domain never receives it. No CORS policy is needed.
+- **Session:** keep Laravel's HttpOnly, SameSite=Lax, host-only cookie. The marketing domain never receives it. No CORS policy is needed. Since `a2c74b2` the stored session is encrypted, and its ID is replaced at sign-in and after authenticator checks, so the client must read the current `XSRF-TOKEN` cookie for each request rather than keep a copy.
+- **Sign-out:** `/logout` stays exempt from route throttling under [D52](../shared/decisions.md#d52--logout-is-exempt-from-route-throttling). The exception covers that route only and must not spread to other authentication routes on the `/api/app` surface.
 - **CSRF:** Laravel accepts a same-origin `Sec-Fetch-Site` header or a valid token. Send `X-XSRF-TOKEN` as well, for browsers without the header. On 419, refresh the session once and then ask the user to retry.
 - **Start-up:** load `/session/context`, then route by pending step: verify email → closure → authenticator → Google link → invitation → workspace → app.
 - **Guards:** layout routes check the session snapshot. Navigation shows only what role and capability allow. Guards are for usability; Laravel decides.
@@ -157,7 +159,7 @@ OpenAPI stays deferred until an external consumer exists (FUT-05). Spike S3 prov
 | T9 | Sign-out during slow requests, then Back | Session not revived; nothing private shown |
 | T10 | Same database connection reused across workspaces | No actor or workspace carried over |
 
-S2 passes when T1–T10 pass with zero wrong-workspace rows. T1–T10 then run in CI permanently.
+S2 passes when T1–T10 pass with zero wrong-workspace rows. T1–T10 then run in CI permanently. S2 runs against `a2c74b2` or later: the session handler there already refuses some late session writes and ends replaced sessions at sign-out, so the "lost session values" risk, T8 and T9 are measured on that behaviour, not on the reference tag.
 
 ### Session and access events
 

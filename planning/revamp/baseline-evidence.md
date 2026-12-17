@@ -44,6 +44,18 @@ No failure has an owner yet. **Assumption / Open:** who owns the flaky export te
 | JSON from 20 signed-in workspace and account pages | All returned 200 and JSON. Single requests took 43 to 126 ms |
 | Leads JSON | `/partner/leads` already includes relationships and management flags. The assessment was wrong; API-7 is removed |
 
+## Backend baseline update (`a2c74b2`, 2026-12-18)
+
+The results above stay the reference for the Vue application at `1c3bddd`. Backend work in the rebuild starts from `main` at `a2c74b2`, which adds security fixes (cyrusmanatad/prm#189, #192, #195, #197, #198) and dependency updates (#193, #199). Nothing was rerun for this page; the evidence is CI on those pull requests:
+
+| Source | Result |
+|---|---|
+| #199 (dependency updates, merged as `1e190b7`) | All seven checks passed |
+| #198 at its tested head `ee20b08`, merged as `a2c74b2` | Six of seven passed; `clean-setup (webkit-mobile)` stopped at the known 900 s limit with no failed test |
+| Staging rollout of `a2c74b2` (2026-12-17) | Migrations, health checks and a 25-step smoke test passed; see the [staging record](../shared/staging-deployment.md) |
+
+A suite failure on `a2c74b2` or later that is not listed here or above counts as a regression.
+
 ## Not covered
 
 - A visual walkthrough by a person. The browser journeys exercise every module, but screens were not reviewed for usability.

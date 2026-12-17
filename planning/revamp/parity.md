@@ -51,11 +51,11 @@ Size is rebuild complexity. Audience: P Partner, Pro Professional, B Brand, Op o
 | ID | Capability | Must keep | Status |
 |---|---|---|---|
 | F01a | Register per portal, with a Brand name shown when joining | Brand registration creates no workspace; the chosen portal grants no access | Not started |
-| F01b | Sign in and sign out | Session replaced at sign-in; generic failure message; rate limit and lockout | Not started |
+| F01b | Sign in and sign out | Session replaced at sign-in; generic failure message; rate limit and lockout on sign-in; sign-out not throttled (D52) and also ends a session that was just replaced | Not started |
 | F01c | Verify email and resend | Signed, limited link; unverified accounts reach nothing else | Not started |
 | F01d | Forgot and reset password | Reset link used once; other sessions ended | Not started |
 | F01e | Google sign-in, registration and linking | Linking needs an explicit step from a signed-in account | Not started |
-| F01f | Authenticator: set up, challenge, recover, new recovery codes | Owners blocked until passed; recovery codes shown once and used once | Not started |
+| F01f | Authenticator: set up, challenge, recover, new recovery codes | Owners blocked until passed; recovery codes shown once and used once; session replaced after a successful check | Not started |
 | F01g | Sign out of all sessions | Password checked; every session ended | Not started |
 | F01h | Accent preference | Purple default, Burgundy optional, saved per account | Not started |
 | F01i | Account summary (JSON) | Own identity only | Not started |
