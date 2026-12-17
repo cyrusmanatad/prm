@@ -6,19 +6,19 @@ Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisi
 
 | Phase 1 task | Status |
 |---|---|
-| 1.1 Planning package, decisions, document conflicts | Done; waiting for user review |
+| 1.1 Planning package, decisions, document conflicts | Done; reviewed and approved by the user 2026-12-18 |
 | 1.2 Vue reference and freeze notice | Done. Uses the existing tag `pre-frontend-revamp` (`1c3bddd`) |
 | 1.3 Parity register | Done: [parity](parity.md) |
 | 1.4 Baseline | Done: [baseline](baseline-evidence.md). All suites pass; one flaky test and the known WebKit limit recorded |
-| 1.5 Spike S1, API routing | Not started. Needs user approval |
+| 1.5 Spike S1, API routing | Approved 2026-12-18 (Wave 1, Claude). [Prompt](spike-prompts/s1-claude.md) |
 | 1.6 Spike S2, workspace isolation | Not started. Needs user approval |
 | 1.7 Spike S3, contract generation | Not started. Needs user approval |
-| 1.8 Spike S4, dependency set | Not started. Needs user approval |
+| 1.8 Spike S4, dependency set | Approved 2026-12-18 (Wave 1, Codex). [Prompt](spike-prompts/s4-codex.md) |
 | 1.9 Feasibility report, gate G1 | Not started |
 
 **Backend baseline for technical work (2026-12-18):** spikes and later backend experiments start from `main` at `a2c74b2`, which also runs on staging. Since the reference tag it adds the S1-01 and S3-01 migrations, session fixes (sessions are encrypted and replaced after sign-in and authenticator checks; sign-out and revocation also end replaced sessions) and dependency security updates; see the [baseline update](baseline-evidence.md#backend-baseline-update-a2c74b2-2026-12-18). The tag `pre-frontend-revamp` (`1c3bddd`) stays the **Vue functional reference**. `/logout` is exempt from route throttling ([D52](../shared/decisions.md#d52--logout-is-exempt-from-route-throttling)); the exemption covers that route only.
 
-**Not authorized yet:** spikes, application code, new dependencies, repository restructuring, CI or infrastructure changes.
+**Not authorized yet:** spikes S2 and S3, application code, new dependencies, repository restructuring, CI or infrastructure changes.
 
 ## Open decisions
 
