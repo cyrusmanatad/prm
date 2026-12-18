@@ -4,9 +4,10 @@ Results of Phase 1 spikes S1–S4 ([roadmap](roadmap.md#phase-1-decisions-baseli
 
 | Spike | Status |
 |---|---|
-| S1 API routing | Completed 2026-12-18 with [evidence limitations](#evidence-limitations): scan-pending denial **UNCONFIRMED**, raw results missing; waiting for G1 |
-| S2 Workspace isolation | Not started; needs approval and a working `/api/app` route |
-| S3 Contract generation | Not started; needs approval and a working `/api/app` route |
+| S1 API routing | Completed 2026-12-18 with [evidence limitations](#evidence-limitations): raw results missing; scan-pending denial later confirmed for option C only, on the [recovery build](#s1-recovery-option-c-foundation); waiting for G1 |
+| S1 recovery (option C foundation) | Passed 2026-12-18: [rebuilt and verified](#s1-recovery-option-c-foundation), including scan-pending refusal; local only |
+| S2 Workspace isolation | Not started; [prompt ready](spike-prompts/s2-workspace-isolation.md), needs approval |
+| S3 Contract generation | Not started; [prompt ready](spike-prompts/s3-contract-generation.md), needs approval |
 | S4 Dependency set | Passed 2026-12-18; results below; waiting for G1 |
 
 ## S1: API routing
@@ -119,7 +120,7 @@ These commands need the spike branch, which is currently missing (below).
 
 ### Evidence limitations
 
-Added 2026-12-18, after the results above were merged in cyrusmanatad/prm#201. Nothing was rerun.
+Added 2026-12-18, after the results above were merged in cyrusmanatad/prm#201. Nothing was rerun at that point. The [S1 recovery](#s1-recovery-option-c-foundation) later rebuilt option C and answered the scan-pending question for it.
 
 - **Missing branch and raw results.** `revamp/1-spike-s1` was kept local, as its prompt required. On 2026-12-18 it was not on GitHub or in either checkout on the current development machine, and no `weavdash-s1` containers or volumes were there. The spike code, probe scripts and `spike-s1/results/` are therefore unavailable, and no result in this section can be rechecked against raw output. This report is the only record found.
 - **Scan-pending denial: UNCONFIRMED.** The original report contradicted itself: its Files row said downloads were refused (403) while a scan was pending, and its "Not exercised" list said the scan finished before the download. Without `scan-pending-*.json` neither statement can be confirmed, so the result is withdrawn for both options.
@@ -130,6 +131,47 @@ Added 2026-12-18, after the results above were merged in cyrusmanatad/prm#201. N
 - C6 says S1 passes only if every row passes. Before R3 is final, either recover the raw result or run one targeted scan-pending check on the chosen option, or accept the gap explicitly at G1.
 
 **Effect on S2 and S3:** the missing results block neither. The missing **code** matters, because both need a working `/api/app` route ([roadmap](roadmap.md#phase-1-decisions-baseline-and-feasibility)). Without the branch, a minimal route must be rebuilt first in a throwaway worktree. That would be new spike work and needs approval with S2 or S3.
+
+## S1 recovery: option C foundation
+
+**Status:** passed 2026-12-18. **R3 stays conditional** until G1. **Scope:** only what S2 and S3 need from option C; option A was not rebuilt. This is new code, so it does not inherit or restore the original S1 raw results.
+
+- **Commit:** `44f7a40a66364750f7b4fe7a468ce312f481769a`, branch `revamp/1-spike-s1-recovery`, parent `a2c74b2`. **Local only; never merged.**
+- **Report, raw results and scripts:** `spike-s1/` on that commit.
+- **Environment:** disposable Compose project `weavdash-s1r`, port 8011, real PostgreSQL, Redis and ClamAV, synthetic accounts.
+
+| Area | Result |
+|---|---|
+| Live checks on both surfaces | 322 of 322, and 74 of 74 repeated with cached routes |
+| Audit of 397 API responses | 0 redirects, 0 HTML, 0 errors without a code, 0 without `no-store` |
+| Route registration | 216 routes per surface with the same action, constraints, names and middleware; works with `route:cache` |
+| Account states, roles, CSRF, session replacement, signed links, shared rate limits, D52 sign-out (also with Redis stopped) | Same decisions as the web surface; signed links are refused through the prefix |
+| **Scan-pending download refusal (option C)** | **Confirmed.** With the scanner stopped, recipient and owner get 403 on both surfaces; released only after a clean rescan |
+| Existing tests | Unit and Feature 71 passed; 7 security-related Acceptance classes 61 passed |
+| Negative control (path helper broken) | Detected: the Professional check fails open, closure pages fail closed, invitation revoke runs the wrong action, as the original report described |
+
+**Differences from the original report:**
+- `route:cache` needs the bare `api.` names of unnamed routes cleared.
+- With cached routes, dot segments (`/api/app/../…`) answered 405 without a code. They are now refused before routing. No private data was returned.
+- A wrong method on a known API path answers 404, not 405.
+- Some error codes are recognised from message text. That is acceptable only in a spike; permanent code must set them at the source.
+
+**Nothing found contradicts the option C recommendation.**
+
+**Not covered:** the full Integration, Acceptance, RLS and browser suites on this build, live calls to every route (API-1), the admin console, Google sign-in, owner-MFA and step-up return paths, a production web server, and concurrency (S2). No tenancy or security review of this code has been done.
+
+**Transfer:** the branch is not on GitHub. A private Git bundle with instructions is in `~/weavdash-private-transfer/` on the development machine. It needs `a2c74b2`, which is on `main`. An import into a fresh clone of `main` was tested.
+
+```text
+sha256  76ed83ff78eac62e795a0dd67d1385b8018248cbf5a72d21ffdb726324cf456f  weavdash-s1-option-c-44f7a40.bundle
+
+git fetch origin main
+git bundle verify <path>/weavdash-s1-option-c-44f7a40.bundle
+git fetch <path>/weavdash-s1-option-c-44f7a40.bundle refs/heads/revamp/1-spike-s1-recovery:refs/heads/revamp/1-spike-s1-recovery
+git worktree add ../weavdash-spike-s1-recovery revamp/1-spike-s1-recovery
+```
+
+Then run `spike-s1/up.sh` and `spike-s1/verify.sh` in that worktree.
 
 ## S4: Dependency set
 **Status:** passed; the pinned set is ready for the user's review at gate G1. **The set stays open** until you approve it there. **Date:** 2026-12-18. **Scope:** [C9 spike S4](architecture.md#c9-dependency-policy), [prompt](spike-prompts/s4-codex.md).
@@ -191,7 +233,7 @@ Releases newer than seven days were not used.
 
 Source: npm registry, read 2026-12-18 with `npm view @hookform/resolvers@<version> peerDependencies` and `npm view @hookform/resolvers time`.
 
-- **Tested choice:** 6.0.2 stays in the recommended set because it is the version S4 installed, type-checked and built in a sample form. No S4 test ran form validation through the resolver; the unit tests cover the Zod schemas only.
+- **Tested choice:** 6.0.2 stays in the recommended set because it is the version S4 installed, type-checked and built in a sample form. The original S4 run did not exercise form validation through the resolver; the [follow-up](#follow-up-2026-12-18) did, and it passes.
 - **Not a compatibility requirement:** Zod 4 does not force 6.x. A declared peer range is not a test, so 5.9.2 would need its own check before use.
 - **S4 results:** unchanged. They were all obtained with 6.0.2.
 
@@ -206,10 +248,29 @@ Source: npm registry, read 2026-12-18 with `npm view @hookform/resolvers@<versio
 
 ### Not covered
 
-- **Touch dragging.** C9 notes that S4 checks touch and keyboard; only keyboard was tested (Chromium desktop). Touch needs checking before the first drag-and-drop slice.
+- **Touch dragging on a physical device.** The [follow-up](#follow-up-2026-12-18) tested emulated touch in Chromium only.
 - Server rendering, middleware and API routes in Next; out of scope for the static site.
-- The recorded Next build output has placeholder sizes, and the Turborepo summaries count three tasks while four packages are listed; the pass results are unaffected but the raw logs were not kept.
+- The original recorded Next build output has placeholder sizes and its raw logs were not kept. The [follow-up](#follow-up-2026-12-18) keeps raw logs and explains the task counts.
 
 ### Reproducing
 
 On branch `revamp/1-spike-s4`, in `spike-s4/`: `pnpm install --frozen-lockfile`, then `pnpm turbo typecheck lint test build`, `pnpm exec playwright test` and `pnpm audit`.
+
+### Follow-up (2026-12-18)
+
+Run on `revamp/1-spike-s4` at commit `481b6cf` (parent `532edfe`), which is **local only**. Lockfile, catalog and peer settings are unchanged. Raw output is in `spike-s4/evidence/` on that commit.
+
+| Check | Result |
+|---|---|
+| Touch dragging, original board | **Failed** (2 of 3 tests). Chromium cancels the pointer because the item does not set `touch-action: none` |
+| Touch dragging after adding `touch-none` to the item | **Pass.** A control test without the class still fails to drag, which confirms the cause |
+| Form validation in the browser (React Hook Form, resolvers 6.0.2, Zod 4.6.7) | **Pass**, 3 of 3 |
+| All Playwright tests | **Pass**, 10 of 10 (3 form, 3 keyboard, 4 touch) |
+| `turbo typecheck lint test build --force` | **Pass**, 9 of 9 tasks, none cached; 10 unit tests |
+| `pnpm install --frozen-lockfile` | Exit 0, already up to date. Not a clean install |
+
+**Task counts explained:** typecheck 3 and lint 3 (`ui`, `prm`, `web`), test 1 (`prm`), build 2 (`prm`, `web`). The original "3 tasks" was right; its list of four packages wrongly included `eslint-config`, which has no such task.
+
+**For the first drag-and-drop slice:** `touch-none` also stops scrolling that starts on the item. Long lists need a drag handle, or a `TouchSensor` with a delay.
+
+**Limits:** touch is emulated through the Chromium debugging protocol. No physical device, Safari or Firefox was tested.

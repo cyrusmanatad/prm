@@ -1,8 +1,8 @@
 **Frontend rebuild baseline (2026-12-15):** [suite results, known failures and runtime checks at `pre-frontend-revamp`](revamp/baseline-evidence.md). Disposable local stack.
 
-**Frontend rebuild spike S1 (2026-12-18):** [API routing options A and C against a running disposable server, suites per option](revamp/spikes-evidence.md#s1-api-routing). [Evidence limitations](revamp/spikes-evidence.md#evidence-limitations): scan-pending denial unconfirmed, raw results missing.
+**Frontend rebuild spike S1 (2026-12-18):** [API routing options A and C against a running disposable server, suites per option](revamp/spikes-evidence.md#s1-api-routing). [Evidence limitations](revamp/spikes-evidence.md#evidence-limitations): raw results missing. [Recovery build of option C](revamp/spikes-evidence.md#s1-recovery-option-c-foundation): 322 live checks pass, scan-pending denial confirmed.
 
-**Frontend rebuild spike S4 (2026-12-18):** [dependency set: strict pnpm install, type check, lint, tests, both builds and keyboard drag pass; pinned set for G1](revamp/spikes-evidence.md#s4-dependency-set).
+**Frontend rebuild spike S4 (2026-12-18):** [dependency set: strict pnpm install, type check, lint, tests, both builds and keyboard drag pass; pinned set for G1](revamp/spikes-evidence.md#s4-dependency-set). [Follow-up](revamp/spikes-evidence.md#follow-up-2026-12-18): emulated touch and form validation pass.
 
 **Google sign-in (2026-11-30)** — [local verification and staging gates](m1/google-sign-in-evidence.md).
 
