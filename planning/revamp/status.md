@@ -10,7 +10,7 @@ Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisi
 | 1.2 Vue reference and freeze notice | Done. Uses the existing tag `pre-frontend-revamp` (`1c3bddd`) |
 | 1.3 Parity register | Done: [parity](parity.md) |
 | 1.4 Baseline | Done: [baseline](baseline-evidence.md). All suites pass; one flaky test and the known WebKit limit recorded |
-| 1.5 Spike S1, API routing | Approved 2026-12-18 (Wave 1, Claude). [Prompt](spike-prompts/s1-claude.md) |
+| 1.5 Spike S1, API routing | Done 2026-12-18: every C6 row answered for A and C; recommends C. [Evidence](spikes-evidence.md#s1-api-routing), [prompt](spike-prompts/s1-claude.md). R3 open until G1 |
 | 1.6 Spike S2, workspace isolation | Not started. Needs user approval |
 | 1.7 Spike S3, contract generation | Not started. Needs user approval |
 | 1.8 Spike S4, dependency set | Approved 2026-12-18 (Wave 1, Codex). [Prompt](spike-prompts/s4-codex.md) |
@@ -43,5 +43,6 @@ Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisi
 | [quality-and-delivery](quality-and-delivery.md) | Tests, infrastructure, Vue reference, agent workflow | F |
 | [roadmap](roadmap.md) | Phases, tasks, gates | G |
 | [baseline-evidence](baseline-evidence.md) | Test and runtime results before the rebuild | F1 |
+| [spikes-evidence](spikes-evidence.md) | Feasibility spike results (S1 so far) | 1.5–1.8 |
 
 Section A3 of the plan is decision D51.

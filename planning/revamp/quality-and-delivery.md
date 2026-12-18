@@ -78,4 +78,4 @@ A long-lived legacy branch or copied folder would drift or be edited by mistake.
 - **Merge:** small pull requests with green CI. Update branches by merging `main`, no force-push. Tenancy review for backend changes, UI review for screens. Pushes and merges still need your approval.
 - **Decisions and tracking:** new entries in `planning/shared/decisions.md`; progress in `planning/revamp/status.md`.
 
-**Planning package.** The files in this folder are listed in [status](status.md). Spike results will go to `spikes-evidence.md`.
+**Planning package.** The files in this folder are listed in [status](status.md). Spike results are in [spikes-evidence](spikes-evidence.md).
