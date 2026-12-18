@@ -4,13 +4,13 @@ Results of Phase 1 spikes S1–S4 ([roadmap](roadmap.md#phase-1-decisions-baseli
 
 | Spike | Status |
 |---|---|
-| S1 API routing | Done 2026-12-18; results below; waiting for G1 |
-| S2 Workspace isolation | Not started; needs approval after S1 |
-| S3 Contract generation | Not started; needs approval after S1 |
+| S1 API routing | Completed 2026-12-18 with [evidence limitations](#evidence-limitations): scan-pending denial **UNCONFIRMED**, raw results missing; waiting for G1 |
+| S2 Workspace isolation | Not started; needs approval and a working `/api/app` route |
+| S3 Contract generation | Not started; needs approval and a working `/api/app` route |
 | S4 Dependency set | Passed 2026-12-18; results below; waiting for G1 |
 
 ## S1: API routing
-**Status:** results ready for the user's review at gate G1. **R3 stays conditional** until you decide it there. **Date:** 2026-12-18. **Scope:** [C6 spike S1](api-and-security.md#c6-laravel-integration), options A and C.
+**Status:** completed, with [evidence limitations](#evidence-limitations); ready for the user's review at gate G1. **R3 stays conditional** until you decide it there. **Date:** 2026-12-18. **Scope:** [C6 spike S1](api-and-security.md#c6-laravel-integration), options A and C.
 
 **Baseline:** application code at `a2c74b2`. The spike branch `revamp/1-spike-s1` starts at `bd109cc`, whose `src/` differs from `a2c74b2` only in `src/resources/js/AGENTS.md`. Spike code lives only on that branch and is never merged.
 
@@ -39,7 +39,7 @@ Switches (`S1_API_OPTION`, `S1_PATH_FIX`, `S1_SIGNED_GUARD`, `S1_NO_INERTIA`, `U
 | Rate limits | **Pass.** Alternating surfaces, sign-in is throttled at attempt 21 (limit 20) and password reset at 6 (limit 5): one shared counter. 40 alternating sign-outs give 40 × 200 (D52) | **Pass**, same numbers | `rate_limits` rows |
 | Signed URLs | **Pass only with the guard.** The link works on the web surface. Through the prefix: 403 with the guard; **200 and the account verified without it**, because the signature is checked against the rewritten path | **Pass** without extra code: the signature covers the prefixed path, so 403 | `A-nosigguard.json` |
 | RLS and tenancy | **Pass.** Runtime role `weavdash_app` without BYPASSRLS, 0 organizations visible without a context. Foreign workspace selection 403, unknown lead 404, stale version 409, role decisions as on web; Acceptance suite unchanged (cross-tenant tests in process) | **Pass**, same | Sample rows, suites |
-| Files | **Pass.** Upload 201; with uploads disabled 422 on both surfaces; while the scan is pending, recipient and owner downloads are refused (403) on both surfaces; CSV `text/csv` with `attachment` on both | **Pass with the replacement**, including scan-pending refusal. Without it the upload switch is skipped on `/api/app`; a later check still refused the upload (403), so no file was accepted | `*-uploads-off.json`, `path-checks-*.json`, `scan-pending-*.json` |
+| Files | **Pass.** Upload 201; with uploads disabled 422 on both surfaces; refusal of downloads while the scan is pending: **UNCONFIRMED** ([why](#evidence-limitations)); CSV `text/csv` with `attachment` on both | **Pass with the replacement**; scan-pending refusal **UNCONFIRMED**. Without it the upload switch is skipped on `/api/app`; a later check still refused the upload (403), so no file was accepted | `*-uploads-off.json`, `path-checks-*.json`; `scan-pending-*.json` is cited but unavailable |
 | Errors, redirects | **Pass with the guard.** 0 redirects, 0 HTML and 0 errors without a code in 129 API responses. Without the guard, page routes (for example `GET /api/app/login`) return HTML and the bare root redirects | **Pass with the guard and the pre-routing refusal.** 0 redirects, 0 HTML and 0 errors without a code. Without the refusal, two JSON 404s for paths outside the registration had no code | `api_audit` rows |
 | Vue unchanged | **Pass.** Every suite gives the same result as without the option (table below) | **Pass**, same | `suites-*` |
 | Independence from Inertia | **Pass.** With `HandleInertiaRequests` removed, all 58 API decisions are unchanged | **Pass**, same | `A-noinertia.json`, `C-fixed-noinertia.json` |
@@ -66,7 +66,8 @@ Switches (`S1_API_OPTION`, `S1_PATH_FIX`, `S1_SIGNED_GUARD`, `S1_NO_INERTIA`, `U
 - **Telemetry under A.** `RequestTelemetry::terminate()` receives the original request, so slow or failed `/api/app` requests would be logged as route `unmatched`. Read from the code; not exercised.
 - **Intended-return paths.** Owner MFA stores the request URI to return to. Under A it is the unprefixed path; under C it includes `/api/app`. React should use API-4 named steps instead of these paths.
 - **Runtime grants after migration.** A fresh stack needs `scripts/grant-runtime.php` after migrating (as `check-clean-setup.py` does). Without it the runtime role cannot insert users and the browser fixtures fail.
-- **Not exercised:** scan-pending denial (the scan finished before the download), the Google and invitation redirect steps (B4 gaps, not part of the sample), and the admin console.
+- **UNCONFIRMED:** scan-pending denial; see [Evidence limitations](#evidence-limitations).
+- **Not exercised:** the Google and invitation redirect steps (B4 gaps, not part of the sample), and the admin console.
 
 ### Existing suites
 
@@ -84,7 +85,7 @@ The option C suites ran without the pre-routing refusal, which only answers path
 
 ### Recommendation for R3
 
-Both options pass every C6 row, but only with these additions:
+Both options pass the C6 rows as recorded, except scan-pending denial (**UNCONFIRMED**), and only with these additions:
 
 | Needed | A | C |
 |---|---|---|
@@ -114,10 +115,26 @@ If you prefer A for the transition, it must ship with the signed-route guard and
 
 On branch `revamp/1-spike-s1`: `python3 spike-s1/setup.py`, `spike-s1/dc.sh up -d --wait app`, migrate and grant, then `spike-s1/run-config.sh <label> S1_API_OPTION=A|C [S1_PATH_FIX=1] …`, `spike-s1/path-checks.py`, `spike-s1/suites.sh` and `spike-s1/suites2.sh`. Results are in `spike-s1/results/` on that branch; evidence file names in the tables refer to that folder.
 
+These commands need the spike branch, which is currently missing (below).
+
+### Evidence limitations
+
+Added 2026-12-18, after the results above were merged in cyrusmanatad/prm#201. Nothing was rerun.
+
+- **Missing branch and raw results.** `revamp/1-spike-s1` was kept local, as its prompt required. On 2026-12-18 it was not on GitHub or in either checkout on the current development machine, and no `weavdash-s1` containers or volumes were there. The spike code, probe scripts and `spike-s1/results/` are therefore unavailable, and no result in this section can be rechecked against raw output. This report is the only record found.
+- **Scan-pending denial: UNCONFIRMED.** The original report contradicted itself: its Files row said downloads were refused (403) while a scan was pending, and its "Not exercised" list said the scan finished before the download. Without `scan-pending-*.json` neither statement can be confirmed, so the result is withdrawn for both options.
+
+**Effect on the option C recommendation:** none found, but C6 is not fully answered.
+- Reading the code at `a2c74b2`, `OnboardingDocuments` refuses the download from the stored scan state (`UploadSafety::permits`), not from the request path. The gap therefore applies equally to A and C and does not favour either. This is a code reading, not a test result.
+- The reasons for preferring C (signed links under A, path checks under C) do not depend on this row.
+- C6 says S1 passes only if every row passes. Before R3 is final, either recover the raw result or run one targeted scan-pending check on the chosen option, or accept the gap explicitly at G1.
+
+**Effect on S2 and S3:** the missing results block neither. The missing **code** matters, because both need a working `/api/app` route ([roadmap](roadmap.md#phase-1-decisions-baseline-and-feasibility)). Without the branch, a minimal route must be rebuilt first in a throwaway worktree. That would be new spike work and needs approval with S2 or S3.
+
 ## S4: Dependency set
 **Status:** passed; the pinned set is ready for the user's review at gate G1. **The set stays open** until you approve it there. **Date:** 2026-12-18. **Scope:** [C9 spike S4](architecture.md#c9-dependency-policy), [prompt](spike-prompts/s4-codex.md).
 
-**Baseline and branch:** spike branch `revamp/1-spike-s4`, commit `532edfe`, whose parent is `a2c74b2`. All spike code is in `spike-s4/` on that branch; `src/`, CI, Compose and Docker were not touched. The full report is `planning/revamp/spikes-evidence-s4.md` on that branch; this section summarizes it.
+**Baseline and branch:** spike branch `revamp/1-spike-s4`, commit `532edfe`, whose parent is `a2c74b2`. All spike code is in `spike-s4/` on that branch; `src/`, CI, Compose and Docker were not touched. The full report is `planning/revamp/spikes-evidence-s4.md` on that branch; this section summarizes it and replaces its statement about `@hookform/resolvers` 5.x ([correction](#form-resolver-correction)).
 
 **Environment:** Node 24.18.0, pnpm 11.29.1, Playwright Chromium 156 (Playwright 1.64.1, as in `src/package.json`), WSL2. No containers.
 
@@ -159,7 +176,24 @@ Releases newer than seven days were not used.
 | Lint | `eslint` 10.16.0; `typescript-eslint` 8.75.0 |
 | Types | `@types/react` 19.3.3; `@types/react-dom` 19.3.0; `@types/node` 24.13.6 |
 
-**Rejected:** `@hookform/resolvers` 5.x (its peer range does not include Zod 4); TypeScript 6.1 (typescript-eslint 8.75 requires below 6.1); `next` 16.5.2–16.5.3, `@tanstack/react-query` 5.108.8, `typescript-eslint` 8.76.0, `turbo` 2.11.15–2.11.17 and `eslint` 10.17.0 (seven days old or less).
+**Rejected:** TypeScript 6.1 (typescript-eslint 8.75 requires below 6.1); `next` 16.5.2–16.5.3, `@tanstack/react-query` 5.108.8, `typescript-eslint` 8.76.0, `turbo` 2.11.15–2.11.17 and `eslint` 10.17.0 (seven days old or less).
+
+**Not selected:** `@hookform/resolvers` 5.x, which S4 did not test.
+
+#### Form resolver correction
+
+**Corrected 2026-12-18.** The spike report rejected `@hookform/resolvers` 5.x as incompatible with Zod 4. That is wrong for the last 5.x release:
+
+| Version | Published | Declared `zod` peer range | Tested in S4 |
+|---|---|---|---|
+| 5.9.2 | 2026-10-17 | `^3.25.0 \|\| ^4.0.0` | No |
+| 6.0.2 | 2026-10-28 | `^3.25.0 \|\| ^4.0.0` | Yes, with Zod 4.6.7 |
+
+Source: npm registry, read 2026-12-18 with `npm view @hookform/resolvers@<version> peerDependencies` and `npm view @hookform/resolvers time`.
+
+- **Tested choice:** 6.0.2 stays in the recommended set because it is the version S4 installed, type-checked and built in a sample form. No S4 test ran form validation through the resolver; the unit tests cover the Zod schemas only.
+- **Not a compatibility requirement:** Zod 4 does not force 6.x. A declared peer range is not a test, so 5.9.2 would need its own check before use.
+- **S4 results:** unchanged. They were all obtained with 6.0.2.
 
 ### Findings for G1
 

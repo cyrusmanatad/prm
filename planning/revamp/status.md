@@ -10,21 +10,32 @@ Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisi
 | 1.2 Vue reference and freeze notice | Done. Uses the existing tag `pre-frontend-revamp` (`1c3bddd`) |
 | 1.3 Parity register | Done: [parity](parity.md) |
 | 1.4 Baseline | Done: [baseline](baseline-evidence.md). All suites pass; one flaky test and the known WebKit limit recorded |
-| 1.5 Spike S1, API routing | Done 2026-12-18: every C6 row answered for A and C; recommends C. [Evidence](spikes-evidence.md#s1-api-routing), [prompt](spike-prompts/s1-claude.md). R3 open until G1 |
-| 1.6 Spike S2, workspace isolation | Not started. Needs user approval |
-| 1.7 Spike S3, contract generation | Not started. Needs user approval |
-| 1.8 Spike S4, dependency set | Done 2026-12-18: strict install and all checks pass; pinned set recorded. [Evidence](spikes-evidence.md#s4-dependency-set), [prompt](spike-prompts/s4-codex.md). Set approved at G1 |
-| 1.9 Feasibility report, gate G1 | Not started |
+| 1.5 Spike S1, API routing | Completed 2026-12-18 (cyrusmanatad/prm#201), with [evidence limitations](spikes-evidence.md#evidence-limitations). Recommends option C. [Evidence](spikes-evidence.md#s1-api-routing), [prompt](spike-prompts/s1-claude.md). R3 open until G1 |
+| 1.6 Spike S2, workspace isolation | Not started. Needs user approval and a working `/api/app` route |
+| 1.7 Spike S3, contract generation | Not started. Needs user approval and a working `/api/app` route |
+| 1.8 Spike S4, dependency set | Completed 2026-12-18: strict install and all checks pass; pinned set recorded in cyrusmanatad/prm#202 (pending merge when this was written). [Evidence](spikes-evidence.md#s4-dependency-set), [prompt](spike-prompts/s4-codex.md). Set awaits your approval at G1 |
+| 1.9 Feasibility report, gate G1 | Not started; G1 pending. Needs S2 and S3 |
 
 **Backend baseline for technical work (2026-12-18):** spikes and later backend experiments start from `main` at `a2c74b2`, which also runs on staging. Since the reference tag it adds the S1-01 and S3-01 migrations, session fixes (sessions are encrypted and replaced after sign-in and authenticator checks; sign-out and revocation also end replaced sessions) and dependency security updates; see the [baseline update](baseline-evidence.md#backend-baseline-update-a2c74b2-2026-12-18). The tag `pre-frontend-revamp` (`1c3bddd`) stays the **Vue functional reference**. `/logout` is exempt from route throttling ([D52](../shared/decisions.md#d52--logout-is-exempt-from-route-throttling)); the exemption covers that route only.
 
 **Not authorized yet:** spikes S2 and S3, application code, new dependencies, repository restructuring, CI or infrastructure changes.
 
+**`main` (2026-12-18):** `69957cf`, the merge of cyrusmanatad/prm#201. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
+
+## Outstanding validation gaps
+
+| Gap | Needed before |
+|---|---|
+| S1 scan-pending download denial is **UNCONFIRMED** for options A and C | R3 is final at G1, unless accepted there |
+| S1 spike branch and raw results are missing | S2 or S3 starts: recover the code or rebuild a minimal route |
+| S4 touch dragging not tested | The first drag-and-drop slice |
+| `clean-setup (webkit-desktop)` hit its 900 s limit on cyrusmanatad/prm#202, so it is not a pass | User decision when merging |
+
 ## Open decisions
 
 | Decision | Decided at |
 |---|---|
-| R3 API routing, R13 request-scoped workspace | Gate G1 |
+| R3 API routing (conditional), R13 request-scoped workspace (proposed) | Gate G1 |
 | R9 Home and Hub merge | Gate G2 |
 | R7 contract method (final), R12 pilot timing | Gate G3 |
 | R11 contact endpoint | Separate approval; mail link until then |

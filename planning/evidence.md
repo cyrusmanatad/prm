@@ -1,6 +1,6 @@
 **Frontend rebuild baseline (2026-12-15):** [suite results, known failures and runtime checks at `pre-frontend-revamp`](revamp/baseline-evidence.md). Disposable local stack.
 
-**Frontend rebuild spike S1 (2026-12-18):** [API routing options A and C against a running disposable server, suites per option](revamp/spikes-evidence.md#s1-api-routing).
+**Frontend rebuild spike S1 (2026-12-18):** [API routing options A and C against a running disposable server, suites per option](revamp/spikes-evidence.md#s1-api-routing). [Evidence limitations](revamp/spikes-evidence.md#evidence-limitations): scan-pending denial unconfirmed, raw results missing.
 
 **Frontend rebuild spike S4 (2026-12-18):** [dependency set: strict pnpm install, type check, lint, tests, both builds and keyboard drag pass; pinned set for G1](revamp/spikes-evidence.md#s4-dependency-set).
 

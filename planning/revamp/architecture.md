@@ -149,7 +149,7 @@ export const leadKeys = {
 | TanStack Router, Query | 1.x, 5.x | same | Long-lived majors |
 | TanStack Table | **8.21** | 9 (Aug 2026) | Version 9 changes little for server-driven tables. S4 checks 8 with React 19 and leaves React Compiler off |
 | React Hook Form, Zod | 7.x, 4.x | same | Mature |
-| `@hookform/resolvers` | **6.0** | 7 (Oct 2026) | 7 had 21 releases in about six weeks; 6 is nearly as new. S4 confirmed 5.x incompatible with Zod 4 (peer range does not cover v4) |
+| `@hookform/resolvers` | **6.0** | 7 (Oct 2026) | 7 had 21 releases in about six weeks; 6 is nearly as new. S4 tested 6.0.2 with Zod 4, so it is the tested choice, not a compatibility requirement: 5.9.2 declares the same Zod range but was not tested ([correction](spikes-evidence.md#form-resolver-correction)) |
 | Vitest | **4.1** | 5 (Sep 2026) | Already used here; still patched; supports Vite 8 |
 | Mock Service Worker | **2.15** | 3 (Sep 2026) | Too new; version 2 meets our needs |
 | Playwright | Same version as the existing suite | 1.66 | Both suites share browser builds |
