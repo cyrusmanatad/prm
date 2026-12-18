@@ -12,14 +12,14 @@ Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisi
 | 1.4 Baseline | Done: [baseline](baseline-evidence.md). All suites pass; one flaky test and the known WebKit limit recorded |
 | 1.5 Spike S1, API routing | Completed 2026-12-18 (cyrusmanatad/prm#201), with [evidence limitations](spikes-evidence.md#evidence-limitations). Recommends option C. [Evidence](spikes-evidence.md#s1-api-routing), [prompt](spike-prompts/s1-claude.md). R3 open until G1 |
 | 1.5b S1 recovery, option C foundation | Done 2026-12-18, local commit `44f7a40`: [evidence](spikes-evidence.md#s1-recovery-option-c-foundation). S2 and S3 build on it |
-| 1.6 Spike S2, workspace isolation | Approved 2026-12-18; runs after S3's first day. [Prompt](spike-prompts/s2-workspace-isolation.md) |
-| 1.7 Spike S3, contract generation | Approved 2026-12-18; first of two runs on different days is next. [Prompt](spike-prompts/s3-contract-generation.md) |
+| 1.6 Spike S2, workspace isolation | Run 2026-12-18; verdicts confirmed by the user. Option 1 **FAIL** (T2); option 2 original **FAIL** (wrong-workspace one-time link); option 2 remediated **PASS**. R13 recommendation: option 2 with the mandatory fix, subject to G1. [Evidence](spikes-evidence.md#s2-workspace-isolation), [prompt](spike-prompts/s2-workspace-isolation.md) |
+| 1.7 Spike S3, contract generation | Day one passed 2026-12-18; second calendar day pending. [Evidence](spikes-evidence.md#s3-contract-generation), [prompt](spike-prompts/s3-contract-generation.md) |
 | 1.8 Spike S4, dependency set | Completed 2026-12-18: strict install and all checks pass; pinned set merged in cyrusmanatad/prm#202. [Follow-up](spikes-evidence.md#follow-up-2026-12-18) covers touch and form validation. [Evidence](spikes-evidence.md#s4-dependency-set), [prompt](spike-prompts/s4-codex.md). Set awaits your approval at G1 |
-| 1.9 Feasibility report, gate G1 | Not started; G1 pending. Needs S2 and S3 |
+| 1.9 Feasibility report, gate G1 | Not started; G1 pending. Needs S3's second day |
 
 **Backend baseline for technical work (2026-12-18):** spikes and later backend experiments start from `main` at `a2c74b2`, which also runs on staging. Since the reference tag it adds the S1-01 and S3-01 migrations, session fixes (sessions are encrypted and replaced after sign-in and authenticator checks; sign-out and revocation also end replaced sessions) and dependency security updates; see the [baseline update](baseline-evidence.md#backend-baseline-update-a2c74b2-2026-12-18). The tag `pre-frontend-revamp` (`1c3bddd`) stays the **Vue functional reference**. `/logout` is exempt from route throttling ([D52](../shared/decisions.md#d52--logout-is-exempt-from-route-throttling)); the exemption covers that route only.
 
-**Not authorized yet:** spikes S2 and S3, application code, new dependencies, repository restructuring, CI or infrastructure changes.
+**Not authorized yet:** permanent application code, new dependencies, repository restructuring, CI or infrastructure changes.
 
 **`main` (2026-12-18):** `d7887fa`, the merge of cyrusmanatad/prm#202. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
 
@@ -30,6 +30,8 @@ Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisi
 | S1 scan-pending download denial: confirmed for option C on the recovery build; still **UNCONFIRMED** for option A | Only if option A is chosen at G1 |
 | Original S1 branch and raw results are missing; a minimal option C was rebuilt | Nothing; results stay marked as inherited |
 | No tenancy or security review of the option C code | Permanent adoption of R3 |
+| S2: untested areas and the open review findings ([list](spikes-evidence.md#open-before-permanent-work)) | Permanent adoption of R13 |
+| S3 second calendar day | G1 |
 | S4 touch dragging tested only with emulated touch in Chromium | The first drag-and-drop slice: test a physical device and choose a drag handle or delay |
 
 ## Open decisions
@@ -55,6 +57,6 @@ Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisi
 | [quality-and-delivery](quality-and-delivery.md) | Tests, infrastructure, Vue reference, agent workflow | F |
 | [roadmap](roadmap.md) | Phases, tasks, gates | G |
 | [baseline-evidence](baseline-evidence.md) | Test and runtime results before the rebuild | F1 |
-| [spikes-evidence](spikes-evidence.md) | Feasibility spike results (S1 and S4 so far) | 1.5–1.8 |
+| [spikes-evidence](spikes-evidence.md) | Feasibility spike results (S3 waits for its second day) | 1.5–1.8 |
 
 Section A3 of the plan is decision D51.
