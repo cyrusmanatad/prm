@@ -7,7 +7,7 @@ Results of Phase 1 spikes S1–S4 ([roadmap](roadmap.md#phase-1-decisions-baseli
 | S1 API routing | Done 2026-12-18; results below; waiting for G1 |
 | S2 Workspace isolation | Not started; needs approval after S1 |
 | S3 Contract generation | Not started; needs approval after S1 |
-| S4 Dependency set | Approved; running separately (Codex) |
+| S4 Dependency set | Passed 2026-12-18; results below; waiting for G1 |
 
 ## S1: API routing
 **Status:** results ready for the user's review at gate G1. **R3 stays conditional** until you decide it there. **Date:** 2026-12-18. **Scope:** [C6 spike S1](api-and-security.md#c6-laravel-integration), options A and C.
@@ -113,3 +113,69 @@ If you prefer A for the transition, it must ship with the signed-route guard and
 ### Reproducing
 
 On branch `revamp/1-spike-s1`: `python3 spike-s1/setup.py`, `spike-s1/dc.sh up -d --wait app`, migrate and grant, then `spike-s1/run-config.sh <label> S1_API_OPTION=A|C [S1_PATH_FIX=1] …`, `spike-s1/path-checks.py`, `spike-s1/suites.sh` and `spike-s1/suites2.sh`. Results are in `spike-s1/results/` on that branch; evidence file names in the tables refer to that folder.
+
+## S4: Dependency set
+**Status:** passed; the pinned set is ready for the user's review at gate G1. **The set stays open** until you approve it there. **Date:** 2026-12-18. **Scope:** [C9 spike S4](architecture.md#c9-dependency-policy), [prompt](spike-prompts/s4-codex.md).
+
+**Baseline and branch:** spike branch `revamp/1-spike-s4`, commit `532edfe`, whose parent is `a2c74b2`. All spike code is in `spike-s4/` on that branch; `src/`, CI, Compose and Docker were not touched. The full report is `planning/revamp/spikes-evidence-s4.md` on that branch; this section summarizes it.
+
+**Environment:** Node 24.18.0, pnpm 11.29.1, Playwright Chromium 156 (Playwright 1.64.1, as in `src/package.json`), WSL2. No containers.
+
+**Deviations from the prompt:**
+- The prompt was written for Codex; the spike was run by Claude Code (Sonnet 4.6).
+- The prompt said not to push the spike branch; `revamp/1-spike-s4` is on GitHub. It must still never be merged.
+- The checks were not rerun during the 2026-12-18 recovery; the results below are the ones the spike recorded.
+
+### What was built
+
+A pnpm 11 workspace with Turborepo 2: `apps/prm` (Vite 8, React 19, TanStack Router, Query and Table, React Hook Form with Zod 4, dnd-kit, Mock Service Worker), `apps/web` (Next.js 16 static export), `packages/ui` (a shadcn/ui-style Button on Radix Slot, CVA and Tailwind 4, used by both apps), and the `eslint-config` and `typescript-config` packages. Exact versions come from the pnpm catalog, with one lockfile and `strict-peer-dependencies=true`. Install scripts are allowed by list (`allowBuilds` in `pnpm-workspace.yaml`; only `msw`).
+
+### Results
+
+| Pass criterion | Result |
+|---|---|
+| Frozen strict install, no peer overrides, no ignored errors | **Pass.** 612 packages, no peer warnings |
+| Type check | **Pass** |
+| Lint (ESLint 10, typescript-eslint 8) | **Pass.** No fallback to ESLint 9.39 needed |
+| Unit tests (Vitest 4.1) | **Pass.** 10 of 10: Zod 4 schemas and MSW 2.15 node server |
+| Vite build | **Pass.** 273 modules; 569 kB JS warning expected without code splitting |
+| Next static export | **Pass.** `output: "export"`, shared `ui` package through `transpilePackages`, Tailwind through `@tailwindcss/postcss` |
+| Keyboard drag (Playwright) | **Pass.** 3 of 3: render, Space–Arrow–Space drop into the second zone, Escape cancels |
+| `pnpm audit` | No known vulnerabilities |
+
+### Recommended pinned set for G1
+
+Releases newer than seven days were not used.
+
+| Area | Versions |
+|---|---|
+| Runtime | `react`, `react-dom` 19.3.1; `typescript` 6.0.3 |
+| Build | `vite` 8.3.8; `@vitejs/plugin-react` 6.3.1; `next` 16.5.1; `turbo` 2.11.14 |
+| Styling | `tailwindcss`, `@tailwindcss/vite`, `@tailwindcss/postcss` 4.3.3; `class-variance-authority` 0.7.1; `clsx` 2.1.1; `tailwind-merge` 3.7.3; `@radix-ui/react-slot` 1.5.3 |
+| Data | `@tanstack/react-router` 1.171.0; `@tanstack/react-query` 5.108.7; `@tanstack/react-table` 8.21.3 |
+| Forms | `react-hook-form` 7.93.0; `zod` 4.6.7; `@hookform/resolvers` 6.0.2 |
+| Drag and drop | `@dnd-kit/core` 6.3.1 |
+| Tests | `vitest` 4.1.12; `msw` 2.15.0; `@playwright/test` 1.64.1 |
+| Lint | `eslint` 10.16.0; `typescript-eslint` 8.75.0 |
+| Types | `@types/react` 19.3.3; `@types/react-dom` 19.3.0; `@types/node` 24.13.6 |
+
+**Rejected:** `@hookform/resolvers` 5.x (its peer range does not include Zod 4); TypeScript 6.1 (typescript-eslint 8.75 requires below 6.1); `next` 16.5.2–16.5.3, `@tanstack/react-query` 5.108.8, `typescript-eslint` 8.76.0, `turbo` 2.11.15–2.11.17 and `eslint` 10.17.0 (seven days old or less).
+
+### Findings for G1
+
+- React 19 works with TanStack Table 8.21 and dnd-kit `core` 6 within their peer ranges.
+- TypeScript stays on 6.0.x until typescript-eslint lifts its `<6.1.0` bound.
+- pnpm 11 ignores the `pnpm` key in `package.json`; the build allowlist belongs in `pnpm-workspace.yaml`. C9 is updated.
+- Next 16 has no `next lint --no-cache`; lint the marketing app with `eslint` directly.
+- `@dnd-kit/core` does not export the `Coordinates` type; define it locally or import from `@dnd-kit/utilities`.
+- The static export cannot use default `next/image` optimization; the marketing site needs a static image loader if it uses `next/image`.
+
+### Not covered
+
+- **Touch dragging.** C9 notes that S4 checks touch and keyboard; only keyboard was tested (Chromium desktop). Touch needs checking before the first drag-and-drop slice.
+- Server rendering, middleware and API routes in Next; out of scope for the static site.
+- The recorded Next build output has placeholder sizes, and the Turborepo summaries count three tasks while four packages are listed; the pass results are unaffected but the raw logs were not kept.
+
+### Reproducing
+
+On branch `revamp/1-spike-s4`, in `spike-s4/`: `pnpm install --frozen-lockfile`, then `pnpm turbo typecheck lint test build`, `pnpm exec playwright test` and `pnpm audit`.
