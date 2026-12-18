@@ -143,13 +143,13 @@ export const leadKeys = {
 | Next.js | 16.x | 16.5 | Major is 14 months old; supports React 19 |
 | Vite, React plugin | 8.x, 6.x | same | Nine months old; Vite 8 already runs in this repository |
 | TypeScript | **6.0.x** | 7.0 (Jul 2026) | `typescript-eslint` and Next's ESLint config require below 6.1. Already used here |
-| ESLint, typescript-eslint | 10.x, 8.x | same | Peer ranges agree. Fall back to ESLint 9.39 if a plugin fails in S4 |
-| Tailwind CSS | 4.3.x | same | Already used here; its Vite plugin supports Vite 8 |
+| ESLint, typescript-eslint | 10.x, 8.x | same | Peer ranges agree. S4 confirmed ESLint 10 works; no fallback to 9.39 required |
+| Tailwind CSS | 4.3.x | same | Already used here; its Vite plugin supports Vite 8. Next.js uses `@tailwindcss/postcss` (PostCSS plugin) |
 | shadcn/ui | CLI pinned, components copied in | CLI 4 | Generated code is ours; updates are reviewed diffs |
 | TanStack Router, Query | 1.x, 5.x | same | Long-lived majors |
 | TanStack Table | **8.21** | 9 (Aug 2026) | Version 9 changes little for server-driven tables. S4 checks 8 with React 19 and leaves React Compiler off |
 | React Hook Form, Zod | 7.x, 4.x | same | Mature |
-| `@hookform/resolvers` | **6.0** or the last 5.x | 7 (Oct 2026) | 7 had 21 releases in about six weeks; 6 is nearly as new. S4 picks |
+| `@hookform/resolvers` | **6.0** | 7 (Oct 2026) | 7 had 21 releases in about six weeks; 6 is nearly as new. S4 tested 6.0.2 with Zod 4, so it is the tested choice, not a compatibility requirement: 5.9.2 declares the same Zod range but was not tested ([correction](spikes-evidence.md#form-resolver-correction)) |
 | Vitest | **4.1** | 5 (Sep 2026) | Already used here; still patched; supports Vite 8 |
 | Mock Service Worker | **2.15** | 3 (Sep 2026) | Too new; version 2 meets our needs |
 | Playwright | Same version as the existing suite | 1.66 | Both suites share browser builds |
@@ -157,10 +157,10 @@ export const leadKeys = {
 | Turborepo | 2.x | same | Mature |
 | dnd-kit | `core` 6.x | React package 0.x | Pre-1.0 package avoided. S4 checks touch and keyboard |
 
-**Spike S4: compatibility.** In a throwaway folder, install the exact set with strict peer checks, then run type check, lint, test and build for a small Vite app and a static Next app that share one `ui` package. It passes with no peer overrides, no ignored errors and working keyboard drag.
+**Spike S4: compatibility — PASS (2026-12-18).** In a throwaway folder, install the exact set with strict peer checks, then run type check, lint, test and build for a small Vite app and a static Next app that share one `ui` package. Passed with no peer overrides, no ignored errors and working keyboard drag. Evidence: [S4 results](spikes-evidence.md#s4-dependency-set). Touch dragging is not yet checked.
 
 **Upgrade conventions**
-- Exact versions in the pnpm catalog; one lockfile; frozen installs in CI; install scripts allowed by list only.
+- Exact versions in the pnpm catalog; one lockfile; frozen installs in CI; install scripts allowed by list only (allowlist in `pnpm-workspace.yaml`, not `package.json` — pnpm 11 ignores the `pnpm` key in `package.json`).
 - New releases wait seven days unless they fix a security issue.
 - Patches are grouped monthly. Minor updates need green CI. Each major gets its own pull request, changelog review and rollback note.
 - React, Next, Vite, TypeScript and ESLint never change during a module wave.
