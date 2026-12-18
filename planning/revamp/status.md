@@ -12,8 +12,8 @@ Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisi
 | 1.4 Baseline | Done: [baseline](baseline-evidence.md). All suites pass; one flaky test and the known WebKit limit recorded |
 | 1.5 Spike S1, API routing | Completed 2026-12-18 (cyrusmanatad/prm#201), with [evidence limitations](spikes-evidence.md#evidence-limitations). Recommends option C. [Evidence](spikes-evidence.md#s1-api-routing), [prompt](spike-prompts/s1-claude.md). R3 open until G1 |
 | 1.5b S1 recovery, option C foundation | Done 2026-12-18, local commit `44f7a40`: [evidence](spikes-evidence.md#s1-recovery-option-c-foundation). S2 and S3 build on it |
-| 1.6 Spike S2, workspace isolation | Not started. [Prompt ready](spike-prompts/s2-workspace-isolation.md); needs user approval |
-| 1.7 Spike S3, contract generation | Not started. [Prompt ready](spike-prompts/s3-contract-generation.md); needs user approval and runs on two different days |
+| 1.6 Spike S2, workspace isolation | Approved 2026-12-18; runs after S3's first day. [Prompt](spike-prompts/s2-workspace-isolation.md) |
+| 1.7 Spike S3, contract generation | Approved 2026-12-18; first of two runs on different days is next. [Prompt](spike-prompts/s3-contract-generation.md) |
 | 1.8 Spike S4, dependency set | Completed 2026-12-18: strict install and all checks pass; pinned set merged in cyrusmanatad/prm#202. [Follow-up](spikes-evidence.md#follow-up-2026-12-18) covers touch and form validation. [Evidence](spikes-evidence.md#s4-dependency-set), [prompt](spike-prompts/s4-codex.md). Set awaits your approval at G1 |
 | 1.9 Feasibility report, gate G1 | Not started; G1 pending. Needs S2 and S3 |
 

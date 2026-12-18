@@ -1,6 +1,6 @@
 # Spike S3 (API contracts and validation): execution prompt
 
-**Prepared 2026-12-18. Not approved to run.** Start it only after the user approves S3 in the current conversation. It needs no earlier conversation.
+**Prepared and approved to run 2026-12-18.** The approval covers this spike only: not permanent implementation, merging spike code or gate G1. It needs no earlier conversation.
 
 ---
 

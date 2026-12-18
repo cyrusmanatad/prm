@@ -6,8 +6,8 @@ Results of Phase 1 spikes S1–S4 ([roadmap](roadmap.md#phase-1-decisions-baseli
 |---|---|
 | S1 API routing | Completed 2026-12-18 with [evidence limitations](#evidence-limitations): raw results missing; scan-pending denial later confirmed for option C only, on the [recovery build](#s1-recovery-option-c-foundation); waiting for G1 |
 | S1 recovery (option C foundation) | Passed 2026-12-18: [rebuilt and verified](#s1-recovery-option-c-foundation), including scan-pending refusal; local only |
-| S2 Workspace isolation | Not started; [prompt ready](spike-prompts/s2-workspace-isolation.md), needs approval |
-| S3 Contract generation | Not started; [prompt ready](spike-prompts/s3-contract-generation.md), needs approval |
+| S2 Workspace isolation | Not started; approved 2026-12-18, [prompt](spike-prompts/s2-workspace-isolation.md) |
+| S3 Contract generation | Not started; approved 2026-12-18, [prompt](spike-prompts/s3-contract-generation.md) |
 | S4 Dependency set | Passed 2026-12-18; results below; waiting for G1 |
 
 ## S1: API routing
