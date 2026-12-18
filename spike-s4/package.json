@@ -1,0 +1,19 @@
+{
+    "name": "weavdash-spike-s4",
+    "private": true,
+    "packageManager": "pnpm@11.29.1",
+    "scripts": {
+        "build": "turbo build",
+        "typecheck": "turbo typecheck",
+        "lint": "turbo lint",
+        "test": "turbo test",
+        "dev": "turbo dev",
+        "test:e2e": "playwright test"
+    },
+    "devDependencies": {
+        "@playwright/test": "catalog:",
+        "@types/node": "catalog:",
+        "turbo": "2.11.14"
+    },
+    "_note": "onlyBuiltDependencies moved to pnpm-workspace.yaml (pnpm 10+ setting)"
+}

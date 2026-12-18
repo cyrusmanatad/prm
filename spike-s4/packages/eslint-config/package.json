@@ -1,0 +1,14 @@
+{
+    "name": "@weavdash/eslint-config",
+    "version": "0.0.1",
+    "private": true,
+    "license": "UNLICENSED",
+    "type": "module",
+    "exports": {
+        "./base": "./index.mjs"
+    },
+    "dependencies": {
+        "eslint": "catalog:",
+        "typescript-eslint": "catalog:"
+    }
+}

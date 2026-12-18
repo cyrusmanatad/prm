@@ -1,0 +1,45 @@
+{
+    "name": "@weavdash/prm",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "tsc --noEmit && vite build",
+        "preview": "vite preview",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint src",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@dnd-kit/core": "catalog:",
+        "@hookform/resolvers": "catalog:",
+        "@tanstack/react-query": "catalog:",
+        "@tanstack/react-router": "catalog:",
+        "@tanstack/react-table": "catalog:",
+        "@weavdash/ui": "workspace:*",
+        "class-variance-authority": "catalog:",
+        "clsx": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "react-hook-form": "catalog:",
+        "tailwind-merge": "catalog:",
+        "tailwindcss": "catalog:",
+        "zod": "catalog:"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "catalog:",
+        "@types/node": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "@vitejs/plugin-react": "catalog:",
+        "@weavdash/eslint-config": "workspace:*",
+        "@weavdash/typescript-config": "workspace:*",
+        "eslint": "catalog:",
+        "msw": "catalog:",
+        "typescript": "catalog:",
+        "typescript-eslint": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:"
+    }
+}
