@@ -18,7 +18,7 @@ export function Section({
             aria-labelledby={`${id}-title`}
             className="scroll-mt-20 border-t border-border py-10 lg:scroll-mt-0 lg:py-14"
         >
-            <div className="mb-8 max-w-xl">
+            <div className="mb-8 max-w-xl wrap-anywhere">
                 <h2 id={`${id}-title`} className="text-xl">
                     {title}
                 </h2>
@@ -33,7 +33,7 @@ export function Section({
 export function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
     return (
         <div className="grid gap-x-10 gap-y-4 border-t border-border-subtle py-6 first:border-t-0 first:pt-0 last:pb-0 md:grid-cols-[11rem_minmax(0,1fr)]">
-            <div>
+            <div className="wrap-anywhere">
                 <h3 className="font-sans text-sm">{title}</h3>
                 {note && <p className="mt-1 text-sm text-foreground-muted">{note}</p>}
             </div>

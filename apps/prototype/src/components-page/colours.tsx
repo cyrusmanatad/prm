@@ -71,7 +71,7 @@ export function Colours() {
         >
             <div className="grid gap-x-12 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
                 {GROUPS.map(({ title, job, colours }) => (
-                    <div key={title}>
+                    <div key={title} className="min-w-0 wrap-anywhere">
                         <h3 className="font-sans text-base">{title}</h3>
                         <p className="mt-1 text-sm text-foreground-muted">{job}</p>
                         <ul className="mt-4">
@@ -84,7 +84,7 @@ export function Colours() {
                                             swatch,
                                         )}
                                     />
-                                    <span className="flex flex-col py-2.5">
+                                    <span className="flex min-w-0 flex-col py-2.5">
                                         <span className="text-sm font-semibold">{name}</span>
                                         <span className="text-sm text-foreground-muted">{use}</span>
                                     </span>

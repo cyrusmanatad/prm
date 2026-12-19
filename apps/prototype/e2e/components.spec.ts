@@ -17,10 +17,10 @@ async function tabToTooltip(page: Page) {
     await page.keyboard.press('Tab');
 }
 
-async function expectNoViolations(page: Page, except: string[] = []) {
+async function expectNoViolations(page: Page, except: readonly string[] = []) {
     // Colours are measured as they are, so running transitions must end first.
     await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
-    const { violations } = await new AxeBuilder({ page }).disableRules(except).analyze();
+    const { violations } = await new AxeBuilder({ page }).disableRules([...except]).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`)).toEqual([]);
 }
 
@@ -61,25 +61,36 @@ test('both fonts come from the app', async ({ page }) => {
     expect(loaded.join()).toContain('Manrope');
 });
 
+/** What each layer is opened by, its role, and the rules of axe that do not fit it. */
+const OPENED = [
+    ['Read the agreement', 'dialog', []],
+    ['Remove lead', 'dialog', []],
+    ['Set a reminder', 'dialog', []],
+    ['Open from below', 'dialog', []],
+    ['End access for Jonas', 'alertdialog', []],
+    // An open menu belongs to its button and is placed at the end of the page, outside every landmark.
+    ['Lead actions', 'menu', ['region']],
+    ['Sort: Next step due', 'menu', ['region']],
+    ['Actions for Fern & Field', 'menu', ['region']],
+    // So is the list of a select. Radix also hides the page behind it and holds the focus in it until it closes. Axe
+    // accepts that only of a dialog, so it reports the hidden controls and the hidden main heading.
+    ['How you met', 'listbox', ['region', 'aria-hidden-focus', 'page-has-heading-one']],
+] as const;
+
 for (const accent of ACCENTS) {
-    test(`${accent}: axe finds nothing on the page or in an open layer`, async ({ page }) => {
+    test(`${accent}: axe finds nothing on the page`, async ({ page }) => {
         await open(page, accent);
         await expectNoViolations(page);
-        for (const [button, role] of [
-            ['Lead actions', 'menu'],
-            ['Sort: Next step due', 'menu'],
-            ['Remove lead', 'dialog'],
-            ['Set a reminder', 'dialog'],
-            ['Open from below', 'dialog'],
-        ] as const) {
-            await page.getByRole('button', { name: button }).click();
-            await expect(page.getByRole(role)).toBeVisible();
-            // An open menu belongs to its button and is placed at the end of the page, outside every landmark.
-            await expectNoViolations(page, role === 'menu' ? ['region'] : []);
-            await page.keyboard.press('Escape');
-            await expect(page.getByRole(role)).toBeHidden();
-        }
     });
+
+    for (const [name, role, except] of OPENED) {
+        test(`${accent}: axe finds nothing with the ${role} of "${name}" open`, async ({ page }) => {
+            await open(page, accent);
+            await page.getByRole(role === 'listbox' ? 'combobox' : 'button', { name }).click();
+            await expect(page.getByRole(role)).toBeVisible();
+            await expectNoViolations(page, except);
+        });
+    }
 }
 
 test('the accent changes the main action and leaves the rest', async ({ page }) => {
@@ -331,4 +342,388 @@ test('a tooltip keeps an edge in forced colours', async ({ page }) => {
     const tooltip = page.locator('[data-radix-popper-content-wrapper] > *');
     await expect(tooltip).toHaveCSS('border-top-width', '1px');
     await expect(tooltip).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+});
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** What a screen reader has been told by the status regions, which come a moment after the change. */
+const said = (page: Page, text: string) => expect(page.getByRole('status').filter({ hasText: text })).toHaveCount(1);
+
+test('a field links its label, hint and error to the control', async ({ page }) => {
+    await open(page);
+    const email = page.getByRole('textbox', { name: 'Contact email', exact: true });
+    await expect(email).toHaveAccessibleDescription(
+        'The address has no ending. Add one, such as .com. Where the pitch is sent.',
+    );
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
+    await expect(email).toHaveAttribute('aria-required', 'true');
+    const currency = page.getByRole('combobox', { name: 'Currency', exact: true });
+    await expect(currency).toHaveAccessibleDescription('Choose the currency of the agreement.');
+    await expect(currency).toHaveAttribute('aria-required', 'true');
+    const named = page.getByRole('checkbox', { name: 'The brand has agreed to be named', exact: true });
+    await expect(named).toHaveAccessibleDescription('Confirm this before you publish the kit.');
+});
+
+test('a form reports its errors, keeps the input in a conflict and says when it has saved', async ({ page }) => {
+    await open(page);
+    const form = page.getByRole('form', { name: 'Edit lead' });
+    const brand = form.getByRole('textbox', { name: 'Brand' });
+    const stage = form.getByRole('combobox', { name: 'Stage' });
+    // The region for the error is there before the error.
+    await expect(form.locator('#lead-brand-error')).toHaveAttribute('aria-live', 'polite');
+    await button(page, 'Save lead').click();
+    await expect(brand).toBeFocused();
+    await expect(form.locator('#lead-brand-error')).toHaveText('Enter the name of the brand.');
+    await brand.fill('Fern & Field');
+    await page.keyboard.press('Enter');
+    await expect(stage).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('pit');
+    await expect(page.getByRole('option', { name: 'Pitched' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(stage).toHaveText('Pitched');
+    await expect(stage).toBeFocused();
+
+    const save = button(page, 'Save lead');
+    await save.focus();
+    await page.keyboard.press('Enter');
+    await expect(save).toHaveAttribute('aria-busy', 'true');
+    await expect(save).toBeFocused();
+    await said(page, 'Saving the lead…');
+    await expect(form.getByRole('alert')).toContainText('Jonas changed this lead');
+    await expect(brand).toHaveValue('Fern & Field');
+    await expect(stage).toHaveText('Pitched');
+    await button(page, 'Review the latest version').click();
+    await expect(brand).toBeFocused();
+    await save.click();
+    await said(page, 'Lead saved');
+});
+
+test('a select works by keyboard, and Escape keeps the choice', async ({ page }) => {
+    await open(page);
+    const select = page.locator('#choices').getByRole('combobox', { name: 'Stage' });
+    await select.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('option', { name: 'Negotiating' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('option', { name: 'Onboarded' })).toBeFocused();
+    // Nothing behind the open list can be reached.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('option', { name: 'Onboarded' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(select).toBeFocused();
+    await expect(select).toHaveText('Negotiating');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('End');
+    await expect(page.getByRole('option', { name: 'Lost' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(select).toHaveText('Lost');
+});
+
+test('a checkbox reacts to its label, to Space and to the area around its box', async ({ page }) => {
+    await open(page);
+    const checkbox = page.getByRole('checkbox', { name: 'Remind me if there is no answer' });
+    await expect(checkbox).toBeChecked();
+    await page.getByText('Remind me if there is no answer').click();
+    await expect(checkbox).not.toBeChecked();
+    await checkbox.focus();
+    await page.keyboard.press('Space');
+    await expect(checkbox).toBeChecked();
+    await checkbox.click({ position: { x: 2, y: 2 } });
+    await expect(checkbox).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'All documents' })).toHaveAttribute('aria-checked', 'mixed');
+});
+
+test('tabs change with the arrow keys and stay in view', async ({ page }) => {
+    await open(page);
+    const tab = (name: string | RegExp) => page.getByRole('tab', { name });
+    await tab('Overview').focus();
+    await page.keyboard.press('End');
+    await expect(tab('Setup')).toBeFocused();
+    await expect(tab('Setup')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab('Setup')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('tabpanel', { name: 'Setup' })).toContainText('Payout details are missing');
+    await page.keyboard.press('ArrowRight');
+    await expect(tab('Overview')).toBeFocused();
+});
+
+const table = (page: Page) => page.getByRole('table', { name: 'Open leads' });
+const names = (page: Page) => table(page).getByRole('rowheader').locator('> span:first-child').allInnerTexts();
+
+test('the table sorts, and says so', async ({ page }, { project }) => {
+    await open(page);
+    expect((await names(page))[0]).toBe('Northlight Cameras');
+    if (project.name === 'phone') {
+        await page.getByRole('button', { name: 'Order: Due, soonest first' }).click();
+        await page.getByRole('menuitemradio', { name: 'Value, highest first' }).click();
+        await expect(page.getByRole('button', { name: 'Order: Value, highest first' })).toBeFocused();
+    } else {
+        const value = table(page).getByRole('columnheader', { name: 'Value' });
+        await expect(value).not.toHaveAttribute('aria-sort');
+        await value.getByRole('button').focus();
+        await page.keyboard.press('Enter');
+        await expect(value).toHaveAttribute('aria-sort', 'descending');
+        await expect(table(page).getByRole('columnheader', { name: 'Due' })).not.toHaveAttribute('aria-sort');
+    }
+    expect((await names(page))[0]).toBe('Landbäckerei Oberschwarzenbachtal');
+    await said(page, 'Sorted by Value, highest first');
+    if (project.name === 'desktop') {
+        await page.keyboard.press('Enter');
+        expect((await names(page))[0]).toBe('Northlight Cameras');
+        // In the order of the stages, not of the alphabet.
+        await table(page).getByRole('button', { name: 'Stage' }).click();
+        expect(await names(page)).toEqual([
+            'Salt & Tide Swimwear',
+            'Northlight Cameras',
+            'Fern & Field',
+            'Harbour Lane Coffee',
+            'Landbäckerei Oberschwarzenbachtal',
+        ]);
+    }
+});
+
+test('rows are selected and archived, and the focus is not lost', async ({ page }, { project }) => {
+    await open(page);
+    const all = page.getByRole('checkbox', { name: project.name === 'phone' ? 'Select all' : 'Select all leads' });
+    const row = (name: string) => page.getByRole('checkbox', { name: `Select ${name}` });
+    const title = page.getByRole('heading', { name: 'Open leads' });
+    await row('Fern & Field').focus();
+    const before = await row('Fern & Field').boundingBox();
+    await page.keyboard.press('Space');
+    await said(page, '1 of 5 leads selected');
+    await expect(all).toHaveAttribute('aria-checked', 'mixed');
+    expect(await row('Fern & Field').boundingBox()).toEqual(before);
+    await all.click();
+    await expect(row('Harbour Lane Coffee')).toBeChecked();
+    await all.click();
+    await expect(row('Harbour Lane Coffee')).not.toBeChecked();
+
+    await row('Fern & Field').click();
+    await row('Harbour Lane Coffee').click();
+    const actions = page.getByRole('group', { name: 'Selected leads' });
+    await actions.getByRole('button', { name: 'Archive' }).click();
+    await expect(title).toBeFocused();
+    await said(page, '2 leads archived');
+    await expect(row('Fern & Field')).toHaveCount(0);
+    await page.locator('#tables').getByRole('button', { name: 'Undo' }).click();
+    await expect(title).toBeFocused();
+    await said(page, '2 leads restored');
+    await expect(row('Fern & Field')).not.toBeChecked();
+    await row('Northlight Cameras').click();
+    await actions.getByRole('button', { name: 'Clear' }).click();
+    await expect(title).toBeFocused();
+});
+
+test('a lead is deleted from its row after a confirmation, and the focus goes to the title', async ({ page }) => {
+    await open(page);
+    const menu = page.getByRole('button', { name: 'Actions for Northlight Cameras' });
+    const dialog = page.getByRole('alertdialog', { name: 'Delete Northlight Cameras?' });
+    const ask = async () => {
+        await menu.click();
+        await page.getByRole('menuitem', { name: 'Delete this lead' }).click();
+        await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    };
+    await ask();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(menu).toBeFocused();
+    await ask();
+    await dialog.getByRole('button', { name: 'Delete lead' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Open leads' })).toBeFocused();
+    await expect(menu).toHaveCount(0);
+    await said(page, 'Northlight Cameras deleted');
+});
+
+test('the table shows when it loads, is empty or has failed', async ({ page }) => {
+    await open(page);
+    const show = async (name: string) => {
+        await page.getByRole('combobox', { name: 'Show the table' }).click();
+        await page.getByRole('option', { name }).click();
+    };
+    await show('Still loading');
+    await expect(table(page)).toBeHidden();
+    await expect(page.locator('#tables').getByRole('status').filter({ hasText: 'Loading leads' })).toHaveCount(1);
+    await show('Nothing yet');
+    await expect(page.getByRole('heading', { name: 'No open leads' })).toBeVisible();
+    await show('Failed to load');
+    await button(page, 'Load them again').click();
+    await expect(table(page)).toBeVisible();
+});
+
+test('a confirmation starts at Cancel, contains the focus and closes only on purpose', async ({ page }) => {
+    await open(page);
+    const trigger = button(page, 'End access for Jonas');
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('alertdialog', { name: 'End access for Jonas Weber?' });
+    await expect(dialog).toHaveAccessibleDescription(/can no longer open Studio Mara/);
+    const cancel = dialog.getByRole('button', { name: 'Cancel' });
+    const reason = dialog.getByRole('textbox', { name: 'Why' });
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('button', { name: 'End access' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(reason).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(dialog.getByRole('button', { name: 'End access' })).toBeFocused();
+
+    // It does not go on without the reason.
+    await page.keyboard.press('Enter');
+    await expect(reason).toBeFocused();
+    await expect(reason).toHaveAccessibleDescription(/^Enter a reason\./);
+    await page.keyboard.type('Left the team');
+    await expect(reason).not.toHaveAttribute('aria-invalid');
+
+    // A click beside it keeps what was typed.
+    await page.mouse.click(3, 3);
+    await expect(reason).toHaveValue('Left the team');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    // Nothing is left from the last time.
+    await page.keyboard.press('Enter');
+    await expect(reason).toHaveValue('');
+    await reason.fill('Left the team');
+    await dialog.getByRole('button', { name: 'End access' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await said(page, 'Access for Jonas Weber has ended');
+});
+
+test('a confirmation is sent once, stays open while it runs and keeps a refusal', async ({ page }) => {
+    // The page stands in for the server with a timer of 1200 ms, so each timer is one request.
+    await page.addInitScript(() => {
+        const original = window.setTimeout.bind(window);
+        const counted = window as unknown as { requests: number };
+        counted.requests = 0;
+        window.setTimeout = ((run: TimerHandler, time?: number, ...rest: unknown[]) => {
+            if (time === 1200) counted.requests++;
+            return original(run, time, ...rest);
+        }) as typeof window.setTimeout;
+    });
+    const requests = () => page.evaluate(() => (window as unknown as { requests: number }).requests);
+    await open(page);
+    await button(page, 'Delete invoice 2027-014').click();
+    const dialog = page.getByRole('alertdialog');
+    const confirm = dialog.getByRole('button', { name: 'Delete invoice' });
+    await confirm.focus();
+    // Both before the page can draw the button as working.
+    await confirm.evaluate((node: HTMLButtonElement) => {
+        node.click();
+        node.click();
+    });
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(confirm).toHaveAttribute('aria-busy', 'true');
+    await expect(confirm).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    await said(page, 'Working: Delete invoice');
+    await expect(dialog.getByRole('alert')).toHaveText(
+        'The invoice has a payment of €1,600.00. Remove the payment first.',
+    );
+    expect(await requests()).toBe(1);
+    await expect(confirm).toBeFocused();
+    // The message goes when the action is tried again.
+    await confirm.click();
+    await expect(dialog.getByRole('alert')).toBeHidden();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    expect(await requests()).toBe(2);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(button(page, 'Delete invoice 2027-014')).toBeFocused();
+});
+
+test('a confirmation without an answer does not offer a second try', async ({ page }) => {
+    await open(page);
+    await button(page, 'Take the kit offline').click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog.getByRole('button', { name: 'Take offline' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('We do not know whether this worked');
+    await expect(dialog.getByRole('button')).toHaveText(['Close']);
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+});
+
+const LAYERS = [
+    { opener: 'Read the agreement', title: 'Agreement with Harbour Lane Coffee', action: 'Accept the draft' },
+    { opener: 'Set a reminder', title: 'Set a reminder', action: 'Save reminder' },
+] as const;
+
+test('a low screen keeps the title, Close and the actions of a layer in view', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await open(page);
+    for (const { opener, title, action } of LAYERS) {
+        await button(page, opener).click();
+        const layer = page.getByRole('dialog');
+        const fixed = [
+            layer.getByRole('heading', { name: title }),
+            layer.getByRole('button', { name: 'Close' }),
+            layer.getByRole('button', { name: action }),
+        ];
+        const last = layer.locator('dd, input').last();
+        await last.scrollIntoViewIfNeeded();
+        for (const part of [...fixed, last]) await expect(part).toBeInViewport({ ratio: 1 });
+        await page.keyboard.press('Escape');
+        await expect(layer).toBeHidden();
+    }
+});
+
+test('the text of a long dialog has the focus and scrolls with the arrow keys', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await open(page);
+    await button(page, 'Read the agreement').click();
+    const text = page.getByRole('region', { name: 'Text of the agreement' });
+    await expect(text).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => text.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+});
+
+test('every part of a layer can be reached at 400% zoom', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await open(page);
+    for (const { opener, title, action } of LAYERS) {
+        await button(page, opener).click();
+        const layer = page.getByRole('dialog');
+        for (const part of [
+            layer.getByRole('button', { name: action }),
+            layer.locator('dd, input').last(),
+            layer.getByRole('button', { name: 'Close' }),
+            layer.getByRole('heading', { name: title }),
+        ]) {
+            await part.scrollIntoViewIfNeeded();
+            await expect(part).toBeInViewport({ ratio: 0.99 });
+        }
+        await page.keyboard.press('Escape');
+        await expect(layer).toBeHidden();
+    }
+});
+
+test('with text at 200% no new part is wider than its place', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
+    for (const id of ['fields', 'choices', 'form', 'tables', 'confirmation', 'states']) {
+        const section = page.locator(`#${id}`);
+        expect(await section.evaluate((node) => node.scrollWidth - node.clientWidth), id).toBeLessThanOrEqual(0);
+    }
+    // The table cuts off what is too wide for it, so its cells are measured as well.
+    const cut = await table(page).evaluate((node) => {
+        const edge = node.parentElement!.getBoundingClientRect().right;
+        return [...node.querySelectorAll('td *, th *')].filter((part) => part.getBoundingClientRect().right > edge)
+            .length;
+    });
+    expect(cut).toBe(0);
+    await button(page, 'End access for Jonas').click();
+    const dialog = page.getByRole('alertdialog');
+    expect(await dialog.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('in forced colours the current tab and a checked box are still marked', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await open(page);
+    await expect(page.getByRole('tab', { name: 'Overview' })).toHaveCSS('border-bottom-width', '2px');
+    await expect(page.getByRole('tab', { name: 'Setup' })).toHaveCSS('border-bottom-width', '0px');
+    await expect(
+        page.getByRole('checkbox', { name: 'Remind me if there is no answer' }).locator('svg').first(),
+    ).toBeVisible();
 });

@@ -55,3 +55,15 @@
         }
     }
 }
+
+/*
+ * For a part of a layer that scrolls: a line at the top and at the bottom, where more text is hidden. The covers move
+ * with the text, so each line shows only when there is something behind it. The layer must have the colour of a surface.
+ */
+@utility scroll-lines {
+    background:
+        linear-gradient(--theme(--color-surface) 0 0) top / 100% 1px no-repeat local,
+        linear-gradient(--theme(--color-surface) 0 0) bottom / 100% 1px no-repeat local,
+        linear-gradient(--theme(--color-border-control) 0 0) top / 100% 1px no-repeat scroll,
+        linear-gradient(--theme(--color-border-control) 0 0) bottom / 100% 1px no-repeat scroll;
+}

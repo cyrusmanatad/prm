@@ -4,8 +4,12 @@ import { Wordmark } from '@weavdash/ui/logo';
 import { useLayoutEffect } from 'react';
 import { Cloth } from './cloth';
 import { Colours } from './colours';
-import { Buttons, Fields, States } from './controls';
+import { Confirmations } from './confirmations';
+import { Buttons, States } from './controls';
+import { Choices, Fields, WholeForm } from './forms';
 import { Layers } from './layers';
+import { PageStates } from './page-states';
+import { Tables } from './tables';
 import { Together } from './together';
 import { LogoSection, Type } from './type';
 
@@ -18,8 +22,13 @@ const PARTS = [
     { id: 'logo', title: 'Logo' },
     { id: 'buttons', title: 'Buttons' },
     { id: 'fields', title: 'Text fields' },
+    { id: 'choices', title: 'Choices and tabs' },
+    { id: 'form', title: 'A whole form' },
     { id: 'stages', title: 'Stages and badges' },
+    { id: 'tables', title: 'Tables' },
     { id: 'layers', title: 'Menus, dialogs and sheets' },
+    { id: 'confirmation', title: 'Confirmation' },
+    { id: 'states', title: 'Page states' },
 ];
 
 /** Every token and control of `@weavdash/ui`, in every state and both accents. */
@@ -36,7 +45,7 @@ export function ComponentsPage() {
 
     return (
         <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-            <header className="sticky top-0 z-40 flex items-center justify-between gap-4 border-b border-border bg-background px-5 py-2 lg:h-dvh lg:flex-col lg:items-stretch lg:justify-start lg:gap-10 lg:border-r lg:border-b-0 lg:px-6 lg:py-8">
+            <header className="sticky top-0 z-40 flex items-center justify-between gap-4 border-b border-border bg-background px-5 py-2 lg:h-dvh lg:flex-col lg:overflow-y-auto lg:items-stretch lg:justify-start lg:gap-10 lg:border-r lg:border-b-0 lg:px-6 lg:py-8">
                 <Link to="/" aria-label="WeavDash prototype, start page" className="rounded-sm">
                     <Wordmark />
                 </Link>
@@ -72,8 +81,13 @@ export function ComponentsPage() {
                     <LogoSection />
                     <Buttons />
                     <Fields />
+                    <Choices />
+                    <WholeForm />
                     <States />
+                    <Tables />
                     <Layers />
+                    <Confirmations />
+                    <PageStates />
                 </div>
             </main>
         </div>

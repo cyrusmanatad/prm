@@ -164,6 +164,8 @@
 
     --animate-*: initial;
     --animate-spin: spin 900ms linear infinite;
+    /* Only for a place that waits for its content. */
+    --animate-breathe: breathe 1.2s ease-in-out infinite alternate;
     --animate-fade-in: fade-in 160ms cubic-bezier(0.2, 0, 0, 1);
     --animate-fade-out: fade-out 120ms cubic-bezier(0.4, 0, 1, 1) forwards;
     --animate-rise-in: rise-in 160ms cubic-bezier(0.2, 0, 0, 1);
@@ -173,6 +175,11 @@
     @keyframes spin {
         to {
             transform: rotate(360deg);
+        }
+    }
+    @keyframes breathe {
+        to {
+            opacity: 0.5;
         }
     }
     @keyframes fade-in {

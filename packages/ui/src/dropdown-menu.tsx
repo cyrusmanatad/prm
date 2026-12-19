@@ -5,6 +5,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { Check } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { cn } from './cn';
+import { itemClasses } from './control';
 
 /** The page stays usable and readable behind a menu, unlike behind a dialog. */
 export function DropdownMenu(props: ComponentProps<typeof Primitive.Root>) {
@@ -38,22 +39,15 @@ export function DropdownMenuContent({
     );
 }
 
-const itemVariants = cva(
-    [
-        'relative flex min-h-control cursor-pointer items-center gap-2.5 rounded-sm px-3 py-1.5 text-sm font-medium -outline-offset-2 select-none',
-        'data-disabled:cursor-not-allowed data-disabled:text-foreground-muted',
-        '[&_svg]:size-4 [&_svg]:shrink-0',
-    ],
-    {
-        variants: {
-            variant: {
-                default: 'data-highlighted:bg-primary-wash data-highlighted:text-primary',
-                danger: 'text-danger data-highlighted:bg-danger-soft',
-            },
+const itemVariants = cva([itemClasses, '[&_svg]:size-4'], {
+    variants: {
+        variant: {
+            default: 'data-highlighted:bg-primary-wash data-highlighted:text-primary',
+            danger: 'text-danger data-highlighted:bg-danger-soft',
         },
-        defaultVariants: { variant: 'default' },
     },
-);
+    defaultVariants: { variant: 'default' },
+});
 
 /** One action. For a destination, use `asChild` with a link. */
 export function DropdownMenuItem({
