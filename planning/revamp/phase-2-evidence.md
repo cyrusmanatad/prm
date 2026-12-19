@@ -15,6 +15,108 @@ The other six checks passed. The WebKit desktop job ran twice on the same commit
 
 **Coverage is incomplete.** The timeout is not a pass: the last tests have no result on that attempt. #206 does not change `src/`, Compose or CI.
 
+## Task 2.3 merge, cyrusmanatad/prm#207
+
+Merged on 2026-12-19 as `993d961`, with a merge commit and no CI exception. The shared foundation (`73f77e6`) and both app commits (`2e7fd5b`, `45ea684`) are in the history of `main`, and the workspace files match the validated commit `28f4a31`.
+
+All seven checks passed on the first attempt ([run](https://github.com/cyrusmanatad/prm/actions/runs/50435868327)), with no failure, timeout or cancelled job:
+
+| Browser job | Passed | Skipped | Test time |
+|---|---|---|---|
+| desktop | 77 | 7 | 13.1 min |
+| mobile | 78 | 6 | 13.2 min |
+| webkit-desktop | 77 | 7 | 14.1 min |
+| webkit-mobile | 78 | 6 | 13.7 min |
+
+These checks cover the Laravel and Vue application only, not the new apps.
+
+## Task 2.4, part A: cyrusmanatad/prm#209
+
+Merged on 2026-12-19 as `36989a2`, with a merge commit and no CI exception. The files on `main` are identical to the reviewed commit `bcbe15d`, where all nine checks passed. The existing workflows, `src/`, the apps and the shared UI package are unchanged.
+
+The first commit, `91edb21`, was corrected after an independent review. `bcbe15d` refuses packages without check scripts, hidden, skipped or focused tests, and an empty list of expected jobs. It also keeps test titles out of the published summary.
+
+### Local controls (2026-12-19)
+
+The workflow's commands ran in fresh `node:24.18.0-bookworm` containers. Clean code passed all 18 command steps. Nine copies with planted faults each failed at the intended step: outdated lockfile; peer conflict; versions outside the catalog and a vulnerable package; formatting, type error and failing unit test; forbidden import, indexable page and stray build files; conditional hook and broken React build; broken Next.js build and missing export; wrong Node version; failing and skipped browser test. The gate logic failed for `failure`, `cancelled`, `skipped`, empty, missing and unreadable input.
+
+### Hosted runs
+
+| # | Run | Event | Result | Counts as normal |
+|---|---|---|---|---|
+| 1 | [50446013363](https://github.com/cyrusmanatad/prm/actions/runs/50446013363) | #209, `91edb21`, attempt 1 | `workspace` success, `workspace-gate` success | Yes, 1 of 3 |
+| 2 | [50449368667](https://github.com/cyrusmanatad/prm/actions/runs/50449368667) | #209, `bcbe15d`, attempt 1 | `workspace` success, `workspace-gate` success | Yes, 2 of 3 |
+| 3 | [50465373200](https://github.com/cyrusmanatad/prm/actions/runs/50465373200) | Merge to `main`, `36989a2`, attempt 1 | `workspace` success, `workspace-gate` success | Yes, 3 of 3 |
+
+Run 1: Node 24.18.0 and pnpm 11.29.1 confirmed inside the job, 214 packages downloaded and none reused, no peer issues, 6 manifests and 44 declarations checked, no known vulnerabilities. Tests: 27 script, 24 lint rule, 2 shared UI, 12 PRM, 2 web and 4 Chromium, none skipped. The React bundle is the same file as the local baseline (102.52 kB compressed).
+
+Runs 2 and 3: every check passed again and no test was skipped, with 49 script tests instead of 27, because the corrections added tests.
+
+### Time baseline without a cache
+
+Seconds, from the step times GitHub reports. Runs 2 and 3 are measured between step starts, so small differences from run 1 are rounding.
+
+| Part | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Checkout, Node and pnpm setup | 6 | 8 | 8 |
+| Dependency installation | 6 | 7 | 7 |
+| Static checks: versions, peers, catalog, formatting, types, lint | 12 | 17 | 15 |
+| Unit and component tests | 2 | 3 | 3 |
+| Builds: React alone, Next.js alone, whole workspace | 7 | 10 | 8 |
+| Chromium installation | 17 | 24 | 23 |
+| Chromium tests, including their own build | 4 | 5 | 4 |
+| Audit | 1 | 1 | 1 |
+| **`workspace` job** | **59** | **77** | **73** |
+| `workspace-gate` job | 2 | 5 | 3 |
+| **Whole workflow, with waiting** | **66** | **87** | **82** |
+
+With each job rounded up, a run uses 2 or 3 runner minutes. The existing workflows use about 90 for the same commit. Installing Chromium is the largest part.
+
+### Hosted controls (2026-12-19)
+
+**All 13 controls have a valid pass under the approved rules.** They ran on cyrusmanatad/prm#210, a draft between two temporary control branches, now closed without merging. They do not count as normal runs. Plan: [hosted controls](task-2-4-control-pr.md).
+
+| # | Control | Commit | Run | Gate | Seconds |
+|---|---|---|---|---|---|
+| 1 | Combined static and test faults | `4897af50` | [50454811381](https://github.com/cyrusmanatad/prm/actions/runs/50454811381) | failure | 75 |
+| 2 | Peer conflict in the lockfile | `408e4e9d` | [50454992515](https://github.com/cyrusmanatad/prm/actions/runs/50454992515) | failure | 83 |
+| 3 | Outdated lockfile | `25cff631` | [50455170266](https://github.com/cyrusmanatad/prm/actions/runs/50455170266) | failure | 18 |
+| 4 | Broken React and Next.js builds | `e022b891` | [50455241750](https://github.com/cyrusmanatad/prm/actions/runs/50455241750) | failure | 91 |
+| 5 | Failing and skipped browser tests | `a7e1c476` | [50455432078](https://github.com/cyrusmanatad/prm/actions/runs/50455432078) | failure | 89 |
+| 11 | Hidden tests and a missing script | `044cb48e` | [50455619441](https://github.com/cyrusmanatad/prm/actions/runs/50455619441) | failure | 77 |
+| 6 | Job time limit | `9ec5ff32` | [50455781081](https://github.com/cyrusmanatad/prm/actions/runs/50455781081) | failure | 136 |
+| 7 | Skipped job and missing job | `ded15ef9` | [50456018313](https://github.com/cyrusmanatad/prm/actions/runs/50456018313) | failure | 3 |
+| 8 | Run cancelled by hand | `f6c59df1` | [50456063542](https://github.com/cyrusmanatad/prm/actions/runs/50456063542) | failure | 32 |
+| 12b | Cancelled during the gate, after a failed check | `3ca6debf` | [50457532739](https://github.com/cyrusmanatad/prm/actions/runs/50457532739) | failure | 183 |
+| 12, revised | Cancelled during the gate, after success | `83f06376` | [50457859256](https://github.com/cyrusmanatad/prm/actions/runs/50457859256) | success, proven | 180 |
+| 9 | Run replaced by a new commit | `a0111ba9` | [50458174487](https://github.com/cyrusmanatad/prm/actions/runs/50458174487) | failure | 38 |
+| 10 | Healthy run | `b083a199` | [50458209706](https://github.com/cyrusmanatad/prm/actions/runs/50458209706) | success | 88 |
+
+- **Pass rule.** The verdict reads the result of each job and step, not only a red gate. The six earliest runs are invalid and not listed: GitHub had not started their jobs.
+- **Control 5:** the published summary held none of the planted text.
+- **Control 10** ran every step.
+- **Cost:** 1,252 s of job time including the original control 12, about 41 minutes with each job rounded up.
+
+#### Control 12: original failure and revised rule
+
+**The original control 12 failed and is not relabelled:** commit `c595e143`, run [50456154543](https://github.com/cyrusmanatad/prm/actions/runs/50456154543), 159 s.
+
+| | Rule |
+|---|---|
+| Original | After a cancel during the gate, the gate must be `cancelled` |
+| Observed | The run was `cancelled`, but the gate finished with `success`. The `workspace` job had already succeeded |
+| Revised, **Confirmed** by the user | The gate may report `success` only if every expected job succeeded in that run and commit, and its own log says so. The cancel must arrive while the gate runs |
+
+On a normal cancel GitHub checks each running job's `if` again, and `always()` keeps the gate running. The aim is that the gate never reports success without real success, and the original rule was stricter than that. Control 12b was added to prove the aim: after a failed check, a cancel during the gate still gives `failure`.
+
+### Open limits
+
+| Limit | Needed before |
+|---|---|
+| A forced cancel was not tested | Making the gate a required check |
+| Playwright prints the text of test errors in the job log, outside the sanitized summary | Any browser test that signs in |
+| The pinned checkout and setup-node actions target Node 20, and GitHub runs them on Node 24 | Nothing now; update them as maintenance |
+
 ## WebKit instability
 
 It also occurs on `main`. **The root cause is not confirmed.**
@@ -28,8 +130,14 @@ It also occurs on `main`. **The root cause is not confirmed.**
 | #206, attempt 1 | webkit-mobile | Passed: 78 passed, 6 skipped |
 | [`main` at `6469656`](https://github.com/cyrusmanatad/prm/actions/runs/50429818938) | webkit-desktop | Timeout after test 80 of 84, none failed before the cutoff |
 | `main` at `6469656` | webkit-mobile | Passed: 78 passed, 6 skipped |
+| [`main` at `fa8cb28`](https://github.com/cyrusmanatad/prm/actions/runs/50434176707) | Both WebKit jobs | Passed, in 14.3 and 14.7 minutes |
+| [`main` at `23b66c4`](https://github.com/cyrusmanatad/prm/actions/runs/50436531861) | webkit-mobile | **Genuine test failure.** 77 passed, 6 skipped, 1 failed: `brand-lead-visibility.spec.ts:42` reached its own 3-minute limit. In the four #207 jobs it took 35 to 42 s |
+| [`main` at `993d961`](https://github.com/cyrusmanatad/prm/actions/runs/50439291711) | webkit-mobile | Timeout after test 82 of 84, none failed before the cutoff. The other four jobs passed |
+| [#209, `91edb21`](https://github.com/cyrusmanatad/prm/actions/runs/50446013313) | Both WebKit jobs | Timeout, none failed before the cutoff |
+| #209, `bcbe15d` | Both WebKit jobs | Passed |
+| [`main` at `36989a2`](https://github.com/cyrusmanatad/prm/actions/runs/50465373175) | webkit-desktop | Timeout after test 80 of 84, none failed before the cutoff. The other four jobs passed; webkit-mobile took 14.2 minutes |
 
-Runs that finish take 12.0 to 12.4 minutes of the 15 allowed. Both failed tests passed in another run of the same commit or the same application code. GitHub keeps the raw logs for seven days; private copies are kept outside the repository.
+Runs that finish take 12.0 to 14.7 minutes of the 15 allowed. All three failed tests passed in another run of the same commit or the same application code. GitHub keeps the raw logs for seven days; private copies are kept outside the repository.
 
 ### Investigation item for task 2.4
 

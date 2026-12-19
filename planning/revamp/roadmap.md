@@ -52,7 +52,7 @@ Spike code lives in throwaway worktrees and folders and is never merged. Only fi
 | 2.1 Root pnpm workspace, Turbo and catalog | M | Clean install works; `src/` excluded |
 | 2.2 Config packages and formatting | M | Lint, type and format checks pass |
 | 2.3 Minimal `apps/prm` and `apps/web` | M | Each builds alone |
-| 2.4 `workspace` CI with affected runs and path filters | M | Three test changes trigger only the expected jobs |
+| 2.4 `workspace` CI and path filters ([plan](task-2-4-ci-plan.md); affected-only runs deferred 2026-12-19) | M | Three test changes trigger only the expected jobs |
 | 2.5 Agent instructions, hooks and deny rules for new folders | M | Hook formats a file in each workspace; secret rules tested |
 
 **Validation:** existing backend and Vue CI still pass. **Risk:** tool version conflicts (pin, upgrade on purpose). **Parallel:** 2.3 by app; 2.5 alongside.
