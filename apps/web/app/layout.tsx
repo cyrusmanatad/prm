@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 export const metadata: Metadata = {
     title: 'WeavDash placeholder',
     description: 'Placeholder for the WeavDash website.',
+    robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
