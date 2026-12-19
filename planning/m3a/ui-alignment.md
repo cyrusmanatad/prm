@@ -14,10 +14,10 @@
 
 **Mockup / Confirmed:** the following local HTML pages and their adjacent assets are the visual acceptance baseline, superseding the simplified foundation dashboard layout:
 
-- [Partner My leads HTML](../../../weavdash_assets/weavdash/partner-my-leads.html), served at `http://localhost:5501/partner-my-leads.html`.
-- [Brand partner hub HTML](../../../weavdash_assets/weavdash/brand-partner-hub.html), served at `http://localhost:5501/brand-partner-hub.html`.
-- [Partner screenshot](<../../../weavdash_assets/weavdash/Partner portal – My leads.png>) and [brand screenshot](<../../../weavdash_assets/weavdash/Brand partner hub.png>).
-- [Reference instructions](../../../weavdash_assets/weavdash/README.md); preserve the adjacent CSS, JavaScript, SVG artwork, local fonts and license notices when bringing assets into the application.
+- Partner My leads HTML, `partner-my-leads.html`, served at `http://localhost:5501/partner-my-leads.html`.
+- Brand partner hub HTML, `brand-partner-hub.html`, served at `http://localhost:5501/brand-partner-hub.html`.
+- Partner screenshot, `Partner portal – My leads.png`, and brand screenshot, `Brand partner hub.png`.
+- Reference instructions, `README.md`; preserve the adjacent CSS, JavaScript, SVG artwork, local fonts and license notices when bringing assets into the application.
 
 The directory is `/home/cyrusadmin/weavdash_assets/weavdash/` (`~/weavdash_assets/weavdash/`). It is an external reference dependency, not currently a versioned application asset. At implementation, retain a reproducible reference snapshot and checksums with visual evidence. Localhost URLs depend on the preview server and are not deployment routes.
 

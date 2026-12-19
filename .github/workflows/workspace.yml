@@ -1,5 +1,6 @@
 name: Workspace
-# Checks the new pnpm workspace (apps/, packages/). The Laravel and Vue application has its own workflows.
+# Checks the new pnpm workspace (apps/, packages/), and the links and secrets of the whole repository.
+# The Laravel and Vue application has its own workflows.
 # No cache yet, so that run times show a baseline. Plan: planning/revamp/status.md, task 2.4.
 on:
   push:
@@ -100,18 +101,43 @@ jobs:
           path: ${{ runner.temp }}/browser-summary.json
           retention-days: 7
           if-no-files-found: ignore
+  links:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.18.0'
+      - name: Check links and headings in Markdown files
+        run: node scripts/check-links.mjs
+  # Runs for every change. The backend job has the same scan, but path filters will be able to skip that job.
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Scan reviewable source for secrets
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 src/scripts/test-secret-exceptions.py
+          PYTHONDONTWRITEBYTECODE=1 python3 src/scripts/test-source-links.py
+          python3 src/scripts/check-secrets.py
   # The one check meant to be required. GitHub accepts a skipped required check, so this job must never be
   # skipped: always() and not !cancelled(), which would skip it when the run is cancelled.
   workspace-gate:
     if: ${{ always() }}
-    needs: [workspace]
+    needs: [workspace, links, secrets]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
       - name: Require every expected job to succeed
         env:
-          EXPECTED: workspace
+          EXPECTED: workspace links secrets
           NEEDS: ${{ toJSON(needs) }}
         run: |
           read -ra jobs <<< "$EXPECTED"

@@ -113,7 +113,10 @@ pnpm audit:check
 pnpm check:workspace              # versions come from the catalog; no test is hidden
 pnpm format:check                 # never touches src/; pnpm format writes
 pnpm typecheck                    # also: lint, test, build
+pnpm check:links                  # links and headings in every Markdown file of the repository
 ```
+
+The link check also runs without an install: `node scripts/check-links.mjs`. A link that must stay broken needs an entry in `scripts/link-exceptions.json` with its exact `source`, `target` and `reason`; remove the entry when it is no longer needed.
 
 pnpm downloads the pinned Node 24.18.0 for this workspace and runs these scripts with it. `npm` and `npx` refuse to run at the root with another Node version. Versions, release age, strict peers and allowed install scripts are set in `pnpm-workspace.yaml`.
 
