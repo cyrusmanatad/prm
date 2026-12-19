@@ -153,7 +153,7 @@ export function Relationships({ rows }: { rows: Relationship[] }) {
                         {name}
                     </AppLink>
                     {stage ? (
-                        <RelationshipThread stage={stage} />
+                        <RelationshipThread stage={stage} className="justify-self-end" />
                     ) : (
                         <span className="text-sm text-foreground-muted">{when}</span>
                     )}

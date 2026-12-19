@@ -2,7 +2,14 @@ import { Button } from '@weavdash/ui/button';
 import { cn } from '@weavdash/ui/cn';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@weavdash/ui/tooltip';
 import { PanelLeft, Search } from 'lucide-react';
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+    useEffect,
+    useState,
+    useSyncExternalStore,
+    type MouseEvent,
+    type MouseEventHandler,
+    type ReactNode,
+} from 'react';
 import { AccountMenu } from './account-menu';
 import { CommandMenu, type CommandGroup } from './command-menu';
 import { CreateMenu } from './create-menu';
@@ -54,7 +61,11 @@ export function AppShell({ data, navigation, Link, onNavigate, children }: AppSh
         return () => document.removeEventListener('keydown', onKeyDown);
     }, []);
 
-    const openCommands = () => setCommandOpen(true);
+    const openCommands = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
+        // Safari does not focus a button on a click, and the menu returns the focus to what had it.
+        currentTarget.focus();
+        setCommandOpen(true);
+    };
     const Frame = navigation === 'rail' ? RailFrame : SidebarFrame;
     return (
         <>
@@ -105,7 +116,7 @@ interface FrameProps {
     data: ShellData;
     Link: LinkComponent;
     onNavigate: (href: string) => void;
-    openCommands: () => void;
+    openCommands: MouseEventHandler<HTMLButtonElement>;
     children: ReactNode;
 }
 
@@ -262,7 +273,7 @@ function PageName({ data: { page }, Link, className }: Pick<FrameProps, 'data' |
     );
 }
 
-function CommandButton({ onClick }: { onClick: () => void }) {
+function CommandButton({ onClick }: { onClick: MouseEventHandler<HTMLButtonElement> }) {
     return (
         <button
             type="button"

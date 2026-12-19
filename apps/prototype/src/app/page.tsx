@@ -14,6 +14,11 @@ export function Page() {
     const back = record
         ? { text: `Back to ${area.label}`, href: href(area.id) }
         : { text: 'Back to Home', href: href('home') };
+    const holds = !record
+        ? area.holds
+        : record === 'new'
+          ? `A short form. What you add appears in ${area.label}.`
+          : `One record of ${area.label}, on its own page with its own address.`;
     if (!allowed) {
         return (
             <NotDesigned title={`Only the owner opens ${area.label}`} holds={area.holds} back={back}>
@@ -21,7 +26,7 @@ export function Page() {
             </NotDesigned>
         );
     }
-    return <NotDesigned key={`${area.id}/${record}`} title={title} holds={area.holds} back={back} />;
+    return <NotDesigned key={`${area.id}/${record}`} title={title} holds={holds} back={back} />;
 }
 
 function HomePage() {

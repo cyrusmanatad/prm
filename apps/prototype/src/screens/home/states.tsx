@@ -82,7 +82,10 @@ export function FirstSteps({ first }: { first: NonNullable<HomeModel['first']> }
             {first.steps.map(({ title, text, link }, index) => (
                 <li
                     key={title}
-                    className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-5 border-t border-border-subtle px-6 py-5 first:border-t-0"
+                    className={cn(
+                        'relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-5 px-6 py-5',
+                        index > 0 && 'border-t border-border',
+                    )}
                 >
                     {index === 0 ? (
                         <Loop />

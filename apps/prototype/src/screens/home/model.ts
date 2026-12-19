@@ -220,10 +220,10 @@ export function creatorModel(home: CreatorHome, hub: ProfessionalHub | null, con
 
     return {
         headline: total
-            ? `${opening(total)} ${total === 1 ? 'thing needs' : 'things need'} you`
+            ? `${opening(total)} ${total === 1 ? 'thing' : 'things'} ${canWrite ? (total === 1 ? 'needs you' : 'need you') : total === 1 ? 'is waiting' : 'are waiting'}`
             : 'Nothing is waiting for you',
         start: oldest
-            ? `Start with ${oldest.name}: ${oldest.when.toLowerCase()}.`
+            ? `${canWrite ? 'Start with' : 'The oldest is'} ${oldest.name}: ${oldest.when.toLowerCase()}.`
             : next
               ? `Nothing is late. Next is ${next.name}.`
               : 'No reminder, next action, form or draft is due in the next 24 hours.',
@@ -241,12 +241,12 @@ export function creatorModel(home: CreatorHome, hub: ProfessionalHub | null, con
             title: professional ? 'Client leads by stage' : 'Leads by stage',
             stages: home.stages,
             summary: `${facts.join('. ')}.`,
-            link: { text: professional ? 'All client leads' : 'All leads', href: href(leads) },
+            link: { text: 'All leads', href: href(leads) },
         },
         relationships: {
             title: professional ? 'Clients you worked on last' : 'Brands you worked on last',
             rows: relationships,
-            link: { text: professional ? 'All client leads' : 'All leads', href: href(leads) },
+            link: { text: 'All leads', href: href(leads) },
         },
         lately: home.activity.slice(0, 5).map((row) => ({
             id: row.id,
@@ -423,7 +423,7 @@ export function brandModel(home: BrandHome, { now, canWrite, href }: Context): H
             title: 'Registered leads by stage',
             stages: home.stages,
             summary: `${count(leadsRegistered, 'lead')} registered by your partners, ${registeredRecent} in the last 30 days.`,
-            link: { text: 'All registered leads', href: href('leads') },
+            link: { text: 'All leads', href: href('leads') },
         },
         relationships: {
             title: 'Partners you heard from last',

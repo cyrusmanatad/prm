@@ -19,10 +19,16 @@ export function CreateMenu({
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button size={iconOnly ? 'icon' : 'text'} aria-label="New">
-                    <Plus aria-hidden="true" />
-                    {!iconOnly && 'New'}
-                </Button>
+                {iconOnly ? (
+                    <Button size="icon" aria-label="New">
+                        <Plus aria-hidden="true" />
+                    </Button>
+                ) : (
+                    <Button>
+                        <Plus aria-hidden="true" />
+                        New
+                    </Button>
+                )}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" onCloseAutoFocus={onCloseAutoFocus}>
                 {actions.map(({ id, href, icon: Icon, label }) => (

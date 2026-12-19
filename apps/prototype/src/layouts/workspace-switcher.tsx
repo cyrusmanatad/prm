@@ -34,7 +34,6 @@ export function WorkspaceSwitcher({
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
-                aria-label={`Workspace: ${workspace.name}, ${workspace.kind}`}
                 className={cn(
                     buttonVariants({ variant: 'ghost' }),
                     'min-w-0 shrink justify-start gap-2.5 px-2 py-1 text-left hover:text-foreground data-[state=open]:bg-primary-wash [&_svg]:size-auto',
@@ -43,6 +42,7 @@ export function WorkspaceSwitcher({
                 )}
             >
                 <Logo width={32} height={30} />
+                <span className="sr-only">Workspace: {iconOnly && `${workspace.name} ${workspace.kind}`}</span>
                 {!iconOnly && (
                     <>
                         <span className="min-w-0 flex-1">

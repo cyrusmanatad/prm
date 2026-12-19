@@ -80,11 +80,12 @@ export function Queue({
                             Show {hidden} more
                         </Button>
                     )}
-                    {more.map(({ text, href }) => (
-                        <TextLink key={text} href={href}>
-                            {text}
-                        </TextLink>
-                    ))}
+                    {hidden === 0 &&
+                        more.map(({ text, href }) => (
+                            <TextLink key={text} href={href}>
+                                {text}
+                            </TextLink>
+                        ))}
                 </div>
             )}
         </div>

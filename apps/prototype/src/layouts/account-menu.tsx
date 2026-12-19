@@ -19,13 +19,13 @@ export function Initials({ name, className }: { name: string; className?: string
     return (
         <span
             aria-hidden="true"
+            // A picture rather than a label, so it is not text: the name stands beside it or in the control.
+            data-initials={letters}
             className={cn(
-                'grid size-7 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold text-foreground',
+                'grid size-7 shrink-0 place-items-center rounded-full bg-sand text-xs font-bold text-foreground before:content-[attr(data-initials)]',
                 className,
             )}
-        >
-            {letters}
-        </span>
+        />
     );
 }
 

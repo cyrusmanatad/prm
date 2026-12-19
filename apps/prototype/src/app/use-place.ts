@@ -1,6 +1,6 @@
 import { useParams, useSearch } from '@tanstack/react-router';
 import { account, workspaces } from '../mock/workspaces';
-import { areasFor, canWrite, findArea, SETTINGS } from './navigation';
+import { areasFor, canWrite, createActions, findArea, SETTINGS } from './navigation';
 import { viewHref, viewOf, type Experience } from './view';
 
 /** Where the address points: the workspace, the page and the view, with the links that belong to them. */
@@ -24,11 +24,14 @@ export function usePlace() {
         account,
         allowed: area === SETTINGS || areasFor(experience, view.role).includes(area),
         canWrite: !paused && canWrite(experience, view.role),
-        title: record === 'new' ? `New in ${area.label}` : record ? recordName(record) : area.label,
+        title: record === 'new' ? newName(experience, area.id) : record ? recordName(record) : area.label,
         /** The address of a page in this workspace and view. */
         href: (page: string) => viewHref(`/${experience}/${page}`, search),
     };
 }
+
+const newName = (experience: Experience, area: string) =>
+    createActions(experience, 'owner').find((action) => action.area === area)?.label ?? 'New';
 
 /** Records have no data yet, so the address is all there is to name them. */
 const recordName = (record: string) =>

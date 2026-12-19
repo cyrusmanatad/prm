@@ -4,6 +4,7 @@ import { Input } from '@weavdash/ui/input';
 import type { LucideIcon } from 'lucide-react';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useLeavingLayer } from './use-leaving-layer';
 
 export interface Command {
     id: string;
@@ -46,27 +47,19 @@ export function CommandMenu({
     groups: CommandGroup[];
     onRun: (href: string) => void;
 }) {
-    const opener = useRef<HTMLElement | null>(null);
+    const { onLeave, onCloseAutoFocus } = useLeavingLayer();
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 aria-describedby={undefined}
                 className="mt-4 mb-auto max-w-xl gap-0 overflow-hidden p-0 sm:mt-[12dvh]"
-                onOpenAutoFocus={() => {
-                    opener.current = document.activeElement as HTMLElement | null;
-                }}
-                onCloseAutoFocus={(event) => {
-                    // Radix returns the focus only to a trigger, and this dialog also opens from the keyboard.
-                    event.preventDefault();
-                    opener.current?.focus();
-                    opener.current = null;
-                }}
+                onCloseAutoFocus={onCloseAutoFocus}
             >
                 <DialogTitle className="sr-only">Go to a page or start something new</DialogTitle>
                 <CommandList
                     groups={groups}
                     onRun={(href) => {
-                        opener.current = null;
+                        onLeave();
                         onOpenChange(false);
                         onRun(href);
                     }}
@@ -107,10 +100,10 @@ function CommandList({ groups, onRun }: { groups: CommandGroup[]; onRun: (href: 
 
     return (
         <>
-            <div className="relative border-b border-border py-3 pr-16 pl-3">
+            <div className="relative border-b border-border py-4 pr-16 pl-4">
                 <Search
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-6 size-4 -translate-y-1/2 text-foreground-muted"
+                    className="pointer-events-none absolute top-1/2 left-7 size-4 -translate-y-1/2 text-foreground-muted"
                 />
                 <Input
                     role="combobox"
