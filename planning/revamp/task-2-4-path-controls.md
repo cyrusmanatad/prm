@@ -1,6 +1,6 @@
 # Task 2.4, part B2: hosted path controls
 
-Updated: 2026-12-19. Status: **Proposal**. Nothing is created or pushed until the user approves it.
+Updated: 2026-12-19. Status: **Done.** Approved by the user and run on 2026-12-19; [all 10 passed](phase-2-evidence.md#hosted-path-controls-2026-12-19).
 
 ## Purpose
 
@@ -8,9 +8,9 @@ Local tests prove the rules and the gate logic. Only GitHub can show that a skip
 
 ## Isolation
 
-The same rules as for the [part A controls](task-2-4-control-pr.md#isolation): two temporary branches, a draft pull request between them that never targets `main`, the checked control tool, and no real secrets.
+The same rules as for the [part A controls](task-2-4-control-pr.md#isolation): temporary branches (two, plus one for control 10), draft pull requests between them that never target `main`, the checked control tool, and no real secrets.
 
-**Cheap stand-ins.** On these two branches only, the steps of `backend`, `clean-setup`, `components` and `workspace` are replaced by one `echo`, and `clean-setup` runs for one browser instead of four. Their names, `needs` and `if` lines, the classifier and the gates stay exactly as in B2, and the control tool compares them. The controls test whether a job starts, not what it does.
+**Cheap stand-ins.** On these branches only, the steps of `backend`, `clean-setup`, `components` and `workspace` are replaced by one `echo`, and `clean-setup` runs for one browser instead of four. Their names, `needs` and `if` lines, the classifier and the gates stay exactly as in B2, and the control tool compares them. The controls test whether a job starts, not what it does.
 
 ## Controls
 

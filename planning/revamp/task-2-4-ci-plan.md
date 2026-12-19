@@ -154,7 +154,7 @@ Open pull requests without the workflow must first merge `main`.
 | Part | Contents | Status |
 |---|---|---|
 | B1 | Concurrency, the `secrets` job, and the `links` job with its exceptions. Every job runs for every change | Done: merged in cyrusmanatad/prm#212 (`66c8e13`) |
-| B2 | Path classification, skipped jobs and the matching gate rules | Implemented on a local branch. [Hosted controls](task-2-4-path-controls.md) proposed |
+| B2 | Path classification, skipped jobs and the matching gate rules | Done: merged in cyrusmanatad/prm#213 (`43a6d0c`). [Results](phase-2-evidence.md#task-24-part-b2-cyrusmanatadprm213) |
 
 **Rules added for B2 (Confirmed, 2026-12-19):**
 

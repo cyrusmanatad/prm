@@ -2,7 +2,7 @@
 
 **Frontend rebuild Phase 1 (2026-12-19):** [feasibility report](revamp/phase-1-feasibility-report.md). Gate G1 approved ([decision](shared/decisions.md#gate-g1-decision-2026-12-19)).
 
-**Frontend rebuild Phase 2 (2026-12-19):** [CI exception for cyrusmanatad/prm#206, WebKit instability and initial size baselines](revamp/phase-2-evidence.md).
+**Frontend rebuild Phase 2 (2026-12-19):** [CI exceptions for cyrusmanatad/prm#206 and cyrusmanatad/prm#213, hosted CI controls, WebKit instability and initial size baselines](revamp/phase-2-evidence.md).
 
 **Frontend rebuild spike S1 (2026-12-18):** [API routing options A and C against a running disposable server, suites per option](revamp/spikes-evidence.md#s1-api-routing). [Evidence limitations](revamp/spikes-evidence.md#evidence-limitations), with the original raw results [recovered later](revamp/spikes-evidence.md#original-evidence-recovered). [Recovery build of option C](revamp/spikes-evidence.md#s1-recovery-option-c-foundation): 322 live checks pass, scan-pending denial confirmed.
 

@@ -125,6 +125,43 @@ Merged on 2026-12-19 as `66c8e13`, with a merge commit. All 11 checks passed on 
 
 **Concurrency on `main`:** the frontend workflow was started by hand ([run](https://github.com/cyrusmanatad/prm/actions/runs/50476740134)) 7 s after its [run for the merge](https://github.com/cyrusmanatad/prm/actions/runs/50476729761). Both ran at the same time and passed. The backend workflow has the same rule and was not tested separately.
 
+## Task 2.4, part B2: cyrusmanatad/prm#213
+
+Merged on 2026-12-19 as `43a6d0c`, with a merge commit, at the reviewed commit `da39c62`.
+
+### CI exception for cyrusmanatad/prm#213
+
+**Confirmed by the user, for this pull request only.** `clean-setup (webkit-desktop)` reached its 900 s limit after test 80 of 84: 73 passed, 7 skipped and none failed before the cutoff ([run](https://github.com/cyrusmanatad/prm/actions/runs/50479717718)). `backend-gate` failed because of it, as designed. The job was not rerun and is not a pass: the last tests have no result. All other checks passed on the first attempt. No test, limit or gate was changed.
+
+### Hosted path controls (2026-12-19)
+
+**All 10 controls passed on the first attempt.** They ran on cyrusmanatad/prm#214 and cyrusmanatad/prm#215, drafts between temporary control branches, now closed without merging. They do not count as normal runs. Plan: [hosted path controls](task-2-4-path-controls.md).
+
+| # | Change | Commit | Runs | Suites that ran | Gates |
+|---|---|---|---|---|---|
+| 1 | One document | `d8b3df6a` | [workspace](https://github.com/cyrusmanatad/prm/actions/runs/50480192612), [backend](https://github.com/cyrusmanatad/prm/actions/runs/50480192583), [frontend](https://github.com/cyrusmanatad/prm/actions/runs/50480192577) | Neither | success |
+| 2 | Workspace file and lockfile | `9655a10e` | [workspace](https://github.com/cyrusmanatad/prm/actions/runs/50480306797), [backend](https://github.com/cyrusmanatad/prm/actions/runs/50480306712), [frontend](https://github.com/cyrusmanatad/prm/actions/runs/50480306736) | Workspace | success |
+| 3 | Document and a file in `src/` | `015483c9` | [workspace](https://github.com/cyrusmanatad/prm/actions/runs/50480411207), [backend](https://github.com/cyrusmanatad/prm/actions/runs/50480411195), [frontend](https://github.com/cyrusmanatad/prm/actions/runs/50480411248) | Laravel and Vue | success |
+| 4 | File moved from `src/` to `apps/` | `7dc0abe2` | [workspace](https://github.com/cyrusmanatad/prm/actions/runs/50480515240), [backend](https://github.com/cyrusmanatad/prm/actions/runs/50480515322), [frontend](https://github.com/cyrusmanatad/prm/actions/runs/50480515257) | Both | success |
+| 5 | Script in `docs/` | `c4888d80` | [workspace](https://github.com/cyrusmanatad/prm/actions/runs/50480632276), [backend](https://github.com/cyrusmanatad/prm/actions/runs/50480632299), [frontend](https://github.com/cyrusmanatad/prm/actions/runs/50480632270) | Both | success |
+| 6 | Classifier fails | `94c474c1` | [workspace](https://github.com/cyrusmanatad/prm/actions/runs/50480744083), [backend](https://github.com/cyrusmanatad/prm/actions/runs/50480744022), [frontend](https://github.com/cyrusmanatad/prm/actions/runs/50480743970) | Both | failure |
+| 7 | Classifier gives an invalid answer | `9828512f` | [workspace](https://github.com/cyrusmanatad/prm/actions/runs/50480857268), [backend](https://github.com/cyrusmanatad/prm/actions/runs/50480857289), [frontend](https://github.com/cyrusmanatad/prm/actions/runs/50480857296) | Both | failure |
+| 8 | Needed jobs switched off | `6d18825f` | [workspace](https://github.com/cyrusmanatad/prm/actions/runs/50480965757), [backend](https://github.com/cyrusmanatad/prm/actions/runs/50480965852), [frontend](https://github.com/cyrusmanatad/prm/actions/runs/50480965887) | Only `clean-setup` | failure |
+| 9 | Workspace run cancelled by hand | `1fe08f10` | [workspace](https://github.com/cyrusmanatad/prm/actions/runs/50481071662), [backend](https://github.com/cyrusmanatad/prm/actions/runs/50481071652), [frontend](https://github.com/cyrusmanatad/prm/actions/runs/50481071680) | Neither | `workspace-gate` failure, others success |
+| 10 | Two pull requests at once, first | `082bc804` | [workspace](https://github.com/cyrusmanatad/prm/actions/runs/50481223563), [backend](https://github.com/cyrusmanatad/prm/actions/runs/50481223594), [frontend](https://github.com/cyrusmanatad/prm/actions/runs/50481223555) | Neither | success |
+| 10 | Two pull requests at once, second | `f9b85dc6` | [workspace](https://github.com/cyrusmanatad/prm/actions/runs/50481258454), [backend](https://github.com/cyrusmanatad/prm/actions/runs/50481258403), [frontend](https://github.com/cyrusmanatad/prm/actions/runs/50481258642) | Neither | success |
+
+- **Pass rule.** The verdict reads every job, the gate logs and the classifier's answer in all three workflows.
+- **Stand-ins.** The slow steps were one `echo`. The controls prove which jobs start and what the gates decide, not the suites themselves. A wait was added to `links` for controls 9 and 10.
+- **Cost:** 953 s of job time, 110 minutes with each job rounded up.
+- A forced cancel is still untested, and two close merges to `main` are still to be observed.
+
+### Normal runs
+
+Run 8 is [#213](https://github.com/cyrusmanatad/prm/actions/runs/50479717798), successful on the first attempt. Run 9 is the merge, [`main` at `43a6d0c`](https://github.com/cyrusmanatad/prm/actions/runs/50482559357), also successful on the first attempt. That is 9 of the 10 needed before the required check is proposed.
+
+From now on a pull request without workspace files skips the `workspace` job. Such a run is not counted, because it does not test the suite. Runs on `main` always run everything.
+
 ## WebKit instability
 
 It also occurs on `main`. **The root cause is not confirmed.**
@@ -148,6 +185,8 @@ It also occurs on `main`. **The root cause is not confirmed.**
 | [`main` at `ccc6d52`](https://github.com/cyrusmanatad/prm/actions/runs/50470349468) | Both WebKit jobs | Passed |
 | [#212](https://github.com/cyrusmanatad/prm/actions/runs/50473929522) | Both WebKit jobs | Passed |
 | [`main` at `66c8e13`](https://github.com/cyrusmanatad/prm/actions/runs/50476729787) | webkit-mobile | Timeout, with the same files as #212. The other four jobs passed |
+| [#213](https://github.com/cyrusmanatad/prm/actions/runs/50479717718) | webkit-desktop | Timeout after test 80 of 84, none failed before the cutoff. The other four jobs passed |
+| [`main` at `43a6d0c`](https://github.com/cyrusmanatad/prm/actions/runs/50482559338) | webkit-mobile | Timeout after test 82 of 84, none failed before the cutoff. The other four jobs passed, and `backend-gate` failed as designed |
 
 Runs that finish take 12.0 to 14.7 minutes of the 15 allowed. All three failed tests passed in another run of the same commit or the same application code. GitHub keeps the raw logs for seven days; private copies are kept outside the repository.
 
