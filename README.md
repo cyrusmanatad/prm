@@ -96,7 +96,7 @@ Process tests kill a worker after writes but before commit, reclaim its expired 
 
 ## React and marketing workspace
 
-The repository root is a pnpm workspace for the new frontends ([rebuild status](planning/revamp/status.md)). `apps/prm` and `apps/web` have only their manifests so far; task 2.3 adds the apps. `src/` is not part of it and keeps npm. Conventions for packages are in [packages/README.md](packages/README.md).
+The repository root is a pnpm workspace for the new frontends ([rebuild status](planning/revamp/status.md)). `apps/prm` (React) and `apps/web` (Next.js) hold placeholders so far. `src/` is not part of it and keeps npm. Conventions for packages are in [packages/README.md](packages/README.md).
 
 **Install once per machine.** You need any Node from 22.13 and pnpm 11.29.1. Run one of these outside the repository; the installed Node version does not change:
 
@@ -105,12 +105,12 @@ corepack enable pnpm              # Node 22 or 24; reads the pinned pnpm version
 npm install --global pnpm@11.29.1 # without Corepack
 ```
 
-**Then, at the repository root** (CI uses the same commands):
+**Then, at the repository root** (the [workspace workflow](.github/workflows/workspace.yml) runs these checks and more):
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm audit:check
-pnpm check:workspace              # dependency versions come from the catalog
+pnpm check:workspace              # versions come from the catalog; no test is hidden
 pnpm format:check                 # never touches src/; pnpm format writes
 pnpm typecheck                    # also: lint, test, build
 ```

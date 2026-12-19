@@ -15,7 +15,9 @@
 - Other dependencies use `"catalog:"`. The exact version is in `pnpm-workspace.yaml`. A reviewed exception goes in `scripts/workspace-dependency-exceptions.json` with `file`, `dependency`, `version` and `reason`.
 - Scripts are named `build`, `typecheck`, `lint` and `test`, so that Turborepo finds them.
 
-ESLint checks the import rules, and `pnpm check:workspace` checks the manifests. Neither sees CSS `@import` paths or file names built at run time.
+**Tests:** unit and component tests are `test/**/*.test.ts` or `.test.tsx` (`.test.js` in packages without TypeScript), browser tests `e2e/**/*.spec.ts`, and tests of root scripts `scripts/*.test.mjs`. A package with code needs `lint` and `test` scripts, and `typecheck` if it has TypeScript. Skipped, focused and expected-to-fail tests are refused.
+
+ESLint checks the import rules, and `pnpm check:workspace` checks the manifests and the test conventions. Neither sees CSS `@import` paths or file names built at run time.
 
 ## Using the configurations
 
