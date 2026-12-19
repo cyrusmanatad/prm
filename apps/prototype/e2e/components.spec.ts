@@ -9,6 +9,14 @@ async function open(page: Page, accent: (typeof ACCENTS)[number] = 'purple') {
     await expect(page.locator('html')).toHaveAttribute('data-appearance', accent);
 }
 
+/** Reaches the button with the tooltip by keyboard. Scrolling closes a tooltip, so it must have ended before Tab. */
+async function tabToTooltip(page: Page) {
+    await page.getByRole('button', { name: 'Remind me' }).scrollIntoViewIfNeeded();
+    await page.getByRole('button', { name: 'Open from below' }).focus();
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await page.keyboard.press('Tab');
+}
+
 async function expectNoViolations(page: Page, except: string[] = []) {
     // Colours are measured as they are, so running transitions must end first.
     await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
@@ -117,6 +125,8 @@ test('a menu works by keyboard and returns the focus', async ({ page }) => {
     await expect(item('Edit')).toHaveCSS('outline-style', 'solid');
     await page.keyboard.press('ArrowDown');
     await expect(item('Copy link')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(item('Set a reminder')).toBeFocused();
     // The disabled action is passed over.
     await page.keyboard.press('ArrowDown');
     await expect(item('Remove lead')).toBeFocused();
@@ -177,11 +187,7 @@ test('a sheet starts at its first field, keeps the focus inside and returns it',
 
 test('a tooltip shows on keyboard focus and Escape hides it', async ({ page }) => {
     await open(page);
-    // Scrolling closes a tooltip, so the button is brought into view first.
-    await page.getByRole('button', { name: 'Remind me' }).scrollIntoViewIfNeeded();
-    // Focus from the keyboard, not from a script: go to the control before it and press Tab.
-    await page.getByRole('button', { name: 'Open from below' }).focus();
-    await page.keyboard.press('Tab');
+    await tabToTooltip(page);
     await expect(page.getByRole('button', { name: 'Remind me' })).toBeFocused();
     await expect(page.getByRole('tooltip', { name: 'Remind me' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -221,4 +227,105 @@ test('motion is short, and gone when the system asks for less', async ({ page })
     expect(await duration()).toBeLessThan(0.001);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     expect(await duration()).toBeCloseTo(0.12);
+});
+
+for (const [layer, item] of [
+    ['dialog', 'Remove lead'],
+    ['sheet', 'Set a reminder'],
+] as const) {
+    for (const motion of ['reduce', 'no-preference'] as const) {
+        test(`a ${layer} opened from a menu returns the focus to the button of the menu (${motion})`, async ({
+            page,
+        }) => {
+            await page.emulateMedia({ reducedMotion: motion });
+            await open(page);
+            const trigger = page.getByRole('button', { name: 'Lead actions' });
+            const opened = page.getByRole('dialog');
+            const byKeyboard = async () => {
+                await trigger.focus();
+                await page.keyboard.press('Enter');
+                await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused();
+                for (let presses = 0; presses < 9; presses++) {
+                    if (
+                        await page
+                            .getByRole('menuitem', { name: item })
+                            .evaluate((node) => node === document.activeElement)
+                    ) {
+                        break;
+                    }
+                    await page.keyboard.press('ArrowDown');
+                }
+                await page.keyboard.press('Enter');
+            };
+            const byPointer = async () => {
+                await trigger.click();
+                await page.getByRole('menuitem', { name: item }).click();
+            };
+            for (const start of [byKeyboard, byPointer]) {
+                for (const close of [
+                    () => opened.getByRole('button', { name: 'Cancel' }).click(),
+                    () => page.keyboard.press('Escape'),
+                ]) {
+                    await start();
+                    await expect(page.getByRole('menu')).toBeHidden();
+                    await expect(opened.locator(':focus')).toBeVisible();
+                    await close();
+                    await expect(opened).toBeHidden();
+                    await expect(trigger).toBeFocused();
+                }
+            }
+        });
+    }
+}
+
+test('a layer and its scrim move out before they are removed', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(page);
+    const started = await page.evaluateHandle(() => {
+        const names: string[] = [];
+        document.addEventListener('animationstart', ({ animationName }) => names.push(animationName));
+        return names;
+    });
+    for (const [button, names] of [
+        ['Set a reminder', ['fade-in', 'fade-out', 'slide-in', 'slide-out']],
+        ['Remove lead', ['fade-in', 'fade-out', 'fade-out', 'rise-in']],
+    ] as const) {
+        await page.getByRole('button', { name: button }).click();
+        await expect.poll(() => started.evaluate((list) => list.length)).toBe(2);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toBeHidden();
+        expect((await started.evaluate((list) => list.splice(0))).sort()).toEqual(names);
+    }
+});
+
+test('a long label wraps inside its space, also with text at 200%', async ({ page }) => {
+    await open(page);
+    const button = page.getByRole('button', { name: /^Ask Ines/ });
+    for (const size of ['100%', '200%']) {
+        await page.evaluate((value) => void (document.documentElement.style.fontSize = value), size);
+        const [width, space, inside] = await button.evaluate((node) => [
+            node.getBoundingClientRect().width,
+            node.parentElement!.getBoundingClientRect().width,
+            node.scrollWidth <= node.clientWidth,
+        ]);
+        expect(width).toBeLessThanOrEqual(space);
+        expect(inside).toBe(true);
+    }
+});
+
+test('a working icon button shows the spinner instead of its icon', async ({ page }) => {
+    await open(page);
+    const button = page.getByRole('button', { name: 'Snooze, working' });
+    await expect(button.locator('> *')).toHaveCount(1);
+    const box = await button.boundingBox();
+    expect(box?.width).toBe(box?.height);
+});
+
+test('a tooltip keeps an edge in forced colours', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await open(page);
+    await tabToTooltip(page);
+    const tooltip = page.locator('[data-radix-popper-content-wrapper] > *');
+    await expect(tooltip).toHaveCSS('border-top-width', '1px');
+    await expect(tooltip).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
 });

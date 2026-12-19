@@ -75,35 +75,50 @@ export function Layers() {
     );
 }
 
+/** Two of the items open a layer, which then has no trigger of its own: the focus goes back to the menu's button. */
 function ActionsMenu() {
+    const [layer, setLayer] = useState<'remove' | 'remind' | null>(null);
+    const close = () => setLayer(null);
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant="secondary">
-                    Lead actions
-                    <ChevronDown aria-hidden="true" />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-                <DropdownMenuItem>
-                    <Pencil aria-hidden="true" />
-                    Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                    <Copy aria-hidden="true" />
-                    Copy link
-                </DropdownMenuItem>
-                <DropdownMenuItem disabled>
-                    <Archive aria-hidden="true" />
-                    Archive
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="danger">
-                    <Trash2 aria-hidden="true" />
-                    Remove lead
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="secondary">
+                        Lead actions
+                        <ChevronDown aria-hidden="true" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                    <DropdownMenuItem>
+                        <Pencil aria-hidden="true" />
+                        Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                        <Copy aria-hidden="true" />
+                        Copy link
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setLayer('remind')}>
+                        <Bell aria-hidden="true" />
+                        Set a reminder
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled>
+                        <Archive aria-hidden="true" />
+                        Archive
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="danger" onSelect={() => setLayer('remove')}>
+                        <Trash2 aria-hidden="true" />
+                        Remove lead
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            <Dialog open={layer === 'remove'} onOpenChange={close}>
+                <RemoveContent />
+            </Dialog>
+            <Sheet open={layer === 'remind'} onOpenChange={close}>
+                <ReminderContent />
+            </Sheet>
+        </>
     );
 }
 
@@ -139,23 +154,29 @@ function RemoveDialog() {
             <DialogTrigger asChild>
                 <Button variant="secondary">Remove lead</Button>
             </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Remove Fern & Field?</DialogTitle>
-                    <DialogDescription>
-                        The lead, its 4 notes and its reminder are deleted. This cannot be undone.
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                    <DialogClose asChild>
-                        <Button variant="secondary">Cancel</Button>
-                    </DialogClose>
-                    <DialogClose asChild>
-                        <Button variant="danger">Remove lead</Button>
-                    </DialogClose>
-                </DialogFooter>
-            </DialogContent>
+            <RemoveContent />
         </Dialog>
+    );
+}
+
+function RemoveContent() {
+    return (
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Remove Fern & Field?</DialogTitle>
+                <DialogDescription>
+                    The lead, its 4 notes and its reminder are deleted. This cannot be undone.
+                </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+                <DialogClose asChild>
+                    <Button variant="secondary">Cancel</Button>
+                </DialogClose>
+                <DialogClose asChild>
+                    <Button variant="danger">Remove lead</Button>
+                </DialogClose>
+            </DialogFooter>
+        </DialogContent>
     );
 }
 
@@ -165,31 +186,37 @@ function ReminderSheet() {
             <SheetTrigger asChild>
                 <Button variant="secondary">Set a reminder</Button>
             </SheetTrigger>
-            <SheetContent>
-                <SheetHeader>
-                    <SheetTitle>Set a reminder</SheetTitle>
-                    <SheetDescription>Fern & Field</SheetDescription>
-                </SheetHeader>
-                <SheetBody className="flex flex-col gap-5">
-                    <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                        What to do
-                        <Input defaultValue="Send dates for March" autoComplete="off" className="font-normal" />
-                    </label>
-                    <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                        On
-                        <Input type="date" defaultValue="2027-03-04" className="font-normal" />
-                    </label>
-                </SheetBody>
-                <SheetFooter>
-                    <SheetClose asChild>
-                        <Button variant="secondary">Cancel</Button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                        <Button>Save reminder</Button>
-                    </SheetClose>
-                </SheetFooter>
-            </SheetContent>
+            <ReminderContent />
         </Sheet>
+    );
+}
+
+function ReminderContent() {
+    return (
+        <SheetContent>
+            <SheetHeader>
+                <SheetTitle>Set a reminder</SheetTitle>
+                <SheetDescription>Fern & Field</SheetDescription>
+            </SheetHeader>
+            <SheetBody className="flex flex-col gap-5">
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                    What to do
+                    <Input defaultValue="Send dates for March" autoComplete="off" className="font-normal" />
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                    On
+                    <Input type="date" defaultValue="2027-03-04" className="font-normal" />
+                </label>
+            </SheetBody>
+            <SheetFooter>
+                <SheetClose asChild>
+                    <Button variant="secondary">Cancel</Button>
+                </SheetClose>
+                <SheetClose asChild>
+                    <Button>Save reminder</Button>
+                </SheetClose>
+            </SheetFooter>
+        </SheetContent>
     );
 }
 

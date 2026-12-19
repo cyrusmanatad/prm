@@ -55,9 +55,27 @@ export function Buttons() {
                                 <Icon aria-hidden="true" />
                             </Button>
                         </Example>
+                        <Example name="Icon, working">
+                            <Button
+                                variant={variant}
+                                size="icon"
+                                aria-label={`${label}, working`}
+                                pending
+                                tabIndex={-1}
+                            >
+                                <Icon aria-hidden="true" />
+                            </Button>
+                        </Example>
                     </div>
                 </Group>
             ))}
+            <Group title="Long label" note="Wraps inside the space there is.">
+                <div className="flex">
+                    <Button variant="secondary">
+                        Ask Ines for new dates in March and send her the draft contract once more before Thursday
+                    </Button>
+                </div>
+            </Group>
         </Section>
     );
 }
