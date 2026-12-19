@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { Button } from '@weavdash/ui/button';
 
 test('does not submit a form unless asked to', () => {
-    expect('x' + renderToStaticMarkup(<Button>Save</Button>)).toBe('<button type="button">Save</button>');
+    expect(renderToStaticMarkup(<Button>Save</Button>)).toBe('<button type="button">Save</button>');
     expect(renderToStaticMarkup(<Button type="submit">Save</Button>)).toBe('<button type="submit">Save</button>');
 });
 
