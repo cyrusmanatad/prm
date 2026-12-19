@@ -120,7 +120,7 @@ The [stability criteria](#stability-criteria) decide when part B may start.
 
 ## Required-check enforcement (step 6)
 
-Moved to its own document: [required-check proposal](task-2-4-required-check.md). Nothing is changed on GitHub until the user approves it.
+Moved to its own document: [required check](task-2-4-required-check.md). Done on 2026-12-19: `workspace-gate` is required on `main`.
 
 ## Part B: path filters
 

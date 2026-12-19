@@ -347,6 +347,7 @@ A conditional, provisional, deferred or proposed row below is **not** approved. 
 - **Authorized:** Phase 2, tasks 2.1–2.5, and a written Level 3 plan for task 5.1. Pushes, pull requests and merges still need approval each time.
 - **Not authorized:** Laravel, Vue or database changes; task 5.1 code (needs gate G2 and its own approval); Phases 3–5; staging, production or deployment changes; merging spike code.
 - **Still deferred:** R7 and R12 (G3), R9 (G2), R11 (separate approval).
+- **Extended 2026-12-19, Confirmed:** Phase 3 and the prototype tasks 4.1 to 4.3 are authorized in the order of the [execution plan](../revamp/phase-3-execution-plan.md), with its packages. The WebKit timeouts are a temporary baseline limit for starting Phase 3, not a permanent exception. Gate G2 stays mandatory before any production screen.
 
 **R12: what decides pilot timing.** The pilot needs Waves 1–4, Phase 8 and cutover 10a if it runs on React. These M6 items do not depend on the frontend and can proceed now: recovery, hosting choice, monitoring, security fixes, staging migrations and privacy policy. These would be repeated if done on Vue first: pilot acceptance (M6-07), screen-reader, zoom and Safari reviews (M1-01 to M1-03) and final candidate checks (M6-08). At G3 the slice gives real effort data for an informed choice. A Vue pilot stays technically possible until then.
 
