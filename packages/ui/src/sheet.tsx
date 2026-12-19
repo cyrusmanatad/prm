@@ -4,7 +4,7 @@ import * as Primitive from '@radix-ui/react-dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
 import { cn } from './cn';
-import { CloseButton, Scrim } from './dialog';
+import { LayerContent, Scrim } from './layer';
 
 export const Sheet = Primitive.Root;
 export const SheetTrigger = Primitive.Trigger;
@@ -30,7 +30,7 @@ const sheetVariants = cva(
     },
 );
 
-/** For a short edit or a quick look without leaving the page. It needs a `SheetTitle`. */
+/** For a short edit or a quick look without leaving the page. It needs a `SheetTitle`. Focus: see `DialogContent`. */
 export function SheetContent({
     side,
     className,
@@ -40,10 +40,9 @@ export function SheetContent({
     return (
         <Primitive.Portal>
             <Scrim />
-            <Primitive.Content className={cn(sheetVariants({ side }), className)} {...props}>
+            <LayerContent className={cn(sheetVariants({ side }), className)} {...props}>
                 {children}
-                <CloseButton />
-            </Primitive.Content>
+            </LayerContent>
         </Primitive.Portal>
     );
 }

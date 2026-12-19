@@ -16,8 +16,8 @@ export type StageValue = keyof typeof STAGES;
 export const stages = Object.entries(STAGES).map(([value, { label }]) => ({ value: value as StageValue, label }));
 
 /**
- * Five stitches, one sewn for each stage reached, so the position is readable without the colour. A repeat client
- * has a second thread through them; a lost lead has a cut one.
+ * Five places, with a stitch for each stage reached and a dot where one is still to come, so the position is readable
+ * without the colour. A repeat client has a second thread through the stitches; a lost lead has a cut one.
  */
 export function StageMark({ stage, className, ...props }: ComponentProps<'svg'> & { stage: StageValue }) {
     const { stitches, color } = STAGES[stage];
@@ -30,7 +30,6 @@ export function StageMark({ stage, className, ...props }: ComponentProps<'svg'> 
             focusable="false"
             className={cn('shrink-0', color, className)}
             fill="none"
-            strokeWidth="2.5"
             strokeLinecap="round"
             {...props}
         >
@@ -40,8 +39,9 @@ export function StageMark({ stage, className, ...props }: ComponentProps<'svg'> 
                 [0, 1, 2, 3, 4].map((index) => (
                     <path
                         key={index}
-                        d={`M${2 + index * 5.25} 9.5l3-7`}
-                        className={index < stitches ? 'stroke-current' : 'stroke-border-control'}
+                        d={index < stitches ? `M${2 + index * 5.25} 9.5l3-7` : `M${3.5 + index * 5.25} 6h0`}
+                        className={index < stitches ? 'stroke-current' : 'stroke-border-field'}
+                        strokeWidth={index < stitches ? 2.5 : 1.75}
                     />
                 ))
             )}
