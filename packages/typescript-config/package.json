@@ -1,0 +1,11 @@
+{
+    "name": "@weavdash/typescript-config",
+    "version": "0.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "exports": {
+        "./base": "./base.json",
+        "./react": "./react.json",
+        "./nextjs": "./nextjs.json"
+    }
+}
