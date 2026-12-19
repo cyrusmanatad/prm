@@ -35,11 +35,12 @@ function returnTarget(element: Element | null): HTMLElement | null {
  * focus before. The portal mounts it anew each time the layer opens, so nothing is kept from the last time.
  */
 export function LayerContent({
+    closeButton = true,
     children,
     onFocusCapture,
     onCloseAutoFocus,
     ...props
-}: ComponentProps<typeof Primitive.Content>) {
+}: ComponentProps<typeof Primitive.Content> & { closeButton?: boolean }) {
     const entered = useRef(false);
     const opener = useRef<HTMLElement | null>(null);
     return (
@@ -60,12 +61,14 @@ export function LayerContent({
             }}
         >
             {children}
-            <Primitive.Close
-                aria-label="Close"
-                className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'absolute top-4 right-4')}
-            >
-                <X aria-hidden="true" />
-            </Primitive.Close>
+            {closeButton && (
+                <Primitive.Close
+                    aria-label="Close"
+                    className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'absolute top-4 right-4')}
+                >
+                    <X aria-hidden="true" />
+                </Primitive.Close>
+            )}
         </Primitive.Content>
     );
 }

@@ -10,14 +10,21 @@ export const DialogTrigger = Primitive.Trigger;
 export const DialogClose = Primitive.Close;
 
 /**
- * For a decision. It needs a `DialogTitle`. Escape, the scrim and Close dismiss it. In a confirmation, put Cancel first
- * so that it gets the focus.
+ * For a decision. It needs a `DialogTitle`. Escape, the scrim and Close dismiss it. Put content that may be long in a
+ * `DialogBody`. To confirm something that destroys a record or ends access, use `ConfirmDialog`.
  *
  * The focus then returns to the control that opened it, also without a `DialogTrigger` and from a menu item, where it
  * goes to the button of the menu. If that control is gone, such as after deleting its row, or should not get the focus,
  * move the focus yourself in `onCloseAutoFocus` and call `event.preventDefault()`.
  */
-export function DialogContent({ className, children, ...props }: ComponentProps<typeof Primitive.Content>) {
+export function DialogContent({
+    className,
+    children,
+    ...props
+}: ComponentProps<typeof Primitive.Content> & {
+    /** Set it to false only if another button does the same, such as Cancel. */
+    closeButton?: boolean;
+}) {
     return (
         <Primitive.Portal>
             <Scrim />
@@ -37,7 +44,7 @@ export function DialogContent({ className, children, ...props }: ComponentProps<
 }
 
 export function DialogHeader({ className, ...props }: ComponentProps<'div'>) {
-    return <div className={cn('flex flex-col gap-2 pr-12', className)} {...props} />;
+    return <div className={cn('flex shrink-0 flex-col gap-2 pr-12 wrap-anywhere', className)} {...props} />;
 }
 
 export function DialogTitle(props: ComponentProps<typeof Primitive.Title>) {
@@ -48,7 +55,30 @@ export function DialogDescription({ className, ...props }: ComponentProps<typeof
     return <Primitive.Description className={cn('text-sm text-foreground-soft', className)} {...props} />;
 }
 
+/**
+ * The part that scrolls when the dialog is higher than the screen; the title, Close and the actions stay in place. On
+ * a very low screen, where too little of it would be left, the whole dialog scrolls instead.
+ *
+ * If it holds only text, give it `tabIndex={0}`, `role="region"` and a name, so that the arrow keys scroll it.
+ */
+export function DialogBody({ className, ...props }: ComponentProps<'div'>) {
+    return (
+        <div
+            className={cn(
+                'scroll-lines -mx-6 min-h-32 overflow-y-auto overscroll-contain px-6 py-1 -outline-offset-2',
+                className,
+            )}
+            {...props}
+        />
+    );
+}
+
 /** Actions. They are side by side, and stacked at full width on a phone. */
 export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
-    return <div className={cn('flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end', className)} {...props} />;
+    return (
+        <div
+            className={cn('flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end', className)}
+            {...props}
+        />
+    );
 }
