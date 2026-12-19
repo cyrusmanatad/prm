@@ -5,10 +5,10 @@ import { LoadingRows, PageState } from '@weavdash/ui/page-state';
 import { TableHead } from '@weavdash/ui/table';
 
 test('a failure and a conflict interrupt, a standing condition does not', () => {
-    const alerts = (['error', 'conflict', 'paused', 'read-only'] as const).map((kind) =>
+    const alerts = (['error', 'conflict', 'done', 'paused', 'read-only'] as const).map((kind) =>
         renderToStaticMarkup(<Notice kind={kind} title="Title" />).includes('role="alert"'),
     );
-    expect(alerts).toEqual([true, true, false, false]);
+    expect(alerts).toEqual([true, true, false, false, false]);
 });
 
 test('the buttons of a notice are not part of the alert', () => {

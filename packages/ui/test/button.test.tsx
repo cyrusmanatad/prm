@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 import { Button } from '@weavdash/ui/button';
+import { TextLink } from '@weavdash/ui/link';
 
 test('does not submit a form unless asked to', () => {
     expect(renderToStaticMarkup(<Button>Save</Button>)).toMatch(/^<button type="button" class="[^"]+">Save<\/button>$/);
@@ -24,6 +25,15 @@ test('gives its look to a link without making it a button', () => {
         </Button>,
     );
     expect(html).toMatch(/^<a href="\/leads" class="[^"]*bg-primary[^"]*">Leads<\/a>$/);
+});
+
+test('a text link gives its look to the link of a router', () => {
+    const html = renderToStaticMarkup(
+        <TextLink asChild className="text-sm">
+            <a href="/leads">All leads</a>
+        </TextLink>,
+    );
+    expect(html).toMatch(/^<a href="\/leads" class="[^"]*underline[^"]*text-sm">All leads<\/a>$/);
 });
 
 test('an icon button must have a name', () => {
