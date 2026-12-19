@@ -17,7 +17,8 @@ export function TooltipContent({ className, sideOffset = 6, ...props }: Componen
                 sideOffset={sideOffset}
                 collisionPadding={16}
                 className={cn(
-                    'z-50 max-w-64 rounded-sm bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-float',
+                    // The border shows only in forced colours, which remove the background.
+                    'z-50 max-w-64 rounded-sm border border-transparent bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-float',
                     'animate-fade-in',
                     className,
                 )}

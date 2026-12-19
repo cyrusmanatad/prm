@@ -1,12 +1,12 @@
 # Task 2.4: make `workspace-gate` a required check
 
-Updated: 2026-12-19. Status: **Proposal**. No GitHub setting has been changed. Only the repository owner can apply it.
+Updated: 2026-12-19. Status: **Done.** The repository owner applied it on 2026-12-19, and the [test passed](phase-2-evidence.md#required-check-on-main-2026-12-19).
 
-## Proposal
+## Rule
 
 Require one check, `workspace-gate`, before a pull request can merge into `main`.
 
-Today a red check is only a warning: GitHub still allows the merge. With this rule, GitHub blocks it.
+Before, a red check was only a warning and GitHub still allowed the merge. With this rule, GitHub blocks it.
 
 | Check | Required now? | Reason |
 |---|---|---|
@@ -32,7 +32,7 @@ A normal cancel keeps the gate running, because it uses `if: always()`. GitHub a
 
 Not tested: a forced cancel during the few seconds in which the gate itself runs. By then every other job has finished.
 
-## Current ruleset
+## Ruleset before the change
 
 Read on 2026-12-19. The repository is public, and its ruleset `protect-push-to-main` is active on the default branch.
 
@@ -45,7 +45,7 @@ If the repository becomes private again, check first that the owner's GitHub pla
 
 ## Steps for the repository owner
 
-Only after the user approves the change. Labels on GitHub can differ slightly.
+Kept for reference. Labels on GitHub can differ slightly.
 
 1. Open the repository on GitHub, then **Settings → Rules → Rulesets**.
 2. Open `protect-push-to-main`.
@@ -90,6 +90,6 @@ Then read the ruleset again and record the result in [Phase 2 evidence](phase-2-
 
 ChatGPT reviewed a summary of this proposal on 2026-12-19, not the repository. It found nothing blocking, accepts the untested moment as a documented limit, agrees with leaving the up-to-date rule off, and asked for the failed-gate test above.
 
-## Decision needed
+## Decision
 
-Approve requiring `workspace-gate` only. The owner then applies the steps above.
+**Confirmed (2026-12-19):** the owner requires `workspace-gate` only. `backend-gate` and `frontend-gate` are decided after part C.

@@ -3,7 +3,13 @@ import { extendTailwindMerge } from 'tailwind-merge';
 
 /** tailwind-merge has to know the names that tokens.css adds to Tailwind's own. */
 const merge = extendTailwindMerge({
-    extend: { theme: { spacing: ['control'], shadow: ['float'], animate: ['fade-in', 'rise-in', 'slide-in'] } },
+    extend: {
+        theme: {
+            spacing: ['control'],
+            shadow: ['float'],
+            animate: ['fade-in', 'fade-out', 'rise-in', 'slide-in', 'slide-out'],
+        },
+    },
 });
 
 /** Joins class names. Of two that set the same property, the later one stays. */

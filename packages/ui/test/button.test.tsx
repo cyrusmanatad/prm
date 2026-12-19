@@ -26,6 +26,16 @@ test('gives its look to a link without making it a button', () => {
     expect(html).toMatch(/^<a href="\/leads" class="[^"]*bg-primary[^"]*">Leads<\/a>$/);
 });
 
+test('an icon button must have a name', () => {
+    // @ts-expect-error -- neither aria-label nor aria-labelledby
+    const unnamed = <Button size="icon" />;
+    const named = [
+        <Button key="1" size="icon" aria-label="Close" />,
+        <Button key="2" size="icon" aria-labelledby="id" />,
+    ];
+    expect([unnamed, ...named]).toHaveLength(3);
+});
+
 test('says that work is running and stays focusable', () => {
     const html = renderToStaticMarkup(<Button pending>Save</Button>);
     expect(html).toContain('aria-busy="true" aria-disabled="true"');

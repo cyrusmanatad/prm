@@ -24,7 +24,7 @@ test('each stage has its name and one more stitch than the one before', () => {
 test('the marks of all stages differ without their colour', () => {
     const shapes = stages.map(({ value }) =>
         renderToStaticMarkup(<Stage stage={value} />)
-            .replace(/text-stage-\w+/g, '')
+            .replace(/\b(?:text-stage|stroke)-[\w-]+/g, '')
             .replace(/<\/svg>.*/, ''),
     );
     expect(new Set(shapes).size).toBe(stages.length);

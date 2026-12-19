@@ -23,9 +23,10 @@ ESLint checks the import rules, and `pnpm check:workspace` checks the manifests 
 
 An app has one style sheet with `@import '@weavdash/ui/styles.css';` and the Tailwind plugin for Vite or PostCSS. That brings Tailwind, the fonts, the tokens and the element defaults.
 
-- **Colours, sizes and breakpoints** are in `ui/src/tokens.css`. Tailwind's own scales are removed, so only approved values have a class. Use the role (`bg-primary`), not the brand value.
+- **Colours, sizes and breakpoints** are in `ui/src/tokens.css`. Tailwind's own colours, fonts, type sizes, weights, radii, shadows, breakpoints and animations are removed. Its other scales remain, such as widths, line heights and blur. Use the role (`bg-primary`), not the brand value.
 - **Accent:** `data-appearance="burgundy"` on `<html>`; purple is the default.
 - **Size of controls:** `h-control`, `min-h-control` and `size-control` are 44 px on touch and 36 px with a mouse.
+- **Focus** returns to the control that opened a dialog or a sheet, also from a menu item. If that control is gone, set the focus in `onCloseAutoFocus`.
 - **Links** that look like a button: `<Button asChild>` around the link.
 - **Stages:** `Stage` from `./stage`. A stage colour never stands without its name.
 - `TooltipProvider` goes once around the app.

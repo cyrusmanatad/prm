@@ -4,7 +4,8 @@
 
 WeavDash is a Laravel application with Vue 3, TypeScript, Inertia, PostgreSQL, and Redis.
 
-- `src/`: application root; backend code, `resources/js/`, `resources/css/`, migrations, tests, and dependency manifests.
+- `src/`: Laravel and Vue application; backend code, `resources/js/`, `resources/css/`, migrations, tests, and dependency manifests. Uses npm and Composer.
+- `apps/`, `packages/`, `scripts/`: pnpm workspace for the new frontends: `apps/prm` (React), `apps/web` (Next.js marketing site), shared packages ([conventions](packages/README.md)) and repository checks. `src/` is not part of it.
 - `planning/`: requirements, architecture, decisions, milestone contracts, status, and evidence. Start with `planning/README.md`.
 - `docs/Creator_Brand_Platform_Business_Plan.pdf`: primary business reference.
 - `mockup/index.html`: saved visual reference with embedded assets and font licenses; preserve those assets and notices.
@@ -13,7 +14,7 @@ Read the relevant milestone contract/status and inspect existing changes before 
 
 ## Frontend Rebuild
 
-**Confirmed (2026-12-15, D51):** the Vue frontend in `src/resources/js` is frozen and will be replaced by a React application and a separate Next.js marketing site. Start with [planning/revamp/status.md](planning/revamp/status.md). Conditional, provisional and deferred decisions in [D51](planning/shared/decisions.md#d51--frontend-rebuild-in-react) are not approved. Until the rebuild adds its own instructions, the rules below describe the current application. Backend, security and M6 work continues.
+**Confirmed (2026-12-15, D51):** the Vue frontend in `src/resources/js` is frozen and will be replaced by a React application and a separate Next.js marketing site. Start with [planning/revamp/status.md](planning/revamp/status.md). Conditional, provisional and deferred decisions in [D51](planning/shared/decisions.md#d51--frontend-rebuild-in-react) are not approved. The new frontends live in `apps/` and `packages/`, each with its own `AGENTS.md`; the architecture as built and its frontend patterns below describe the application in `src/`. Backend, security and M6 work continues.
 
 ## Product and Architecture as Built
 
@@ -26,7 +27,7 @@ Follow these established patterns; changing them requires an approved decision:
 - **Schema:** migrations load `database/sql/*.sql` with forced RLS, policies, grants and privacy inventory updates.
 - **Frontend:** Inertia pages in `resources/js/pages`, domain parts in `resources/js/features/<domain>`, shared components in `resources/js/components`. No client router or route helper.
 
-Area-specific conventions live in nested `AGENTS.md` files under `src/app/`, `src/database/`, `src/resources/js/` and `src/tests/`. Shared agent skills live in `.agents/skills/`: `continue-milestone`, `verify-change`, `sql-schema-change` and `record-handoff`.
+Area-specific conventions live in nested `AGENTS.md` files under `src/app/`, `src/database/`, `src/resources/js/`, `src/tests/`, `apps/prm/`, `apps/web/` and `packages/ui/`. Shared agent skills live in `.agents/skills/`: `continue-milestone`, `verify-change`, `sql-schema-change` and `record-handoff`.
 
 ## Safety Boundaries
 
@@ -47,7 +48,14 @@ At every level, unresolved business or architectural decisions (**Assumption / O
 
 ## Build, Test, and Development Commands
 
-Run npm, Composer, and Artisan commands from `src/`; run Docker Compose from the repository root with `--env-file src/.env`. See [README.md](README.md) for setup and test prerequisites.
+**Workspace (`apps/`, `packages/`, `scripts/`):** run pnpm from the repository root ([setup](README.md#react-and-marketing-workspace)), never npm or npx.
+
+- `pnpm install --frozen-lockfile`: install exactly what the lockfile records.
+- `pnpm format` / `pnpm format:check`: format or check workspace files; never touches `src/`.
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`: every package; add `--filter <package>` after `pnpm` for one.
+- `pnpm check:workspace`, `pnpm check:links`: script tests, dependency and test conventions; links in every Markdown file.
+
+**Application (`src/`):** run npm, Composer, and Artisan commands from `src/`; run Docker Compose from the repository root with `--env-file src/.env`. See [README.md](README.md) for setup and test prerequisites.
 
 - `npm run format:changed`: apply Prettier to new/modified frontend files.
 - `npm run format:check:changed`: verify that those files are formatted; also enforced in frontend CI. It skips Markdown, so check changed `src/**/*.md` files with `npm run format:check -- <paths>`.
@@ -60,11 +68,13 @@ Run npm, Composer, and Artisan commands from `src/`; run Docker Compose from the
 
 **Confirmed:** these requirements apply to all current and future milestones, all contributors, and every Codex model/session. Include them in implementation, review, and handoff; do not defer UI quality to a later milestone.
 
+**Where they apply:** rules that name Vue components, composables, CSS files or npm commands apply to `src/`. Everywhere, including `apps/` and `packages/`, these apply: confirmation of destructive and access-revoking actions with the dialog behaviour below, labels, keyboard, focus and accessible feedback, desktop and mobile checks, Prettier without bypasses, the checks before completion, and no retained screenshots. For the look and shared components of the new frontends, follow the [rebuild design](planning/revamp/design.md) and the nearest `AGENTS.md`, not the Vue screens.
+
 - Align new and modified screens with the current approved UI. Inspect adjacent screens and reuse the existing palette, typography, spacing, cards, controls, focus styles, and responsive patterns in `src/resources/css/foundation.css`, `portal-theme.css`, and shared components. Follow [portal UI alignment](planning/m3a/ui-alignment.md) where applicable. Keep placeholders and empty/error/loading/disabled states consistent with the established design.
 - Inspect `src/resources/js/components/`, `layouts/`, and feature components before adding markup. Reuse or extend existing components for repeated sections, navigation, fields, and groups. Extract repeated presentation when it has a shared responsibility; avoid copying entire blocks or creating competing styling systems. Current examples include `FormField`, `FieldGroup`, `ContentSection`, `FinanceLayout`, `FoundationShell`, and the shared UI button.
 - Keep labels linked to controls, preserve keyboard/focus behavior and accessible feedback, and check desktop/mobile rendering. Keep business logic, validation, permissions, and data contracts intact during UI-only work.
 - **Confirmed:** destructive actions and actions that revoke access require modal confirmation. Use `confirmAction` with the shared `ConfirmationDialog`; identify the affected record and consequence, use an explicit action label and Cancel, initially focus Cancel, contain focus, support Escape and restore the trigger. Keep dialogs outside existing forms/drawers, prevent duplicate submissions, retain accessible server errors and close after success. Preserve required reasons, password checks and record versions. Routine saves, navigation and reversible unsaved edits do not require confirmation; a save that unpublishes shared content does.
-- Apply the pinned Prettier version and `src/.prettierrc.json` to every new or modified supported frontend file. Use four-space indentation, including Vue files, consistently with `.editorconfig`. Do not hand-format around Prettier, add ignore directives to bypass it, or weaken the formatting gate to make a change pass. Avoid unrelated formatting churn.
+- Apply the pinned Prettier version and the nearest configuration (`src/.prettierrc.json`, or the root `.prettierrc.json` for the workspace) to every new or modified supported frontend file. Use four-space indentation, including Vue files, consistently with `.editorconfig`. Do not hand-format around Prettier, add ignore directives to bypass it, or weaken the formatting gate to make a change pass. Avoid unrelated formatting churn.
 - Before marking a UI task or milestone complete, run formatting checks, type checking, the build, and relevant existing interaction/browser tests. Inspect rendering for visible changes and record commands, results, viewport sizes and visual findings in the milestone handoff. Report any unverified gate explicitly.
 - **Confirmed (2026-11-08):** do not retain new screenshot/image evidence by default. When screenshots help visual inspection or failure diagnosis, use temporary files outside the repository and remove them after inspection. Configure captures in tests being run or updated to follow this policy rather than writing images into `planning/evidence/`. Keep concise text verification records; retain images only when explicitly requested. This supersedes older screenshot-retention requirements in planning documents. Preserve existing evidence images and product/reference assets unless cleanup is explicitly requested.
 
