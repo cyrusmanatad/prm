@@ -162,6 +162,21 @@ Run 8 is [#213](https://github.com/cyrusmanatad/prm/actions/runs/50479717798), s
 
 From now on a pull request without workspace files skips the `workspace` job. Such a run is not counted, because it does not test the suite. Runs on `main` always run everything.
 
+## Required check on `main` (2026-12-19)
+
+The repository owner added `workspace-gate`, accepted only from GitHub Actions, to the ruleset `protect-push-to-main`. Read back afterwards: active on the default branch, the other rules unchanged, the up-to-date rule off. The bypass list is visible only to the owner.
+
+**All four steps of the [test](task-2-4-required-check.md#test-after-the-change) passed** on cyrusmanatad/prm#219, now closed without merging. Only GitHub's merge status was read; no merge was attempted.
+
+| Step | Commit | Run | `workspace-gate` | Merge status |
+|---|---|---|---|---|
+| Still running | `6320a40c` | [50492909878](https://github.com/cyrusmanatad/prm/actions/runs/50492909878) | Not reported yet | Blocked |
+| After a normal cancel | `6320a40c` | same run | failure | Blocked |
+| One broken link | `2066b175` | [50492989144](https://github.com/cyrusmanatad/prm/actions/runs/50492989144) | failure | Blocked |
+| Link removed | `6ca698f7` | [50493048056](https://github.com/cyrusmanatad/prm/actions/runs/50493048056) | success | Allowed |
+
+In steps 2 and 3 the other two gates had passed, so only `workspace-gate` blocked the merge.
+
 ## WebKit instability
 
 It also occurs on `main`. **The root cause is not confirmed.**
@@ -188,6 +203,7 @@ It also occurs on `main`. **The root cause is not confirmed.**
 | [#213](https://github.com/cyrusmanatad/prm/actions/runs/50479717718) | webkit-desktop | Timeout after test 80 of 84, none failed before the cutoff. The other four jobs passed |
 | [`main` at `43a6d0c`](https://github.com/cyrusmanatad/prm/actions/runs/50482559338) | webkit-mobile | Timeout after test 82 of 84, none failed before the cutoff. The other four jobs passed, and `backend-gate` failed as designed |
 | [`main` at `4eddb8a`](https://github.com/cyrusmanatad/prm/actions/runs/50486316296) | Both WebKit jobs | Timeout, after test 82 (mobile) and 80 (desktop) of 84, none failed before the cutoff. Only Markdown changed since `43a6d0c`. The other three jobs passed, and `backend-gate` failed as designed |
+| [`main` at `5d1ab9c`](https://github.com/cyrusmanatad/prm/actions/runs/50491980004) | Both WebKit jobs | Passed, 12.0 minutes of tests each. Only Markdown changed since `4eddb8a`. Every job and `backend-gate` passed |
 
 Runs that finish take 12.0 to 14.7 minutes of the 15 allowed. All three failed tests passed in another run of the same commit or the same application code. GitHub keeps the raw logs for seven days; private copies are kept outside the repository.
 
