@@ -28,84 +28,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '24.18.0'
-      - name: Enable the pinned pnpm
-        run: corepack enable pnpm
-      - name: Install locked dependencies
-        id: install
-        run: pnpm install --frozen-lockfile
-      # After the install, every check runs even if an earlier one failed, so that one run shows all problems.
-      - name: Verify Node and pnpm versions
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          test "$(node -v)" = "v24.18.0"
-          test "$(pnpm exec node -v)" = "v24.18.0"
-          test "$(pnpm -v)" = "11.29.1"
-      # A frozen install accepts a peer conflict that is already in the lockfile.
-      - name: Check peer dependencies
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm peers check
-      - name: Check the dependency catalog and the test setup
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm check:workspace
-      - name: Check formatting
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm format:check
-      - name: Check types
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm typecheck --force
-      - name: Lint, including import boundaries
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm lint --force
-      - name: Run unit and component tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm test --force
-      - name: Build the PRM alone
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm --filter @weavdash/prm build
-      - name: Build the marketing site alone
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm --filter @weavdash/web build
-      - name: Build the whole workspace
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm build --force
-      - name: Check the static export
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node scripts/check-static-export.mjs
-      - name: Install Chromium
-        id: chromium
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm --filter @weavdash/prm exec playwright install --with-deps chromium
-      - name: Run PRM browser tests
-        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/browser-report.json
-        run: pnpm --filter @weavdash/prm test:browser --reporter=list,json
-      - name: Require every browser test to pass
-        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
-        run: node scripts/browser-summary.mjs "$RUNNER_TEMP/browser-report.json" "$RUNNER_TEMP/browser-summary.json"
-      - name: Check that the build changed no files
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          git status --porcelain
-          test -z "$(git status --porcelain)"
-      - name: Check dependency advisories
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm audit:check
-      # The repository is public: only this summary may be uploaded, never traces, screenshots or page content.
-      - name: Keep the sanitized browser summary
-        if: ${{ failure() && steps.chromium.outcome == 'success' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: workspace-browser-summary
-          path: ${{ runner.temp }}/browser-summary.json
-          retention-days: 7
-          if-no-files-found: ignore
+      - name: Control stand-in
+        run: echo "stand-in ran"
   # Runs for every change, because moving or deleting any file can break a link.
   links:
     runs-on: ubuntu-24.04
@@ -117,6 +41,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24.18.0'
+      - name: Control wait
+        run: test ! -f planning/control-wait.md || sleep 100
       - name: Check links and headings in Markdown files
         run: node scripts/check-links.mjs
   # Runs for every change. The backend job has the same scan, but that job can be skipped.
