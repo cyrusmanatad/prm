@@ -2,7 +2,7 @@
 
 Root [AGENTS.md](../../AGENTS.md) rules still apply. Package conventions: [packages/README.md](../../packages/README.md).
 
-- **No production screens before gate G2** ([roadmap](../../planning/revamp/roadmap.md)). Until then this app holds only a placeholder.
+- **No site pages before the user starts Phase 7** ([roadmap](../../planning/revamp/roadmap.md#phase-7-marketing-website)). Until then this app holds only a placeholder.
 - **Static export only.** There is no Next.js server at run time, so nothing may depend on one.
 - **Laravel decides.** Authorization, tenancy and sign-in stay in Laravel; this site holds no session or workspace data. `/logout` is the only authentication route without a rate limit ([D52](../../planning/shared/decisions.md#d52--logout-is-exempt-from-route-throttling)).
 - **No secrets and no environment files.** Everything in `NEXT_PUBLIC_*` is public.
