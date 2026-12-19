@@ -30,6 +30,42 @@ All seven checks passed on the first attempt ([run](https://github.com/cyrusmana
 
 These checks cover the Laravel and Vue application only, not the new apps.
 
+## Task 2.4, part A: cyrusmanatad/prm#209
+
+Commit `91edb21` on `993d961`. Open, not merged. The existing workflows, `src/`, the apps and the shared packages are unchanged.
+
+### Local controls (2026-12-19)
+
+The workflow's commands ran in fresh `node:24.18.0-bookworm` containers. Clean code passed all 18 command steps. Nine copies with planted faults each failed at the intended step: outdated lockfile; peer conflict; versions outside the catalog and a vulnerable package; formatting, type error and failing unit test; forbidden import, indexable page and stray build files; conditional hook and broken React build; broken Next.js build and missing export; wrong Node version; failing and skipped browser test. The gate logic failed for `failure`, `cancelled`, `skipped`, empty, missing and unreadable input.
+
+### Hosted runs
+
+| # | Run | Event | Result | Counts as normal |
+|---|---|---|---|---|
+| 1 | [50446013363](https://github.com/cyrusmanatad/prm/actions/runs/50446013363) | #209, `91edb21`, attempt 1 | `workspace` success, `workspace-gate` success | Yes, 1 of 3 |
+
+Run 1: Node 24.18.0 and pnpm 11.29.1 confirmed inside the job, 214 packages downloaded and none reused, no peer issues, 6 manifests and 44 declarations checked, no known vulnerabilities. Tests: 27 script, 24 lint rule, 2 shared UI, 12 PRM, 2 web and 4 Chromium, none skipped. The React bundle is the same file as the local baseline (102.52 kB compressed).
+
+### Time baseline without a cache
+
+Run 1, image `ubuntu-24.04` 20261129.29.1. GitHub reports whole seconds per step. The processor and memory were not recorded, because the summary is kept only after a failure.
+
+| Part | Seconds |
+|---|---|
+| Checkout, Node and pnpm setup | 6 |
+| Dependency installation | 6 |
+| Static checks: versions, peers, catalog, formatting, types, lint | 12 |
+| Unit and component tests | 2 |
+| Builds: React alone 1, Next.js alone 4, whole workspace 2 | 7 |
+| Chromium installation | 17 |
+| Chromium tests, including their own build | 4 |
+| Audit | 1 |
+| **`workspace` job** | **59** |
+| `workspace-gate` job | 2 |
+| **Whole workflow, with waiting** | **66** |
+
+That is about 1 runner minute of use, or 2 if each job is rounded up. The existing workflows use about 90 for the same commit. One run is not yet a baseline for decisions about caching.
+
 ## WebKit instability
 
 It also occurs on `main`. **The root cause is not confirmed.**
