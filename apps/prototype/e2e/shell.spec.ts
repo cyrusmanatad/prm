@@ -56,7 +56,7 @@ for (const experience of ['partner', 'brand', 'professional']) {
 for (const [name, query, text] of [
     ['empty', 'data=empty', /^Start with one/],
     ['error', 'state=error', 'Home did not load'],
-    ['read-only', 'state=paused&nav=rail&accent=burgundy', /needs? you|waiting$/],
+    ['ended', 'state=paused&nav=rail&accent=burgundy', /^This workspace is suspended$|waiting$/],
 ] as const) {
     test(`${name}: every experience says so, without axe violations`, async ({ page }) => {
         for (const experience of ['partner', 'brand', 'professional']) {
@@ -65,12 +65,30 @@ for (const [name, query, text] of [
             await expectNoViolations(page);
             await expectFits(page);
         }
-        if (name === 'read-only') {
+        if (name === 'ended') {
             await expect(page.getByRole('note')).toContainText('Your subscription has ended.');
             await expect(page.getByRole('button', { name: 'New' })).toHaveCount(0);
         }
     });
 }
+
+test('a suspended workspace shows none of its pages, and a role that cannot decide is told so', async ({ page }) => {
+    for (const address of ['/partner/leads', '/brand/rewards/w1', '/partner/home?role=viewer&home=balanced']) {
+        await open(page, `${address}${address.includes('?') ? '&' : '?'}state=paused`);
+        await expect(heading(page, 'This workspace is suspended')).toBeVisible();
+        await expect(page.getByRole('note')).toHaveCount(0);
+    }
+    for (const role of ['manager', 'member', 'viewer']) {
+        for (const home of ['queue', 'balanced']) {
+            await open(page, `/brand/home?role=${role}&home=${home}`);
+            await expect(page.getByRole('note')).toContainText('An owner or admin decides');
+        }
+    }
+    await open(page, '/brand/home');
+    await expect(page.getByRole('note')).toHaveCount(0);
+    await open(page, '/partner/leads/new?role=viewer');
+    await expect(heading(page, 'You cannot add to Leads')).toBeVisible();
+});
 
 test('loading is announced, and an error leads back to the content', async ({ page }) => {
     await open(page, '/partner/home?state=loading');
@@ -78,8 +96,27 @@ test('loading is announced, and an error leads back to the content', async ({ pa
     await expectNoViolations(page);
     await open(page, '/partner/home?state=error');
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(heading(page, 'Six things need you')).toBeVisible();
+    await expect(heading(page, 'Seven things need you')).toBeFocused();
     await expect(page).toHaveURL('/partner/home');
+});
+
+test('tablet widths have no sideways scrolling, and names under the icons', async ({ page }, { project }) => {
+    test.slow();
+    for (const width of [768, 1024]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const experience of ['partner', 'brand', 'professional']) {
+            for (const view of ['home=queue', 'home=balanced', 'nav=rail']) {
+                await open(page, `/${experience}/home?data=busy&${view}`);
+                await expectFits(page);
+            }
+        }
+        if (project.name === 'desktop') {
+            await open(page, '/partner/home');
+            const name = main(page).getByText('Follow-ups', { exact: true });
+            await expect(name).toBeVisible();
+            await expectNoViolations(page);
+        }
+    }
 });
 
 for (const nav of ['sidebar', 'rail']) {
@@ -126,19 +163,51 @@ for (const nav of ['sidebar', 'rail']) {
     });
 }
 
-test('the sidebar folds to icons that keep their names', async ({ page }, { project }) => {
+test('the sidebar becomes narrow and keeps its names', async ({ page }, { project }) => {
     await open(page, '/partner/home');
+    const narrow = page.getByRole('button', { name: 'Make the sidebar narrow' });
     if (project.name === 'phone') {
-        await expect(page.getByRole('button', { name: 'Navigation names' })).toHaveCount(0);
+        await expect(narrow).toHaveCount(0);
         return;
     }
-    const toggle = page.getByRole('button', { name: 'Navigation names' });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await main(page).getByRole('link', { name: 'Leads' }).hover();
-    await expect(page.getByRole('tooltip', { name: 'Leads' })).toBeVisible();
+    const name = main(page).getByText('Follow-ups', { exact: true });
+    const sidebar = async () => (await main(page).boundingBox())?.width ?? 0;
+    expect(await sidebar()).toBeGreaterThan(200);
+    await narrow.click();
+    await expect(page.getByRole('button', { name: 'Make the sidebar wide' })).toBeFocused();
+    expect(await sidebar()).toBeLessThan(100);
+    await expect(name).toBeVisible();
+    await page.getByRole('button', { name: 'Workspace: Mara Linde Studio Partner' }).focus();
     await expectNoViolations(page, ['region']);
+});
+
+test('a menu that leads to the current page gives the focus back', async ({ page }, { project }) => {
+    await open(page, '/partner/home');
+    const opener = page.getByRole('button', { name: 'Go to or create' });
+    await opener.click();
+    await page.getByRole('option', { name: 'Home' }).click();
+    await expect(opener).toBeFocused();
+
+    await open(page, '/partner/leads/new');
+    const create = page.getByRole('button', { name: 'New' });
+    await create.click();
+    await page.getByRole('menuitem', { name: 'Add a lead' }).click();
+    await expect(create).toBeFocused();
+
+    await open(page, '/partner/settings');
+    const workspace = page.getByRole('button', { name: 'Workspace: Mara Linde Studio Partner' });
+    await workspace.click();
+    await page.getByRole('menuitem', { name: 'Manage workspaces' }).click();
+    await expect(workspace).toBeFocused();
+    const last = page.getByRole('button', { name: project.name === 'phone' ? 'More' : 'Account: Mara Linde' });
+    await last.click();
+    const settings = { name: 'Settings' };
+    await (
+        project.name === 'phone'
+            ? page.getByRole('dialog').getByRole('link', settings)
+            : page.getByRole('menuitem', settings)
+    ).click();
+    await expect(last).toBeFocused();
 });
 
 test('the command menu finds, runs and gives the focus back', async ({ page }) => {
@@ -201,16 +270,61 @@ test('on a phone the sheet holds what the bar does not', async ({ page }, { proj
 test('finishing a reminder moves the focus on, and can be undone', async ({ page }) => {
     await open(page, '/partner/home');
     await page.getByRole('button', { name: 'Mark done: Ask for the studio address' }).click();
-    await expect(heading(page, 'Five things need you')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Renew the equipment insurance', exact: true })).toBeFocused();
-    await page.getByRole('button', { name: 'Undo' }).click();
-    await expect(heading(page, 'Six things need you')).toBeFocused();
+    await expect(heading(page, 'Six things need you')).toBeVisible();
+    const next = page.getByRole('link', { name: 'Renew the equipment insurance', exact: true });
+    await expect(next).toBeFocused();
+    const dismiss = page.getByRole('button', { name: 'Dismiss' });
+    const place = () => page.evaluate(() => window.scrollY);
+    const before = await place();
+    await dismiss.click();
+    await expect(dismiss).toHaveCount(0);
+    await expect(next).toBeFocused();
+    expect(await place(), 'the page does not jump').toBe(before);
 
-    await page.getByRole('button', { name: 'Move to a later day: Marrowby Tea' }).click();
+    await page.getByRole('button', { name: 'Mark done: Renew the equipment insurance' }).click();
+    const undo = page.getByRole('button', { name: 'Undo' });
+    expect(
+        await undo.evaluate((button) => {
+            const row = document.querySelector('[data-queue-item]')!;
+            return Boolean(button.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING);
+        }),
+        'the message comes before the queue',
+    ).toBe(true);
+    await undo.click();
+    await expect(heading(page, 'Six things need you')).toBeVisible();
+    await expect(next).toBeFocused();
+});
+
+test('moving one thing of a lead leaves the other, and both say what they move', async ({ page }) => {
+    await open(page, '/partner/home');
+    const rows = page.getByRole('link', { name: 'Fernhollow', exact: true }).and(page.locator('[data-queue-item] a'));
+    await expect(rows).toHaveCount(2);
+    await page.getByRole('button', { name: 'Move to a later day: “Send the revised rate card”' }).click();
     await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Marrowby Tea moved to Fri 18 Dec.' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Pellwick Paper', exact: true }).first()).toBeFocused();
+    await expect(
+        page.getByRole('status').filter({ hasText: '“Send the revised rate card” moved to Fri 18 Dec.' }),
+    ).toBeVisible();
+    await expect(rows).toHaveCount(1);
+    await expect(heading(page, 'Six things need you')).toBeVisible();
+    await expect(page.locator('[data-queue-item="marrowby-tea"] a').first()).toBeFocused();
     await expectNoViolations(page);
+});
+
+test('showing more goes to the first new row, and record links are large enough for a finger', async ({ page }) => {
+    await open(page, '/partner/home?data=busy&home=balanced');
+    const rows = page.locator('[data-queue-item]');
+    await expect(rows).toHaveCount(6);
+    await page.getByRole('button', { name: /^Show \d+ more$/ }).click();
+    await expect(rows.nth(6).locator('a').first()).toBeFocused();
+
+    await open(page, '/partner/home');
+    const links = page.getByRole('region', { name: 'Leads, last change first' }).getByRole('listitem');
+    for (const row of await links.all()) {
+        const box = (await row.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    await links.last().click({ position: { x: 5, y: 5 } });
+    await expect(page).toHaveURL('/partner/leads/marrowby-tea');
 });
 
 test('the control panel changes the view and keeps it in the address', async ({ page }) => {
@@ -237,7 +351,7 @@ test('the start page offers both directions, and an unknown address says so', as
     await expectFits(page);
     await page.getByRole('link', { name: 'Brand: Balanced' }).click();
     await expect(page).toHaveURL('/brand/home?home=balanced');
-    await expect(page.getByRole('heading', { name: 'Partners you heard from last' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Partners, last active first' })).toBeVisible();
     for (const address of ['/nobody/home', '/brand/money']) {
         await page.goto(address);
         await expect(heading(page, 'Page not found')).toBeVisible();

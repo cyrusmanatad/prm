@@ -12,7 +12,7 @@ const LABELS: Record<ViewKey, { title: string; names: Record<string, string> }> 
     home: { title: 'Home', names: { queue: '1 Queue first', balanced: '2 Balanced' } },
     nav: { title: 'Navigation', names: { sidebar: 'A Sidebar', rail: 'B Rail' } },
     data: { title: 'Data', names: { normal: 'Normal', empty: 'Empty', busy: 'Busy' } },
-    state: { title: 'Page', names: { normal: 'Normal', loading: 'Loading', error: 'Error', paused: 'Read-only' } },
+    state: { title: 'Page', names: { normal: 'Normal', loading: 'Loading', error: 'Error', paused: 'Access ended' } },
     accent: { title: 'Accent', names: { purple: 'Purple', burgundy: 'Burgundy' } },
 };
 const ORDER: ViewKey[] = ['role', 'nav', 'home', 'data', 'state', 'accent'];

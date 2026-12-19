@@ -170,8 +170,7 @@ function CommandList({ groups, onRun }: { groups: CommandGroup[]; onRun: (href: 
                 ))}
             </div>
             <p role="status" className={cn('text-sm text-foreground-soft', !commands.length && 'p-6')}>
-                {!commands.length &&
-                    `No page or action matches “${query}”. This menu does not search leads or contacts.`}
+                {!commands.length && `No page or action matches “${query}”. This menu does not search your records.`}
             </p>
         </>
     );

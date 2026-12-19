@@ -20,7 +20,7 @@ const VIEWS = [
     },
 ];
 
-/** The way into the prototype, with both directions of each Home. */
+/** The way into the prototype: first the chosen version of each Home, then the ones to compare it with. */
 export function Start() {
     return (
         <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center gap-10 px-5 py-16">
@@ -29,7 +29,8 @@ export function Start() {
                 <h1 className="text-2xl">Try the new WeavDash</h1>
                 <p className="max-w-xl text-foreground-soft">
                     A prototype of the new interface, with invented people, brands and amounts. It is not connected to
-                    your workspace. The dark bar at the top of each page changes the role, the data and the version.
+                    your workspace. “Queue first” with a sidebar is the chosen version; the others are there to compare.
+                    The dark bar at the top of each page changes the role, the data and the version.
                 </p>
             </div>
             <ul className="rounded-lg border border-border bg-surface">
@@ -46,6 +47,7 @@ export function Start() {
                             {[
                                 { label: 'Queue first', href: path },
                                 { label: 'Balanced', href: `${path}?home=balanced` },
+                                { label: 'With rail', href: `${path}?nav=rail` },
                             ].map(({ label, href }) => (
                                 <AppLink
                                     key={label}

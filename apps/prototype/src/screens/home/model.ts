@@ -12,7 +12,12 @@ export interface HomeModel {
     notes: Note[];
     pipeline: { title: string; stages: StageCount[]; summary: string; link: Note };
     relationships: { title: string; rows: Relationship[]; link: Note };
-    lately: Relationship[];
+    /** Who moved last and how far each one has come, for the side of the page. */
+    recent: { title: string; rows: Relationship[] };
+    /** How many things are late, for a Home whose headline is not the queue. Empty when nothing is. */
+    late: string;
+    /** A plan limit that is nearly reached. Nothing more can be added beyond it. */
+    limit: { text: string; link: Note } | null;
     hub: Hub | null;
     /** The first steps of a workspace without records. */
     first: { title: string; text: string; steps: { title: string; text: string; link?: Note }[] } | null;
@@ -41,8 +46,8 @@ export interface QueueItem {
     step: string;
     /** A reminder is closed here. Every other step leads to the record. */
     reminder?: string;
-    /** A due reminder or next action can move to a later day. */
-    movable: boolean;
+    /** What "Move to a later day" moves. */
+    moves?: string;
 }
 
 export interface Relationship {
@@ -67,7 +72,10 @@ export interface Hub {
 
 export interface Context {
     now: Date;
-    canWrite: boolean;
+    /** The role lets this person change records. */
+    allowed: boolean;
+    /** The subscription of a Professional has ended: everyone reads, nobody writes. */
+    ended: boolean;
     owner: boolean;
     professional: boolean;
     /** Queue items finished or moved on this page. */
@@ -85,50 +93,55 @@ function dueText(at: Date, now: Date): string {
     return days === 0 ? `Since ${time(at)}` : `${count(days, 'day')} late`;
 }
 
-/** "Good morning" belongs to the page; this says what is there. */
-function creatorQueue({ tasks }: CreatorHome, { now, canWrite, professional, removed, href }: Context) {
-    const leads = professional ? 'clients' : 'leads';
-    const reminders = tasks.reminders.filter(({ id }) => !removed.has(id));
-    const dueLeads = tasks.dueLeads.filter(({ id }) => !removed.has(id));
+/** One word for the people a creator sells to: the navigation of a Professional says "Clients". */
+const wordsFor = (professional: boolean) =>
+    professional
+        ? { page: 'clients', one: 'client', many: 'clients', All: 'Clients' }
+        : { page: 'leads', one: 'lead', many: 'leads', All: 'Leads' };
+
+/**
+ * Everything that waits, in order. A reminder and the next action of the same lead have their own dates and are closed
+ * apart from each other, so they are two rows.
+ */
+function creatorQueue(
+    { tasks }: CreatorHome,
+    hub: ProfessionalHub | null,
+    { now, allowed, ended, professional, removed, href }: Context,
+) {
+    const canWrite = allowed && !ended;
+    const lead = wordsFor(professional);
     const step = (text: string) => (canWrite ? text : 'Open');
+    const left = <Item extends { id: string }>(items: Item[]) => items.filter(({ id }) => !removed.has(id));
 
     const due = [
-        ...reminders.map((reminder): QueueItem => {
+        ...left(tasks.reminders).map((reminder): QueueItem => {
             const at = new Date(reminder.due_at);
-            // A lead appears once, at its oldest date, with both things it waits for.
-            const next = dueLeads.find(({ id }) => id === reminder.entry_id);
-            const oldest = next && new Date(next.next_action_due) < at ? new Date(next.next_action_due) : at;
             return {
                 id: reminder.id,
                 name: reminder.lead ?? reminder.title,
-                href: href(reminder.entry_id ? `${leads}/${reminder.entry_id}` : 'follow-ups'),
-                detail: reminder.lead
-                    ? `${reminder.title}${next ? '. Its next action is due too' : ''}`
-                    : 'Reminder without a lead',
-                at: oldest,
-                when: dueText(oldest, now),
-                late: oldest < now,
+                href: href(reminder.entry_id ? `${lead.page}/${reminder.entry_id}` : 'follow-ups'),
+                detail: reminder.lead ? reminder.title : `Reminder without a ${lead.one}`,
+                at,
+                when: dueText(at, now),
+                late: at < now,
                 step: step('Mark done'),
-                reminder: canWrite ? reminder.title : undefined,
-                movable: canWrite,
+                ...(canWrite && { reminder: reminder.title, moves: `“${reminder.title}”` }),
             };
         }),
-        ...dueLeads
-            .filter(({ id }) => !reminders.some(({ entry_id }) => entry_id === id))
-            .map((lead): QueueItem => {
-                const at = new Date(lead.next_action_due);
-                return {
-                    id: lead.id,
-                    name: lead.name,
-                    href: href(`${leads}/${lead.id}`),
-                    detail: 'The next action is due',
-                    at,
-                    when: dueText(at, now),
-                    late: at < now,
-                    step: step('Open lead'),
-                    movable: canWrite,
-                };
-            }),
+        ...left(tasks.dueLeads).map((row): QueueItem => {
+            const at = new Date(row.next_action_due);
+            return {
+                id: row.id,
+                name: row.name,
+                href: href(`${lead.page}/${row.id}`),
+                detail: 'The next action is due',
+                at,
+                when: dueText(at, now),
+                late: at < now,
+                step: step(`Open ${lead.one}`),
+                ...(canWrite && { moves: `Next action of ${row.name}` }),
+            };
+        }),
     ].sort(byTime);
 
     const answers = [
@@ -140,10 +153,9 @@ function creatorQueue({ tasks }: CreatorHome, { now, canWrite, professional, rem
                 href: href(`onboarding/${request.id}`),
                 detail: `Sent you the onboarding form “${request.label}”`,
                 at,
-                when: dayName(at, now),
+                when: request.submitted_at ? dayName(at, now) : 'No date',
                 late: false,
                 step: step('Review answers'),
-                movable: false,
             };
         }),
         ...(tasks.approvals
@@ -156,19 +168,36 @@ function creatorQueue({ tasks }: CreatorHome, { now, canWrite, professional, rem
                       at: now,
                       when: 'Any time',
                       late: false,
-                      step: 'Read drafts',
-                      movable: false,
+                      step: step('Read drafts'),
                   } satisfies QueueItem,
               ]
             : []),
     ].sort(byTime);
 
+    const invoices = hub?.invoices?.dueWeek ?? 0;
+    const money: QueueItem[] = invoices
+        ? [
+              {
+                  id: 'invoices',
+                  name: count(invoices, 'invoice draft'),
+                  href: href('money'),
+                  detail: 'Due today or in the next six days. Money has the names and amounts',
+                  at: now,
+                  when: 'This week',
+                  late: false,
+                  step: 'Open Money',
+              },
+          ]
+        : [];
+
     const groups = [
         { title: 'Late', items: due.filter(({ late }) => late) },
         { title: 'Next 24 hours', items: due.filter(({ late }) => !late) },
+        { title: 'Due this week', items: money },
         { title: 'Waiting for your answer', items: answers },
     ].filter(({ items }) => items.length);
 
+    const hiddenLeads = tasks.leadsDue - tasks.dueLeads.length;
     const hidden = [
         {
             total: tasks.reminderTotal - tasks.reminders.length,
@@ -177,27 +206,39 @@ function creatorQueue({ tasks }: CreatorHome, { now, canWrite, professional, rem
             page: 'follow-ups',
         },
         {
-            total: tasks.leadsDue - tasks.dueLeads.length,
-            one: 'more lead has a next action due',
-            many: 'more leads have a next action due',
-            page: leads,
+            total: hiddenLeads,
+            one: `more ${lead.one} has a next action due`,
+            many: `more ${lead.many} have a next action due`,
+            page: lead.page,
+        },
+        {
+            total: tasks.onboardingTotal - tasks.onboarding.length,
+            one: 'more onboarding form waits for your answer',
+            many: 'more onboarding forms wait for your answer',
+            page: 'onboarding',
         },
     ].filter(({ total }) => total > 0);
+    // Reminders come oldest first: if one that is shown is not late, no hidden one is.
+    const exact = tasks.reminderTotal === tasks.reminders.length || due.some(({ late, reminder }) => !late && reminder);
+    const late = due.filter((item) => item.late).length + hiddenLeads;
     const total = groups.flatMap(({ items }) => items).length + hidden.reduce((sum, row) => sum + row.total, 0);
     return {
         groups,
         more: hidden.map(({ total, one, many, page }) => ({ text: count(total, one, many), href: href(page) })),
         total,
+        late: late
+            ? `${exact ? opening(late) : `At least ${late}`} ${late === 1 ? 'thing is' : 'things are'} late. `
+            : '',
         oldest: due.find(({ late }) => late),
-        first: due[0] ?? answers[0],
+        first: due[0] ?? money[0] ?? answers[0],
     };
 }
 
 export function creatorModel(home: CreatorHome, hub: ProfessionalHub | null, context: Context): HomeModel {
-    const { now, canWrite, professional, href } = context;
-    const { total, oldest, first: next, ...queue } = creatorQueue(home, context);
-    const leads = professional ? 'clients' : 'leads';
-    const lead = professional ? 'client lead' : 'lead';
+    const { now, allowed, ended, professional, href } = context;
+    const canWrite = allowed && !ended;
+    const { total, late, oldest, first: next, ...queue } = creatorQueue(home, hub, context);
+    const lead = wordsFor(professional);
     const presence = professional ? { page: 'portfolio', name: 'portfolio' } : { page: 'media-kit', name: 'media kit' };
 
     const relationships = home.recent.map((row): Relationship => {
@@ -205,16 +246,17 @@ export function creatorModel(home: CreatorHome, hub: ProfessionalHub | null, con
         return {
             id: row.id,
             name: row.name,
-            href: href(`${leads}/${row.id}`),
+            href: href(`${lead.page}/${row.id}`),
             stage: row.stage,
-            event: last ? eventText(last) : 'Details updated',
+            event: last ? eventText(last) : 'Updated',
             when: dayName(new Date(last?.occurred_at ?? row.updated_at), now),
             facts: money({ currency: row.currency, amount_minor: row.value_minor }),
         };
     });
+    const recentTitle = professional ? 'Clients, last change first' : 'Leads, last change first';
     const { openLeads, openValue, partnerships } = home.metrics;
     const facts = [
-        `${count(openLeads, `open ${lead}`)}${openValue.length ? ` worth ${moneyList(openValue)}` : ''}`,
+        `${count(openLeads, `open ${lead.one}`)}${openValue.length ? ` worth ${moneyList(openValue)}` : ''}`,
         partnerships === null ? '' : count(partnerships, 'brand partnership'),
     ].filter(Boolean);
 
@@ -238,66 +280,92 @@ export function creatorModel(home: CreatorHome, hub: ProfessionalHub | null, con
                   },
               ],
         pipeline: {
-            title: professional ? 'Client leads by stage' : 'Leads by stage',
+            title: `${lead.All} by stage`,
             stages: home.stages,
             summary: `${facts.join('. ')}.`,
-            link: { text: 'All leads', href: href(leads) },
+            link: { text: `All ${lead.many}`, href: href(lead.page) },
         },
         relationships: {
-            title: professional ? 'Clients you worked on last' : 'Brands you worked on last',
+            title: recentTitle,
             rows: relationships,
-            link: { text: 'All leads', href: href(leads) },
+            link: { text: `All ${lead.many}`, href: href(lead.page) },
         },
-        lately: home.activity.slice(0, 5).map((row) => ({
-            id: row.id,
-            name: row.name,
-            href: href(`${leads}/${row.entry_id}`),
-            event: eventText(row),
-            when: dayName(new Date(row.occurred_at), now),
-        })),
+        recent: { title: recentTitle, rows: relationships },
+        late,
+        limit: hub && !ended ? limitNote(hub, context) : null,
         hub: hub && hubModel(hub, context),
         first:
             home.stages.some((stage) => stage.count > 0) || total
                 ? null
-                : {
-                      title: professional ? 'Start with one client' : 'Start with one brand',
-                      text: professional
-                          ? 'Add a client you are talking to. From then on, this page tells you what to do next.'
-                          : 'Add a brand you are talking to. From then on, this page tells you what to do next.',
-                      steps: [
-                          {
-                              title: professional ? 'Add your first client lead' : 'Add your first lead',
-                              text: 'A name is enough. The value, the contact and the next action can follow.',
-                              link: canWrite ? { text: `Add a ${lead}`, href: href(`${leads}/new`) } : undefined,
-                          },
-                          {
-                              title: `Publish your ${presence.name}`,
-                              text: 'One public page about your work, with a link that brings enquiries in as leads.',
-                              link: { text: `Open ${presence.name}`, href: href(presence.page) },
-                          },
-                          {
-                              title: 'Send the onboarding form',
-                              text: 'When you agree to work together, one link collects the details you need.',
-                          },
-                      ],
-                  },
+                : !allowed
+                  ? {
+                        title: 'Nothing here yet',
+                        text: `Others in this workspace add the ${lead.many}. What they add appears here.`,
+                        steps: [],
+                    }
+                  : {
+                        title: professional ? 'Start with one client' : 'Start with one brand',
+                        text: professional
+                            ? 'Add a client you are talking to. From then on, this page tells you what to do next.'
+                            : 'Add a brand you are talking to. From then on, this page tells you what to do next.',
+                        steps: [
+                            {
+                                title: `Add your first ${lead.one}`,
+                                text: 'A name is enough. The value, the contact and the next action can follow.',
+                                link: canWrite
+                                    ? { text: `Add a ${lead.one}`, href: href(`${lead.page}/new`) }
+                                    : undefined,
+                            },
+                            {
+                                title: `Publish your ${presence.name}`,
+                                text: 'One public page about your work, with a link that brings new enquiries in.',
+                                link: { text: `Open ${presence.name}`, href: href(presence.page) },
+                            },
+                            {
+                                title: 'Send the onboarding form',
+                                text: 'When you agree to work together, one link collects the details you need.',
+                            },
+                        ],
+                    },
     };
 }
 
 function eventText({ kind, body }: CreatorHome['activity'][number]): string {
     const change = /^Stage changed from (\S+) to (\S+)\.$/.exec(body);
     if (change) return `Moved from ${stageName(change[1] ?? '')} to ${stageName(change[2] ?? '')}`;
-    return (
-        { reply: 'Reply received', email: 'Email logged', call: 'Call logged', created: 'Added as a lead' }[kind] ??
-        'Details updated'
-    );
+    const known: Record<string, string> = {
+        note: 'Note logged',
+        call: 'Call logged',
+        email: 'Email logged',
+        chat: 'Chat logged',
+        reply: 'Reply received',
+        created: 'Added',
+        updated: 'Details updated',
+        snoozed: 'Next action moved',
+    };
+    return known[kind] ?? 'Updated';
 }
 
 const RESOURCES: Record<string, string> = {
-    pipeline_entries: 'Client leads',
+    pipeline_entries: 'Clients',
     brand_contacts: 'Contacts',
     onboarding_requests: 'Onboarding requests',
 };
+
+const isNear = ({ used, limit }: { used: number; limit: number }) => used / limit >= 0.8;
+
+/** Near the top only while it matters: at a limit, nothing more can be added. */
+function limitNote({ subscription }: ProfessionalHub, { href }: Context): HomeModel['limit'] {
+    const near = subscription.usage.filter(isNear);
+    if (!near.length) return null;
+    const list = near.map(
+        ({ resource, used, limit }) => `${used} of ${limit} ${(RESOURCES[resource] ?? resource).toLowerCase()}`,
+    );
+    return {
+        text: `Your plan is nearly full: ${new Intl.ListFormat('en-GB').format(list)}.`,
+        link: { text: 'See the plan', href: href('settings') },
+    };
+}
 
 /** What the Professional Hub shows today and Home does not: the plan with its limits, money and exports. */
 function hubModel({ subscription, invoices, payments }: ProfessionalHub, { owner, href }: Context): Hub {
@@ -311,30 +379,26 @@ function hubModel({ subscription, invoices, payments }: ProfessionalHub, { owner
             label: RESOURCES[resource] ?? resource,
             used,
             limit,
-            near: used / limit >= 0.8,
+            near: isNear({ used, limit }),
         })),
         planLink: { text: 'See the plan', href: href('settings') },
         money: invoices && [
-            {
-                text: `${count(invoices.drafts, 'invoice draft')}${invoices.dueWeek ? `, ${invoices.dueWeek} due this week` : ''}`,
-                href: href('money'),
-            },
+            { text: count(invoices.drafts, 'invoice draft'), href: href('money') },
             { text: `${count(payments ?? 0, 'payment')} recorded`, href: href('money') },
         ],
-        exports: ['Leads', 'Contacts', 'Reminders', ...(owner ? ['Invoices', 'Payments'] : [])],
+        exports: ['Clients', 'Contacts', 'Reminders', ...(owner ? ['Invoices', 'Payments'] : [])],
     };
 }
 
 const reward = ({ amount_minor, currency, reward_text }: BrandHome['awards'][number]) =>
     amount_minor && currency ? money({ currency, amount_minor }) : (reward_text ?? 'a reward');
 
-export function brandModel(home: BrandHome, { now, canWrite, href }: Context): HomeModel {
+export function brandModel(home: BrandHome, { now, allowed: canWrite, href }: Context): HomeModel {
     const step = (text: string) => (canWrite ? text : 'Open');
-    const row = (item: Omit<QueueItem, 'when' | 'late' | 'movable'>): QueueItem => ({
+    const row = (item: Omit<QueueItem, 'when' | 'late'>): QueueItem => ({
         ...item,
         when: dayName(item.at, now),
         late: false,
-        movable: false,
     });
     const decide = [
         ...home.awards
@@ -399,9 +463,7 @@ export function brandModel(home: BrandHome, { now, canWrite, href }: Context): H
             ? `${opening(decide.length)} ${decide.length === 1 ? 'decision is' : 'decisions are'} waiting`
             : 'No decision is waiting',
         start: oldest
-            ? canWrite
-                ? `${oldest.name} has waited longest, since ${shortDay(oldest.at)}.`
-                : 'An owner or admin decides. You can read every request.'
+            ? `${oldest.name} has waited longest, since ${shortDay(oldest.at)}.`
             : 'New claims, signed contracts and payout changes appear here.',
         queue: {
             groups: [
@@ -426,16 +488,23 @@ export function brandModel(home: BrandHome, { now, canWrite, href }: Context): H
             link: { text: 'All leads', href: href('leads') },
         },
         relationships: {
-            title: 'Partners you heard from last',
+            title: 'Partners, last active first',
             rows: home.partners.map((partner) => ({
                 id: partner.id,
                 name: partner.creator_name,
                 href: href(`partners/${partner.id}`),
-                event: partner.leads_total
-                    ? `${count(partner.leads_total, 'lead')}${partner.leads_recent ? `, ${partner.leads_recent} in the last 30 days` : ''}`
-                    : 'No lead registered yet',
-                when: partner.shared_at
-                    ? dayName(new Date(partner.shared_at), now)
+                event: [
+                    partner.last_active && LAST_ACTIVE[partner.last_active.kind],
+                    partner.paused
+                        ? 'Workspace paused'
+                        : partner.leads_total
+                          ? `${count(partner.leads_total, 'lead')}${partner.leads_30d ? `, ${partner.leads_30d} in the last 30 days` : ''}`
+                          : 'No lead registered yet',
+                ]
+                    .filter(Boolean)
+                    .join('. '),
+                when: partner.last_active
+                    ? dayName(new Date(partner.last_active.at), now)
                     : `Joined ${dayName(new Date(partner.accepted_at), now)}`,
             })),
             link: {
@@ -443,36 +512,51 @@ export function brandModel(home: BrandHome, { now, canWrite, href }: Context): H
                 href: href('partners'),
             },
         },
-        lately: home.activity.map((entry) => ({
-            id: entry.id,
-            name: entry.display_name,
-            href: href(`leads/${entry.id}`),
-            event: `${entry.event === 'registered' ? 'Registered' : 'Updated'} by ${entry.partner_name}`,
-            when: dayName(new Date(entry.shared_updated_at), now),
-        })),
+        recent: {
+            title: 'Leads, last change first',
+            rows: home.activity.slice(0, 5).map((entry) => ({
+                id: entry.id,
+                name: entry.display_name,
+                href: href(`leads/${entry.id}`),
+                stage: entry.stage,
+                event: `${entry.event === 'registered' ? 'Registered' : 'Updated'} by ${entry.partner_name}`,
+                when: dayName(new Date(entry.shared_updated_at), now),
+            })),
+        },
+        late: '',
+        limit: null,
         hub: null,
-        first: activePartners
-            ? null
-            : {
-                  title: 'Start with one partner',
-                  text: 'Invite a creator who already speaks for you. What they share with you collects here.',
-                  steps: [
-                      {
-                          title: 'Invite your first partner',
-                          text: 'By email, or with a join link that you can use again.',
-                          link: canWrite ? { text: 'Invite a partner', href: href('partners/new') } : undefined,
-                      },
-                      {
-                          title: 'Partners register their leads',
-                          text: 'They choose which leads you see. Their private notes stay private.',
-                      },
-                      {
-                          title: 'You decide on rewards',
-                          text: 'Offer a reward, check each claim and record when you have delivered it.',
-                      },
-                  ],
-              },
+        first:
+            activePartners || decide.length || deliver.length || invitations
+                ? null
+                : !canWrite
+                  ? {
+                        title: 'Nothing here yet',
+                        text: 'An owner or admin invites the partners. What they share with you collects here.',
+                        steps: [],
+                    }
+                  : {
+                        title: 'Start with one partner',
+                        text: 'Invite a creator who already speaks for you. What they share with you collects here.',
+                        steps: [
+                            {
+                                title: 'Invite your first partner',
+                                text: 'By email, or with a join link that you can use again.',
+                                link: canWrite ? { text: 'Invite a partner', href: href('partners/new') } : undefined,
+                            },
+                            {
+                                title: 'Partners register their leads',
+                                text: 'They choose which leads you see. Their private notes stay private.',
+                            },
+                            {
+                                title: 'You decide on rewards',
+                                text: 'Offer a reward, check each claim and record when you have delivered it.',
+                            },
+                        ],
+                    },
     };
 }
+
+const LAST_ACTIVE = { signed_in: 'Signed in', lead_registered: 'Registered a lead', lead_updated: 'Updated a lead' };
 
 const lowerFirst = (text: string) => text.replace(/^A /, 'a ');

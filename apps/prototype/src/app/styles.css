@@ -1,2 +1,14 @@
 @import '@weavdash/ui/styles.css';
 @import '../components-page/preview.css';
+
+/* Keeps what gets the focus clear of the bars that stick to the top and the bottom. */
+@layer base {
+    html {
+        scroll-padding-block: 4.5rem calc(6rem + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 48rem) {
+        html {
+            scroll-padding-block: 7rem 5rem;
+        }
+    }
+}

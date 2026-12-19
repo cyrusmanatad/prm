@@ -3,8 +3,9 @@ import { stages, type StageValue } from '@weavdash/ui/stage';
 import type { ComponentProps } from 'react';
 
 /*
- * The one signature element, taken from the logo: a mint thread that goes over and under. It always means the same:
- * the course of something, from its start to where it is now. Decoration beside text that says it in words.
+ * The one signature element, taken from the logo: a mint thread that goes over and under. In a relationship drawing it
+ * means how far that relationship has come. In a list it is thinner and only leads the eye from one item to the next;
+ * it does not say that the items belong together. It is decoration: the text beside it says everything in words.
  */
 
 /** The place where the thread loops round an entry of a list. */
@@ -20,20 +21,20 @@ export function Loop({ late, className }: { late?: boolean; className?: string }
             strokeLinecap="round"
             className={cn('relative shrink-0', className)}
         >
-            <path d="M14 0v32" className="stroke-surface" strokeWidth="6" />
+            <path d="M14 4v24" className="stroke-surface" strokeWidth="5" />
             <path
-                d="M14 0C14 7 23.5 8 23.5 16.5C23.5 22 19 25.5 14 25.5C9 25.5 4.5 22 4.5 17C4.5 9 14 11 14 32"
+                d="M14 2C14 9 20.5 9.5 20.5 16C20.5 20 17.5 22.5 14 22.5C10.5 22.5 7.5 20 7.5 16.5C7.5 11 14 13 14 30"
                 className="stroke-progress"
-                strokeWidth="4"
+                strokeWidth="2"
             />
-            <circle cx="14" cy="17.5" r="3" className={late ? 'fill-danger' : 'fill-transparent'} />
+            <circle cx="14" cy="16.5" r="2.5" className={late ? 'fill-danger' : 'fill-transparent'} />
         </svg>
     );
 }
 
 /** The thread behind a list. Rows draw their loops and lines over it. */
 export function ThreadLine({ className }: { className?: string }) {
-    return <span aria-hidden="true" className={cn('absolute w-1 rounded-full bg-progress', className)} />;
+    return <span aria-hidden="true" className={cn('absolute ml-px w-0.5 rounded-full bg-progress', className)} />;
 }
 
 const WARPS = stages.filter(({ value }) => value !== 'repeat-client' && value !== 'lost').map(({ value }) => value);

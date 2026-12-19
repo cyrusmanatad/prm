@@ -15,7 +15,7 @@ import { CommandMenu, type CommandGroup } from './command-menu';
 import { CreateMenu } from './create-menu';
 import { currentState, NavLink } from './nav-link';
 import { PhoneNav } from './phone-nav';
-import type { LinkComponent, ShellData, ShellItem } from './types';
+import type { LinkComponent, ShellData } from './types';
 import { WorkspaceSwitcher } from './workspace-switcher';
 
 export interface AppShellProps {
@@ -34,7 +34,7 @@ const subscribeToWidth = (onChange: () => void) => {
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
 };
-/** The sidebar has room for names from 1024 px. */
+/** The sidebar has room for names beside the icons from 1024 px. Below that they stand under them. */
 const useWide = () => useSyncExternalStore(subscribeToWidth, () => window.matchMedia(WIDE).matches);
 
 const isApple = /Mac|iPhone|iPad/.test(navigator.userAgent);
@@ -120,47 +120,65 @@ interface FrameProps {
     children: ReactNode;
 }
 
+/** Room for an icon with its name under it. */
+const NARROW = 'w-23 px-1.5';
+
 /** A) The workspace on top, the destinations with their names, and the person at the bottom. */
 function SidebarFrame({ data, Link, onNavigate, openCommands, children }: FrameProps) {
     const wide = useWide();
     const [chosen, setChosen] = useState<boolean>();
     const expanded = chosen ?? wide;
+    const toggle = expanded ? 'Make the sidebar narrow' : 'Make the sidebar wide';
     return (
         <div className="md:grid md:grid-cols-[auto_minmax(0,1fr)]">
             <nav
                 id="sidebar"
                 aria-label="Main"
                 className={cn(
-                    'sticky top-(--shell-top,0px) hidden h-[calc(100dvh-var(--shell-top,0px))] flex-col gap-4 overflow-y-auto border-r border-border px-3 py-2.5 md:flex',
-                    expanded ? 'w-64' : 'w-17 items-center',
+                    'sticky top-(--shell-top,0px) hidden h-[calc(100dvh-var(--shell-top,0px))] flex-col gap-4 overflow-y-auto border-r border-border py-2.5 md:flex',
+                    expanded ? 'w-64 px-3' : NARROW,
                 )}
             >
-                <WorkspaceSwitcher data={data} Link={Link} onOpen={onNavigate} iconOnly={!expanded} />
+                <WorkspaceSwitcher data={data} Link={Link} onOpen={onNavigate} stacked={!expanded} />
                 <ul className="flex flex-col gap-0.5">
                     {data.destinations.map((item) => (
                         <li key={item.id}>
-                            <SidebarLink item={item} data={data} Link={Link} expanded={expanded} />
+                            <NavLink
+                                item={item}
+                                Link={Link}
+                                stacked={!expanded}
+                                aria-current={currentState(data, item.id)}
+                            />
                         </li>
                     ))}
                 </ul>
-                <div className="mt-auto flex flex-col gap-0.5">
-                    <SidebarLink item={data.settings} data={data} Link={Link} expanded={expanded} />
+                <div className={cn('mt-auto flex flex-col gap-0.5', !expanded && 'items-center')}>
+                    <NavLink
+                        item={data.settings}
+                        Link={Link}
+                        stacked={!expanded}
+                        aria-current={currentState(data, data.settings.id)}
+                    />
                     <AccountMenu data={data} Link={Link} iconOnly={!expanded} />
                 </div>
             </nav>
             <div className="min-w-0">
                 <PhoneBar data={data} Link={Link} onNavigate={onNavigate} openCommands={openCommands} />
                 <header className="sticky top-(--shell-top,0px) z-30 hidden h-14 items-center gap-3 border-b border-border bg-background px-4 md:flex">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Navigation names"
-                        aria-expanded={expanded}
-                        aria-controls="sidebar"
-                        onClick={() => setChosen(!expanded)}
-                    >
-                        <PanelLeft aria-hidden="true" />
-                    </Button>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={toggle}
+                                aria-controls="sidebar"
+                                onClick={() => setChosen(!expanded)}
+                            >
+                                <PanelLeft aria-hidden="true" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{toggle}</TooltipContent>
+                    </Tooltip>
                     <PageName data={data} Link={Link} />
                     <div className="ml-auto flex items-center gap-2">
                         <CommandButton onClick={openCommands} />
@@ -173,33 +191,12 @@ function SidebarFrame({ data, Link, onNavigate, openCommands, children }: FrameP
     );
 }
 
-function SidebarLink({
-    item,
-    data,
-    Link,
-    expanded,
-}: {
-    item: ShellItem;
-    data: ShellData;
-    Link: LinkComponent;
-    expanded: boolean;
-}) {
-    const link = <NavLink item={item} Link={Link} iconOnly={!expanded} aria-current={currentState(data, item.id)} />;
-    if (expanded) return link;
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>{link}</TooltipTrigger>
-            <TooltipContent side="right">{item.label}</TooltipContent>
-        </Tooltip>
-    );
-}
-
 /** B) Workspace, page, commands and person in one bar; the destinations in a rail with small names. */
 function RailFrame({ data, Link, onNavigate, openCommands, children }: FrameProps) {
     return (
         <>
             <PhoneBar data={data} Link={Link} onNavigate={onNavigate} openCommands={openCommands} />
-            <header className="sticky top-(--shell-top,0px) z-30 hidden h-14 items-center gap-2 border-b border-border bg-surface pr-4 pl-4 md:flex">
+            <header className="sticky top-(--shell-top,0px) z-30 hidden h-14 items-center gap-2 border-b border-border bg-background pr-4 pl-4 md:flex">
                 <WorkspaceSwitcher data={data} Link={Link} onOpen={onNavigate} className="max-w-64" />
                 <span aria-hidden="true" className="h-5 w-0.5 rotate-[23deg] rounded-full bg-border-control" />
                 <PageName data={data} Link={Link} className="pl-1" />
@@ -212,39 +209,25 @@ function RailFrame({ data, Link, onNavigate, openCommands, children }: FrameProp
             <div className="md:grid md:grid-cols-[auto_minmax(0,1fr)]">
                 <nav
                     aria-label="Main"
-                    className="sticky top-[calc(var(--shell-top,0px)+3.5rem)] hidden h-[calc(100dvh-var(--shell-top,0px)-3.5rem)] w-23 flex-col justify-between gap-4 overflow-y-auto border-r border-border bg-surface px-1.5 py-3 md:flex"
+                    className="sticky top-[calc(var(--shell-top,0px)+3.5rem)] hidden h-[calc(100dvh-var(--shell-top,0px)-3.5rem)] w-23 flex-col justify-between gap-4 overflow-y-auto border-r border-border px-1.5 py-3 md:flex"
                 >
                     <ul className="flex flex-col gap-1">
                         {data.destinations.map((item) => (
                             <li key={item.id}>
-                                <RailLink item={item} data={data} Link={Link} />
+                                <NavLink item={item} Link={Link} stacked aria-current={currentState(data, item.id)} />
                             </li>
                         ))}
                     </ul>
-                    <RailLink item={data.settings} data={data} Link={Link} />
+                    <NavLink
+                        item={data.settings}
+                        Link={Link}
+                        stacked
+                        aria-current={currentState(data, data.settings.id)}
+                    />
                 </nav>
                 {children}
             </div>
         </>
-    );
-}
-
-function RailLink({
-    item: { id, href, icon: Icon, label },
-    data,
-    Link,
-}: { item: ShellItem } & Pick<FrameProps, 'data' | 'Link'>) {
-    return (
-        <Link
-            href={href}
-            aria-current={currentState(data, id)}
-            className="group flex flex-col items-center gap-1 rounded-md py-1 text-center text-xs font-medium text-foreground-soft transition-colors hover:text-primary aria-[current]:font-bold aria-[current]:text-primary"
-        >
-            <span className="grid h-8 w-14 place-items-center rounded-md transition-colors group-hover:bg-primary-wash group-aria-[current]:bg-primary-soft">
-                <Icon aria-hidden="true" className="size-5" />
-            </span>
-            {label}
-        </Link>
     );
 }
 
@@ -294,7 +277,7 @@ function CommandButton({ onClick }: { onClick: MouseEventHandler<HTMLButtonEleme
 /** The top of every page on a phone, in both versions. */
 function PhoneBar({ data, Link, onNavigate, openCommands }: Omit<FrameProps, 'children'>) {
     return (
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-border bg-background px-2 md:hidden">
+        <header className="sticky top-0 z-30 flex min-h-14 items-center gap-1 border-b border-border bg-background px-2 md:hidden">
             <WorkspaceSwitcher data={data} Link={Link} onOpen={onNavigate} className="mr-auto" />
             <Button
                 variant="ghost"

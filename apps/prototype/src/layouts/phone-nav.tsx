@@ -8,13 +8,13 @@ import type { LinkComponent, ShellData } from './types';
 import { useLeavingLayer } from './use-leaving-layer';
 
 const tab =
-    'group relative flex min-h-14 w-full flex-col items-center justify-center gap-1 text-xs font-medium text-foreground-soft aria-[current]:font-bold aria-[current]:text-primary data-current:font-bold data-current:text-primary';
+    'group relative flex min-h-14 w-full flex-col items-center justify-center gap-1 px-0.5 text-center text-xs leading-tight wrap-anywhere font-medium text-foreground-soft aria-[current]:font-bold aria-[current]:text-primary data-current:font-bold data-current:text-primary';
 
 function Stitch() {
     return (
         <span
             aria-hidden="true"
-            className="absolute -top-px h-0.75 w-9 rounded-full bg-primary opacity-0 group-aria-[current]:opacity-100 group-data-current:opacity-100"
+            className="absolute -top-px h-0.75 w-9 rounded-full bg-primary opacity-0 forced-colors:bg-[Highlight] group-aria-[current]:opacity-100 group-data-current:opacity-100"
         />
     );
 }
@@ -26,8 +26,8 @@ export function PhoneNav({ data, Link }: { data: ShellData; Link: LinkComponent 
     const tabs = data.destinations.filter(({ id }) => data.tabs.includes(id));
     const rest = [...data.destinations.filter(({ id }) => !data.tabs.includes(id)), data.settings];
     const inRest = rest.some(({ id }) => id === data.current);
-    const leave = (id?: string) => {
-        if (id !== data.current) onLeave();
+    const leave = () => {
+        onLeave();
         setOpen(false);
     };
     return (
@@ -35,7 +35,8 @@ export function PhoneNav({ data, Link }: { data: ShellData; Link: LinkComponent 
             aria-label="Main"
             className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
         >
-            <ul className="grid grid-cols-5">
+            {/* Each place is as wide as its name needs, so that large text still fits. */}
+            <ul className="flex *:min-w-0 *:flex-auto">
                 {tabs.map(({ id, href, icon: Icon, label }) => (
                     <li key={id}>
                         <Link href={href} aria-current={currentState(data, id)} className={tab}>
@@ -65,7 +66,7 @@ export function PhoneNav({ data, Link }: { data: ShellData; Link: LinkComponent 
                                                     item={item}
                                                     Link={Link}
                                                     aria-current={currentState(data, item.id)}
-                                                    onClick={() => leave(item.id)}
+                                                    onClick={() => leave()}
                                                     className="text-base"
                                                 />
                                             </li>

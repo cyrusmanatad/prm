@@ -138,18 +138,19 @@ export function StageCloth({ stages }: { stages: HomeModel['pipeline']['stages']
 
 const stageLabel = (stage: StageValue) => allStages.find(({ value }) => value === stage)?.label;
 
+/** A record link that covers its row, which is the target for a finger. The row is `relative`. */
+const ROW_LINK =
+    'rounded-sm font-semibold underline-offset-4 after:absolute after:inset-0 hover:text-primary hover:underline';
+
 export function Relationships({ rows }: { rows: Relationship[] }) {
     return (
         <ul className="rounded-lg border border-border bg-surface">
             {rows.map(({ id, name, href, event, when, stage, facts }) => (
                 <li
                     key={id}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t border-border-subtle px-5 py-3.5 first:border-t-0 sm:px-6"
+                    className="group relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t border-border-subtle px-5 py-3.5 first:border-t-0 sm:px-6"
                 >
-                    <AppLink
-                        href={href}
-                        className="w-fit max-w-full truncate rounded-sm font-semibold underline-offset-4 hover:text-primary hover:underline"
-                    >
+                    <AppLink href={href} className={cn('w-fit max-w-full truncate', ROW_LINK)}>
                         {name}
                     </AppLink>
                     {stage ? (
@@ -173,24 +174,38 @@ export function Relationships({ rows }: { rows: Relationship[] }) {
     );
 }
 
-export function Lately({ rows }: { rows: Relationship[] }) {
+/** The same relationships for the side of the page: who it is, how far it has come, and what happened last. */
+export function Recent({ rows }: { rows: Relationship[] }) {
     return (
         <ul>
-            {rows.map(({ id, name, href, event, when }) => (
-                <li key={id} className="border-b border-border py-2.5 text-sm last:border-b-0">
+            {rows.map(({ id, name, href, event, when, stage }) => (
+                <li key={id} className="relative border-b border-border py-3 text-sm last:border-b-0">
                     <p className="flex justify-between gap-3">
-                        <AppLink
-                            href={href}
-                            className="truncate rounded-sm font-semibold hover:text-primary hover:underline"
-                        >
+                        <AppLink href={href} className={cn('truncate', ROW_LINK)}>
                             {name}
                         </AppLink>
                         <span className="shrink-0 text-foreground-muted">{when}</span>
                     </p>
+                    {stage && (
+                        <p className="my-0.5 flex items-center gap-3">
+                            <RelationshipThread stage={stage} />
+                            <span className="font-medium">{stageLabel(stage)}</span>
+                        </p>
+                    )}
                     <p className="text-foreground-soft">{event}</p>
                 </li>
             ))}
         </ul>
+    );
+}
+
+/** A plan limit that is nearly reached. */
+export function LimitNote({ limit }: { limit: NonNullable<HomeModel['limit']> }) {
+    return (
+        <p className="mb-5 flex flex-wrap items-center gap-x-3 rounded-md bg-warning-soft px-4 py-1 text-sm font-medium text-warning">
+            {limit.text}
+            <TextLink href={limit.link.href}>{limit.link.text}</TextLink>
+        </p>
     );
 }
 

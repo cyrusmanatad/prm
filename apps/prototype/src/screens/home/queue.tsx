@@ -9,6 +9,7 @@ import {
 } from '@weavdash/ui/dropdown-menu';
 import { Check, Clock } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { AppLink } from '../../app/app-link';
 import { shortDay } from './format';
 import type { HomeModel, QueueItem } from './model';
@@ -21,6 +22,15 @@ export interface QueueActions {
 }
 
 const COMPACT_ROWS = 6;
+
+/** The row of an item, while the list shows it. */
+const rowOf = (id: string) => document.querySelector(`[data-queue-item="${id}"]`);
+/** Gives the focus to the link of a row. */
+export function focusRow(id: string | undefined, options?: FocusOptions) {
+    const link = id && rowOf(id)?.querySelector<HTMLElement>('a');
+    if (link) link.focus(options);
+    return Boolean(link);
+}
 
 /**
  * What needs the person, in order. Each row has its time, its subject and one next step. The compact form has no
@@ -37,7 +47,11 @@ export function Queue({
     const items = groups.flatMap((group) => group.items);
     const shown = compact && !all ? items.slice(0, COMPACT_ROWS) : items;
     const hidden = items.length - shown.length;
-    const reserve = shown.some(({ movable }) => movable);
+    function showAll() {
+        flushSync(() => setAll(true));
+        focusRow(items[COMPACT_ROWS]?.id);
+    }
+    const reserve = shown.some(({ moves }) => moves);
     return (
         <div className="relative rounded-lg border border-border bg-surface">
             <ThreadLine className={cn('top-0 bottom-0', compact ? COMPACT_THREAD : THREAD)} />
@@ -50,7 +64,7 @@ export function Queue({
             ) : (
                 groups.map((group, groupIndex) => (
                     <section key={group.title} aria-labelledby={`${id}-${groupIndex}`} className="relative">
-                        {groupIndex > 0 && <Weft index={items.indexOf(group.items[0]!)} />}
+                        {groupIndex > 0 && <Line />}
                         <h3
                             id={`${id}-${groupIndex}`}
                             className="relative pt-5 pb-1 pl-14 font-sans text-sm text-foreground-soft sm:pl-16 lg:pl-46"
@@ -74,9 +88,9 @@ export function Queue({
             )}
             {(more.length > 0 || hidden > 0) && (
                 <div className={cn('relative flex flex-wrap gap-x-6 py-2 pr-5 pl-14 sm:pl-16', !compact && 'lg:pl-46')}>
-                    <Weft index={shown.length} compact={compact} />
+                    <Line />
                     {hidden > 0 && (
-                        <Button variant="ghost" className="-ml-4" onClick={() => setAll(true)}>
+                        <Button variant="ghost" className="-ml-4" onClick={showAll}>
                             Show {hidden} more
                         </Button>
                     )}
@@ -96,22 +110,8 @@ export function Queue({
 const COMPACT_THREAD = 'left-7 sm:left-9';
 const THREAD = `${COMPACT_THREAD} lg:left-39`;
 
-/** The line between two rows. It passes over the thread, then under the next time, as in a woven cloth. */
-function Weft({ index, compact }: { index: number; compact?: boolean }) {
-    return (
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-border">
-            <span
-                className={cn(
-                    'absolute',
-                    compact ? COMPACT_THREAD : THREAD,
-                    index % 2
-                        ? '-top-1 h-2.25 w-1 bg-progress'
-                        : '-top-0.5 -ml-1 h-1.25 w-3 border-y-2 border-surface bg-border',
-                )}
-            />
-        </span>
-    );
-}
+/** The line between two rows. It lies over the thread. */
+const Line = () => <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-border" />;
 
 export function TextLink({ href, children }: { href: string; children: ReactNode }) {
     return (
@@ -140,7 +140,13 @@ function Row({
     /** Leaves the place of the move menu free, so that the steps of all rows line up. */
     reserve: boolean;
 }) {
-    const { name, href, detail, when, late, step, reminder, movable } = item;
+    const { name, href, detail, when, late, step, reminder, moves } = item;
+    // Where to start has the most weight, the rest of what is late has a little more than the others.
+    const start = late && index === 0;
+    const weight = {
+        variant: start ? 'primary' : 'secondary',
+        className: cn(late && !start && 'border-primary text-primary'),
+    } as const;
     const whenColour = late ? 'font-semibold text-danger' : 'text-foreground-muted';
     return (
         <li
@@ -150,7 +156,7 @@ function Row({
                 !compact && 'lg:grid-cols-[6.75rem_1.75rem_minmax(0,1fr)_auto]',
             )}
         >
-            {!first && <Weft index={index} compact={compact} />}
+            {!first && <Line />}
             <Loop late={late} className={cn('col-start-1 row-start-1 -mt-1', !compact && 'lg:col-start-2')} />
             <div className={cn('col-start-2 row-start-1 min-w-0', !compact && 'lg:contents')}>
                 {!compact && (
@@ -162,7 +168,7 @@ function Row({
                     <p className="flex flex-wrap items-baseline gap-x-2.5">
                         <AppLink
                             href={href}
-                            className="rounded-sm font-semibold underline-offset-4 hover:text-primary hover:underline"
+                            className="relative rounded-sm font-semibold underline-offset-4 before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-primary hover:underline"
                         >
                             {name}
                         </AppLink>
@@ -175,12 +181,12 @@ function Row({
                 className={cn(
                     'col-start-2 mt-2.5 flex items-center gap-1 sm:col-start-3 sm:row-start-1 sm:mt-0 sm:self-center',
                     !compact && 'lg:col-start-4',
-                    reserve && !movable && 'sm:mr-10',
+                    reserve && !moves && 'sm:mr-10',
                 )}
             >
                 {reminder ? (
                     <Button
-                        variant="secondary"
+                        {...weight}
                         aria-label={`${step}: ${reminder}`}
                         onClick={() => onRemove(item, `Done: ${reminder}.`)}
                     >
@@ -188,13 +194,13 @@ function Row({
                         {step}
                     </Button>
                 ) : (
-                    <Button asChild variant="secondary">
+                    <Button asChild {...weight}>
                         <AppLink href={href} aria-label={`${step}: ${name}`}>
                             {step}
                         </AppLink>
                     </Button>
                 )}
-                {movable && <MoveMenu item={item} now={now} onRemove={onRemove} />}
+                {moves && <MoveMenu item={item} what={moves} now={now} onRemove={onRemove} />}
             </div>
         </li>
     );
@@ -206,11 +212,11 @@ const DELAYS = [
     { text: 'In a week', days: 7 },
 ];
 
-function MoveMenu({ item, now, onRemove }: QueueActions & { item: QueueItem }) {
+function MoveMenu({ item, what, now, onRemove }: QueueActions & { item: QueueItem; what: string }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={`Move to a later day: ${item.name}`}>
+                <Button variant="ghost" size="icon" aria-label={`Move to a later day: ${what}`}>
                     <Clock aria-hidden="true" />
                 </Button>
             </DropdownMenuTrigger>
@@ -218,14 +224,14 @@ function MoveMenu({ item, now, onRemove }: QueueActions & { item: QueueItem }) {
                 align="end"
                 onCloseAutoFocus={(event) => {
                     // The row is gone, and the page has moved the focus to the next one.
-                    if (!document.querySelector(`[data-queue-item="${item.id}"]`)) event.preventDefault();
+                    if (!rowOf(item.id)) event.preventDefault();
                 }}
             >
                 <DropdownMenuLabel>Move to a later day</DropdownMenuLabel>
                 {DELAYS.map(({ text, days }) => {
                     const day = shortDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
                     return (
-                        <DropdownMenuItem key={text} onSelect={() => onRemove(item, `${item.name} moved to ${day}.`)}>
+                        <DropdownMenuItem key={text} onSelect={() => onRemove(item, `${what} moved to ${day}.`)}>
                             {text}
                             <span className="ml-auto pl-6 text-foreground-muted">{day}</span>
                         </DropdownMenuItem>

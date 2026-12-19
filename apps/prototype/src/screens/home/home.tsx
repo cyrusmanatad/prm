@@ -1,18 +1,18 @@
 import { Button } from '@weavdash/ui/button';
 import { X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef, useState, type FocusEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { greeting, longDay } from './format';
 import type { HomeModel, QueueItem } from './model';
-import { HubPart, Lately, Notes, Part, Relationships, StageCloth, StageList } from './parts';
-import { Queue, TextLink } from './queue';
+import { HubPart, LimitNote, Notes, Part, Recent, Relationships, StageCloth, StageList } from './parts';
+import { focusRow, Queue, TextLink } from './queue';
 import { FailedHome, FirstSteps, LoadingHome, ReadOnlyNote } from './states';
 
 export interface HomeProps {
     direction: 'queue' | 'balanced';
     status: 'ready' | 'loading' | 'error';
-    /** Why nothing can be changed, if so. */
-    readOnly?: { title: string; text: string };
+    /** Why nothing can be changed, if so: one for each reason. */
+    readOnly: { title: string; text: string }[];
     firstName: string;
     now: Date;
     /** Builds Home without the items that were finished or moved on this page. */
@@ -23,7 +23,9 @@ export interface HomeProps {
 export function Home({ status, readOnly, onRetry, ...props }: HomeProps) {
     return (
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-9 lg:px-8">
-            {readOnly && <ReadOnlyNote {...readOnly} />}
+            {readOnly.map((reason) => (
+                <ReadOnlyNote key={reason.title} {...reason} />
+            ))}
             {status === 'loading' && <LoadingHome />}
             {status === 'error' && <FailedHome onRetry={onRetry} />}
             {status === 'ready' && <ReadyHome {...props} />}
@@ -33,8 +35,10 @@ export function Home({ status, readOnly, onRetry, ...props }: HomeProps) {
 
 function ReadyHome({ direction, firstName, now, build }: Omit<HomeProps, 'status' | 'readOnly' | 'onRetry'>) {
     const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
-    const [notice, setNotice] = useState<{ text: string; undo?: ReadonlySet<string> }>();
+    const [notice, setNotice] = useState<{ text: string; undo?: { item: string; removed: ReadonlySet<string> } }>();
     const heading = useRef<HTMLHeadingElement>(null);
+    /** What had the focus before the message took it. */
+    const before = useRef<HTMLElement>(null);
     const model = build(removed);
 
     /** Takes the row away and puts the focus on the row that follows, or on the heading after the last one. */
@@ -43,11 +47,56 @@ function ReadyHome({ direction, firstName, now, build }: Omit<HomeProps, 'status
         const next = rows[rows.findIndex((row) => row.dataset.queueItem === id) + 1]?.dataset.queueItem;
         flushSync(() => {
             setRemoved(new Set([...removed, id]));
-            setNotice({ text, undo: removed });
+            setNotice({ text, undo: { item: id, removed } });
         });
-        const target = next && document.querySelector<HTMLElement>(`[data-queue-item="${next}"] a`);
-        (target || heading.current)?.focus();
+        if (!focusRow(next)) heading.current?.focus();
     }
+
+    function undo(last: { item: string; removed: ReadonlySet<string> }) {
+        flushSync(() => {
+            setRemoved(last.removed);
+            setNotice(undefined);
+        });
+        if (!focusRow(last.item)) heading.current?.focus();
+    }
+
+    /** The page stays where it is. */
+    function dismiss() {
+        flushSync(() => setNotice(undefined));
+        const target = before.current?.isConnected ? before.current : heading.current;
+        target?.focus({ preventScroll: true });
+    }
+
+    const message = (
+        // Before the queue, so that Undo is near the row for the keyboard. It floats, because the row can be far down.
+        <div
+            role="status"
+            onFocus={({ currentTarget, relatedTarget }: FocusEvent<HTMLDivElement>) => {
+                if (!currentTarget.contains(relatedTarget)) before.current = relatedTarget as HTMLElement | null;
+            }}
+            className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto w-fit max-w-md md:bottom-6"
+        >
+            {notice && (
+                <div className="flex animate-rise-in items-center gap-2 rounded-md border border-border bg-surface py-1.5 pr-1.5 pl-4 text-sm shadow-float">
+                    <p className="mr-2 font-medium">{notice.text}</p>
+                    {notice.undo && (
+                        <Button variant="ghost" onClick={() => notice.undo && undo(notice.undo)}>
+                            Undo
+                        </Button>
+                    )}
+                    <Button variant="ghost" size="icon" aria-label="Dismiss" onClick={dismiss}>
+                        <X aria-hidden="true" />
+                    </Button>
+                </div>
+            )}
+        </div>
+    );
+    const above = (
+        <>
+            {message}
+            {model.limit && <LimitNote limit={model.limit} />}
+        </>
+    );
 
     const parts = { model, queueActions: { now, onRemove: remove } };
     return (
@@ -57,20 +106,23 @@ function ReadyHome({ direction, firstName, now, build }: Omit<HomeProps, 'status
                     <Heading ref={heading} over={`${greeting(now)}, ${firstName}`} title={model.first.title}>
                         {model.first.text}
                     </Heading>
-                    <FirstSteps first={model.first} />
+                    {message}
+                    {model.first.steps.length > 0 && <FirstSteps first={model.first} />}
                 </>
             ) : direction === 'queue' ? (
                 <>
                     <Heading ref={heading} over={longDay(now)} title={model.headline}>
                         {`${greeting(now)}, ${firstName}. ${model.start}`}
                     </Heading>
+                    {above}
                     <QueueFirst {...parts} />
                 </>
             ) : (
                 <>
                     <Heading ref={heading} over={longDay(now)} title={`${greeting(now)}, ${firstName}`} quiet>
-                        {model.pipeline.summary}
+                        {model.late + model.pipeline.summary}
                     </Heading>
+                    {above}
                     <Balanced {...parts} />
                 </>
             )}
@@ -82,39 +134,6 @@ function ReadyHome({ direction, firstName, now, build }: Omit<HomeProps, 'status
                     />
                 </div>
             )}
-            <div
-                role="status"
-                className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto w-fit max-w-md md:bottom-6"
-            >
-                {notice && (
-                    <div className="flex animate-rise-in items-center gap-2 rounded-md border border-border bg-surface py-1.5 pr-1.5 pl-4 text-sm shadow-float">
-                        <p className="mr-2 font-medium">{notice.text}</p>
-                        {notice.undo && (
-                            <Button
-                                variant="ghost"
-                                onClick={() => {
-                                    if (notice.undo) setRemoved(notice.undo);
-                                    setNotice(undefined);
-                                    heading.current?.focus();
-                                }}
-                            >
-                                Undo
-                            </Button>
-                        )}
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Dismiss"
-                            onClick={() => {
-                                setNotice(undefined);
-                                heading.current?.focus();
-                            }}
-                        >
-                            <X aria-hidden="true" />
-                        </Button>
-                    </div>
-                )}
-            </div>
         </>
     );
 }
@@ -164,8 +183,8 @@ function QueueFirst({ model, queueActions }: DirectionProps) {
                     <StageList stages={model.pipeline.stages} />
                     <TextLink href={model.pipeline.link.href}>{model.pipeline.link.text}</TextLink>
                 </Part>
-                <Part title="Lately">
-                    <Lately rows={model.lately} />
+                <Part title={model.recent.title}>
+                    <Recent rows={model.recent.rows} />
                 </Part>
             </div>
         </div>

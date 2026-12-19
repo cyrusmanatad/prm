@@ -132,13 +132,13 @@ const AREAS: Record<Experience, Area[]> = {
             id: 'clients',
             label: 'Clients',
             icon: SquareKanban,
-            holds: 'Every client lead, on a board or in a table, with its stage, value and next action.',
+            holds: 'Every client you are talking to, on a board or in a table, with its stage, value and next action.',
         },
         {
             id: 'contacts',
             label: 'Contacts',
             icon: BookUser,
-            holds: 'The people behind your client work: how to reach them and which leads they belong to.',
+            holds: 'The people behind your client work: how to reach them and which clients they belong to.',
         },
         {
             id: 'follow-ups',
@@ -156,7 +156,7 @@ const AREAS: Record<Experience, Area[]> = {
             id: 'brands',
             label: 'Brands',
             icon: Handshake,
-            holds: 'Brands you are connected to and the client leads you chose to share with them.',
+            holds: 'Brands you are connected to and the clients you chose to share with them.',
         },
         {
             id: 'portfolio',
@@ -201,7 +201,7 @@ export function createActions(experience: Experience, role: Role): CreateAction[
     return [
         {
             id: 'lead',
-            label: professional ? 'Add a client lead' : 'Add a lead',
+            label: professional ? 'Add a client' : 'Add a lead',
             icon: SquareKanban,
             area: professional ? 'clients' : 'leads',
         },

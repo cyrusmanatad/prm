@@ -48,7 +48,7 @@ export function FailedHome({ onRetry }: { onRetry: () => void }) {
                 Home did not load
             </h1>
             <p role="alert" className="text-foreground-soft">
-                WeavDash did not answer. Your records are safe, and the other pages may still work.
+                WeavDash did not answer. Try again, or open another page.
             </p>
             <Button onClick={onRetry}>
                 <RotateCw aria-hidden="true" />

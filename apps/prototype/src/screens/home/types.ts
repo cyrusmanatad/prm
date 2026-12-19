@@ -2,7 +2,14 @@ import type { StageValue } from '@weavdash/ui/stage';
 
 /*
  * What current endpoints return. `CreatorHome` and `BrandHome` follow App\Services\PortalHome; the comments name the
- * other sources. A field without a source is a gap and is marked.
+ * other sources.
+ *
+ * Gaps to close before production:
+ * - Home sends no `version` for a reminder or a due lead. Laravel refuses a change without it, so "Mark done", Undo
+ *   and "Move to a later day" cannot work from Home yet.
+ * - Home sends `canManage` to a Brand, but no `canWrite` to a Partner or Professional.
+ * - Claims and setup of a Brand, and the plan and invoices of a Professional, come from other endpoints.
+ * - No endpoint names the invoice drafts that are due: there is only their number.
  */
 
 /** An amount in minor units of one currency. Amounts in different currencies are never added together. */
@@ -19,11 +26,14 @@ export interface StageCount {
 
 export interface CreatorHome {
     tasks: {
+        /** Due within 24 hours, at most 6. Gap: no `version`. */
         reminders: { id: string; title: string; due_at: string; lead: string | null; entry_id: string | null }[];
         reminderTotal: number;
+        /** At most 6. The date can be missing. */
         onboarding: { id: string; label: string; lead: string; submitted_at: string | null }[];
         onboardingTotal: number;
         leadsDue: number;
+        /** At most 5. Gap: no `version`. */
         dueLeads: { id: string; name: string; next_action_due: string }[];
         approvals: number;
     };
@@ -49,7 +59,7 @@ export interface ProfessionalHub {
         plan: { name: string; ends_at: string };
         usage: { resource: string; used: number; limit: number }[];
     };
-    /** Null for everyone but the owner. */
+    /** Null for everyone but the owner. `dueWeek` counts the drafts due today or in the next 6 days. */
     invoices: { drafts: number; dueWeek: number } | null;
     payments: number | null;
 }
@@ -88,14 +98,14 @@ export interface BrandHome {
         payout_changed: boolean;
         updated_at: string;
     }[];
-    /** GET /brand, sorted by last activity. A paused partnership has no figures. */
+    /** GET /brand?sort=last_active. A paused partnership has no figures. */
     partners: {
         id: string;
         creator_name: string;
         accepted_at: string;
         paused: boolean;
         leads_total: number | null;
-        leads_recent: number | null;
-        shared_at: string | null;
+        leads_30d: number | null;
+        last_active: { at: string; kind: 'signed_in' | 'lead_registered' | 'lead_updated' } | null;
     }[];
 }

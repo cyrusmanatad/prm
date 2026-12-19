@@ -13,7 +13,12 @@ export function usePlace() {
     const workspace = own.find(({ id }) => id === search.workspace) ?? own[0]!;
     const area = findArea(experience, params.area ?? 'home') ?? SETTINGS;
     const record = params.record;
+    // Laravel refuses a suspended workspace completely (WorkspaceContext). A Professional whose subscription has ended
+    // still reads its records.
     const paused = view.state === 'paused';
+    const suspended = paused && experience !== 'professional';
+    const ended = paused && experience === 'professional';
+    const roleWrites = canWrite(experience, view.role);
     return {
         experience,
         search,
@@ -23,7 +28,12 @@ export function usePlace() {
         record,
         account,
         allowed: area === SETTINGS || areasFor(experience, view.role).includes(area),
-        canWrite: !paused && canWrite(experience, view.role),
+        suspended,
+        ended,
+        roleWrites,
+        canWrite: !paused && roleWrites,
+        /** Adding is a page of its own, so its address must refuse what the menu does not offer. */
+        mayAdd: !paused && createActions(experience, view.role).some((action) => action.area === area.id),
         title: record === 'new' ? newName(experience, area.id) : record ? recordName(record) : area.label,
         /** The address of a page in this workspace and view. */
         href: (page: string) => viewHref(`/${experience}/${page}`, search),

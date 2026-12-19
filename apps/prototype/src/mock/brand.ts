@@ -36,9 +36,9 @@ const partner = (
     creator_name: string,
     accepted_at: string,
     leads_total: number,
-    leads_recent: number,
-    shared_at: string | null,
-): Partner => ({ id, creator_name, accepted_at, leads_total, leads_recent, shared_at, paused: false });
+    leads_30d: number,
+    last_active: Partner['last_active'],
+): Partner => ({ id, creator_name, accepted_at, leads_total, leads_30d, last_active, paused: false });
 
 export function brandHome(volume: Volume, role: Role): BrandHome {
     const manages = role === 'owner' || role === 'admin';
@@ -131,10 +131,22 @@ export function brandHome(volume: Volume, role: Role): BrandHome {
             },
         ],
         partners: [
-            partner('tomas-rell', 'Tomas Rell', '2026-03-09T10:00:00', 7, 2, '2026-12-17T08:05:00'),
-            partner('ines-okafor-vale', 'Ines Okafor-Vale', '2026-05-18T10:00:00', 4, 2, '2026-12-16T15:30:00'),
-            partner('kofi-lanstrom', 'Kofi Lanstrom', '2026-08-03T10:00:00', 3, 1, '2026-12-11T13:10:00'),
-            partner('priya-dunmore', 'Priya Dunmore', '2026-09-21T10:00:00', 3, 0, '2026-10-30T09:00:00'),
+            partner('tomas-rell', 'Tomas Rell', '2026-03-09T10:00:00', 7, 2, {
+                at: '2026-12-17T08:05:00',
+                kind: 'lead_updated',
+            }),
+            partner('priya-dunmore', 'Priya Dunmore', '2026-09-21T10:00:00', 3, 0, {
+                at: '2026-12-16T20:30:00',
+                kind: 'signed_in',
+            }),
+            partner('ines-okafor-vale', 'Ines Okafor-Vale', '2026-05-18T10:00:00', 4, 2, {
+                at: '2026-12-16T15:30:00',
+                kind: 'lead_registered',
+            }),
+            partner('kofi-lanstrom', 'Kofi Lanstrom', '2026-08-03T10:00:00', 3, 1, {
+                at: '2026-12-11T13:10:00',
+                kind: 'lead_registered',
+            }),
             partner('juniper-hale', 'Juniper Hale', '2026-12-07T10:00:00', 0, 0, null),
         ],
     };

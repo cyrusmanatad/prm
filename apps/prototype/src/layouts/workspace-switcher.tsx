@@ -20,14 +20,15 @@ export function WorkspaceSwitcher({
     data: { workspace, workspaces, settings },
     Link,
     onOpen,
-    iconOnly,
+    stacked,
     className,
 }: {
     data: ShellData;
     Link: LinkComponent;
     /** Opens another workspace. */
     onOpen: (href: string) => void;
-    iconOnly?: boolean;
+    /** The name in small letters under the logo, for a narrow bar. */
+    stacked?: boolean;
     className?: string;
 }) {
     const { onLeave, onCloseAutoFocus } = useLeavingLayer();
@@ -37,16 +38,20 @@ export function WorkspaceSwitcher({
                 className={cn(
                     buttonVariants({ variant: 'ghost' }),
                     'min-w-0 shrink justify-start gap-2.5 px-2 py-1 text-left hover:text-foreground data-[state=open]:bg-primary-wash [&_svg]:size-auto',
-                    iconOnly && 'justify-center px-0',
+                    stacked && 'w-full flex-col justify-center gap-1 px-0 text-center',
                     className,
                 )}
             >
                 <Logo width={32} height={30} />
-                <span className="sr-only">Workspace: {iconOnly && `${workspace.name} ${workspace.kind}`}</span>
-                {!iconOnly && (
+                <span className="sr-only">Workspace: </span>
+                {stacked ? (
+                    <span className="line-clamp-2 text-xs leading-tight font-bold wrap-anywhere text-foreground">
+                        {workspace.name} <span className="sr-only">{workspace.kind}</span>
+                    </span>
+                ) : (
                     <>
                         <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm leading-4.5 font-bold text-foreground">
+                            <span className="line-clamp-2 text-sm leading-4.5 font-bold text-foreground">
                                 {workspace.name}
                             </span>
                             <span className="block text-xs font-medium text-foreground-muted">{workspace.kind}</span>
@@ -74,7 +79,7 @@ export function WorkspaceSwitcher({
                             }}
                         >
                             <span className="min-w-0">
-                                <span className="block truncate">{name}</span>
+                                <span className="block">{name}</span>
                                 <span className="block text-xs text-foreground-muted">{kind}</span>
                             </span>
                         </DropdownMenuRadioItem>
