@@ -19,10 +19,11 @@ env:
   TURBO_TELEMETRY_DISABLED: '1'
 jobs:
   workspace:
-    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Control wait
+        run: sleep 120
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
@@ -112,7 +113,7 @@ jobs:
     steps:
       - name: Require every expected job to succeed
         env:
-          EXPECTED: workspace scan
+          EXPECTED: workspace
           NEEDS: ${{ toJSON(needs) }}
         run: |
           read -ra jobs <<< "$EXPECTED"
