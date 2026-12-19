@@ -1,6 +1,6 @@
 # Task 2.4: hosted control pull request
 
-Updated: 2026-12-19. Status: **Proposal**. Nothing is created or pushed until the user approves it.
+Updated: 2026-12-19. Status: **done**. All 13 controls passed under the approved rules and cyrusmanatad/prm#210 is closed without merging. Results: [Phase 2 evidence](phase-2-evidence.md#hosted-controls-2026-12-19).
 
 ## Purpose
 
@@ -24,12 +24,17 @@ Run in this order, each after the one before has finished, because a new commit 
 | 2 | Peer conflict already in the lockfile | **Failure** at the peer check; the install passes. Tests may also fail, because React and React DOM no longer match | **Failure** |
 | 3 | Outdated lockfile | **Failure** at the install; the later checks are skipped | **Failure** |
 | 4 | Broken React build; broken Next.js build | **Failure** at both separate builds, the workspace build, the export check and the browser tests | **Failure** |
-| 5 | One failing browser test whose error holds a fake cookie and token, and one skipped test | **Failure.** The published summary names both tests and holds neither fake value | **Failure** |
+| 5 | One failing browser test whose error holds a fake cookie and token, and one skipped test | **Failure.** The published summary holds neither fake value. It was also meant to name both tests, but the reviewed version no longer publishes titles | **Failure** |
 | 6 | A step that waits 3 minutes, with a job time limit of 2 minutes | Stopped by the limit; record which result GitHub reports | **Failure** |
 | 7 | `workspace` job switched off, and a second expected job that does not exist | Skipped | **Failure**, with one job `skipped` and one `missing` |
 | 8 | Faults removed; a 2-minute wait gives time to act; the run is **cancelled by hand** during it | Cancelled | **Failure** or cancelled, never success or skipped |
 | 9 | The wait is removed in a new commit while the run of another commit is still waiting | Cancelled | Old run: never success or skipped |
 | 10 | The new healthy run from control 9 finishes | Success | **Success** |
+| 11 | Test files where no runner looks, and a package without a check script. Added after the review | **Failure** at the test setup check | **Failure** |
+| 12 | The run is cancelled while the gate runs, after `workspace` succeeded | Success | Original rule: cancelled. **Revised:** success only with proof ([reason](phase-2-evidence.md#control-12-original-failure-and-revised-rule)) |
+| 12b | A check fails, then the run is cancelled while the gate runs. Added with the revised rule | **Failure** | **Never success** |
+
+Controls 9 and 10 ran last.
 
 For 8 and 9, the conclusion of the gate check itself is read from GitHub. A missing, pending or cancelled gate is never recorded as a pass. If GitHub reports `skipped` or `success` there, the gate design has failed and part A goes back for correction.
 
@@ -42,7 +47,7 @@ For 8 and 9, the conclusion of the gate check itself is read from GitHub. A miss
 
 ## Afterwards
 
-Close the pull request without merging. Both control branches stay until the user approves deleting them.
+The pull request is closed without merging. Both control branches stay until the user approves deleting them.
 
 ## When
 

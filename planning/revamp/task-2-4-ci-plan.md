@@ -1,6 +1,6 @@
 # Task 2.4: workspace CI
 
-Updated: 2026-12-19. Status: **design approved; part A authorized.** Parts B and C need their own authorization.
+Updated: 2026-12-19. Status: **design approved; part A done** (cyrusmanatad/prm#209, `36989a2`). Parts B and C need their own authorization.
 
 ## Goal
 
@@ -25,8 +25,8 @@ Every pull request that can affect the new workspace is checked automatically, a
 
 1. Merge cyrusmanatad/prm#208. Done: `23b66c4`.
 2. Review the CI of cyrusmanatad/prm#207 and get merge approval. Use a merge commit.
-3. Implement and validate part A.
-4. Measure run times without a cache.
+3. Implement and validate part A. Done: [results](phase-2-evidence.md#task-24-part-a-cyrusmanatadprm209).
+4. Measure run times without a cache. Done: [three runs](phase-2-evidence.md#time-baseline-without-a-cache).
 5. Implement and validate part B.
 6. Propose making the workspace gate required. The repository owner applies it.
 7. Investigate WebKit independently (part C). It may run at any time and blocks nothing above.
