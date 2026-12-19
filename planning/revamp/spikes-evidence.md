@@ -323,6 +323,12 @@ Source: npm registry, read 2026-12-18 with `npm view @hookform/resolvers@<versio
 - **Not a compatibility requirement:** Zod 4 does not force 6.x. A declared peer range is not a test, so 5.9.2 would need its own check before use.
 - **S4 results:** unchanged. They were all obtained with 6.0.2.
 
+#### Strict peer correction
+
+**Corrected 2026-12-19, during task 2.1.** S4 set `strict-peer-dependencies=true` in `.npmrc`. pnpm 11.29.1 ignores that setting there, so S4's install **did not enforce** strict peers. A deliberate mismatch passed with only a warning when the setting was in `.npmrc`, and failed when it was in `pnpm-workspace.yaml`.
+
+**The approved set is not affected.** The same versions were installed again in a scratch copy with the setting in `pnpm-workspace.yaml`: no peer problems, no overrides, 9 of 9 tasks and 10 unit tests pass. The workspace keeps the setting in `pnpm-workspace.yaml`.
+
 ### Findings for G1
 
 - React 19 works with TanStack Table 8.21 and dnd-kit `core` 6 within their peer ranges.

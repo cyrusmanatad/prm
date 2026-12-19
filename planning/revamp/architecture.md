@@ -162,6 +162,7 @@ export const leadKeys = {
 **Approved at gate G1 (2026-12-19):** exactly the [versions S4 tested](phase-1-feasibility-report.md#recommended-versions). Any other package is pinned and validated when it is introduced.
 
 **Upgrade conventions**
+- pnpm settings, including strict peers, live in `pnpm-workspace.yaml`. pnpm 11 ignores them in `.npmrc`.
 - Exact versions in the pnpm catalog; one lockfile; frozen installs in CI; install scripts allowed by list only (allowlist in `pnpm-workspace.yaml`, not `package.json` — pnpm 11 ignores the `pnpm` key in `package.json`).
 - New releases wait seven days unless they fix a security issue.
 - Patches are grouped monthly. Minor updates need green CI. Each major gets its own pull request, changelog review and rollback note.

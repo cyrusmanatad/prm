@@ -118,6 +118,8 @@ Before day two, Node 24.15.0 and 24.18.0 gave identical results on the day-one f
 | Form validation through React Hook Form, resolvers 6.0.2 and Zod 4 | Confirmed, 3 of 3 |
 | `pnpm audit` | No known vulnerabilities on 2026-12-18; repeat at installation |
 
+**Strict peers, corrected 2026-12-19:** S4's setting had no effect in pnpm 11. The set passed again with the check really enforced ([correction](spikes-evidence.md#strict-peer-correction)).
+
 **Correction kept on record:** the first report wrongly called `@hookform/resolvers` 5.x incompatible with Zod 4. Version 6.0.2 is the tested choice, not a requirement.
 
 ### Recommended versions
