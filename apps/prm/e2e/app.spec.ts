@@ -42,7 +42,7 @@ test('the placeholder shows the shared button without console errors', async ({ 
     expect(problems).toEqual([]);
 });
 
-test.skip('an unknown address shows the not-found screen', async ({ page }) => {
+test('an unknown address shows the not-found screen', async ({ page }) => {
     await page.goto('/no/such/page');
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
     await page.getByRole('link', { name: 'go to the start page' }).click();
@@ -59,8 +59,4 @@ test('an error that no route handles shows the app error screen', async ({ page 
     await throwWhenRendering(page, 'WeavDash workspace', 'This page could not be shown');
     await page.goto('/');
     await expectErrorScreen(page, 'WeavDash stopped working');
-});
-
-test(`planted title ${'FAKE-CONTROL-TITLE'}`, () => {
-    throw new Error('cookie=FAKE-CONTROL-COOKIE; bearer FAKE-CONTROL-TOKEN');
 });

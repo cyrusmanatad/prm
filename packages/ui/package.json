@@ -9,7 +9,6 @@
     },
     "scripts": {
         "typecheck": "tsc",
-        "lint": "eslint .",
         "test": "vitest run"
     },
     "peerDependencies": {

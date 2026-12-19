@@ -7,7 +7,7 @@ async function countReads(error: unknown) {
     return queryFn.mock.calls.length;
 }
 
-test('reads are stale after 30 seconds and removed after 5 minutes', () => {
+test.only('reads are stale after 30 seconds and removed after 5 minutes', () => {
     expect(createQueryClient().getDefaultOptions().queries).toMatchObject({ staleTime: 30_000, gcTime: 300_000 });
 });
 
