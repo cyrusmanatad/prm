@@ -1,0 +1,245 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test as base, type Page } from '@playwright/test';
+
+/** Every test also proves that the page is quiet: no console problem, and no request that leaves the app. */
+const test = base.extend<{ quiet: void }>({
+    quiet: [
+        async ({ page, baseURL }, use) => {
+            const problems: string[] = [];
+            page.on('console', (message) => {
+                if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+            });
+            page.on('pageerror', (error) => problems.push(error.message));
+            page.on('request', (request) => {
+                const files = ['document', 'script', 'stylesheet', 'font'];
+                const local = request.url().startsWith(`${baseURL}/`) && files.includes(request.resourceType());
+                if (!local && !request.url().startsWith('data:')) problems.push(request.url());
+            });
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await use();
+            expect(problems).toEqual([]);
+        },
+        { auto: true },
+    ],
+});
+
+async function open(page: Page, address: string) {
+    await page.goto(address);
+    await expect(page.locator('#main h1')).toBeAttached();
+}
+
+async function expectNoViolations(page: Page, except: string[] = []) {
+    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    const { violations } = await new AxeBuilder({ page }).disableRules(except).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`)).toEqual([]);
+}
+
+async function expectFits(page: Page) {
+    const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(content).toBe(screen);
+}
+
+const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name });
+const main = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+
+for (const experience of ['partner', 'brand', 'professional']) {
+    for (const home of ['queue', 'balanced']) {
+        test(`${experience}, ${home}: Home has no axe violation and fits the screen`, async ({ page }) => {
+            await open(page, `/${experience}/home?data=busy&home=${home}`);
+            await expect(page.getByRole('heading', { name: /by stage$/ })).toBeVisible();
+            await expectNoViolations(page);
+            await expectFits(page);
+        });
+    }
+}
+
+for (const [name, query, text] of [
+    ['empty', 'data=empty', /^Start with one/],
+    ['error', 'state=error', 'Home did not load'],
+    ['read-only', 'state=paused&nav=rail&accent=burgundy', /needs? you|waiting$/],
+] as const) {
+    test(`${name}: every experience says so, without axe violations`, async ({ page }) => {
+        for (const experience of ['partner', 'brand', 'professional']) {
+            await open(page, `/${experience}/home?${query}`);
+            await expect(heading(page, text)).toBeVisible();
+            await expectNoViolations(page);
+            await expectFits(page);
+        }
+        if (name === 'read-only') {
+            await expect(page.getByRole('note')).toContainText('Your subscription has ended.');
+            await expect(page.getByRole('button', { name: 'New' })).toHaveCount(0);
+        }
+    });
+}
+
+test('loading is announced, and an error leads back to the content', async ({ page }) => {
+    await open(page, '/partner/home?state=loading');
+    await expect(page.getByRole('status').filter({ hasText: 'Loading Home' })).toBeAttached();
+    await expectNoViolations(page);
+    await open(page, '/partner/home?state=error');
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(heading(page, 'Six things need you')).toBeVisible();
+    await expect(page).toHaveURL('/partner/home');
+});
+
+for (const nav of ['sidebar', 'rail']) {
+    test(`${nav}: the keyboard reaches a page, and its heading gets the focus`, async ({ page }, { project }) => {
+        await open(page, `/partner/home?nav=${nav}`);
+        await page.keyboard.press('Tab');
+        const skip = page.getByRole('link', { name: 'Skip to content' });
+        await expect(skip).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#main')).toBeFocused();
+
+        const link = main(page).getByRole('link', { name: 'Leads' });
+        await link.focus();
+        await page.keyboard.press('Enter');
+        await expect(heading(page, 'Leads')).toBeFocused();
+        await expect(page).toHaveTitle('Leads · Mara Linde Studio · WeavDash prototype');
+        await expect(link).toHaveAttribute('aria-current', 'page');
+        await expect(page).toHaveURL(nav === 'rail' ? '/partner/leads?nav=rail' : '/partner/leads');
+        await expectNoViolations(page);
+
+        if (project.name === 'desktop') {
+            for (const name of ['Contacts', 'Follow-ups', 'Onboarding', 'Brands', 'Media kit', 'Money', 'Settings']) {
+                await main(page).getByRole('link', { name }).click();
+                await expect(heading(page, name)).toBeVisible();
+            }
+        }
+        await page.goBack();
+        await expect(heading(page, project.name === 'desktop' ? 'Money' : 'Six things need you')).toBeVisible();
+    });
+
+    test(`${nav}: the workspace switcher opens another workspace`, async ({ page }) => {
+        await open(page, `/partner/home?nav=${nav}`);
+        await page.getByRole('button', { name: 'Workspace: Mara Linde Studio Partner' }).focus();
+        await page.keyboard.press('Enter');
+        const choice = (name: string) => page.getByRole('menuitemradio', { name });
+        await expect(choice('Mara Linde Studio')).toBeChecked();
+        await expectNoViolations(page, ['region']);
+        await choice('Brindlecote Ceramics').click();
+        await expect(heading(page, 'Four decisions are waiting')).toBeFocused();
+        await page.getByRole('button', { name: 'Workspace: Brindlecote Ceramics Brand' }).click();
+        await choice('Slow Table Letters').click();
+        await expect(page).toHaveURL(/\/partner\/home\?.*workspace=slow-table/);
+        await expect(page.getByRole('button', { name: 'Workspace: Slow Table Letters Partner' })).toBeVisible();
+    });
+}
+
+test('the sidebar folds to icons that keep their names', async ({ page }, { project }) => {
+    await open(page, '/partner/home');
+    if (project.name === 'phone') {
+        await expect(page.getByRole('button', { name: 'Navigation names' })).toHaveCount(0);
+        return;
+    }
+    const toggle = page.getByRole('button', { name: 'Navigation names' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await main(page).getByRole('link', { name: 'Leads' }).hover();
+    await expect(page.getByRole('tooltip', { name: 'Leads' })).toBeVisible();
+    await expectNoViolations(page, ['region']);
+});
+
+test('the command menu finds, runs and gives the focus back', async ({ page }) => {
+    await open(page, '/partner/home');
+    const opener = page.getByRole('button', { name: 'Go to or create' });
+    await opener.click();
+    const field = page.getByRole('combobox', { name: 'Go to or create' });
+    const active = page.getByRole('option', { selected: true });
+    await expect(field).toBeFocused();
+    await expect(active).toHaveText('Home');
+    await expect(field).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id')) ?? '');
+    await expectNoViolations(page);
+
+    await page.keyboard.press('ArrowUp');
+    await expect(active).toContainText('Brindlecote Ceramics');
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+
+    await page.keyboard.press('Control+k');
+    await field.fill('zebra');
+    await expect(page.getByRole('option')).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'No page or action matches “zebra”' })).toBeVisible();
+    await expectNoViolations(page);
+    await field.fill('onboard');
+    await expect(page.getByRole('option')).toHaveText(['Onboarding', 'Start onboarding']);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/partner/onboarding/new');
+    await expect(heading(page, 'Start onboarding')).toBeFocused();
+});
+
+test('on a phone the sheet holds what the bar does not', async ({ page }, { project }) => {
+    await open(page, '/partner/home');
+    const more = page.getByRole('button', { name: 'More' });
+    if (project.name === 'desktop') {
+        await expect(more).toHaveCount(0);
+        return;
+    }
+    await expect(main(page).getByRole('link')).toHaveText(['Home', 'Leads', 'Contacts', 'Follow-ups']);
+    await more.tap();
+    const sheet = page.getByRole('dialog', { name: 'More' });
+    await expect(sheet.getByRole('link')).toHaveText([
+        'Onboarding',
+        'Brands',
+        'Media kit',
+        'Money',
+        'Settings',
+        'Sign out',
+    ]);
+    await expectNoViolations(page);
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+    await more.tap();
+    await sheet.getByRole('link', { name: 'Money' }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(heading(page, 'Money')).toBeFocused();
+    await expectFits(page);
+});
+
+test('finishing a reminder moves the focus on, and can be undone', async ({ page }) => {
+    await open(page, '/partner/home');
+    await page.getByRole('button', { name: 'Mark done: Ask for the studio address' }).click();
+    await expect(heading(page, 'Five things need you')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Renew the equipment insurance', exact: true })).toBeFocused();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(heading(page, 'Six things need you')).toBeFocused();
+
+    await page.getByRole('button', { name: 'Move to a later day: Marrowby Tea' }).click();
+    await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Marrowby Tea moved to Fri 18 Dec.' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Pellwick Paper', exact: true }).first()).toBeFocused();
+    await expectNoViolations(page);
+});
+
+test('the control panel changes the view and keeps it in the address', async ({ page }) => {
+    await open(page, '/partner/money');
+    const panel = page.getByRole('complementary', { name: 'Prototype controls' });
+    const choose = (name: string) => panel.getByText(name, { exact: true }).click();
+    await panel.getByRole('button', { name: 'Change view' }).click();
+    await choose('Viewer');
+    await expect(heading(page, 'Only the owner opens Money')).toBeVisible();
+    await choose('Burgundy');
+    await expect(page.locator('html')).toHaveAttribute('data-appearance', 'burgundy');
+    await choose('Professional');
+    await expect(page).toHaveURL('/professional/home?role=viewer&accent=burgundy');
+    await expect(page.getByRole('note')).toContainText('You are a viewer here.');
+    await expectNoViolations(page);
+    await expectFits(page);
+    await page.reload();
+    await expect(page.getByRole('note')).toBeVisible();
+});
+
+test('the start page offers both directions, and an unknown address says so', async ({ page }) => {
+    await page.goto('/');
+    await expectNoViolations(page);
+    await expectFits(page);
+    await page.getByRole('link', { name: 'Brand: Balanced' }).click();
+    await expect(page).toHaveURL('/brand/home?home=balanced');
+    await expect(page.getByRole('heading', { name: 'Partners you heard from last' })).toBeVisible();
+    for (const address of ['/nobody/home', '/brand/money']) {
+        await page.goto(address);
+        await expect(heading(page, 'Page not found')).toBeVisible();
+    }
+});
