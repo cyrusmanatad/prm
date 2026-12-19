@@ -1,0 +1,188 @@
+/*
+ * Brand values, then the roles that components use. A component never names a brand value or a hex colour.
+ * Values match the Vue application (src/resources/css) except --wd-field-line, which is new.
+ */
+:root {
+    --wd-paper: #fbf7ef;
+    --wd-surface: #fff;
+    --wd-ink: #221a26;
+    --wd-body: #4a3f4f;
+    --wd-muted: #6b5f70;
+
+    --wd-line: #eadfcb;
+    --wd-control-line: #d9cbb3;
+    --wd-divider: #f3ece0;
+    /* Edge of an empty text field. The control line is 1.6:1 on white, and WCAG 1.4.11 asks for 3:1. */
+    --wd-field-line: #8f7f66;
+    --wd-focus: #2f7f69;
+
+    --wd-mint: #8fd0b8;
+    --wd-wood: #e3c79a;
+
+    --wd-success: #24614f;
+    --wd-success-bg: #e2f3ec;
+    --wd-warning: #7a4b12;
+    --wd-warning-bg: #f8eed9;
+    --wd-danger: #912238;
+    --wd-danger-hover: #6f1a2b;
+    --wd-danger-border: #9d2338;
+    --wd-danger-bg: #fbecef;
+
+    --wd-stage-lead: #8fa3b8;
+    --wd-stage-pitched: #c9a24b;
+    --wd-stage-negotiating: #d9803b;
+    --wd-stage-onboarded: #5f9c84;
+
+    /* Height of a control and the smallest target: 44px on touch, 36px with a fine pointer. */
+    --wd-control: 2.75rem;
+}
+@media (pointer: fine) {
+    :root {
+        --wd-control: 2.25rem;
+    }
+}
+
+/* The accent. Set data-appearance on <html>, so that menus and dialogs inherit it. Nothing else changes with it. */
+:root,
+[data-appearance='purple'] {
+    --wd-brand: #641d73;
+    --wd-brand-hover: #3d1052;
+    --wd-brand-soft: #ede1f2;
+    --wd-brand-wash: #f4eef7;
+}
+[data-appearance='burgundy'] {
+    --wd-brand: #8e1650;
+    --wd-brand-hover: #5e0e35;
+    --wd-brand-soft: #f6e3ec;
+    --wd-brand-wash: #f6edf1;
+}
+
+/* Tailwind's own scales are removed, so that only approved values have a class. */
+@theme inline {
+    --color-*: initial;
+    --color-transparent: transparent;
+    --color-current: currentColor;
+
+    /* Surfaces: the page, an object on it, and a quiet area inside an object. */
+    --color-background: var(--wd-paper);
+    --color-surface: var(--wd-surface);
+    --color-sunken: var(--wd-divider);
+
+    --color-foreground: var(--wd-ink);
+    --color-foreground-soft: var(--wd-body);
+    --color-foreground-muted: var(--wd-muted);
+
+    --color-border: var(--wd-line);
+    --color-border-subtle: var(--wd-divider);
+    --color-border-control: var(--wd-control-line);
+    --color-border-field: var(--wd-field-line);
+    --color-ring: var(--wd-focus);
+
+    /* Primary action and current place. */
+    --color-primary: var(--wd-brand);
+    --color-primary-hover: var(--wd-brand-hover);
+    --color-primary-soft: var(--wd-brand-soft);
+    --color-primary-wash: var(--wd-brand-wash);
+    --color-primary-foreground: var(--wd-surface);
+
+    /* Progress, and a warm mark. Neither carries text of its own colour. */
+    --color-progress: var(--wd-mint);
+    --color-sand: var(--wd-wood);
+
+    --color-success: var(--wd-success);
+    --color-success-soft: var(--wd-success-bg);
+    --color-warning: var(--wd-warning);
+    --color-warning-soft: var(--wd-warning-bg);
+    --color-danger: var(--wd-danger);
+    --color-danger-hover: var(--wd-danger-hover);
+    --color-danger-border: var(--wd-danger-border);
+    --color-danger-soft: var(--wd-danger-bg);
+    --color-danger-foreground: var(--wd-surface);
+
+    /* Stages only, always beside the name of the stage. */
+    --color-stage-lead: var(--wd-stage-lead);
+    --color-stage-pitched: var(--wd-stage-pitched);
+    --color-stage-negotiating: var(--wd-stage-negotiating);
+    --color-stage-onboarded: var(--wd-stage-onboarded);
+    --color-stage-active: var(--wd-brand);
+    --color-stage-lost: var(--wd-muted);
+
+    --font-*: initial;
+    --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Bricolage Grotesque', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+    --text-*: initial;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: 1rem;
+    --text-sm: 0.875rem;
+    --text-sm--line-height: 1.25rem;
+    --text-base: 1rem;
+    --text-base--line-height: 1.5rem;
+    --text-lg: 1.25rem;
+    --text-lg--line-height: 1.625rem;
+    --text-xl: 1.75rem;
+    --text-xl--line-height: 2.125rem;
+    --text-xl--letter-spacing: -0.01em;
+    --text-2xl: 2.5rem;
+    --text-2xl--line-height: 2.75rem;
+    --text-2xl--letter-spacing: -0.02em;
+
+    --font-weight-*: initial;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+
+    --spacing: 0.25rem;
+    --spacing-control: var(--wd-control);
+
+    --radius-*: initial;
+    --radius-sm: 0.375rem;
+    --radius-md: 0.625rem;
+    --radius-lg: 1rem;
+
+    /* Only for layers that float above the page. Everything else is separated by a border. */
+    --shadow-*: initial;
+    --shadow-float: 0 1px 2px rgb(34 26 38 / 8%), 0 12px 32px -8px rgb(34 26 38 / 22%);
+
+    --breakpoint-*: initial;
+    --breakpoint-sm: 40rem;
+    --breakpoint-md: 48rem;
+    --breakpoint-lg: 64rem;
+    --breakpoint-xl: 80rem;
+
+    /* 120 to 200 ms, for a change of state. */
+    --default-transition-duration: 120ms;
+    --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+
+    --animate-*: initial;
+    --animate-spin: spin 900ms linear infinite;
+    --animate-fade-in: fade-in 160ms cubic-bezier(0.2, 0, 0, 1);
+    --animate-fade-out: fade-in 120ms cubic-bezier(0.2, 0, 0, 1) reverse forwards;
+    --animate-rise-in: rise-in 160ms cubic-bezier(0.2, 0, 0, 1);
+    --animate-slide-in: slide-in 200ms cubic-bezier(0.2, 0, 0, 1);
+    --animate-slide-out: slide-in 160ms cubic-bezier(0.2, 0, 0, 1) reverse forwards;
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+    @keyframes fade-in {
+        from {
+            opacity: 0;
+        }
+    }
+    @keyframes rise-in {
+        from {
+            opacity: 0;
+            transform: translateY(0.375rem);
+        }
+    }
+    /* A sheet sets --sheet-x and --sheet-y to the side it comes from. */
+    @keyframes slide-in {
+        from {
+            transform: translate(var(--sheet-x, 0), var(--sheet-y, 0));
+        }
+    }
+}

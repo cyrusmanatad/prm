@@ -1,0 +1,57 @@
+/* The one style sheet an app imports: Tailwind, the fonts, the tokens and the element defaults. */
+@import 'tailwindcss';
+@import './fonts.css';
+@import './tokens.css';
+
+/* Classes used by the components here. Each app scans its own files. */
+@source './';
+
+@layer base {
+    html {
+        background-color: var(--wd-paper);
+        color: var(--wd-ink);
+        -webkit-tap-highlight-color: transparent;
+    }
+    body {
+        line-height: 1.5;
+    }
+    h1,
+    h2,
+    h3 {
+        font-family: --theme(--font-display);
+        font-weight: 700;
+        text-wrap: balance;
+    }
+    h1 {
+        font-size: --theme(--text-xl);
+        line-height: --theme(--text-xl--line-height);
+        letter-spacing: --theme(--text-xl--letter-spacing);
+    }
+    h2 {
+        font-size: --theme(--text-lg);
+        line-height: --theme(--text-lg--line-height);
+    }
+    ::selection {
+        background-color: var(--wd-brand-soft);
+        color: var(--wd-ink);
+    }
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+        cursor: pointer;
+    }
+    :focus-visible {
+        outline: 2px solid var(--wd-focus);
+        outline-offset: 2px;
+    }
+    /* Radix waits for the end of an animation, so it is shortened rather than removed. */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            scroll-behavior: auto !important;
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+        }
+    }
+}
