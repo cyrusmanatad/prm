@@ -1,0 +1,32 @@
+/*
+ * Lets the component page show a hover, pressed or focused control without a pointer: data-show="hover".
+ * The same styles apply, because the variants themselves are extended. Only the prototype has this.
+ */
+@custom-variant hover {
+    @media (hover: hover) {
+        &:hover {
+            @slot;
+        }
+    }
+    &[data-show='hover'] {
+        @slot;
+    }
+}
+@custom-variant active {
+    &:active,
+    &[data-show='pressed'] {
+        @slot;
+    }
+}
+@custom-variant focus-visible {
+    &:focus-visible,
+    &[data-show='focus'] {
+        @slot;
+    }
+}
+@layer base {
+    [data-show='focus'] {
+        outline: 2px solid var(--wd-focus);
+        outline-offset: 2px;
+    }
+}
