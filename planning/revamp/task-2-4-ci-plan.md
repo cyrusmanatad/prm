@@ -149,6 +149,19 @@ Open pull requests without the workflow must first merge `main`.
 
 ## Part B: path filters
 
+**Two pull requests (Confirmed, 2026-12-19):**
+
+| Part | Contents | Status |
+|---|---|---|
+| B1 | Concurrency, the `secrets` job, and the `links` job with its exceptions. Every job runs for every change | Implemented on a local branch |
+| B2 | Path classification, skipped jobs and the matching gate rules | Not started; needs its own authorization |
+
+**Proposals for B2, not yet approved:**
+
+- Only Markdown counts as documentation. `planning/` also holds scripts, JSON and logs; those get every check.
+- The `links` job always runs. Deleting or renaming any file can break a link, even when no Markdown changed, and the check takes about a second.
+- A missing base commit or an incomplete list of changed files counts as a failed classification.
+
 **Before:** part A is stable. The workflows always start, and a first `changes` job decides which other jobs run.
 
 | Change | Documentation check | Workspace checks | Laravel, Vue and clean setup |
@@ -173,6 +186,8 @@ Open pull requests without the workflow must first merge `main`.
 | `brand-partner-detail-mockup-handoff.md` | `Main.dc.html`, `Partner.dc.html`, `README.md` |
 | `portal-header-alignment-handoff.md` | `Main.dc.html`, `Partner.dc.html` |
 | `portal-navigation-home-handoff.md` | `Main.dc.html`, `Partner.dc.html`, `README.md` |
+
+The check also found five links in `planning/m3a/ui-alignment.md` to a folder outside the repository. They are now plain file names, not exceptions.
 
 - No wildcards, folders or whole files. An entry without a reason is an error.
 - An entry is **obsolete** when its link is gone or its target exists. That fails the check until the entry is removed.

@@ -1,0 +1,52 @@
+[
+    {
+        "source": "planning/shared/appearance-preference-handoff.md",
+        "target": "../../mockup/v2/Main.dc.html",
+        "reason": "The mockup/v2 design files were never committed. The handoff document is kept as written."
+    },
+    {
+        "source": "planning/shared/appearance-preference-handoff.md",
+        "target": "../../mockup/v2/Partner.dc.html",
+        "reason": "The mockup/v2 design files were never committed. The handoff document is kept as written."
+    },
+    {
+        "source": "planning/shared/brand-partner-detail-mockup-handoff.md",
+        "target": "../../mockup/v2/Partner.dc.html",
+        "reason": "The mockup/v2 design files were never committed. The handoff document is kept as written."
+    },
+    {
+        "source": "planning/shared/brand-partner-detail-mockup-handoff.md",
+        "target": "../../mockup/v2/Main.dc.html",
+        "reason": "The mockup/v2 design files were never committed. The handoff document is kept as written."
+    },
+    {
+        "source": "planning/shared/brand-partner-detail-mockup-handoff.md",
+        "target": "../../mockup/v2/README.md",
+        "reason": "The mockup/v2 design files were never committed. The handoff document is kept as written."
+    },
+    {
+        "source": "planning/shared/portal-header-alignment-handoff.md",
+        "target": "../../mockup/v2/Main.dc.html",
+        "reason": "The mockup/v2 design files were never committed. The handoff document is kept as written."
+    },
+    {
+        "source": "planning/shared/portal-header-alignment-handoff.md",
+        "target": "../../mockup/v2/Partner.dc.html",
+        "reason": "The mockup/v2 design files were never committed. The handoff document is kept as written."
+    },
+    {
+        "source": "planning/shared/portal-navigation-home-handoff.md",
+        "target": "../../mockup/v2/Main.dc.html",
+        "reason": "The mockup/v2 design files were never committed. The handoff document is kept as written."
+    },
+    {
+        "source": "planning/shared/portal-navigation-home-handoff.md",
+        "target": "../../mockup/v2/Partner.dc.html",
+        "reason": "The mockup/v2 design files were never committed. The handoff document is kept as written."
+    },
+    {
+        "source": "planning/shared/portal-navigation-home-handoff.md",
+        "target": "../../mockup/v2/README.md",
+        "reason": "The mockup/v2 design files were never committed. The handoff document is kept as written."
+    }
+]
