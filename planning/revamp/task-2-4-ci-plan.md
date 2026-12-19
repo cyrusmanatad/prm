@@ -118,34 +118,9 @@ The [stability criteria](#stability-criteria) decide when part B may start.
 
 **Acceptance:** show each row of the table once with a temporary change, including a manually cancelled run.
 
-## Required-check enforcement (step 6, a later proposal)
+## Required-check enforcement (step 6)
 
-Checked on 2026-12-19, read-only. Nothing was changed.
-
-- `main` already has an active ruleset. It requires pull requests and blocks deletion and force-pushes. It requires no status checks.
-- Rulesets support required status checks, and can accept a check only from a chosen app.
-- The GitHub account used for this work has no admin access, so the **repository owner** must make the change. That account also cannot see whether the ruleset has bypass rules.
-
-**Steps for the repository owner, to use only after the criteria are met and the change is approved:**
-
-1. Open the repository on GitHub, then **Settings → Rules → Rulesets**.
-2. Open the ruleset `protect-push-to-main`.
-3. Read **Bypass list**. An account listed there can merge without the check. Decide whether each entry is wanted.
-4. Leave the target as the default branch and the enforcement as **Active**. Keep the three existing rules.
-5. Select **Require status checks to pass**.
-6. Under **Add checks**, enter `workspace-gate` and choose **GitHub Actions** as its source, not "any source".
-7. Leave **Require branches to be up to date before merging** off.
-8. Add no other check. The existing suites keep their current policy.
-9. Select **Save changes**.
-10. Test with one harmless pull request: merging must be blocked while the check is pending and after a cancelled run, and allowed after it passes.
-
-To undo: clear **Require status checks to pass** and save. Labels on GitHub can change; confirm them when the proposal is made.
-
-**Why branches need not be up to date:** every merge would otherwise force new runs of the slow existing suites in other pull requests. The full run on `main` finds conflicts between merged changes.
-
-**Missing or cancelled gate:** a required check that never reports stays pending and blocks the merge. A cancelled gate is not `success`, `skipped` or `neutral`, so it blocks too. Step 10 proves both.
-
-Open pull requests without the workflow must first merge `main`.
+Moved to its own document: [required-check proposal](task-2-4-required-check.md). Nothing is changed on GitHub until the user approves it.
 
 ## Part B: path filters
 
