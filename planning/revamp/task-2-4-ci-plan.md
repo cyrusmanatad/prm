@@ -1,73 +1,156 @@
 # Task 2.4: workspace CI
 
-Updated: 2026-12-19. Status: **Proposal**. Nothing here is implemented or approved.
+Updated: 2026-12-19. Status: **design approved with conditions (2026-12-19); implementation not authorized.** Work starts only after cyrusmanatad/prm#207 is merged and the user authorizes it.
 
 ## Goal
 
 Every pull request that can affect the new workspace is checked automatically, and the Laravel and Vue application keeps all the coverage it has today.
 
-## Three separate parts
+## Decisions (Confirmed, 2026-12-19)
 
-| Part | Content | Depends on |
-|---|---|---|
-| **A. Workspace CI** | New workflow `workspace.yml`. Existing workflows unchanged | cyrusmanatad/prm#207 merged |
-| **B. Path filters** | Skip jobs that a change cannot affect | A merged |
-| **C. WebKit investigation** | Find the cause of the failures and timeouts | Nothing. It does not block A, B or later phases |
+| Topic | Decision |
+|---|---|
+| Part A, workspace CI | Approved. No dependency or build cache at first |
+| Affected-only runs | Deferred. CI checks the whole workspace until measured times justify the extra complexity |
+| Part B, path filters | Approved with safeguards, only after part A is stable |
+| Part C, WebKit | Approved as an independent investigation |
+| Required check | The new workspace gate can become required without waiting for WebKit. The policy for the existing checks does not change |
+| Repository protection settings | No change without the user's explicit approval |
 
-Each part is its own pull request.
+## Sequence
+
+1. Merge cyrusmanatad/prm#208. Done: `23b66c4`.
+2. Review the CI of cyrusmanatad/prm#207 and get merge approval. Use a merge commit.
+3. Implement and validate part A.
+4. Measure run times without a cache.
+5. Implement and validate part B.
+6. Propose making the workspace gate required.
+7. Investigate WebKit independently (part C). It may run at any time and blocks nothing above.
+8. Consider caching, only with the measurements from step 4.
 
 ## Part A: workspace CI
 
-One job on `ubuntu-24.04`, with the same triggers, concurrency rule, read-only permissions and SHA-pinned actions as the existing workflows. At this size one job is simpler than several: the 13 uncached Turbo tasks take 22 s on the development computer. Hosted time is unknown until the first run. Proposed limit: 15 minutes.
+A new workflow, `workspace.yml`, with two jobs. The existing workflows do not change.
 
-| Step | Command or rule |
+| Job | Purpose |
 |---|---|
-| Node and pnpm | `actions/setup-node` with exactly 24.18.0, then Corepack, which checks the pnpm hash in `packageManager`. The job fails if `node -v` inside a pnpm script or `pnpm -v` differs from the pins |
+| `workspace` | All checks below, on `ubuntu-24.04`. Proposed limit: 15 minutes |
+| `workspace-gate` | Always reports one result. See [the gate](#the-workspace-gate) |
+
+One job for all checks is simpler than several at this size: the 13 uncached Turbo tasks take 22 s on the development computer. Hosted time is unknown until the first run.
+
+| Step in `workspace` | Command or rule |
+|---|---|
+| Node and pnpm | `actions/setup-node` with exactly 24.18.0, then Corepack, which checks the pnpm 11.29.1 hash in `packageManager`. Fail if `node -v` inside a pnpm script or `pnpm -v` differs |
 | Install | `pnpm install --frozen-lockfile` |
-| Peer dependencies | `pnpm peers check`, as its own step (see below) |
+| Peer dependencies | `pnpm peers check`, as its own step |
 | Catalog | `pnpm check:workspace` |
 | Formatting | `pnpm format:check` |
-| Types, lint and import boundaries, tests | `turbo run typecheck lint test --force` |
+| Types, lint with import boundaries, unit and component tests | `turbo run typecheck lint test --force` |
 | Builds | `@weavdash/prm` and `@weavdash/web` in separate steps, so each is proven alone |
 | Static export | A small script in `scripts/`: `index.html` and `404.html` exist, with the heading, the shared button and the no-index tag |
-| Browser | Install only Chromium, then `test:browser` for the PRM. All four tests must run; none may be skipped |
-| Clean tree | Fail if the build changed or created tracked files, for example a generated `AGENTS.md` |
+| Browser | Install only Chromium, then `test:browser` for the PRM. Every test must run; none may be skipped |
+| Clean tree | Fail if the build changed or created files that Git does not ignore, for example a generated `AGENTS.md` |
 | Audit | `pnpm audit:check`, last, so that a new advisory does not hide other results |
 
-**Peer dependencies need their own step.** Tested on 2026-12-19 in a throwaway copy with React 18 under React DOM 19: a strict install refuses to create that lockfile, but `pnpm install --frozen-lockfile` accepts it once it exists. `pnpm peers check` fails as it should.
+### Security
 
-**Caching:** start with none, and record the install and browser download times. If the install is slow, cache only the pnpm store, with a key made from the operating system, the Node and pnpm versions and the lockfile hash. Never cache `node_modules`, build output or Turbo results in this workflow: `--force` keeps each result real.
+- `permissions: contents: read` only, and `persist-credentials: false` at checkout.
+- No repository secrets, deployment credentials or environments. Never `pull_request_target`.
+- Actions are pinned to reviewed full commit SHAs, reusing the ones already in this repository.
+- On failure only: upload the Playwright report and trace and the Turbo run summary for 7 days. Artifacts of a public repository can be downloaded by others. Today's pages are placeholders; review this before tests use signed-in sessions.
 
-**On failure:** upload the Playwright report and trace, and the Turbo run summary, for 7 days. Today's data is placeholder only; review this before tests use signed-in sessions.
+### Why peer dependencies need their own step
 
-**Acceptance:** a temporary pull request, never merged, shows that each of these turns the job red: type error, lint error, forbidden import, version outside the catalog, formatting, failing unit test, failing browser test, missing `404.html`, peer conflict and outdated lockfile. Several can share one run where they hit different steps.
+Negative control, run on 2026-12-19 with pnpm 11.29.1 in a throwaway copy of `28f4a31`. The catalog version of React was changed to 18.3.1, while React DOM 19.3.1 needs React 19:
+
+| Command | Strict peers | Exit | Meaning |
+|---|---|---|---|
+| `pnpm install --no-frozen-lockfile` | On | 1 (`ERR_PNPM_PEER_DEP_ISSUES`) | A bad lockfile cannot be created in strict mode |
+| `pnpm install --no-frozen-lockfile` | Off | 0 | Creates the bad lockfile for the test |
+| `pnpm install --frozen-lockfile` | On | **0** | **Misses the conflict** already in the lockfile |
+| `pnpm peers check` | On | 1 | Finds it |
+
+Without the change, `pnpm peers check` exits 0. Limit: pnpm does not check the peers of linked workspace packages, so a wrong `react` range in `packages/ui` is not reported. The catalog check covers that case, because it refuses versions outside the catalog.
+
+### Acceptance
+
+Temporary pull requests, never merged, show that each of these turns `workspace-gate` red: type error, lint error, forbidden import, version outside the catalog, formatting, failing unit test, failing browser test, missing `404.html`, peer conflict and outdated lockfile. Each failure must come from the expected step. Several can share one run where they hit different steps.
+
+Part A is **stable** when these controls behave and ten consecutive normal runs have no failure without a known cause. Record the time of every step in those runs: that is the baseline without a cache.
+
+## The workspace gate
+
+`workspace-gate` is the only check proposed as required. It covers only the new workspace workflow, so WebKit cannot block it.
+
+**How it decides.** It lists the jobs it expects, and it reads each job's result and the classification from part B:
+
+| Situation | Gate |
+|---|---|
+| Every job that had to run succeeded | Pass |
+| A job was skipped, and the classification says it may be | Pass, and the summary names the skip |
+| A job was skipped, but had to run | **Fail** |
+| A job failed, timed out or was cancelled | **Fail** |
+| The classification failed or gave no valid answer | **Fail** |
+| An expected job is missing from the workflow | **Fail** |
+
+**GitHub rules behind this design** ([required checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks), [contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)):
+
+- A required check accepts `success`, `skipped` and `neutral`. **A skipped gate would therefore pass.** So the gate runs with `if: always()`. GitHub usually suggests `!cancelled()`, but that would skip the gate when a run is cancelled. The gate has no checkout and a short time limit, so it cannot hang.
+- A workflow skipped by a path filter leaves its required check pending for ever. So `workspace.yml` has no `paths` filter; only jobs are skipped.
+- A job result is `success`, `failure`, `cancelled` or `skipped`, and the gate accepts nothing else.
+
+**Acceptance:** show each row of the table once with a temporary change, including a manually cancelled run.
+
+## Required-check enforcement (step 6, a later proposal)
+
+Checked on 2026-12-19, read-only. Nothing was changed.
+
+- `main` already has an active ruleset. It requires pull requests and blocks deletion and force-pushes. It requires no status checks.
+- Rulesets support required status checks, and can accept a check only from a chosen app.
+- The GitHub account used for this work has no admin access, so the **repository owner** must make the change. That account also cannot see whether the ruleset has bypass rules.
+
+Proposal for that step: add one rule to the existing ruleset that requires `workspace-gate`, only from the GitHub Actions app. Do not require branches to be up to date at first: every merge would force new runs of the slow existing suites in other pull requests. The full run on `main` catches conflicts between merged changes. The owner checks the bypass list at the same time.
+
+Order: merge part B, see the gate report on at least one pull request of each kind, then ask for approval. Open pull requests without the workflow must first merge `main`.
 
 ## Part B: path filters
 
-**Risk to avoid:** a skipped workflow looks the same as a missing one. So workflows always start, and a first job decides which jobs run.
+**Before:** part A is stable. The workflows always start, and a first `changes` job decides which other jobs run.
 
-- **Closed by default:** a path that no rule knows runs everything.
-- **`main` and manual runs** always run everything.
-- **The decision job fails** → everything runs.
-- **One final job** always runs and reports one result. It is green only if every job that should have run passed, and a skip was intended. Use it if a required check is ever added; today `main` requires pull requests but no checks.
-- **The secret scan always runs**, for every change. Today it is a step of the `backend` job, so it must become its own job first.
+| Change | Documentation check | Workspace checks | Laravel, Vue and clean setup |
+|---|---|---|---|
+| Only documentation: `planning/**`, or Markdown outside `src/` | Yes | No | No |
+| `apps/**`, `packages/**`, `scripts/**`, root manifest, catalog, lockfile, Turbo or formatting configuration | If Markdown changed | Yes, complete | No |
+| `src/**`, Compose files | If Markdown changed | No | Yes, complete |
+| `.github/**`, `.gitignore`, or **any path without a rule** | Yes | Yes | Yes |
+| `main` and manual runs | Yes | Yes | Yes |
 
-| Change | Workspace job | Laravel, Vue and clean setup |
-|---|---|---|
-| `apps/**`, `packages/**`, root workspace files, `scripts/**` | Yes | No |
-| `src/**`, Compose files | No | Yes |
-| `.github/**`, or any unknown path | Yes | Yes |
-| Only `planning/**` or other Markdown outside `src/` | No | No |
+- **The secret scan always runs.** It becomes a small job of its own in `workspace.yml` and counts in the gate. The existing step in `backend` also stays.
+- **Mixed changes** run the checks of every row they touch. One source file is enough to stop a change from counting as documentation only.
+- **Markdown inside `apps/`, `packages/` or `src/`** counts as source.
+- **Renames** count as a deletion and an addition, so both paths are classified.
+- **If classification fails,** the existing jobs run in full and the gate fails.
 
-If a pull request matches several rows, it runs all of their jobs.
+**Documentation check.** There is none today. Proposal: a small script without dependencies that checks relative links and heading anchors. A trial over 216 Markdown files found 10 broken links, all in four older handoff documents that point to `mockup/v2/`, which is not in the repository. List those ten as known exceptions, so that new ones fail.
 
-**Acceptance:** the three test changes from the [roadmap](roadmap.md), plus a mixed change, an unknown path, a renamed file moved from `src/` to `apps/`, and a deleted file.
+**Full validation of `main`.** The existing workflows say that runs on `main` are never cancelled. That is true only for a run in progress. GitHub keeps one waiting run per group and cancels an older waiting one. On 2026-12-19 the run for cyrusmanatad/prm#206 (`63fa07e`) was cancelled this way, before any job started, when #208 was merged. Proposal: `workspace.yml` gives every push to `main` its own group from the start. For the two existing workflows, part B adds GitHub's `queue: max` setting, so waiting runs queue instead.
 
-Not proposed now: Turbo's `--affected`. With six small packages it saves seconds and adds a way to miss a check. The roadmap mentions affected runs, so this needs approval.
+**Acceptance.** The classifier is a script with unit tests, plus temporary pull requests for the main cases:
+
+| Control | Expected |
+|---|---|
+| Only `planning/` | Existing suites and workspace checks skipped; gate passes |
+| Only an app file; only a `src/` file | Only the matching checks |
+| Documentation and one source file | Not documentation only |
+| Lockfile, catalog, `packages/`, Node or pnpm version | Complete workspace checks |
+| Workflow file, or an unknown path | Everything |
+| File moved from `src/` to `apps/`; deleted file | Both sides classified |
+| Empty or failed change list | Everything runs; gate fails |
 
 ## Part C: WebKit investigation
 
-**Nothing is fixed here until the cause is known.** No weaker assertions, skipped tests or higher limits without evidence.
+**Approved as an independent investigation.** It does not delay parts A and B or the rebuild. Nothing is fixed until the cause is known. All browser coverage stays: no weaker assertions, skipped tests, repeated reruns or higher limits without evidence.
 
 ### What the data shows
 
@@ -82,39 +165,46 @@ Finished `clean-setup` jobs in the latest 22 completed runs, 2026-12-16 to 2026-
 
 These failures mix timeouts and test failures. Only the runs in [Phase 2 evidence](phase-2-evidence.md#webkit-instability) were read in detail.
 
-In nine WebKit logs, the median test took 7.0 to 7.5 s in the four runs that finished, and 10.3 to 11.1 s in the five that timed out. The slowdown is spread across the suite, not caused by one stuck test. Chromium jobs also fall into a faster group (about 18 minutes) and a slower one (about 22).
+In the first nine WebKit logs read, the median test took 7.0 to 7.5 s in the four runs that finished, and 10.3 to 11.1 s in the five that timed out. The slowdown is spread across the suite, not caused by one stuck test. Chromium jobs also fall into a faster group (about 18 minutes) and a slower one (about 22).
+
+The `main` run at `fa8cb28` (cyrusmanatad/prm#205) passed all five jobs with the same application code, but only just: the WebKit tests took 14.3 and 14.7 of the 15 minutes allowed. A pass can therefore be a matter of seconds.
 
 ### Hypotheses, not conclusions
+
+A slower runner does not explain every failure.
 
 | Category | Evidence so far | Next check |
 |---|---|---|
 | Runner resources | Fits the even slowdown, also in Chromium | Record CPU model, core count, memory and load per job; compare with duration |
-| Execution timeout | 900 s leaves little room: good runs need 12.0 to 12.4 minutes | Work out the limit the slower group would need |
+| Execution timeout | 900 s leaves little room: passing runs took 12.0 to 14.7 minutes | Work out the limit the slower group would need |
 | Test synchronization | The account-menu failure happened in a **fast** run, so a slow runner does not explain it | Repeat that test and the contacts test alone in WebKit, at normal and limited CPU |
 | Application failure | Not excluded for either test | Trace of a failing run; compare with Chromium |
 
 ### Steps
 
-1. Add diagnostics only: machine details, time per test, and a trace kept on failure. The data is synthetic, but the repository is public, so check the traces for session cookies first.
+1. Add diagnostics only: machine details and time per test. Traces can hold session cookies and artifacts of a public repository can be downloaded by others, so decide where traces go before recording any. Keep copied logs outside the repository.
 2. Collect about ten runs from normal work. Do not rerun jobs only to get samples.
 3. Report the cause for each category, then propose fixes for approval.
 
 Options to judge then, not now: split WebKit into two halves, or stop repeating the same PHP suites in all four jobs (about 4 of each job's minutes). Both keep every test.
 
-Until then, a timeout stays a failed check. Each merge with one needs its own approval.
+Until then the existing policy stays: a timeout is a failed check, and each merge with one needs its own approval.
 
 ## Cost
 
-| | Now, per pull request | After A | After B |
+| Pull request | Now | After A | After B |
 |---|---|---|---|
-| Laravel and Vue change | About 90 runner minutes | Plus the workspace job | About the same as now |
-| Workspace change | About 90, checking none of it | Plus the workspace job | Only the workspace job and the secret scan |
-| Documentation only | About 90 | Plus the workspace job | Only the secret scan |
+| Laravel or Vue | About 90 runner minutes | Plus the workspace job | About 90, plus small jobs |
+| Workspace | About 90, checking none of it | Plus the workspace job | The workspace job and small jobs |
+| Documentation only | About 90 | Plus the workspace job | Small jobs only |
 
-## Decisions needed
+## Open points
 
-1. Approve part A as described, with no cache at first.
-2. Approve leaving out `--affected` for now.
-3. Documentation-only pull requests skip the test suites after part B.
-4. Run part C separately, without blocking the rebuild.
-5. Whether to make the final check from part B required on `main`. Recommended once WebKit is stable; before that it would block merges at random.
+**Assumption / Open:**
+
+1. "Stable" for part A means the controls pass and ten consecutive runs have no unexplained failure.
+2. Part B may add `queue: max` to the two existing workflows. Merges close together then take longer to finish on `main`.
+3. Part B may list the ten known broken links as exceptions instead of editing the old handoffs.
+4. Part C needs a private place for traces before any are recorded.
+
+Only the first affects part A.

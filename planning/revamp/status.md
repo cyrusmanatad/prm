@@ -24,7 +24,7 @@ Updated: 2026-12-19. This is the starting point for the rebuild. Plan and decisi
 | 2.1 Workspace foundation | Done: merged in cyrusmanatad/prm#205 (`fa8cb28`) |
 | 2.2 Shared configuration | Done: merged in cyrusmanatad/prm#206 (`63fa07e`) with a [CI exception](phase-2-evidence.md#ci-exception-for-cyrusmanatadprm206) for that pull request only |
 | 2.3 Minimal `apps/prm` and `apps/web` | Integrated and validated locally (`28f4a31`); the user previews it before any push. [Size baselines](phase-2-evidence.md#task-23-initial-size-baselines) |
-| 2.4 Workspace CI and path filters | Not started; waits for the user. Path filters in their own pull request. [Proposal](task-2-4-ci-plan.md), including the WebKit investigation |
+| 2.4 Workspace CI and path filters | [Design approved with conditions](task-2-4-ci-plan.md) 2026-12-19. Not started: needs cyrusmanatad/prm#207 merged and implementation authorization |
 | 2.5 Agent instructions, hooks and rules | Not started; waits for the user |
 
 **Also authorized:** a written Level 3 plan for task 5.1, without code.
