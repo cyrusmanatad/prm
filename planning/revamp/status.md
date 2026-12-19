@@ -21,17 +21,17 @@ Updated: 2026-12-19. This is the starting point for the rebuild. Plan and decisi
 
 | Phase 2 task | Status |
 |---|---|
-| 2.1 Workspace foundation | Authorized 2026-12-19; next |
-| 2.2 Shared configuration | Authorized; after 2.1 is reviewed |
-| 2.3 Minimal `apps/prm` and `apps/web` | Authorized; after 2.2 |
-| 2.4 Workspace CI and path filters | Authorized; path filters in their own pull request |
-| 2.5 Agent instructions, hooks and rules | Authorized |
+| 2.1 Workspace foundation | Done: merged in cyrusmanatad/prm#205 (`fa8cb28`) |
+| 2.2 Shared configuration | Done: merged in cyrusmanatad/prm#206 (`63fa07e`) with a [CI exception](phase-2-evidence.md#ci-exception-for-cyrusmanatadprm206) for that pull request only |
+| 2.3 Minimal `apps/prm` and `apps/web` | Integrated and validated locally (`28f4a31`); the user previews it before any push. [Size baselines](phase-2-evidence.md#task-23-initial-size-baselines) |
+| 2.4 Workspace CI and path filters | Not started; waits for the user. Path filters in their own pull request. Includes the [WebKit investigation](phase-2-evidence.md#investigation-item-for-task-24) |
+| 2.5 Agent instructions, hooks and rules | Not started; waits for the user |
 
 **Also authorized:** a written Level 3 plan for task 5.1, without code.
 
 **Not authorized:** Laravel, Vue or database changes, task 5.1 code (needs G2 and its own approval), Phases 3–5, merging spike code, and staging, production or deployment changes. Each push, pull request and merge needs approval.
 
-**`main` (2026-12-19):** `8cbdfdc`, the merge of cyrusmanatad/prm#203. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
+**`main` (2026-12-19):** `63fa07e`, the merge of cyrusmanatad/prm#206. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
 
 ## Outstanding validation gaps
 
@@ -69,5 +69,6 @@ Updated: 2026-12-19. This is the starting point for the rebuild. Plan and decisi
 | [baseline-evidence](baseline-evidence.md) | Test and runtime results before the rebuild | F1 |
 | [spikes-evidence](spikes-evidence.md) | Feasibility spike results | 1.5–1.8 |
 | [phase-1-feasibility-report](phase-1-feasibility-report.md) | Verdicts, recommendations, risks, gates and G1 criteria | 1.9 |
+| [phase-2-evidence](phase-2-evidence.md) | CI exception, WebKit instability, size baselines | 2.2–2.4 |
 
 Section A3 of the plan is decision D51.

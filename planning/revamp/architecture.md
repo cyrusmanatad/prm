@@ -120,6 +120,16 @@ export const leadKeys = {
 - **Loading:** route loaders call `ensureQueryData`; skeletons appear after 150 ms.
 - **Lists:** one adapter maps the four backend formats to `{items, page|cursor, total?}`. Use numbered or next/previous paging, not infinite scroll.
 
+**Confirmed (2026-12-19): requirements for the HTTP client.** They apply when the client is built, not in task 2.3.
+
+- **Network errors:** the client raises its own typed error for them. A programming error must not cause a retry. The 2.3 placeholder treats every `TypeError` as a network failure, so this rule must change with the client.
+- **Offline writes:** fail immediately by default. TanStack Query's default holds the write and sends it on reconnect.
+- **Writes:** no automatic retry by default.
+- **Cancellation and timeout:** pass the request's cancel signal, and apply the approved 20 s timeout.
+- **Diagnostics:** each request has an ID, and production errors can be diagnosed without showing details to the user.
+
+**Assumption / Open:** whether a read retries after a timeout. The 2.3 placeholder does not retry.
+
 ## C8. Forms, tables, errors, performance
 
 - **Forms:** shared field components link label, hint and error. Zod checks format only; Laravel 422 errors map to fields, with a focused summary for the rest. All editors get the same unsaved-changes guard.
