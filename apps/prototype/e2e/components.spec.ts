@@ -814,9 +814,12 @@ test('every part of a layer can be reached at 400% zoom', async ({ page }) => {
     }
 });
 
-test('with text at 200% no new part is wider than its place', async ({ page }) => {
+test('with text at 200% no new part is wider than its place', async ({ page }, { project }) => {
     await open(page);
     await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
+    if (project.name === 'phone') {
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    }
     for (const id of ['fields', 'choices', 'form', 'tables', 'confirmation', 'states']) {
         const section = page.locator(`#${id}`);
         expect(await section.evaluate((node) => node.scrollWidth - node.clientWidth), id).toBeLessThanOrEqual(0);

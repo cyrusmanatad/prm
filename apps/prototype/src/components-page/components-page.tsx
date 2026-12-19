@@ -45,7 +45,7 @@ export function ComponentsPage() {
 
     return (
         <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
-            <header className="sticky top-0 z-40 flex items-center justify-between gap-4 border-b border-border bg-background px-5 py-2 lg:h-dvh lg:flex-col lg:overflow-y-auto lg:items-stretch lg:justify-start lg:gap-10 lg:border-r lg:border-b-0 lg:px-6 lg:py-8">
+            <header className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-5 py-2 lg:h-dvh lg:flex-col lg:flex-nowrap lg:overflow-y-auto lg:items-stretch lg:justify-start lg:gap-10 lg:border-r lg:border-b-0 lg:px-6 lg:py-8">
                 <Link to="/" aria-label="WeavDash prototype, start page" className="rounded-sm">
                     <Wordmark />
                 </Link>
