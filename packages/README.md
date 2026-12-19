@@ -1,10 +1,10 @@
 # Shared packages
 
-| Package                       | Use                                                                        |
-| ----------------------------- | -------------------------------------------------------------------------- |
-| `@weavdash/typescript-config` | `./base`; `./react` for Vite apps and React packages; `./nextjs`           |
-| `@weavdash/eslint-config`     | `./base`; `./react` for Vite apps and React packages; `./nextjs`           |
-| `@weavdash/ui`                | The design system: `./styles.css` and one path for each control, see below |
+| Package                       | Use                                                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `@weavdash/typescript-config` | `./base`; `./react` for Vite apps and React packages; `./nextjs`                                               |
+| `@weavdash/eslint-config`     | `./base`; `./react` for Vite apps and React packages; `./nextjs`                                               |
+| `@weavdash/ui`                | The design system: `./styles.css` and one path for each control, see below and its [usage rules](ui/README.md) |
 
 ## Conventions
 
@@ -20,6 +20,8 @@
 ESLint checks the import rules, and `pnpm check:workspace` checks the manifests and the test conventions. Neither sees CSS `@import` paths or file names built at run time.
 
 ## Using the design system
+
+Which part to use, and how, is in the [usage rules](ui/README.md).
 
 An app has one style sheet with `@import '@weavdash/ui/styles.css';` and the Tailwind plugin for Vite or PostCSS. That brings Tailwind, the fonts, the tokens and the element defaults.
 

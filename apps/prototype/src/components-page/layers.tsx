@@ -1,6 +1,7 @@
 import { Button } from '@weavdash/ui/button';
 import {
     Dialog,
+    DialogBody,
     DialogClose,
     DialogContent,
     DialogDescription,
@@ -19,6 +20,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@weavdash/ui/dropdown-menu';
+import { Field } from '@weavdash/ui/field';
 import { Input } from '@weavdash/ui/input';
 import {
     Sheet,
@@ -32,7 +34,7 @@ import {
     SheetTrigger,
 } from '@weavdash/ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@weavdash/ui/tooltip';
-import { Archive, Bell, ChevronDown, Copy, Pencil, Trash2 } from 'lucide-react';
+import { Archive, Bell, ChevronDown, Copy, Pencil, Send } from 'lucide-react';
 import { useState } from 'react';
 import { Group, Section } from './section';
 
@@ -49,8 +51,11 @@ export function Layers() {
                     <SortMenu />
                 </div>
             </Group>
-            <Group title="Dialog" note="For a decision. It names what is affected, and Cancel comes first.">
-                <RemoveDialog />
+            <Group title="Dialog" note="For a decision. The title and the actions stay in place when the text is long.">
+                <div className="flex flex-wrap gap-3">
+                    <SendDialog />
+                    <TermsDialog />
+                </div>
             </Group>
             <Group
                 title="Sheet"
@@ -77,7 +82,7 @@ export function Layers() {
 
 /** Two of the items open a layer, which then has no trigger of its own: the focus goes back to the menu's button. */
 function ActionsMenu() {
-    const [layer, setLayer] = useState<'remove' | 'remind' | null>(null);
+    const [layer, setLayer] = useState<'send' | 'remind' | null>(null);
     const close = () => setLayer(null);
     return (
         <>
@@ -106,14 +111,14 @@ function ActionsMenu() {
                         Archive
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="danger" onSelect={() => setLayer('remove')}>
-                        <Trash2 aria-hidden="true" />
-                        Remove lead
+                    <DropdownMenuItem onSelect={() => setLayer('send')}>
+                        <Send aria-hidden="true" />
+                        Send pitch
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
-            <Dialog open={layer === 'remove'} onOpenChange={close}>
-                <RemoveContent />
+            <Dialog open={layer === 'send'} onOpenChange={close}>
+                <SendContent />
             </Dialog>
             <Sheet open={layer === 'remind'} onOpenChange={close}>
                 <ReminderContent />
@@ -148,24 +153,24 @@ function SortMenu() {
     );
 }
 
-function RemoveDialog() {
+function SendDialog() {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <Button variant="secondary">Remove lead</Button>
+                <Button variant="secondary">Send pitch</Button>
             </DialogTrigger>
-            <RemoveContent />
+            <SendContent />
         </Dialog>
     );
 }
 
-function RemoveContent() {
+function SendContent() {
     return (
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>Remove Fern & Field?</DialogTitle>
+                <DialogTitle>Send the pitch to Fern & Field?</DialogTitle>
                 <DialogDescription>
-                    The lead, its 4 notes and its reminder are deleted. This cannot be undone.
+                    It goes to ines@fernandfield.example now, and the lead moves to Pitched.
                 </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -173,10 +178,56 @@ function RemoveContent() {
                     <Button variant="secondary">Cancel</Button>
                 </DialogClose>
                 <DialogClose asChild>
-                    <Button variant="danger">Remove lead</Button>
+                    <Button>Send pitch</Button>
                 </DialogClose>
             </DialogFooter>
         </DialogContent>
+    );
+}
+
+const TERMS = [
+    ['What you make', 'Three recipe videos of 60 to 90 seconds, and six photographs for the Harbour Lane shop.'],
+    ['When', 'The first video by 12 March. The others follow two and four weeks later.'],
+    ['Review', 'Harbour Lane answers within five working days and may ask for one round of changes to each video.'],
+    ['Where it is shown', 'On your channels, and in the Harbour Lane shop and newsletter for twelve months.'],
+    ['Payment', '€3,200.00 in two parts: half when both sides agree, half when the last video is online.'],
+    ['Other coffee brands', 'You show no other coffee brand from the first video until 30 days after the last one.'],
+    ['Labels', 'Each video and each post says that it was paid for, in words and at the start.'],
+    ['If plans change', 'Either side may end this in writing. Work that is finished by then is paid.'],
+] as const;
+
+/** Text only, so the part that scrolls takes the focus itself. */
+function TermsDialog() {
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="secondary">Read the agreement</Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Agreement with Harbour Lane Coffee</DialogTitle>
+                    <DialogDescription>Draft 2, sent by Tomas on 18 February.</DialogDescription>
+                </DialogHeader>
+                <DialogBody tabIndex={0} role="region" aria-label="Text of the agreement">
+                    <dl className="flex flex-col gap-4 text-sm">
+                        {TERMS.map(([name, text]) => (
+                            <div key={name}>
+                                <dt className="font-semibold">{name}</dt>
+                                <dd className="mt-0.5 text-foreground-soft">{text}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </DialogBody>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button variant="secondary">Ask for a change</Button>
+                    </DialogClose>
+                    <DialogClose asChild>
+                        <Button>Accept the draft</Button>
+                    </DialogClose>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -199,14 +250,12 @@ function ReminderContent() {
                 <SheetDescription>Fern & Field</SheetDescription>
             </SheetHeader>
             <SheetBody className="flex flex-col gap-5">
-                <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                    What to do
-                    <Input defaultValue="Send dates for March" autoComplete="off" className="font-normal" />
-                </label>
-                <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                    On
-                    <Input type="date" defaultValue="2027-03-04" className="font-normal" />
-                </label>
+                <Field label="What to do">
+                    <Input defaultValue="Send dates for March" autoComplete="off" />
+                </Field>
+                <Field label="On">
+                    <Input type="date" defaultValue="2027-03-04" />
+                </Field>
             </SheetBody>
             <SheetFooter>
                 <SheetClose asChild>
