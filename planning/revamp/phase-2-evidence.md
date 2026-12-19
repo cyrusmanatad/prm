@@ -117,6 +117,14 @@ On a normal cancel GitHub checks each running job's `if` again, and `always()` k
 | Playwright prints the text of test errors in the job log, outside the sanitized summary | Any browser test that signs in |
 | The pinned checkout and setup-node actions target Node 20, and GitHub runs them on Node 24 | Nothing now; update them as maintenance |
 
+## Task 2.4, part B1: cyrusmanatad/prm#212
+
+Merged on 2026-12-19 as `66c8e13`, with a merge commit. All 11 checks passed on the first attempt. New: the `links` job (10 s) and the `secrets` job (17 s), both required by the gate.
+
+**Normal runs 4 to 7,** all successful on the first attempt: [#211](https://github.com/cyrusmanatad/prm/actions/runs/50468963270), [`main` at `ccc6d52`](https://github.com/cyrusmanatad/prm/actions/runs/50470349402), [#212](https://github.com/cyrusmanatad/prm/actions/runs/50473929532) and [`main` at `66c8e13`](https://github.com/cyrusmanatad/prm/actions/runs/50476729881). That is 7 of the 10 needed before the required check is proposed.
+
+**Concurrency on `main`:** the frontend workflow was started by hand ([run](https://github.com/cyrusmanatad/prm/actions/runs/50476740134)) 7 s after its [run for the merge](https://github.com/cyrusmanatad/prm/actions/runs/50476729761). Both ran at the same time and passed. The backend workflow has the same rule and was not tested separately.
+
 ## WebKit instability
 
 It also occurs on `main`. **The root cause is not confirmed.**
@@ -136,6 +144,10 @@ It also occurs on `main`. **The root cause is not confirmed.**
 | [#209, `91edb21`](https://github.com/cyrusmanatad/prm/actions/runs/50446013313) | Both WebKit jobs | Timeout, none failed before the cutoff |
 | #209, `bcbe15d` | Both WebKit jobs | Passed |
 | [`main` at `36989a2`](https://github.com/cyrusmanatad/prm/actions/runs/50465373175) | webkit-desktop | Timeout after test 80 of 84, none failed before the cutoff. The other four jobs passed; webkit-mobile took 14.2 minutes |
+| [#211](https://github.com/cyrusmanatad/prm/actions/runs/50468963115) | webkit-mobile | Timeout. The other four jobs passed |
+| [`main` at `ccc6d52`](https://github.com/cyrusmanatad/prm/actions/runs/50470349468) | Both WebKit jobs | Passed |
+| [#212](https://github.com/cyrusmanatad/prm/actions/runs/50473929522) | Both WebKit jobs | Passed |
+| [`main` at `66c8e13`](https://github.com/cyrusmanatad/prm/actions/runs/50476729787) | webkit-mobile | Timeout, with the same files as #212. The other four jobs passed |
 
 Runs that finish take 12.0 to 14.7 minutes of the 15 allowed. All three failed tests passed in another run of the same commit or the same application code. GitHub keeps the raw logs for seven days; private copies are kept outside the repository.
 

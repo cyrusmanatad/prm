@@ -19,7 +19,12 @@ env:
   NEXT_TELEMETRY_DISABLED: '1'
   TURBO_TELEMETRY_DISABLED: '1'
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
   workspace:
+    # Skipped only when the changed files surely do not need it. If that is unknown, it runs.
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.workspace != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -101,6 +106,7 @@ jobs:
           path: ${{ runner.temp }}/browser-summary.json
           retention-days: 7
           if-no-files-found: ignore
+  # Runs for every change, because moving or deleting any file can break a link.
   links:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -113,7 +119,7 @@ jobs:
           node-version: '24.18.0'
       - name: Check links and headings in Markdown files
         run: node scripts/check-links.mjs
-  # Runs for every change. The backend job has the same scan, but path filters will be able to skip that job.
+  # Runs for every change. The backend job has the same scan, but that job can be skipped.
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -126,26 +132,36 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 src/scripts/test-secret-exceptions.py
           PYTHONDONTWRITEBYTECODE=1 python3 src/scripts/test-source-links.py
           python3 src/scripts/check-secrets.py
+  # The same script is in all three workflows; scripts/workflow-gates.test.mjs compares them.
   # The one check meant to be required. GitHub accepts a skipped required check, so this job must never be
   # skipped: always() and not !cancelled(), which would skip it when the run is cancelled.
   workspace-gate:
     if: ${{ always() }}
-    needs: [workspace, links, secrets]
+    needs: [changes, workspace, links, secrets]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
       - name: Require every expected job to succeed
         env:
-          EXPECTED: workspace links secrets
+          EXPECTED: changes workspace links secrets
+          MAY_SKIP: workspace
+          SUITE: workspace
           NEEDS: ${{ toJSON(needs) }}
         run: |
           read -ra jobs <<< "$EXPECTED"
           test "${#jobs[@]}" -gt 0 || { echo "No job is expected."; exit 1; }
           failed=0
+          # A job may be skipped only if it is listed, and only if the classification succeeded and said so.
+          needed="$(jq -r --arg suite "$SUITE" '.changes.outputs[$suite] // "missing"' <<< "$NEEDS")" || needed=unreadable
+          case "$needed" in true|false) ;; *) echo "The classification gave no valid answer."; failed=1 ;; esac
           for job in "${jobs[@]}"; do
             result="$(jq -r --arg job "$job" '.[$job].result // "missing"' <<< "$NEEDS")" || result=unreadable
             echo "$job: $result"
+            if [[ " $MAY_SKIP " == *" $job "* && "$result $needed" == "skipped false" ]]; then
+              echo "The changed files do not need it."
+              continue
+            fi
             test "$result" = success || failed=1
           done
           exit "$failed"

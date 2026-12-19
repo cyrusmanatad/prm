@@ -24,7 +24,7 @@ Updated: 2026-12-19. This is the starting point for the rebuild. Plan and decisi
 | 2.1 Workspace foundation | Done: merged in cyrusmanatad/prm#205 (`fa8cb28`) |
 | 2.2 Shared configuration | Done: merged in cyrusmanatad/prm#206 (`63fa07e`) with a [CI exception](phase-2-evidence.md#ci-exception-for-cyrusmanatadprm206) for that pull request only |
 | 2.3 Minimal `apps/prm` and `apps/web` | Done: merged in cyrusmanatad/prm#207 (`993d961`). [Results and size baselines](phase-2-evidence.md#task-23-merge-cyrusmanatadprm207) |
-| 2.4 Workspace CI and path filters | [Plan approved](task-2-4-ci-plan.md). **Part A done:** merged in cyrusmanatad/prm#209 (`36989a2`); [13 hosted controls passed and 3 of 3 normal runs](phase-2-evidence.md#task-24-part-a-cyrusmanatadprm209). [Part B](task-2-4-ci-plan.md#part-b-path-filters) is split: B1 (links, secret scan, concurrency) is implemented on a local branch; B2 (path filters) and part C are not started |
+| 2.4 Workspace CI and path filters | [Plan approved](task-2-4-ci-plan.md). **Part A done:** merged in cyrusmanatad/prm#209 (`36989a2`); [13 hosted controls passed and 3 of 3 normal runs](phase-2-evidence.md#task-24-part-a-cyrusmanatadprm209). [Part B](task-2-4-ci-plan.md#part-b-path-filters) is split: B1 (links, secret scan, concurrency) is merged in cyrusmanatad/prm#212 (`66c8e13`); B2 (path filters) is implemented on a local branch. Part C not started |
 | 2.5 Agent instructions, hooks and rules | Not started; waits for the user |
 
 **Also authorized:** a written Level 3 plan for task 5.1, without code.
