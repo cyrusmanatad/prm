@@ -1,9 +1,10 @@
 # Shared packages
 
-| Package                       | Use                                                              |
-| ----------------------------- | ---------------------------------------------------------------- |
-| `@weavdash/typescript-config` | `./base`; `./react` for Vite apps and React packages; `./nextjs` |
-| `@weavdash/eslint-config`     | `./base`; `./react` for Vite apps and React packages; `./nextjs` |
+| Package                       | Use                                                                 |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `@weavdash/typescript-config` | `./base`; `./react` for Vite apps and React packages; `./nextjs`    |
+| `@weavdash/eslint-config`     | `./base`; `./react` for Vite apps and React packages; `./nextjs`    |
+| `@weavdash/ui`                | `./button`, an unstyled sample. The design system starts in Phase 3 |
 
 ## Conventions
 
@@ -28,3 +29,5 @@ export { react as default } from '@weavdash/eslint-config/react';
 ```
 
 Lint rules use type information, so every TypeScript file, including tool configuration, must be in a `tsconfig.json`.
+
+`./react` and `./nextjs` include the Rules of Hooks; a missing effect dependency is an error. Next.js rules are not included: `@next/eslint-plugin-next` mostly concerns links, images, fonts and scripts, which the placeholder site does not have. Decide on it with the first real marketing pages (Phase 7).

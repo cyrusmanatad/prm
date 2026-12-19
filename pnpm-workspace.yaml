@@ -56,6 +56,8 @@ catalog:
   # Lint
   eslint: 10.16.0
   typescript-eslint: 8.75.0
+  # Approved with task 2.3.
+  eslint-plugin-react-hooks: 7.1.1
 
   # Formatting. Approved after G1, with task 2.2; the same version as src/.
   prettier: 3.9.7
