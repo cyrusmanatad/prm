@@ -1,6 +1,6 @@
 **Frontend rebuild baseline (2026-12-15):** [suite results, known failures and runtime checks at `pre-frontend-revamp`](revamp/baseline-evidence.md). Disposable local stack.
 
-**Frontend rebuild Phase 1 (2026-12-19):** [feasibility report](revamp/phase-1-feasibility-report.md), waiting for gate G1.
+**Frontend rebuild Phase 1 (2026-12-19):** [feasibility report](revamp/phase-1-feasibility-report.md). Gate G1 approved ([decision](shared/decisions.md#gate-g1-decision-2026-12-19)).
 
 **Frontend rebuild spike S1 (2026-12-18):** [API routing options A and C against a running disposable server, suites per option](revamp/spikes-evidence.md#s1-api-routing). [Evidence limitations](revamp/spikes-evidence.md#evidence-limitations), with the original raw results [recovered later](revamp/spikes-evidence.md#original-evidence-recovered). [Recovery build of option C](revamp/spikes-evidence.md#s1-recovery-option-c-foundation): 322 live checks pass, scan-pending denial confirmed.
 

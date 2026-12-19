@@ -159,6 +159,8 @@ export const leadKeys = {
 
 **Spike S4: compatibility — PASS (2026-12-18).** In a throwaway folder, install the exact set with strict peer checks, then run type check, lint, test and build for a small Vite app and a static Next app that share one `ui` package. Passed with no peer overrides, no ignored errors and working keyboard drag. Evidence: [S4 results](spikes-evidence.md#s4-dependency-set). Touch dragging passed later in emulated Chromium, only with `touch-action: none` on the item; no physical device was tested ([follow-up](spikes-evidence.md#follow-up-2026-12-18)).
 
+**Approved at gate G1 (2026-12-19):** exactly the [versions S4 tested](phase-1-feasibility-report.md#recommended-versions). Any other package is pinned and validated when it is introduced.
+
 **Upgrade conventions**
 - Exact versions in the pnpm catalog; one lockfile; frozen installs in CI; install scripts allowed by list only (allowlist in `pnpm-workspace.yaml`, not `package.json` — pnpm 11 ignores the `pnpm` key in `package.json`).
 - New releases wait seven days unless they fix a security issue.

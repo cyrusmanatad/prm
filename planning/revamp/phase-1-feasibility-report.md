@@ -1,6 +1,6 @@
 # Phase 1 feasibility report
 
-**Status:** complete, **waiting for your decision at gate G1**. Updated 2026-12-19. This report recommends; it approves nothing. R3 stays conditional, R13 stays proposed and the dependency set stays open until you decide. Details and raw-result references: [spikes-evidence](spikes-evidence.md).
+**Status:** complete. **Gate G1 was approved on 2026-12-19**, with R3, R13, the pinned set and the proposed gates; the binding record is [D51](../shared/decisions.md#gate-g1-decision-2026-12-19). The recommendations below are kept as they were reviewed. Approval accepts feasibility, not a permanent implementation. Details and raw-result references: [spikes-evidence](spikes-evidence.md).
 
 **How to read it.** *Confirmed* means observed in a recorded run. *Inferred* means concluded from code or indirect evidence. *Assumed* and *untested* are stated as such. All spikes used synthetic data on disposable local stacks, never staging.
 
@@ -132,6 +132,8 @@ Before day two, Node 24.15.0 and 24.18.0 gave identical results on the day-one f
 | Tests, lint | `vitest` 4.1.12; `msw` 2.15.0; `@playwright/test` 1.64.1; `eslint` 10.16.0; `typescript-eslint` 8.75.0 |
 | Types | `@types/react` 19.3.3; `@types/react-dom` 19.3.0; `@types/node` 24.13.6 |
 
+**Not covered:** packages the [architecture](architecture.md#c3-library-choices) plans but S4 did not test, such as Tiptap, Sonner, Lucide, `uqr`, further Radix components, the shadcn CLI, Testing Library, axe and Prettier. Pin and validate each when it is introduced.
+
 Keep TypeScript on 6.0.x while typescript-eslint requires below 6.1. Newer releases follow the seven-day rule in [C9](architecture.md#c9-dependency-policy).
 
 ## Recommendation for R3
@@ -206,18 +208,16 @@ Why: under A a signed link works through the hidden prefix unless a guard is rem
 | 5 | Strict install and all checks pass; exact versions listed | Met |
 | 6 | Failures, contradictions and limits recorded, none hidden | Met, for your review |
 | 7 | No unresolved security failure in a recommended option | Met in the spike code; the permanent code needs its own proof |
-| 8 | **You decide R3**, including its conditions | **Open** |
-| 9 | **You decide R13**, including the mandatory remediation | **Open** |
-| 10 | **You approve the pinned set** | **Open** |
-| 11 | **You accept the risks and the proposed gates**, or change them | **Open** |
+| 8 | **You decide R3**, including its conditions | **Approved 2026-12-19**: option C, all six conditions |
+| 9 | **You decide R13**, including the mandatory remediation | **Approved 2026-12-19**: remediated option 2, all seven conditions |
+| 10 | **You approve the pinned set** | **Approved 2026-12-19**, tested versions only |
+| 11 | **You accept the risks and the proposed gates**, or change them | **Approved 2026-12-19**; no security requirement is waived |
 
-Technical blockers for G1: none found. Criteria 8–11 are yours. Approving G1 does not approve R7 as final (G3), R9 (G2), R12 (G3), any staging or production change, or merging spike code.
+Technical blockers for G1: none found. Approving G1 does not approve R7 as final (G3), R9 (G2), R12 (G3), any staging or production change, or merging spike code.
 
 ## Recommended next phase
 
-Only after your G1 decision:
-
-1. **Record the decision.** Update D51, C6, C7, C9 and the roadmap. C6 still recommends A for the transition and task 10b.2 still contains the move to C; both change if you choose C.
+1. **Record the decision** in D51, C6, C7, C9 and the roadmap. Done with the G1 approval.
 2. **Phase 2, monorepo foundation**, tasks 2.1–2.5, with the approved versions. No Laravel or Vue change.
 3. **In parallel, a written Level 3 plan for task 5.1.** Planning only; code waits for G2.
 4. **Phase 3, design system**, then **Phase 4, prototype**, then gate G2.

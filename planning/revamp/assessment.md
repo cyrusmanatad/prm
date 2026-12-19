@@ -89,4 +89,4 @@ Manager and member are identical today, and every real membership is `owner`. Ac
 | **Assumption needing a spike** | Prefix or shared routing (S1); request-scoped workspace (S2); deterministic fixtures (S3); chosen dependency set (S4) |
 | **Defect reproduced** | Uploads above 2 MB fail; late response undoing a workspace switch |
 | **Suspected defect to reproduce** | Board totals covering one page; `BrandDashboard.vue` text saying incentives are unavailable (confirmed in source) |
-| **Decision needed** | R3, R7 (final), R9, R11, R12, R13 |
+| **Decision needed** | R7 (final), R9, R11, R12. R3 and R13 were approved at G1 (2026-12-19) |

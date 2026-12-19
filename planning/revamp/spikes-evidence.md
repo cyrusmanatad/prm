@@ -1,14 +1,14 @@
 # Frontend rebuild: feasibility spike evidence
 
-Results of Phase 1 spikes S1–S4 ([roadmap](roadmap.md#phase-1-decisions-baseline-and-feasibility)). Spike code stays on its own branch and is never merged; only findings are recorded here. Decisions R3 and R13 and the pinned dependency set stay open until gate G1. Summary and recommendations: [Phase 1 feasibility report](phase-1-feasibility-report.md).
+Results of Phase 1 spikes S1–S4 ([roadmap](roadmap.md#phase-1-decisions-baseline-and-feasibility)). Spike code stays on its own branch and is never merged; only findings are recorded here. **Gate G1 was approved on 2026-12-19**: R3, R13 and the pinned set are decided in [D51](../shared/decisions.md#gate-g1-decision-2026-12-19). Statements below that they are open, conditional or proposed date from before it. Summary and recommendations: [Phase 1 feasibility report](phase-1-feasibility-report.md).
 
 | Spike | Status |
 |---|---|
-| S1 API routing | Completed 2026-12-18 with [evidence limitations](#evidence-limitations). Original raw results [recovered later that day](#original-evidence-recovered); waiting for G1 |
+| S1 API routing | Completed 2026-12-18 with [evidence limitations](#evidence-limitations). Original raw results [recovered later that day](#original-evidence-recovered); accepted at G1 |
 | S1 recovery (option C foundation) | Passed 2026-12-18: [rebuilt and verified](#s1-recovery-option-c-foundation), including scan-pending refusal; local only |
-| S2 Workspace isolation | Run 2026-12-18. Option 1: **FAIL** (T2). Option 2, original: **FAIL** (wrong-workspace one-time link). Option 2, remediated: **PASS**. [Results](#s2-workspace-isolation); waiting for G1 |
-| S3 Contract generation | **Passed** 2026-12-19, on two calendar days and two computers. [Results](#s3-contract-generation); waiting for G1 |
-| S4 Dependency set | Passed 2026-12-18; results below; waiting for G1 |
+| S2 Workspace isolation | Run 2026-12-18. Option 1: **FAIL** (T2). Option 2, original: **FAIL** (wrong-workspace one-time link). Option 2, remediated: **PASS**. [Results](#s2-workspace-isolation); accepted at G1 |
+| S3 Contract generation | **Passed** 2026-12-19, on two calendar days and two computers. [Results](#s3-contract-generation); accepted at G1 |
+| S4 Dependency set | Passed 2026-12-18; results below; accepted at G1 |
 
 ## S1: API routing
 **Status:** completed, with [evidence limitations](#evidence-limitations); ready for the user's review at gate G1. **R3 stays conditional** until you decide it there. **Date:** 2026-12-18. **Scope:** [C6 spike S1](api-and-security.md#c6-laravel-integration), options A and C.

@@ -1,6 +1,6 @@
 # Frontend rebuild: overview
 
-**Confirmed (2026-12-15):** the user approved this plan. Conditional, provisional and deferred decisions stay open: see [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
+**Confirmed (2026-12-15):** the user approved this plan. R3 and R13 were approved at gate G1 on 2026-12-19. Provisional and deferred decisions stay open: see [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
 
 Start with [status](status.md) for progress and the list of files.
 
@@ -16,7 +16,7 @@ WeavDash is a creator–brand partner relationship platform on Laravel 13, Postg
 2. **Five gaps block any SPA** (B4): no session/bootstrap endpoint, no JSON path for admin step-up, redirect-only workspace entry, redirect-only Google and invitation steps, and a media-kit enquiry form that JSON clients cannot submit.
 3. **Errors have no machine-readable codes.** "Owner must pass MFA" and "operator must step up" return the same 403 text. Codes are required.
 4. **Keep the current login.** Same-origin session cookies and CSRF protection fit the SPA. No tokens, no new auth provider, and Sanctum is not needed.
-5. **The selected workspace is session-wide, and session saves can race.** Two tabs share it, and a slow response can undo a switch. Each database transaction is still consistent. The plan adds a server-checked header first and proposes request-scoped workspaces as the lasting fix (R13).
+5. **The selected workspace is session-wide, and session saves can race.** Two tabs share it, and a slow response can undo a switch. Each database transaction is still consistent. The fix is a request-scoped workspace (R13, approved at G1 with conditions).
 6. **No live Vue users exist.** Only staging runs, so cutover is a staging swap. Portals switch first; Vue admin stays at `/admin` until React admin is ready.
 
 ## A2. Recommended architecture
@@ -36,8 +36,7 @@ WeavDash is a creator–brand partner relationship platform on Laravel 13, Postg
 
 | Risk | Effect | Response |
 |---|---|---|
-| Prefix middleware behaves differently from assumed | API redesign | Spike S1 comes first; option C is the fallback |
-| Transitional routing becomes permanent | Hidden behaviour | Removal is part of 10b.2, not optional |
+| A path check is missed when routes are registered twice | A check fails open on `/api/app` | R3 conditions: replace every check, CI search, route sweep |
 | Request-scoped workspace misses a session read | Work in the wrong workspace | Single accessor, search check in CI, T1–T10, tenancy review |
 | Contract recording is not repeatable | Noisy or ignored checks | Spike S3 before relying on it |
 | Slice passes but later modules differ (files, public forms, finance) | Late surprises | First slice of each wave takes its least familiar pattern |
@@ -52,4 +51,4 @@ WeavDash is a creator–brand partner relationship platform on Laravel 13, Postg
 
 **Assumptions:** `weavdash.com` is available for the marketing site and `app.weavdash.com` for the app; the product name stays WeavDash; English only at launch; the three experiences remain; this machine can run one full disposable stack at a time (8 cores, 9 GB memory).
 
-**Blockers, by phase:** your approval (1), R3 and R13 at G1 (before 5.1), prototype approval (4), architecture approval (before 6), R12 at G3 (pilot planning), R11 (contact form only), marketing copy and legal text (7), production host and budget (after 10a).
+**Blockers, by phase:** your approval (1), R3 and R13 at G1 (approved 2026-12-19), plan and review of task 5.1 (before 5.1 starts and merges), prototype approval (4), architecture approval (before 6), R12 at G3 (pilot planning), R11 (contact form only), marketing copy and legal text (7), production host and budget (after 10a).
