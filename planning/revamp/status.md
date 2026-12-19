@@ -29,6 +29,8 @@ Updated: 2026-12-19. This is the starting point for the rebuild. Plan and decisi
 
 **Authorized 2026-12-19:** Phase 3 and tasks 4.1 to 4.3 in the order of the [execution plan](phase-3-execution-plan.md), as a prototype only.
 
+**Package 3A, design foundation (2026-12-19):** in review. Tokens, fonts, logo, both accents, the first seven controls and `apps/prototype` with the component page (`pnpm --filter @weavdash/prototype dev`, then `/components`). A UI review found six defects, all fixed. Checked in Chromium at 1440 and 390 px; not in WebKit, on real devices or with a screen reader. Open: CI does not run the browser tests of the prototype yet.
+
 **Also authorized:** a written Level 3 plan for task 5.1, without code.
 
 **Not authorized:** Laravel, Vue or database changes, task 5.1 code (needs G2 and its own approval), tasks 4.4 to 4.6, Phase 5, production screens, merging spike code, and staging, production or deployment changes. Each merge needs approval, and so does each push or pull request outside the branches named in the execution plan.
