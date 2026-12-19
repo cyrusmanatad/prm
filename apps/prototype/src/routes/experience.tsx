@@ -1,0 +1,44 @@
+import { createRoute, lazyRouteComponent, notFound, redirect } from '@tanstack/react-router';
+import { findArea } from '../app/navigation';
+import { isExperience, parseSearch } from '../app/view';
+import { rootRoute } from './root';
+
+/** The shell stays in place while the pages inside it change. The view is part of every address. */
+export const experienceRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/$experience',
+    validateSearch: parseSearch,
+    beforeLoad: ({ params }) => {
+        if (!isExperience(params.experience)) notFound({ throw: true });
+    },
+    component: lazyRouteComponent(() => import('../app/experience-frame'), 'ExperienceFrame'),
+});
+
+export const experienceIndexRoute = createRoute({
+    getParentRoute: () => experienceRoute,
+    path: '/',
+    beforeLoad: ({ params, search }) => {
+        redirect({ throw: true, to: '/$experience/$area', params: { ...params, area: 'home' }, search, replace: true });
+    },
+});
+
+const page = lazyRouteComponent(() => import('../app/page'), 'Page');
+
+const knownArea = ({ params }: { params: { experience: string; area: string } }) => {
+    if (!isExperience(params.experience) || !findArea(params.experience, params.area)) notFound({ throw: true });
+};
+
+export const areaRoute = createRoute({
+    getParentRoute: () => experienceRoute,
+    path: '/$area',
+    beforeLoad: knownArea,
+    component: page,
+});
+
+/** A record, or `new` for a form. */
+export const recordRoute = createRoute({
+    getParentRoute: () => experienceRoute,
+    path: '/$area/$record',
+    beforeLoad: knownArea,
+    component: page,
+});
