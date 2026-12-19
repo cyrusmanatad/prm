@@ -7,7 +7,7 @@ const merge = extendTailwindMerge({
         theme: {
             spacing: ['control'],
             shadow: ['float'],
-            animate: ['fade-in', 'fade-out', 'rise-in', 'slide-in', 'slide-out'],
+            animate: ['breathe', 'fade-in', 'fade-out', 'rise-in', 'slide-in', 'slide-out'],
         },
     },
 });
