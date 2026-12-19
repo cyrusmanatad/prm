@@ -113,7 +113,7 @@ On a normal cancel GitHub checks each running job's `if` again, and `always()` k
 
 | Limit | Needed before |
 |---|---|
-| A forced cancel was not tested | Making the gate a required check |
+| A forced cancel was not tested in part A. [Tested later](task-2-4-required-check.md#forced-cancel): the gate then reports nothing | Making the gate a required check |
 | Playwright prints the text of test errors in the job log, outside the sanitized summary | Any browser test that signs in |
 | The pinned checkout and setup-node actions target Node 20, and GitHub runs them on Node 24 | Nothing now; update them as maintenance |
 
@@ -154,11 +154,11 @@ Merged on 2026-12-19 as `43a6d0c`, with a merge commit, at the reviewed commit `
 - **Pass rule.** The verdict reads every job, the gate logs and the classifier's answer in all three workflows.
 - **Stand-ins.** The slow steps were one `echo`. The controls prove which jobs start and what the gates decide, not the suites themselves. A wait was added to `links` for controls 9 and 10.
 - **Cost:** 953 s of job time, 110 minutes with each job rounded up.
-- A forced cancel is still untested, and two close merges to `main` are still to be observed.
+- A forced cancel was [tested later](task-2-4-required-check.md#forced-cancel). Two close merges to `main` are still to be observed.
 
 ### Normal runs
 
-Run 8 is [#213](https://github.com/cyrusmanatad/prm/actions/runs/50479717798), successful on the first attempt. Run 9 is the merge, [`main` at `43a6d0c`](https://github.com/cyrusmanatad/prm/actions/runs/50482559357), also successful on the first attempt. That is 9 of the 10 needed before the required check is proposed.
+Run 8 is [#213](https://github.com/cyrusmanatad/prm/actions/runs/50479717798), successful on the first attempt. Run 9 is the merge, [`main` at `43a6d0c`](https://github.com/cyrusmanatad/prm/actions/runs/50482559357), also successful on the first attempt. Run 10 is [`main` at `4eddb8a`](https://github.com/cyrusmanatad/prm/actions/runs/50486316304), the merge of cyrusmanatad/prm#216, successful on the first attempt. **All 10 normal runs are reached**; the [required-check proposal](task-2-4-required-check.md) follows.
 
 From now on a pull request without workspace files skips the `workspace` job. Such a run is not counted, because it does not test the suite. Runs on `main` always run everything.
 
@@ -187,6 +187,7 @@ It also occurs on `main`. **The root cause is not confirmed.**
 | [`main` at `66c8e13`](https://github.com/cyrusmanatad/prm/actions/runs/50476729787) | webkit-mobile | Timeout, with the same files as #212. The other four jobs passed |
 | [#213](https://github.com/cyrusmanatad/prm/actions/runs/50479717718) | webkit-desktop | Timeout after test 80 of 84, none failed before the cutoff. The other four jobs passed |
 | [`main` at `43a6d0c`](https://github.com/cyrusmanatad/prm/actions/runs/50482559338) | webkit-mobile | Timeout after test 82 of 84, none failed before the cutoff. The other four jobs passed, and `backend-gate` failed as designed |
+| [`main` at `4eddb8a`](https://github.com/cyrusmanatad/prm/actions/runs/50486316296) | Both WebKit jobs | Timeout, after test 82 (mobile) and 80 (desktop) of 84, none failed before the cutoff. Only Markdown changed since `43a6d0c`. The other three jobs passed, and `backend-gate` failed as designed |
 
 Runs that finish take 12.0 to 14.7 minutes of the 15 allowed. All three failed tests passed in another run of the same commit or the same application code. GitHub keeps the raw logs for seven days; private copies are kept outside the repository.
 
