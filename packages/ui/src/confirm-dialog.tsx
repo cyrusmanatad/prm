@@ -24,6 +24,13 @@ const UNKNOWN = {
 
 type Failure = { title: string; text?: string; final?: boolean };
 
+/**
+ * How it ended. Nothing: it is done, and the dialog closes. Otherwise the dialog stays open and shows the message of the
+ * server. `final` means that trying again cannot help, such as after a version conflict; the message then says what to do
+ * instead. `reasonError` stands at the reason.
+ */
+export type ConfirmResult = void | { message: string; final?: boolean } | { reasonError: string };
+
 type ConfirmDialogProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -36,18 +43,18 @@ type ConfirmDialogProps = {
     /** Asks why. The answer is passed to `onConfirm`. */
     reason?: { label: string; hint?: string; required?: boolean };
     /**
-     * Does the work. It runs once at a time, and the dialog cannot be closed meanwhile. Resolve with nothing when it is
-     * done: the dialog closes. Resolve with the message of the server when it refused: the dialog stays open and shows
-     * it. A rejection means that the result is unknown, so the dialog offers no second try.
+     * Does the work and resolves with its result. It runs once at a time, and the dialog cannot be closed meanwhile. A
+     * rejection means that the result is unknown, so the dialog offers no second try.
      */
-    onConfirm: (reason: string) => Promise<string | void>;
+    onConfirm: (answer: { reason: string }) => Promise<ConfirmResult>;
     /** The focus returns to the control that opened the dialog. If the action removed that control, move it here. */
     onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus'];
 };
 
 /**
- * Asks before something is destroyed or someone loses access. Do not use it for saving, for leaving a page or for what
- * can be undone. Keep it outside forms and menus, and open it by state.
+ * Asks before something is destroyed, someone loses access or shared content goes offline, even if it can be published
+ * again. That includes a save that unpublishes it. Do not use it for other saves, for leaving a page or for what can be
+ * undone. Keep it outside forms and menus, and open it by state.
  */
 export function ConfirmDialog({ open, onOpenChange, onCloseAutoFocus, ...props }: ConfirmDialogProps) {
     const busyRef = useRef(false);
@@ -91,7 +98,8 @@ function Question({
 }) {
     const reasonId = useId();
     const [text, setText] = useState('');
-    const [missing, setMissing] = useState(false);
+    // An object, so that the same error counts again when it is found again.
+    const [reasonError, setReasonError] = useState<{ text: string } | null>(null);
     const [pending, setPending] = useState(false);
     const [failure, setFailure] = useState<Failure | null>(null);
 
@@ -100,29 +108,38 @@ function Question({
         if (failure?.final) cancelRef.current?.focus();
     }, [failure, cancelRef]);
 
+    // Moving the focus brings the field into view, but not the error below it.
+    useEffect(() => {
+        if (!reasonError) return;
+        document.getElementById(reasonId)?.focus();
+        document.getElementById(`${reasonId}-error`)?.scrollIntoView({ block: 'nearest' });
+    }, [reasonError, reasonId]);
+
     async function confirm() {
         // A second click can come before the button has been drawn as working.
         if (busyRef.current) return;
         if (reason?.required && !text.trim()) {
-            setMissing(true);
-            document.getElementById(reasonId)?.focus();
+            setReasonError({ text: 'Enter a reason.' });
             return;
         }
         busyRef.current = true;
         setPending(true);
         setFailure(null);
-        let result: Failure | null = null;
+        setReasonError(null);
+        let result: ConfirmResult = undefined;
+        let unknown = false;
         try {
-            const message = await onConfirm(text.trim());
-            if (message) result = { title: message };
+            result = await onConfirm({ reason: text.trim() });
         } catch (error) {
-            result = UNKNOWN;
+            unknown = true;
             reportError(error);
         }
         busyRef.current = false;
         setPending(false);
-        setFailure(result);
-        if (!result) close();
+        if (unknown) setFailure(UNKNOWN);
+        else if (!result) close();
+        else if ('reasonError' in result) setReasonError({ text: result.reasonError });
+        else setFailure({ title: result.message, final: result.final });
     }
 
     return (
@@ -138,14 +155,14 @@ function Question({
                         label={reason.label}
                         hint={reason.hint}
                         required={reason.required}
-                        error={missing && 'Enter a reason.'}
+                        error={reasonError?.text}
                     >
                         <Textarea
                             value={text}
                             readOnly={pending}
                             onChange={(event) => {
                                 setText(event.target.value);
-                                setMissing(false);
+                                setReasonError(null);
                             }}
                         />
                     </Field>
