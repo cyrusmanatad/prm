@@ -124,3 +124,35 @@ jobs:
           path: /tmp/weavdash-m1-clean-ci-${{ matrix.browser }}-evidence-*/
           retention-days: 7
           if-no-files-found: ignore
+  # Fails when a job of this workflow failed, or was skipped although the changed files need it. It is not meant to be
+  # a required check. The same script is in all three workflows; scripts/workflow-gates.test.mjs compares them.
+  backend-gate:
+    if: ${{ always() }}
+    needs: [changes, backend, clean-setup]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require every expected job to succeed
+        env:
+          EXPECTED: changes backend clean-setup
+          MAY_SKIP: backend clean-setup
+          SUITE: application
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          read -ra jobs <<< "$EXPECTED"
+          test "${#jobs[@]}" -gt 0 || { echo "No job is expected."; exit 1; }
+          failed=0
+          # A job may be skipped only if it is listed, and only if the classification succeeded and said so.
+          needed="$(jq -r --arg suite "$SUITE" '.changes.outputs[$suite] // "missing"' <<< "$NEEDS")" || needed=unreadable
+          case "$needed" in true|false) ;; *) echo "The classification gave no valid answer."; failed=1 ;; esac
+          for job in "${jobs[@]}"; do
+            result="$(jq -r --arg job "$job" '.[$job].result // "missing"' <<< "$NEEDS")" || result=unreadable
+            echo "$job: $result"
+            if [[ " $MAY_SKIP " == *" $job "* && "$result $needed" == "skipped false" ]]; then
+              echo "The changed files do not need it."
+              continue
+            fi
+            test "$result" = success || failed=1
+          done
+          exit "$failed"

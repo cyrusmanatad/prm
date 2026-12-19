@@ -132,6 +132,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 src/scripts/test-secret-exceptions.py
           PYTHONDONTWRITEBYTECODE=1 python3 src/scripts/test-source-links.py
           python3 src/scripts/check-secrets.py
+  # The same script is in all three workflows; scripts/workflow-gates.test.mjs compares them.
   # The one check meant to be required. GitHub accepts a skipped required check, so this job must never be
   # skipped: always() and not !cancelled(), which would skip it when the run is cancelled.
   workspace-gate:
@@ -144,18 +145,20 @@ jobs:
       - name: Require every expected job to succeed
         env:
           EXPECTED: changes workspace links secrets
+          MAY_SKIP: workspace
+          SUITE: workspace
           NEEDS: ${{ toJSON(needs) }}
         run: |
           read -ra jobs <<< "$EXPECTED"
           test "${#jobs[@]}" -gt 0 || { echo "No job is expected."; exit 1; }
           failed=0
-          # Only the workspace job may be skipped, and only if the classification succeeded and said so.
-          needed="$(jq -r '.changes.outputs.workspace // "missing"' <<< "$NEEDS")" || needed=unreadable
+          # A job may be skipped only if it is listed, and only if the classification succeeded and said so.
+          needed="$(jq -r --arg suite "$SUITE" '.changes.outputs[$suite] // "missing"' <<< "$NEEDS")" || needed=unreadable
           case "$needed" in true|false) ;; *) echo "The classification gave no valid answer."; failed=1 ;; esac
           for job in "${jobs[@]}"; do
             result="$(jq -r --arg job "$job" '.[$job].result // "missing"' <<< "$NEEDS")" || result=unreadable
             echo "$job: $result"
-            if test "$job $result $needed" = "workspace skipped false"; then
+            if [[ " $MAY_SKIP " == *" $job "* && "$result $needed" == "skipped false" ]]; then
               echo "The changed files do not need it."
               continue
             fi

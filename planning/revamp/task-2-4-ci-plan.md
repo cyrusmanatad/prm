@@ -178,6 +178,7 @@ Open pull requests without the workflow must first merge `main`.
 - **Renames** count as a deletion and an addition, so both paths are classified.
 - **If classification fails,** the existing jobs run in full and the gate fails. A job is skipped only for the exact answer `false`.
 - **How changes are read:** GitHub checks out the merge commit of the pull request, and Git compares it with its first parent. There is no list from an API that could be cut off. The script refuses a checkout that is not that merge commit, and an empty list.
+- **Gates for the older workflows (Confirmed, 2026-12-19):** `backend-gate` and `frontend-gate` fail when a job failed, or was skipped although the answer says it is needed. They cannot see a wrong rule, and they are not required checks. All three gates have the same script, and a test compares them and refuses a job that is missing from its gate.
 - **One classifier:** `.github/workflows/changes.yml` runs `scripts/classify-changes.mjs`, and all three workflows call it.
 
 **Documentation check.** There is none today. Part B adds a small script without dependencies that checks relative links and heading anchors. A trial over 216 Markdown files found ten broken links. All point to `mockup/v2/`, a design mockup that was never committed. Each becomes one exception with its exact source, its exact target and that reason:
