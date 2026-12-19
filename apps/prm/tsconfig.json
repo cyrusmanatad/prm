@@ -1,0 +1,7 @@
+{
+    "extends": "@weavdash/typescript-config/react",
+    "compilerOptions": {
+        "types": ["vite/client"]
+    },
+    "include": ["src", "test", "e2e", "*.config.ts"]
+}

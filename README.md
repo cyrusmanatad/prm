@@ -96,7 +96,7 @@ Process tests kill a worker after writes but before commit, reclaim its expired 
 
 ## React and marketing workspace
 
-The repository root is a pnpm workspace for the new frontends ([rebuild status](planning/revamp/status.md)). It has no apps yet. `src/` is not part of it and keeps npm. Conventions for packages are in [packages/README.md](packages/README.md).
+The repository root is a pnpm workspace for the new frontends ([rebuild status](planning/revamp/status.md)). `apps/prm` and `apps/web` have only their manifests so far; task 2.3 adds the apps. `src/` is not part of it and keeps npm. Conventions for packages are in [packages/README.md](packages/README.md).
 
 **Install once per machine.** You need any Node from 22.13 and pnpm 11.29.1. Run one of these outside the repository; the installed Node version does not change:
 

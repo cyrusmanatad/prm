@@ -1,0 +1,4 @@
+{
+    "extends": "@weavdash/typescript-config/react",
+    "include": ["src", "test"]
+}
