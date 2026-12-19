@@ -17,10 +17,10 @@ async function tabToTooltip(page: Page) {
     await page.keyboard.press('Tab');
 }
 
-async function expectNoViolations(page: Page, except: string[] = []) {
+async function expectNoViolations(page: Page, except: readonly string[] = []) {
     // Colours are measured as they are, so running transitions must end first.
     await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
-    const { violations } = await new AxeBuilder({ page }).disableRules(except).analyze();
+    const { violations } = await new AxeBuilder({ page }).disableRules([...except]).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`)).toEqual([]);
 }
 
@@ -61,32 +61,36 @@ test('both fonts come from the app', async ({ page }) => {
     expect(loaded.join()).toContain('Manrope');
 });
 
+/** What each layer is opened by, its role, and the rules of axe that do not fit it. */
+const OPENED = [
+    ['Read the agreement', 'dialog', []],
+    ['Remove lead', 'dialog', []],
+    ['Set a reminder', 'dialog', []],
+    ['Open from below', 'dialog', []],
+    ['End access for Jonas', 'alertdialog', []],
+    // An open menu belongs to its button and is placed at the end of the page, outside every landmark.
+    ['Lead actions', 'menu', ['region']],
+    ['Sort: Next step due', 'menu', ['region']],
+    ['Actions for Fern & Field', 'menu', ['region']],
+    // So is the list of a select. Radix also hides the page behind it and holds the focus in it until it closes. Axe
+    // accepts that only of a dialog, so it reports the hidden controls and the hidden main heading.
+    ['How you met', 'listbox', ['region', 'aria-hidden-focus', 'page-has-heading-one']],
+] as const;
+
 for (const accent of ACCENTS) {
-    test(`${accent}: axe finds nothing on the page or in an open layer`, async ({ page }) => {
+    test(`${accent}: axe finds nothing on the page`, async ({ page }) => {
         await open(page, accent);
         await expectNoViolations(page);
-        for (const [button, role] of [
-            ['Lead actions', 'menu'],
-            ['Sort: Next step due', 'menu'],
-            ['Remove lead', 'dialog'],
-            ['Set a reminder', 'dialog'],
-            ['Open from below', 'dialog'],
-            ['Read the agreement', 'dialog'],
-            ['End access for Jonas', 'alertdialog'],
-            ['Actions for Fern & Field', 'menu'],
-        ] as const) {
-            await page.getByRole('button', { name: button }).click();
-            await expect(page.getByRole(role)).toBeVisible();
-            // An open menu belongs to its button and is placed at the end of the page, outside every landmark.
-            await expectNoViolations(page, role === 'menu' ? ['region'] : []);
-            await page.keyboard.press('Escape');
-            await expect(page.getByRole(role)).toBeHidden();
-        }
-        await page.getByRole('combobox', { name: 'How you met' }).click();
-        await expect(page.getByRole('listbox')).toBeVisible();
-        // Radix hides the page behind an open list and holds the focus in it, which axe knows only of a dialog.
-        await expectNoViolations(page, ['region', 'aria-hidden-focus', 'page-has-heading-one']);
     });
+
+    for (const [name, role, except] of OPENED) {
+        test(`${accent}: axe finds nothing with the ${role} of "${name}" open`, async ({ page }) => {
+            await open(page, accent);
+            await page.getByRole(role === 'listbox' ? 'combobox' : 'button', { name }).click();
+            await expect(page.getByRole(role)).toBeVisible();
+            await expectNoViolations(page, except);
+        });
+    }
 }
 
 test('the accent changes the main action and leaves the rest', async ({ page }) => {
@@ -401,6 +405,9 @@ test('a select works by keyboard, and Escape keeps the choice', async ({ page })
     await page.keyboard.press('Enter');
     await expect(page.getByRole('option', { name: 'Negotiating' })).toBeFocused();
     await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('option', { name: 'Onboarded' })).toBeFocused();
+    // Nothing behind the open list can be reached.
+    await page.keyboard.press('Tab');
     await expect(page.getByRole('option', { name: 'Onboarded' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(select).toBeFocused();
