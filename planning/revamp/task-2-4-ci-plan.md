@@ -14,6 +14,10 @@ Every pull request that can affect the new workspace is checked automatically, a
 | Affected-only runs | Deferred. CI checks the whole workspace until measured times justify the extra complexity |
 | Part B, path filters | Approved with safeguards, only after part A is stable |
 | Part C, WebKit | Approved as an independent investigation |
+| Moving from part A to part B | See [stability criteria](#stability-criteria). Ten runs in a row are not needed |
+| Runs on `main` | Part B updates the two existing workflows so that no `main` run is replaced |
+| Broken documentation links | The ten existing ones become exact, reviewed exceptions |
+| Browser traces | Never in public artifacts. See [diagnostic evidence](#diagnostic-evidence) |
 | Required check | The new workspace gate can become required without waiting for WebKit. The policy for the existing checks does not change |
 | Repository protection settings | No change without the user's explicit approval |
 
@@ -24,9 +28,21 @@ Every pull request that can affect the new workspace is checked automatically, a
 3. Implement and validate part A.
 4. Measure run times without a cache.
 5. Implement and validate part B.
-6. Propose making the workspace gate required.
+6. Propose making the workspace gate required. The repository owner applies it.
 7. Investigate WebKit independently (part C). It may run at any time and blocks nothing above.
 8. Consider caching, only with the measurements from step 4.
+
+## Stability criteria
+
+| Before part B | Before proposing the required check |
+|---|---|
+| All applicable negative controls pass | Positive and negative path classification controls pass |
+| At least 3 successful normal runs in GitHub Actions | At least 10 successful normal runs in total, counting the first 3 |
+| A cold install and both production builds succeed. Part A has no cache, so every run is cold | Intended skips pass and unexpected skips fail |
+| Failed and cancelled jobs are detected | Failed, cancelled and missing expected jobs are detected |
+| No unexplained failure is open | No unexplained failure is open |
+
+A **normal run** comes from real development: a pull request commit or a merge to `main`. Reruns, the temporary control pull requests and runs started only to raise the count do not count. Keep a short list of the counted runs with their step times; it is also the baseline without a cache.
 
 ## Part A: workspace CI
 
@@ -58,7 +74,7 @@ One job for all checks is simpler than several at this size: the 13 uncached Tur
 - `permissions: contents: read` only, and `persist-credentials: false` at checkout.
 - No repository secrets, deployment credentials or environments. Never `pull_request_target`.
 - Actions are pinned to reviewed full commit SHAs, reusing the ones already in this repository.
-- On failure only: upload the Playwright report and trace and the Turbo run summary for 7 days. Artifacts of a public repository can be downloaded by others. Today's pages are placeholders; review this before tests use signed-in sessions.
+- On failure only: upload a sanitized summary for 7 days, under the rules in [diagnostic evidence](#diagnostic-evidence). No Playwright trace, screenshot or HTML report.
 
 ### Why peer dependencies need their own step
 
@@ -77,7 +93,7 @@ Without the change, `pnpm peers check` exits 0. Limit: pnpm does not check the p
 
 Temporary pull requests, never merged, show that each of these turns `workspace-gate` red: type error, lint error, forbidden import, version outside the catalog, formatting, failing unit test, failing browser test, missing `404.html`, peer conflict and outdated lockfile. Each failure must come from the expected step. Several can share one run where they hit different steps.
 
-Part A is **stable** when these controls behave and ten consecutive normal runs have no failure without a known cause. Record the time of every step in those runs: that is the baseline without a cache.
+The [stability criteria](#stability-criteria) decide when part B may start.
 
 ## The workspace gate
 
@@ -110,9 +126,26 @@ Checked on 2026-12-19, read-only. Nothing was changed.
 - Rulesets support required status checks, and can accept a check only from a chosen app.
 - The GitHub account used for this work has no admin access, so the **repository owner** must make the change. That account also cannot see whether the ruleset has bypass rules.
 
-Proposal for that step: add one rule to the existing ruleset that requires `workspace-gate`, only from the GitHub Actions app. Do not require branches to be up to date at first: every merge would force new runs of the slow existing suites in other pull requests. The full run on `main` catches conflicts between merged changes. The owner checks the bypass list at the same time.
+**Steps for the repository owner, to use only after the criteria are met and the change is approved:**
 
-Order: merge part B, see the gate report on at least one pull request of each kind, then ask for approval. Open pull requests without the workflow must first merge `main`.
+1. Open the repository on GitHub, then **Settings → Rules → Rulesets**.
+2. Open the ruleset `protect-push-to-main`.
+3. Read **Bypass list**. An account listed there can merge without the check. Decide whether each entry is wanted.
+4. Leave the target as the default branch and the enforcement as **Active**. Keep the three existing rules.
+5. Select **Require status checks to pass**.
+6. Under **Add checks**, enter `workspace-gate` and choose **GitHub Actions** as its source, not "any source".
+7. Leave **Require branches to be up to date before merging** off.
+8. Add no other check. The existing suites keep their current policy.
+9. Select **Save changes**.
+10. Test with one harmless pull request: merging must be blocked while the check is pending and after a cancelled run, and allowed after it passes.
+
+To undo: clear **Require status checks to pass** and save. Labels on GitHub can change; confirm them when the proposal is made.
+
+**Why branches need not be up to date:** every merge would otherwise force new runs of the slow existing suites in other pull requests. The full run on `main` finds conflicts between merged changes.
+
+**Missing or cancelled gate:** a required check that never reports stays pending and blocks the merge. A cancelled gate is not `success`, `skipped` or `neutral`, so it blocks too. Step 10 proves both.
+
+Open pull requests without the workflow must first merge `main`.
 
 ## Part B: path filters
 
@@ -132,9 +165,45 @@ Order: merge part B, see the gate report on at least one pull request of each ki
 - **Renames** count as a deletion and an addition, so both paths are classified.
 - **If classification fails,** the existing jobs run in full and the gate fails.
 
-**Documentation check.** There is none today. Proposal: a small script without dependencies that checks relative links and heading anchors. A trial over 216 Markdown files found 10 broken links, all in four older handoff documents that point to `mockup/v2/`, which is not in the repository. List those ten as known exceptions, so that new ones fail.
+**Documentation check.** There is none today. Part B adds a small script without dependencies that checks relative links and heading anchors. A trial over 216 Markdown files found ten broken links. All point to `mockup/v2/`, a design mockup that was never committed. Each becomes one exception with its exact source, its exact target and that reason:
 
-**Full validation of `main`.** The existing workflows say that runs on `main` are never cancelled. That is true only for a run in progress. GitHub keeps one waiting run per group and cancels an older waiting one. On 2026-12-19 the run for cyrusmanatad/prm#206 (`63fa07e`) was cancelled this way, before any job started, when #208 was merged. Proposal: `workspace.yml` gives every push to `main` its own group from the start. For the two existing workflows, part B adds GitHub's `queue: max` setting, so waiting runs queue instead.
+| Source in `planning/shared/` | Targets in `../../mockup/v2/` |
+|---|---|
+| `appearance-preference-handoff.md` | `Main.dc.html`, `Partner.dc.html` |
+| `brand-partner-detail-mockup-handoff.md` | `Main.dc.html`, `Partner.dc.html`, `README.md` |
+| `portal-header-alignment-handoff.md` | `Main.dc.html`, `Partner.dc.html` |
+| `portal-navigation-home-handoff.md` | `Main.dc.html`, `Partner.dc.html`, `README.md` |
+
+- No wildcards, folders or whole files. An entry without a reason is an error.
+- An entry is **obsolete** when its link is gone or its target exists. That fails the check until the entry is removed.
+- The handoff documents themselves are not edited in task 2.4.
+- **Controls:** a good link and a good anchor pass; a new broken link, a broken anchor, a new broken link in a file that has an exception, an obsolete exception and a wildcard entry all fail.
+
+**Runs on `main`.** The existing workflows say that runs on `main` are never cancelled. That is true only for a run in progress. GitHub keeps one waiting run per group and cancels an older waiting one. On 2026-12-19 the run for cyrusmanatad/prm#206 (`63fa07e`) was cancelled this way, before any job started, when #208 was merged. Turning off `cancel-in-progress` does not prevent it.
+
+Checked in the [GitHub documentation](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) on 2026-12-19:
+
+- `queue: max` lets up to 100 runs wait, but it is **invalid together with `cancel-in-progress: true`**. These workflows need that setting for pull requests, so the earlier idea of adding `queue: max` is withdrawn.
+- A manual run on `main` shares the group of normal `main` runs today, so it can replace a waiting one.
+
+Proposal for all three workflows: only pull requests share a group. Every other run gets its own, so it never waits for another run and cannot replace one.
+
+```yaml
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+```
+
+| Case | Result |
+|---|---|
+| New commit on the same pull request | Cancels the older run |
+| Two different pull requests | Independent |
+| Several merges to `main` | All run in full, at the same time |
+| Manual run | Independent |
+
+Cost: merges close together use more runners at once. If the account limit is reached, jobs wait but are not replaced. Nothing else in the two existing workflows changes here.
+
+**Controls:** two quick commits on one pull request; two pull requests at once; and a manual run during a `main` run. The case of two close merges is confirmed with the next real ones.
 
 **Acceptance.** The classifier is a script with unit tests, plus temporary pull requests for the main cases:
 
@@ -147,6 +216,22 @@ Order: merge part B, see the gate report on at least one pull request of each ki
 | Workflow file, or an unknown path | Everything |
 | File moved from `src/` to `apps/`; deleted file | Both sides classified |
 | Empty or failed change list | Everything runs; gate fails |
+
+## Diagnostic evidence
+
+The repository is public, and so are its CI artifacts.
+
+| Allowed in public artifacts, after review and sanitizing | Never in public artifacts |
+|---|---|
+| Test names, results and durations | Raw traces, network recordings and screenshots |
+| Runner CPU, memory and load | Session cookies and authentication headers |
+| Browser and runtime versions | Credentials and environment files |
+| Sanitized error messages and summaries | Page content that was not reviewed |
+
+- A small script builds the public summary from a fixed list of fields. Anything not on the list is left out, rather than trying to remove secrets from a full log. Error messages are shortened, and long random values and web address parameters are removed.
+- **Control:** a test with a planted cookie, token and signed link shows that none reaches the summary.
+- Raw evidence stays in the private evidence folder on the development computer, in its own CI diagnostics directory. Copies that leave the computer are encrypted with GPG.
+- Hosted runners have no safe private place for traces without new storage credentials, which are not approved. So CI gives the sanitized summary, and failures are reproduced locally with traces on.
 
 ## Part C: WebKit investigation
 
@@ -178,13 +263,14 @@ A slower runner does not explain every failure.
 | Runner resources | Fits the even slowdown, also in Chromium | Record CPU model, core count, memory and load per job; compare with duration |
 | Execution timeout | 900 s leaves little room: passing runs took 12.0 to 14.7 minutes | Work out the limit the slower group would need |
 | Test synchronization | The account-menu failure happened in a **fast** run, so a slow runner does not explain it | Repeat that test and the contacts test alone in WebKit, at normal and limited CPU |
-| Application failure | Not excluded for either test | Trace of a failing run; compare with Chromium |
+| Application failure | Not excluded for either test | Local trace of a failing run; compare with Chromium |
 
 ### Steps
 
-1. Add diagnostics only: machine details and time per test. Traces can hold session cookies and artifacts of a public repository can be downloaded by others, so decide where traces go before recording any. Keep copied logs outside the repository.
-2. Collect about ten runs from normal work. Do not rerun jobs only to get samples.
-3. Report the cause for each category, then propose fixes for approval.
+1. Add diagnostics only: the sanitized summary from [diagnostic evidence](#diagnostic-evidence), with machine details and time per test. Reproduce the two failed tests locally with traces on.
+2. Review what the existing `clean-setup` artifacts publish. They already include full logs and, for a failed test, a text snapshot of the page. The data is synthetic.
+3. Collect about ten runs from normal work. Do not rerun jobs only to get samples.
+4. Report the cause for each category, then propose fixes for approval.
 
 Options to judge then, not now: split WebKit into two halves, or stop repeating the same PHP suites in all four jobs (about 4 of each job's minutes). Both keep every test.
 
@@ -200,11 +286,4 @@ Until then the existing policy stays: a timeout is a failed check, and each merg
 
 ## Open points
 
-**Assumption / Open:**
-
-1. "Stable" for part A means the controls pass and ten consecutive runs have no unexplained failure.
-2. Part B may add `queue: max` to the two existing workflows. Merges close together then take longer to finish on `main`.
-3. Part B may list the ten known broken links as exceptions instead of editing the old handoffs.
-4. Part C needs a private place for traces before any are recorded.
-
-Only the first affects part A.
+None blocks part A. It still needs cyrusmanatad/prm#207 merged and the user's authorization to start.
