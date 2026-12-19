@@ -110,7 +110,7 @@ npm install --global pnpm@11.29.1 # without Corepack
 ```sh
 pnpm install --frozen-lockfile
 pnpm audit:check
-pnpm check:workspace              # dependency versions come from the catalog
+pnpm check:workspace              # versions come from the catalog; no test is hidden
 pnpm format:check                 # never touches src/; pnpm format writes
 pnpm typecheck                    # also: lint, test, build
 ```

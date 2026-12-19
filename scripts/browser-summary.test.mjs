@@ -5,7 +5,7 @@ import { summarize } from './browser-summary.mjs';
 const run = (status, outcome = 'expected', extra = {}) => ({
     file: 'app.spec.ts',
     line: 3,
-    title: 'shows the page',
+    title: 'opens https://example.test/x?signature=planted',
     tests: [{ projectName: 'chromium', status: outcome, results: [{ status, duration: 12, ...extra }] }],
 });
 const report = (...specs) => ({ suites: [{ specs: [], suites: [{ specs }] }], errors: [] });

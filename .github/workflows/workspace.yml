@@ -44,7 +44,7 @@ jobs:
       - name: Check peer dependencies
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm peers check
-      - name: Check the dependency catalog
+      - name: Check the dependency catalog and the test setup
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm check:workspace
       - name: Check formatting
@@ -114,8 +114,10 @@ jobs:
           EXPECTED: workspace
           NEEDS: ${{ toJSON(needs) }}
         run: |
+          read -ra jobs <<< "$EXPECTED"
+          test "${#jobs[@]}" -gt 0 || { echo "No job is expected."; exit 1; }
           failed=0
-          for job in $EXPECTED; do
+          for job in "${jobs[@]}"; do
             result="$(jq -r --arg job "$job" '.[$job].result // "missing"' <<< "$NEEDS")" || result=unreadable
             echo "$job: $result"
             test "$result" = success || failed=1

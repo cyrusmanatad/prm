@@ -1,5 +1,6 @@
 // Reads Playwright's JSON report, fails unless every test ran and passed, and writes a summary that is safe to publish.
-// The summary is built from a fixed list of fields. Everything else in the report, such as error text, is left out.
+// The summary is built from a fixed list of fields. Everything else in the report is left out, such as error text and test
+// titles, which can hold data. The file and line identify a test.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +12,6 @@ export function summarize(report) {
         spec.tests.map((test) => ({
             file: spec.file,
             line: spec.line,
-            title: spec.title,
             browser: test.projectName,
             outcome: test.status,
             result: test.results.at(-1)?.status ?? 'not run',
