@@ -141,11 +141,11 @@ function Row({
     reserve: boolean;
 }) {
     const { name, href, detail, when, late, step, reminder, moves } = item;
-    // Where to start has the most weight, the rest of what is late has a little more than the others.
+    // Where to start has the most weight, the rest of what is late has a darker edge.
     const start = late && index === 0;
     const weight = {
         variant: start ? 'primary' : 'secondary',
-        className: cn(late && !start && 'border-primary text-primary'),
+        className: cn(late && !start && 'border-foreground-soft'),
     } as const;
     const whenColour = late ? 'font-semibold text-danger' : 'text-foreground-muted';
     return (
@@ -179,7 +179,7 @@ function Row({
             </div>
             <div
                 className={cn(
-                    'col-start-2 mt-2.5 flex items-center gap-1 sm:col-start-3 sm:row-start-1 sm:mt-0 sm:self-center',
+                    'col-start-2 mt-2.5 flex flex-wrap items-center gap-1 sm:col-start-3 sm:row-start-1 sm:mt-0 sm:flex-nowrap sm:self-center',
                     !compact && 'lg:col-start-4',
                     reserve && !moves && 'sm:mr-10',
                 )}

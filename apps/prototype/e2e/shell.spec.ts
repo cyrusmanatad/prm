@@ -144,7 +144,7 @@ for (const nav of ['sidebar', 'rail']) {
             }
         }
         await page.goBack();
-        await expect(heading(page, project.name === 'desktop' ? 'Money' : 'Six things need you')).toBeVisible();
+        await expect(heading(page, project.name === 'desktop' ? 'Money' : 'Seven things need you')).toBeVisible();
     });
 
     test(`${nav}: the workspace switcher opens another workspace`, async ({ page }) => {

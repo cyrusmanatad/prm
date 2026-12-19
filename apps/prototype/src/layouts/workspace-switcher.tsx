@@ -38,11 +38,11 @@ export function WorkspaceSwitcher({
                 className={cn(
                     buttonVariants({ variant: 'ghost' }),
                     'min-w-0 shrink justify-start gap-2.5 px-2 py-1 text-left hover:text-foreground data-[state=open]:bg-primary-wash [&_svg]:size-auto',
-                    stacked && 'w-full flex-col justify-center gap-1 px-0 text-center',
+                    stacked && 'w-full shrink-0 flex-col justify-center gap-1 px-0 text-center',
                     className,
                 )}
             >
-                <Logo width={32} height={30} />
+                <Logo width={32} height={30} className={cn(!stacked && 'max-[20rem]:hidden')} />
                 <span className="sr-only">Workspace: </span>
                 {stacked ? (
                     <span className="line-clamp-2 text-xs leading-tight font-bold wrap-anywhere text-foreground">
@@ -51,10 +51,12 @@ export function WorkspaceSwitcher({
                 ) : (
                     <>
                         <span className="min-w-0 flex-1">
-                            <span className="line-clamp-2 text-sm leading-4.5 font-bold text-foreground">
+                            <span className="line-clamp-2 text-sm leading-4.5 font-bold wrap-anywhere text-foreground">
                                 {workspace.name}
                             </span>
-                            <span className="block text-xs font-medium text-foreground-muted">{workspace.kind}</span>
+                            <span className="block truncate text-xs font-medium text-foreground-muted">
+                                {workspace.kind}
+                            </span>
                         </span>
                         <ChevronsUpDown
                             aria-hidden="true"

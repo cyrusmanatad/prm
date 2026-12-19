@@ -181,7 +181,7 @@ function creatorQueue(
                   id: 'invoices',
                   name: count(invoices, 'invoice draft'),
                   href: href('money'),
-                  detail: 'Due today or in the next six days. Money has the names and amounts',
+                  detail: 'Due within seven days',
                   at: now,
                   when: 'This week',
                   late: false,

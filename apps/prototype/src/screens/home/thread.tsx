@@ -13,13 +13,11 @@ export function Loop({ late, className }: { late?: boolean; className?: string }
     return (
         <svg
             viewBox="0 0 28 32"
-            width="28"
-            height="32"
             aria-hidden="true"
             focusable="false"
             fill="none"
             strokeLinecap="round"
-            className={cn('relative shrink-0', className)}
+            className={cn('relative h-8 w-7 shrink-0', className)}
         >
             <path d="M14 4v24" className="stroke-surface" strokeWidth="5" />
             <path
