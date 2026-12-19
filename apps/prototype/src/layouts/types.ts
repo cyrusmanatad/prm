@@ -1,0 +1,41 @@
+import type { LucideIcon } from 'lucide-react';
+import type { ComponentProps, ComponentType } from 'react';
+
+/** A link of the host app. The shell knows no router. */
+export type LinkComponent = ComponentType<ComponentProps<'a'> & { href: string }>;
+
+export interface ShellItem {
+    id: string;
+    label: string;
+    href: string;
+    icon: LucideIcon;
+}
+
+export interface ShellWorkspace {
+    id: string;
+    name: string;
+    /** Partner, Brand or Professional. */
+    kind: string;
+    href: string;
+}
+
+export interface ShellPage {
+    title: string;
+    /** The destination this page belongs to, when it is not the destination itself. */
+    parent?: { label: string; href: string };
+}
+
+export interface ShellData {
+    workspace: ShellWorkspace;
+    workspaces: ShellWorkspace[];
+    destinations: ShellItem[];
+    /** The four destinations of the bottom bar, by id. The sheet holds the rest. */
+    tabs: string[];
+    settings: ShellItem;
+    /** The id of the destination that holds the current page. */
+    current: string;
+    page: ShellPage;
+    create: ShellItem[];
+    account: { name: string; email: string };
+    signOutHref: string;
+}
