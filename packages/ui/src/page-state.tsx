@@ -23,7 +23,8 @@ const MARKS = {
 
 /**
  * Stands in place of content that is not there: nothing yet, a failure to load, or an area that is paused. If content
- * remains on the page, use `Notice`.
+ * remains on the page, use `Notice`. A failure is announced when it appears. If a button here brings the content, it
+ * disappears with the state, so move the focus to the title of the content.
  */
 export function PageState({
     kind,
@@ -48,7 +49,7 @@ export function PageState({
             <svg viewBox="0 0 92 28" width="92" height="28" aria-hidden="true" fill="none" strokeLinecap="round">
                 {MARKS[kind]}
             </svg>
-            <div className="max-w-md">
+            <div role={kind === 'error' ? 'alert' : undefined} className="max-w-md">
                 <Heading className="font-display text-lg font-bold wrap-anywhere">{title}</Heading>
                 {children && <div className="mt-1.5 text-sm wrap-anywhere text-foreground-soft">{children}</div>}
             </div>

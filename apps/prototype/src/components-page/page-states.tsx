@@ -31,7 +31,7 @@ export function PageStates() {
                             title="Your leads could not be loaded"
                             actions={<Button variant="secondary">Try again</Button>}
                         >
-                            <p>They are safe; only showing them failed.</p>
+                            <p>Try again. If it happens once more, tell us the request.</p>
                             <p className="mt-1.5 text-foreground-muted">Request 7f3a-91c2</p>
                         </PageState>
                     </Place>
@@ -39,10 +39,10 @@ export function PageStates() {
                         <PageState
                             kind="paused"
                             heading="h4"
-                            title="Your Professional plan is paused"
-                            actions={<Button variant="secondary">See the plan</Button>}
+                            title="Sending is paused"
+                            actions={<Button variant="secondary">Open your drafts</Button>}
                         >
-                            Your clients and files are kept, but cannot be opened until the plan runs again.
+                            No pitch or follow-up goes out at the moment. You can still write and change drafts.
                         </PageState>
                     </Place>
                     <Place>

@@ -27,6 +27,13 @@ test('loading rows bring a status region, which starts empty, and hide their sha
     expect(html.match(/<span aria-hidden="true"/g)).toHaveLength(6);
 });
 
+test('only a failure to load interrupts', () => {
+    const alerts = (['empty', 'error', 'paused'] as const).map((kind) =>
+        renderToStaticMarkup(<PageState kind={kind} title="Title" />).includes('role="alert"'),
+    );
+    expect(alerts).toEqual([false, true, false]);
+});
+
 test('the title of a row differs from the title of a column', () => {
     expect(renderToStaticMarkup(<TableHead>Due</TableHead>)).toContain('scope="col"');
     expect(renderToStaticMarkup(<TableHead scope="row">Fern</TableHead>)).not.toContain('text-xs');

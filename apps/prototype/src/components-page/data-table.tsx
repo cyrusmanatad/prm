@@ -32,6 +32,8 @@ declare module '@tanstack/react-table' {
         order?: { asc: string; desc: string };
         /** For the cells on a wide screen, and for their place when a row is stacked. */
         className?: string;
+        /** The cell says the name of its column itself while the row is stacked. Otherwise only screen readers get it. */
+        namesItself?: boolean;
         /** For the title of the column. */
         headClassName?: string;
     }
@@ -122,7 +124,8 @@ export function DataTable<T extends Row>({
     };
 
     const actions =
-        selected.length > 0 ? (
+        // While it loads or has failed, the selected rows cannot be seen, so nothing may happen to them.
+        selected.length > 0 && !placeholder ? (
             <div role="group" aria-label={`Selected ${noun[1]}`} className="flex flex-wrap gap-2">
                 {bulkActions(selected, clear)}
                 <Button variant="ghost" onClick={() => clear('Nothing selected')}>
@@ -264,13 +267,18 @@ export function DataTable<T extends Row>({
                                         />
                                     </TableCell>
                                     {row.getVisibleCells().map(({ id, column, getContext }, index) => {
-                                        const content = flexRender(column.columnDef.cell, getContext());
-                                        const className = cn(
-                                            'p-0 @3xl:px-3 @3xl:py-3',
-                                            column.columnDef.meta?.className,
+                                        const { cell, header, meta } = column.columnDef;
+                                        const content = (
+                                            <>
+                                                {!meta?.namesItself && (
+                                                    <span className="sr-only @3xl:hidden">{String(header)}: </span>
+                                                )}
+                                                {flexRender(cell, getContext())}
+                                            </>
                                         );
+                                        const className = cn('p-0 @3xl:px-3 @3xl:py-3', meta?.className);
                                         return index ? (
-                                            <TableCell key={id} role="cell" className={cn('order-1', className)}>
+                                            <TableCell key={id} role="cell" className={cn('order-2', className)}>
                                                 {content}
                                             </TableCell>
                                         ) : (
@@ -278,10 +286,13 @@ export function DataTable<T extends Row>({
                                                 key={id}
                                                 scope="row"
                                                 role="rowheader"
-                                                // Takes what the checkbox and the menu leave of the first line.
+                                                // Takes what the checkbox and the menu leave of the first line. With
+                                                // large text that is too little for a word, so it gets the next line.
                                                 className={cn(
-                                                    'min-w-0 shrink grow basis-[calc(100%-2*var(--wd-control)-1.5rem)]',
+                                                    'order-1 min-w-0 grow basis-full',
+                                                    '@2xs:order-none @2xs:basis-[calc(100%-2*var(--wd-control)-1.5rem)]',
                                                     className,
+                                                    'pl-3 @2xs:pl-0 @3xl:pl-3',
                                                 )}
                                             >
                                                 {content}
@@ -290,7 +301,7 @@ export function DataTable<T extends Row>({
                                     })}
                                     <TableCell
                                         role="cell"
-                                        className="-mr-3 self-start p-0 last:pr-0 sm:last:pr-0 @3xl:py-2 @3xl:pl-0 @3xl:last:pr-4"
+                                        className="-mr-3 ml-auto self-start p-0 last:pr-0 sm:last:pr-0 @3xl:py-2 @3xl:pl-0 @3xl:last:pr-4"
                                     >
                                         {rowMenu(row.original)}
                                     </TableCell>
