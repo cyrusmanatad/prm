@@ -1,0 +1,39 @@
+import { useSyncExternalStore } from 'react';
+
+/** What became of the last action. It floats above the page until it is dismissed or the page is left. */
+export interface Message {
+    kind: 'done' | 'error' | 'conflict';
+    title: string;
+    text?: string;
+    /** A step that follows, such as Undo. The message goes away first. */
+    action?: { label: string; run: () => void };
+}
+
+let current: { message: Message; page: string | null } | null = null;
+let page = '';
+const listeners = new Set<() => void>();
+const change = (next: typeof current) => {
+    current = next;
+    listeners.forEach((listener) => listener());
+};
+
+/** `stays` keeps the message over the next change of the page, for an action that leads to another one. */
+export const showMessage = (message: Message, { stays = false } = {}) => change({ message, page: stays ? null : page });
+export const clearMessage = () => change(null);
+
+/** The frame calls it when another page is shown. */
+export function arriveAt(next: string) {
+    if (next === page) return;
+    page = next;
+    if (!current) return;
+    change(current.page === null ? { ...current, page: next } : null);
+}
+
+export const useMessage = () =>
+    useSyncExternalStore(
+        (listener) => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+        },
+        () => current?.message ?? null,
+    );

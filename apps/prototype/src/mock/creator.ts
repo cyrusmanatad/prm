@@ -1,252 +1,115 @@
-import type { StageValue } from '@weavdash/ui/stage';
+import { stages } from '@weavdash/ui/stage';
 import type { Experience, Role, View, Volume } from '../app/view';
-import type { CreatorHome, Money, ProfessionalHub, StageCount } from '../screens/home/types';
+import type { CreatorHome, ProfessionalHub } from '../screens/home/types';
+import { totalsOf } from '../screens/leads/model';
+import type { Records } from '../screens/leads/types';
+import { stamp, startRecords } from './leads';
+import { clock } from './workspaces';
 
-const NAMES = {
-    partner: [
-        'Fernhollow',
-        'Marrowby Tea',
-        'Pellwick Paper',
-        'Harbourlane Coffee',
-        'Quillon Outdoor',
-        'Hushwood Sound',
-        'Velloway Luggage',
-        'Cindergate Cycles',
-        'Lumenfold Lamps',
-        'Saltmarrow Linen',
-        'Plumbury Farm Shop',
-    ],
-    professional: [
-        'Aldermoor House Hotel',
-        'Corriegate Theatre',
-        'Wrenfield Dental',
-        'Bramblecross Weddings',
-        'Ostler & Vane Architects',
-        'Tidewell Swim School',
-        'Larkmere Museum',
-        'Dunmarrow Bakery',
-        'Northquill Books',
-        'Hazelrig Gardens',
-        'Copperfold Joinery',
-    ],
-};
-const ONBOARDING = { partner: 'Brand details', professional: 'Project intake' };
-const REMINDERS = {
-    partner: ['Send the revised rate card', 'Ask for the studio address', 'Renew the equipment insurance'],
-    professional: ['Send the revised quote', 'Confirm the location for Friday', 'Renew the equipment insurance'],
-};
+type Creator = Exclude<Experience, 'brand'>;
+const ONBOARDING: Record<Creator, string> = { partner: 'Brand details', professional: 'Project intake' };
 
-const eur = (major: number): Money => ({ currency: 'EUR', amount_minor: String(major * 100) });
-const usd = (major: number): Money => ({ currency: 'USD', amount_minor: String(major * 100) });
-const gbp = (major: number): Money => ({ currency: 'GBP', amount_minor: String(major * 100) });
+/** A day is 24 hours here, as in App\Services\ProfessionalHub. */
+const DAY = 86_400_000;
+const CONVERSATION = /^(note|call|email|chat|reply)$/;
 
-const stage = (value: StageValue, count: number, ...totals: Money[]): StageCount => ({ value, count, totals });
-
-const EMPTY: CreatorHome = {
-    tasks: {
-        reminders: [],
-        reminderTotal: 0,
-        onboarding: [],
-        onboardingTotal: 0,
-        leadsDue: 0,
-        dueLeads: [],
-        approvals: 0,
-    },
-    metrics: { openLeads: 0, openValue: [], partnerships: 0 },
-    stages: (['lead', 'pitched', 'negotiating', 'onboarded', 'active', 'repeat-client', 'lost'] as const).map((value) =>
-        stage(value, 0),
-    ),
-    recent: [],
-    activity: [],
-    profilePublished: false,
-};
-
-export function creatorHome(experience: Exclude<Experience, 'brand'>, volume: Volume, role: Role): CreatorHome {
+/** App\Services\PortalHome, worked out from the same records as every other screen. */
+export function creatorHome(
+    experience: Creator,
+    volume: Volume,
+    role: Role,
+    { leads, reminders }: Records = startRecords(experience, volume),
+): CreatorHome {
     const professional = experience === 'professional';
-    const partnerships = (count: number) => (professional ? null : count);
-    if (volume === 'empty') return { ...EMPTY, metrics: { ...EMPTY.metrics, partnerships: partnerships(0) } };
-
-    const names = NAMES[experience];
-    const name = (index: number) => names[index] ?? '';
-    const id = (index: number) => name(index).toLowerCase().replace(/\W+/g, '-');
-    const [rates = '', address = '', insurance = ''] = REMINDERS[experience];
-    const busy = volume === 'busy';
+    const name = (id: string | null) => leads.find((lead) => lead.id === id)?.brand_name ?? null;
+    const now = stamp(clock);
+    const tomorrow = stamp(new Date(clock.getTime() + DAY));
+    const due = reminders
+        .filter(({ completed_at, due_at }) => !completed_at && due_at < tomorrow)
+        .sort((a, b) => a.due_at.localeCompare(b.due_at));
+    const leadsDue = leads
+        .filter(({ next_action_due }) => next_action_due && next_action_due <= now)
+        .sort((a, b) => a.next_action_due!.localeCompare(b.next_action_due!));
+    const submitted = leads
+        .filter(({ onboarding }) => onboarding?.status === 'submitted')
+        .sort((a, b) => b.onboarding!.submitted_at!.localeCompare(a.onboarding!.submitted_at!));
+    const open = leads.filter(({ stage }) => stage !== 'lost');
 
     return {
         tasks: {
-            reminders: [
-                { id: 'r1', title: rates, due_at: '2026-12-16T16:00:00', lead: name(0), entry_id: id(0) },
-                ...(busy
-                    ? [
-                          {
-                              id: 'r4',
-                              title: 'Call about the spring schedule',
-                              due_at: '2026-12-16T11:30:00',
-                              lead: name(4),
-                              entry_id: id(4),
-                          },
-                          {
-                              id: 'r5',
-                              title: 'Return the signed usage terms',
-                              due_at: '2026-12-17T09:00:00',
-                              lead: name(6),
-                              entry_id: id(6),
-                          },
-                      ]
-                    : []),
-                { id: 'r2', title: address, due_at: '2026-12-17T14:00:00', lead: name(2), entry_id: id(2) },
-                ...(busy
-                    ? [
-                          {
-                              id: 'r6',
-                              title: 'Choose six photos for the first post',
-                              due_at: '2026-12-17T16:30:00',
-                              lead: name(7),
-                              entry_id: id(7),
-                          },
-                      ]
-                    : []),
-                { id: 'r3', title: insurance, due_at: '2026-12-18T09:00:00', lead: null, entry_id: null },
-            ],
-            reminderTotal: busy ? 14 : 3,
-            onboarding: [
-                {
-                    id: 'o1',
-                    label: ONBOARDING[experience],
-                    lead: name(3),
-                    submitted_at: '2026-12-16T18:12:00',
-                },
-                ...(busy
-                    ? [
-                          {
-                              id: 'o2',
-                              label: ONBOARDING[experience],
-                              lead: name(8),
-                              submitted_at: '2026-12-15T10:05:00',
-                          },
-                          {
-                              id: 'o3',
-                              label: ONBOARDING[experience],
-                              lead: name(9),
-                              submitted_at: '2026-12-14T15:40:00',
-                          },
-                      ]
-                    : []),
-            ],
-            onboardingTotal: busy ? 3 : 1,
-            leadsDue: busy ? 11 : 2,
-            dueLeads: [
-                { id: id(0), name: name(0), next_action_due: '2026-12-15T10:00:00' },
-                ...(busy
-                    ? [
-                          { id: id(5), name: name(5), next_action_due: '2026-12-15T15:00:00' },
-                          { id: id(10), name: name(10), next_action_due: '2026-12-16T09:00:00' },
-                          { id: id(8), name: name(8), next_action_due: '2026-12-16T12:00:00' },
-                      ]
-                    : []),
-                { id: id(1), name: name(1), next_action_due: '2026-12-17T09:00:00' },
-            ],
+            reminders: due.slice(0, 6).map(({ id, title, due_at, pipeline_entry_id, version }) => ({
+                id,
+                title,
+                due_at,
+                lead: name(pipeline_entry_id),
+                entry_id: pipeline_entry_id,
+                version,
+            })),
+            reminderTotal: due.length,
+            onboarding: submitted.slice(0, 6).map(({ brand_name, onboarding }) => ({
+                id: onboarding!.id,
+                label: ONBOARDING[experience],
+                lead: brand_name,
+                submitted_at: onboarding!.submitted_at,
+            })),
+            onboardingTotal: submitted.length,
+            leadsDue: leadsDue.length,
+            dueLeads: leadsDue.slice(0, 5).map(({ id, brand_name, next_action_due, version }) => ({
+                id,
+                name: brand_name,
+                next_action_due: next_action_due!,
+                version,
+            })),
             // Drafts belong to the person who wrote them, and a viewer cannot write one.
-            approvals: role === 'viewer' ? 0 : busy ? 5 : 2,
+            approvals: role === 'viewer' ? 0 : { empty: 0, normal: 2, busy: 5 }[volume],
         },
         metrics: {
-            openLeads: busy ? 143 : 14,
-            openValue: busy ? [eur(96_450), gbp(18_200), usd(41_900)] : [eur(12_480), usd(2_300)],
-            partnerships: partnerships(busy ? 12 : 3),
+            openLeads: open.length,
+            openValue: totalsOf(open),
+            partnerships: professional ? null : { empty: 0, normal: 3, busy: 12 }[volume],
         },
-        stages: busy
-            ? [
-                  stage('lead', 48, eur(21_000), usd(9_400)),
-                  stage('pitched', 37, eur(24_750), gbp(6_200)),
-                  stage('negotiating', 21, eur(19_300), usd(14_000)),
-                  stage('onboarded', 12, eur(11_400), gbp(12_000)),
-                  stage('active', 17, eur(13_500), usd(18_500)),
-                  stage('repeat-client', 8, eur(6_500)),
-                  stage('lost', 26, eur(9_100)),
-              ]
-            : [
-                  stage('lead', 4, eur(1_900)),
-                  stage('pitched', 3, eur(2_140), usd(900)),
-                  stage('negotiating', 3, eur(3_450)),
-                  stage('onboarded', 1, eur(1_640)),
-                  stage('active', 2, eur(2_150), usd(1_400)),
-                  stage('repeat-client', 1, eur(1_200)),
-                  stage('lost', 2, eur(780)),
-              ],
-        recent: [
-            {
-                id: id(2),
-                name: name(2),
-                stage: 'negotiating',
-                currency: 'EUR',
-                value_minor: '145000',
-                next_action_due: '2026-12-21T10:00:00',
-                updated_at: '2026-12-17T08:41:00',
-            },
-            {
-                id: id(3),
-                name: name(3),
-                stage: 'onboarded',
-                currency: 'EUR',
-                value_minor: '164000',
-                next_action_due: null,
-                updated_at: '2026-12-16T18:12:00',
-            },
-            {
-                id: id(0),
-                name: name(0),
-                stage: 'pitched',
-                currency: 'EUR',
-                value_minor: '86000',
-                next_action_due: '2026-12-15T10:00:00',
-                updated_at: '2026-12-14T11:20:00',
-            },
-            {
-                id: id(4),
-                name: name(4),
-                stage: 'repeat-client',
-                currency: 'EUR',
-                value_minor: '120000',
-                next_action_due: '2027-01-08T10:00:00',
-                updated_at: '2026-12-11T14:02:00',
-            },
-            {
-                id: id(1),
-                name: name(1),
-                stage: 'lead',
-                currency: 'EUR',
-                value_minor: '60000',
-                next_action_due: '2026-12-17T09:00:00',
-                updated_at: '2026-12-10T09:15:00',
-            },
-        ],
-        activity: [
-            activity('a1', 'stage', id(2), name(2), '2026-12-17T08:41:00', 'pitched', 'negotiating'),
-            activity('a2', 'reply', id(2), name(2), '2026-12-17T08:38:00'),
-            activity('a3', 'stage', id(3), name(3), '2026-12-16T18:12:00', 'negotiating', 'onboarded'),
-            activity('a4', 'email', id(0), name(0), '2026-12-14T11:20:00'),
-            activity('a5', 'call', id(4), name(4), '2026-12-11T14:02:00'),
-            activity('a6', 'created', id(1), name(1), '2026-12-10T09:15:00'),
-        ],
-        profilePublished: busy,
+        stages: stages.map(({ value }) => {
+            const rows = leads.filter(({ stage }) => stage === value);
+            return { value, count: rows.length, totals: totalsOf(rows) };
+        }),
+        recent: [...leads]
+            .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+            .slice(0, 5)
+            .map(({ id, brand_name, stage, currency, value_minor, next_action_due, updated_at }) => ({
+                id,
+                name: brand_name,
+                stage,
+                currency,
+                value_minor,
+                next_action_due,
+                updated_at,
+            })),
+        // Conversations arrive without their text; changes arrive as a fixed sentence.
+        activity: leads
+            .flatMap((lead) =>
+                lead.activities.map(({ id, kind, body, occurred_at }) => ({
+                    id,
+                    kind,
+                    entry_id: lead.id,
+                    name: lead.brand_name,
+                    body: CONVERSATION.test(kind) ? '' : body,
+                    occurred_at,
+                })),
+            )
+            .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at))
+            .slice(0, 10),
+        profilePublished: volume === 'busy',
     };
 }
 
-/** Conversations arrive without their text; changes arrive as a fixed sentence. */
-function activity(
-    id: string,
-    kind: string,
-    entry_id: string,
-    name: string,
-    occurred_at: string,
-    from?: StageValue,
-    to?: StageValue,
-) {
-    return { id, kind, entry_id, name, occurred_at, body: from ? `Stage changed from ${from} to ${to}.` : '' };
-}
-
-export function professionalHub(volume: Volume, role: Role, state: View['state']): ProfessionalHub {
-    const used = { empty: [0, 0, 0], normal: [16, 22, 9], busy: [169, 180, 41] }[volume];
+export function professionalHub(
+    volume: Volume,
+    role: Role,
+    state: View['state'],
+    /** How many clients there are now, and whether the plan has room for one more. */
+    { clients = { empty: 0, normal: 16, busy: 169 }[volume], full = false } = {},
+): ProfessionalHub {
+    const used = { empty: [clients, 0, 0], normal: [clients, 22, 9], busy: [clients, 180, 41] }[volume];
     const limits = { empty: [50, 100, 25], normal: [50, 100, 25], busy: [200, 400, 50] }[volume];
     const owner = role === 'owner';
     return {
@@ -259,7 +122,7 @@ export function professionalHub(volume: Volume, role: Role, state: View['state']
             usage: ['pipeline_entries', 'brand_contacts', 'onboarding_requests'].map((resource, index) => ({
                 resource,
                 used: used[index] ?? 0,
-                limit: limits[index] ?? 0,
+                limit: full && index === 0 ? clients : (limits[index] ?? 0),
             })),
         },
         invoices: owner

@@ -6,10 +6,10 @@ import { Stage, stages as allStages, type StageValue } from '@weavdash/ui/stage'
 import { Download } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { AppLink } from '../../app/app-link';
-import { money } from './format';
+import { money } from '../shared/format';
 import type { HomeModel, Hub, Note, Relationship } from './model';
-import { TextLink } from './queue';
-import { RelationshipThread, ThreadLine } from './thread';
+import { TextLink } from '../shared/text-link';
+import { RelationshipThread, ThreadLine } from '../shared/thread';
 
 /** A titled part of Home. */
 export function Part({

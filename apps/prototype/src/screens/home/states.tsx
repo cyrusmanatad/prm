@@ -1,9 +1,9 @@
 import { Button } from '@weavdash/ui/button';
 import { cn } from '@weavdash/ui/cn';
-import { Lock, RotateCw } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
 import { AppLink } from '../../app/app-link';
 import type { HomeModel } from './model';
-import { Loop, ThreadLine } from './thread';
+import { Loop, ThreadLine } from '../shared/thread';
 
 const Bar = ({ className }: { className: string }) => <div className={cn('rounded-sm bg-sunken', className)} />;
 
@@ -54,18 +54,6 @@ export function FailedHome({ onRetry }: { onRetry: () => void }) {
                 <RotateCw aria-hidden="true" />
                 Try again
             </Button>
-        </div>
-    );
-}
-
-/** Says once, at the top, why nothing can be changed. */
-export function ReadOnlyNote({ title, text }: { title: string; text: string }) {
-    return (
-        <div role="note" className="mb-8 flex gap-3 rounded-md bg-warning-soft px-4 py-3 text-sm text-warning">
-            <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            <p>
-                <strong className="font-semibold">{title}</strong> {text}
-            </p>
         </div>
     );
 }

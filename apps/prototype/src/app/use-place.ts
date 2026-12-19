@@ -1,7 +1,8 @@
 import { useParams, useSearch } from '@tanstack/react-router';
 import { account, workspaces } from '../mock/workspaces';
 import { areasFor, canWrite, createActions, findArea, SETTINGS } from './navigation';
-import { viewHref, viewOf, type Experience } from './view';
+import { backTo } from './trail';
+import { isView, viewHref, viewOf, type Experience } from './view';
 
 /** Where the address points: the workspace, the page and the view, with the links that belong to them. */
 export function usePlace() {
@@ -18,6 +19,7 @@ export function usePlace() {
     const paused = view.state === 'paused';
     const suspended = paused && experience !== 'professional';
     const ended = paused && experience === 'professional';
+    const href = (page: string) => viewHref(`/${experience}/${page}`, search);
     const roleWrites = canWrite(experience, view.role);
     return {
         experience,
@@ -34,16 +36,19 @@ export function usePlace() {
         canWrite: !paused && roleWrites,
         /** Adding is a page of its own, so its address must refuse what the menu does not offer. */
         mayAdd: !paused && createActions(experience, view.role).some((action) => action.area === area.id),
+        /** The frame replaces the name of a record by the one in its data. */
         title: record === 'new' ? newName(experience, area.id) : record ? recordName(record) : area.label,
         /** The address of a page in this workspace and view. */
-        href: (page: string) => viewHref(`/${experience}/${page}`, search),
+        href,
+        /** The list of this area as it was left, with its filters. Use it with `back`. */
+        listHref: backTo((visited) => isView(visited, `/${experience}/${area.id}`, search))?.href ?? href(area.id),
     };
 }
 
 const newName = (experience: Experience, area: string) =>
     createActions(experience, 'owner').find((action) => action.area === area)?.label ?? 'New';
 
-/** Records have no data yet, so the address is all there is to name them. */
+/** For a record without data: the address is all there is to name it. */
 const recordName = (record: string) =>
     record
         .split('-')

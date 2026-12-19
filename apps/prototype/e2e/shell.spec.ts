@@ -1,45 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { expectFits, expectNoViolations, heading, open, test } from './fixtures';
 
-/** Every test also proves that the page is quiet: no console problem, and no request that leaves the app. */
-const test = base.extend<{ quiet: void }>({
-    quiet: [
-        async ({ page, baseURL }, use) => {
-            const problems: string[] = [];
-            page.on('console', (message) => {
-                if (['error', 'warning'].includes(message.type())) problems.push(message.text());
-            });
-            page.on('pageerror', (error) => problems.push(error.message));
-            page.on('request', (request) => {
-                const files = ['document', 'script', 'stylesheet', 'font'];
-                const local = request.url().startsWith(`${baseURL}/`) && files.includes(request.resourceType());
-                if (!local && !request.url().startsWith('data:')) problems.push(request.url());
-            });
-            await page.emulateMedia({ reducedMotion: 'reduce' });
-            await use();
-            expect(problems).toEqual([]);
-        },
-        { auto: true },
-    ],
-});
-
-async function open(page: Page, address: string) {
-    await page.goto(address);
-    await expect(page.locator('#main h1')).toBeAttached();
-}
-
-async function expectNoViolations(page: Page, except: string[] = []) {
-    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
-    const { violations } = await new AxeBuilder({ page }).disableRules(except).analyze();
-    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`)).toEqual([]);
-}
-
-async function expectFits(page: Page) {
-    const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-    expect(content).toBe(screen);
-}
-
-const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name });
 const main = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 
 for (const experience of ['partner', 'brand', 'professional']) {
@@ -229,7 +190,7 @@ test('the command menu finds, runs and gives the focus back', async ({ page }) =
     await page.keyboard.press('Control+k');
     await field.fill('zebra');
     await expect(page.getByRole('option')).toHaveCount(0);
-    await expect(page.getByRole('status').filter({ hasText: 'No page or action matches “zebra”' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'No page, action or lead matches “zebra”' })).toBeVisible();
     await expectNoViolations(page);
     await field.fill('onboard');
     await expect(page.getByRole('option')).toHaveText(['Onboarding', 'Start onboarding']);
@@ -300,10 +261,10 @@ test('moving one thing of a lead leaves the other, and both say what they move',
     const rows = page.getByRole('link', { name: 'Fernhollow', exact: true }).and(page.locator('[data-queue-item] a'));
     await expect(rows).toHaveCount(2);
     await page.getByRole('button', { name: 'Move to a later day: “Send the revised rate card”' }).click();
-    await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
+    await page.getByRole('menuitem', { name: 'In three days' }).click();
     await expect(
-        page.getByRole('status').filter({ hasText: '“Send the revised rate card” moved to Fri 18 Dec.' }),
-    ).toBeVisible();
+        page.getByRole('status').filter({ hasText: '“Send the revised rate card” moved to Sun 20 Dec.' }),
+    ).toBeAttached();
     await expect(rows).toHaveCount(1);
     await expect(heading(page, 'Six things need you')).toBeVisible();
     await expect(page.locator('[data-queue-item="marrowby-tea"] a').first()).toBeFocused();

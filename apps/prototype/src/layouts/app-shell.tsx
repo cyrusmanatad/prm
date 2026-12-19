@@ -93,6 +93,7 @@ export function AppShell({ data, navigation, Link, onNavigate, children }: AppSh
                 open={commandOpen}
                 onOpenChange={setCommandOpen}
                 groups={commandGroups(data)}
+                find={data.find}
                 onRun={onNavigate}
             />
         </>

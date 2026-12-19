@@ -1,6 +1,7 @@
 import { createRoute, lazyRouteComponent, notFound, redirect } from '@tanstack/react-router';
 import { findArea } from '../app/navigation';
 import { isExperience, parseSearch } from '../app/view';
+import { listSearch } from '../screens/leads/model';
 import { rootRoute } from './root';
 
 /** The shell stays in place while the pages inside it change. The view is part of every address. */
@@ -31,6 +32,8 @@ const knownArea = ({ params }: { params: { experience: string; area: string } })
 export const areaRoute = createRoute({
     getParentRoute: () => experienceRoute,
     path: '/$area',
+    // The filters of a list, so that a filtered list can be shared and returned to.
+    validateSearch: listSearch,
     beforeLoad: knownArea,
     component: page,
 });
