@@ -7,14 +7,24 @@
     "exports": {
         "./badge": "./src/badge.tsx",
         "./button": "./src/button.tsx",
+        "./checkbox": "./src/checkbox.tsx",
         "./cn": "./src/cn.ts",
+        "./confirm-dialog": "./src/confirm-dialog.tsx",
         "./dialog": "./src/dialog.tsx",
         "./dropdown-menu": "./src/dropdown-menu.tsx",
+        "./field": "./src/field.tsx",
         "./input": "./src/input.tsx",
         "./logo": "./src/logo.tsx",
+        "./notice": "./src/notice.tsx",
+        "./page-state": "./src/page-state.tsx",
+        "./select": "./src/select.tsx",
         "./sheet": "./src/sheet.tsx",
         "./stage": "./src/stage.tsx",
+        "./status": "./src/status.tsx",
         "./styles.css": "./src/styles.css",
+        "./table": "./src/table.tsx",
+        "./tabs": "./src/tabs.tsx",
+        "./textarea": "./src/textarea.tsx",
         "./tooltip": "./src/tooltip.tsx"
     },
     "scripts": {
@@ -23,9 +33,13 @@
         "test": "vitest run"
     },
     "dependencies": {
+        "@radix-ui/react-checkbox": "catalog:",
         "@radix-ui/react-dialog": "catalog:",
         "@radix-ui/react-dropdown-menu": "catalog:",
+        "@radix-ui/react-label": "catalog:",
+        "@radix-ui/react-select": "catalog:",
         "@radix-ui/react-slot": "catalog:",
+        "@radix-ui/react-tabs": "catalog:",
         "@radix-ui/react-tooltip": "catalog:",
         "class-variance-authority": "catalog:",
         "clsx": "catalog:",
