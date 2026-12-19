@@ -157,7 +157,7 @@ export const leadKeys = {
 | Turborepo | 2.x | same | Mature |
 | dnd-kit | `core` 6.x | React package 0.x | Pre-1.0 package avoided. S4 checks touch and keyboard |
 
-**Spike S4: compatibility — PASS (2026-12-18).** In a throwaway folder, install the exact set with strict peer checks, then run type check, lint, test and build for a small Vite app and a static Next app that share one `ui` package. Passed with no peer overrides, no ignored errors and working keyboard drag. Evidence: [S4 results](spikes-evidence.md#s4-dependency-set). Touch dragging is not yet checked.
+**Spike S4: compatibility — PASS (2026-12-18).** In a throwaway folder, install the exact set with strict peer checks, then run type check, lint, test and build for a small Vite app and a static Next app that share one `ui` package. Passed with no peer overrides, no ignored errors and working keyboard drag. Evidence: [S4 results](spikes-evidence.md#s4-dependency-set). Touch dragging passed later in emulated Chromium, only with `touch-action: none` on the item; no physical device was tested ([follow-up](spikes-evidence.md#follow-up-2026-12-18)).
 
 **Upgrade conventions**
 - Exact versions in the pnpm catalog; one lockfile; frozen installs in CI; install scripts allowed by list only (allowlist in `pnpm-workspace.yaml`, not `package.json` — pnpm 11 ignores the `pnpm` key in `package.json`).

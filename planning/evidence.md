@@ -1,10 +1,12 @@
 **Frontend rebuild baseline (2026-12-15):** [suite results, known failures and runtime checks at `pre-frontend-revamp`](revamp/baseline-evidence.md). Disposable local stack.
 
-**Frontend rebuild spike S1 (2026-12-18):** [API routing options A and C against a running disposable server, suites per option](revamp/spikes-evidence.md#s1-api-routing). [Evidence limitations](revamp/spikes-evidence.md#evidence-limitations): raw results missing. [Recovery build of option C](revamp/spikes-evidence.md#s1-recovery-option-c-foundation): 322 live checks pass, scan-pending denial confirmed.
+**Frontend rebuild Phase 1 (2026-12-19):** [feasibility report](revamp/phase-1-feasibility-report.md), waiting for gate G1.
+
+**Frontend rebuild spike S1 (2026-12-18):** [API routing options A and C against a running disposable server, suites per option](revamp/spikes-evidence.md#s1-api-routing). [Evidence limitations](revamp/spikes-evidence.md#evidence-limitations), with the original raw results [recovered later](revamp/spikes-evidence.md#original-evidence-recovered). [Recovery build of option C](revamp/spikes-evidence.md#s1-recovery-option-c-foundation): 322 live checks pass, scan-pending denial confirmed.
 
 **Frontend rebuild spike S2 (2026-12-18):** [workspace isolation under concurrency](revamp/spikes-evidence.md#s2-workspace-isolation): option 1 fails T2; option 2 failed as first built (wrong-workspace one-time link) and passes after a mandatory fix.
 
-**Frontend rebuild spike S3 (2026-12-18):** [recorded contracts, day one](revamp/spikes-evidence.md#s3-contract-generation): passed; second calendar day pending.
+**Frontend rebuild spike S3 (2026-12-18 and 2026-12-19):** [recorded contracts](revamp/spikes-evidence.md#s3-contract-generation): passed; 34 fixtures identical on two calendar days and two computers.
 
 **Frontend rebuild spike S4 (2026-12-18):** [dependency set: strict pnpm install, type check, lint, tests, both builds and keyboard drag pass; pinned set for G1](revamp/spikes-evidence.md#s4-dependency-set). [Follow-up](revamp/spikes-evidence.md#follow-up-2026-12-18): emulated touch and form validation pass.
 
