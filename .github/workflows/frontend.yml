@@ -18,7 +18,7 @@ jobs:
   components:
     # Skipped only when the changed files surely do not need it. If that is unknown, it runs.
     needs: [changes]
-    if: ${{ false }}
+    if: ${{ !cancelled() && needs.changes.outputs.application != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
