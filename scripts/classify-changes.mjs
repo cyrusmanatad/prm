@@ -56,7 +56,6 @@ function pullRequestChanges(head) {
 
 function main({ EVENT, PR_HEAD, GITHUB_OUTPUT }) {
     if (!EVENT || !GITHUB_OUTPUT) throw new Error('EVENT and GITHUB_OUTPUT are needed.');
-    if (EVENT) throw new Error('planted');
     let needed = EVERYTHING;
     if (EVENT === 'pull_request') {
         const changes = pullRequestChanges(PR_HEAD);
@@ -67,7 +66,7 @@ function main({ EVENT, PR_HEAD, GITHUB_OUTPUT }) {
             console.log(`- ${JSON.stringify(change.path)}: ${suites.join(', ') || 'documentation'}`);
         }
     }
-    const lines = Object.entries(needed).map(([suite, runs]) => `${suite}=${runs}`);
+    const lines = Object.entries(needed).map(([suite, runs]) => `${suite}=maybe-${runs}`);
     console.log(`Event ${EVENT}: ${lines.join(', ')}`);
     appendFileSync(GITHUB_OUTPUT, `${lines.join('\n')}\n`);
 }
