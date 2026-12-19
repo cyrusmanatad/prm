@@ -14,7 +14,7 @@
     "dependencies": {
         "@weavdash/ui": "workspace:*",
         "next": "catalog:",
-        "react": "catalog:",
+        "react": "19.3.1",
         "react-dom": "catalog:"
     },
     "devDependencies": {
