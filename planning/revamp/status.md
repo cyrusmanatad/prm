@@ -24,7 +24,7 @@ Updated: 2026-12-19. This is the starting point for the rebuild. Plan and decisi
 | 2.1 Workspace foundation | Done: merged in cyrusmanatad/prm#205 (`fa8cb28`) |
 | 2.2 Shared configuration | Done: merged in cyrusmanatad/prm#206 (`63fa07e`) with a [CI exception](phase-2-evidence.md#ci-exception-for-cyrusmanatadprm206) for that pull request only |
 | 2.3 Minimal `apps/prm` and `apps/web` | Done: merged in cyrusmanatad/prm#207 (`993d961`). [Results and size baselines](phase-2-evidence.md#task-23-merge-cyrusmanatadprm207) |
-| 2.4 Workspace CI and path filters | [Plan approved](task-2-4-ci-plan.md). **Part A done:** merged in cyrusmanatad/prm#209 (`36989a2`); [13 hosted controls passed and 3 of 3 normal runs](phase-2-evidence.md#task-24-part-a-cyrusmanatadprm209). [Part B](task-2-4-ci-plan.md#part-b-path-filters) is split: B1 (links, secret scan, concurrency) is merged in cyrusmanatad/prm#212 (`66c8e13`); B2 (path filters and the two older gates) is merged in cyrusmanatad/prm#213 (`43a6d0c`) with a [CI exception](phase-2-evidence.md#ci-exception-for-cyrusmanatadprm213) for that pull request only; [10 hosted controls passed](phase-2-evidence.md#hosted-path-controls-2026-12-19). 10 of 10 normal runs reached; `workspace-gate` is a [required check](task-2-4-required-check.md) on `main` since 2026-12-19. Part C not started; waits for the user |
+| 2.4 Workspace CI and path filters | [Plan approved](task-2-4-ci-plan.md). **Part A done:** merged in cyrusmanatad/prm#209 (`36989a2`); [13 hosted controls passed and 3 of 3 normal runs](phase-2-evidence.md#task-24-part-a-cyrusmanatadprm209). [Part B](task-2-4-ci-plan.md#part-b-path-filters) is split: B1 (links, secret scan, concurrency) is merged in cyrusmanatad/prm#212 (`66c8e13`); B2 (path filters and the two older gates) is merged in cyrusmanatad/prm#213 (`43a6d0c`) with a [CI exception](phase-2-evidence.md#ci-exception-for-cyrusmanatadprm213) for that pull request only; [10 hosted controls passed](phase-2-evidence.md#hosted-path-controls-2026-12-19). 10 of 10 normal runs reached; `workspace-gate` is a [required check](task-2-4-required-check.md) on `main` since 2026-12-19. Part C: [first investigation done](webkit-investigation.md), likely cause slower machines; the fix waits for the user |
 | 2.5 Agent instructions, hooks and rules | In progress, minimum scope ([plan](phase-3-execution-plan.md#limits-for-task-25)) |
 
 **Authorized 2026-12-19:** Phase 3 and tasks 4.1 to 4.3 in the order of the [execution plan](phase-3-execution-plan.md), as a prototype only.
@@ -72,6 +72,7 @@ Updated: 2026-12-19. This is the starting point for the rebuild. Plan and decisi
 | [spikes-evidence](spikes-evidence.md) | Feasibility spike results | 1.5–1.8 |
 | [phase-1-feasibility-report](phase-1-feasibility-report.md) | Verdicts, recommendations, risks, gates and G1 criteria | 1.9 |
 | [phase-3-execution-plan](phase-3-execution-plan.md) | **Confirmed** order, agents and blockers up to the first visible interface | 2.5–4.3 |
+| [webkit-investigation](webkit-investigation.md) | Likely cause of the WebKit timeouts and options | 2.4 C |
 | [phase-2-evidence](phase-2-evidence.md) | CI exception, workspace CI controls and run times, WebKit instability, size baselines | 2.2–2.4 |
 
 Section A3 of the plan is decision D51.
