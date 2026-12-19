@@ -1,14 +1,14 @@
 # Frontend rebuild: feasibility spike evidence
 
-Results of Phase 1 spikes S1–S4 ([roadmap](roadmap.md#phase-1-decisions-baseline-and-feasibility)). Spike code stays on its own branch and is never merged; only findings are recorded here. Decisions R3 and R13 and the pinned dependency set stay open until gate G1.
+Results of Phase 1 spikes S1–S4 ([roadmap](roadmap.md#phase-1-decisions-baseline-and-feasibility)). Spike code stays on its own branch and is never merged; only findings are recorded here. **Gate G1 was approved on 2026-12-19**: R3, R13 and the pinned set are decided in [D51](../shared/decisions.md#gate-g1-decision-2026-12-19). Statements below that they are open, conditional or proposed date from before it. Summary and recommendations: [Phase 1 feasibility report](phase-1-feasibility-report.md).
 
 | Spike | Status |
 |---|---|
-| S1 API routing | Completed 2026-12-18 with [evidence limitations](#evidence-limitations): raw results missing; scan-pending denial later confirmed for option C only, on the [recovery build](#s1-recovery-option-c-foundation); waiting for G1 |
+| S1 API routing | Completed 2026-12-18 with [evidence limitations](#evidence-limitations). Original raw results [recovered later that day](#original-evidence-recovered); accepted at G1 |
 | S1 recovery (option C foundation) | Passed 2026-12-18: [rebuilt and verified](#s1-recovery-option-c-foundation), including scan-pending refusal; local only |
-| S2 Workspace isolation | Run 2026-12-18. Option 1: **FAIL** (T2). Option 2, original: **FAIL** (wrong-workspace one-time link). Option 2, remediated: **PASS**. [Results](#s2-workspace-isolation); waiting for G1 |
-| S3 Contract generation | Day one passed 2026-12-18; the second calendar day is **pending**. [Results](#s3-contract-generation) |
-| S4 Dependency set | Passed 2026-12-18; results below; waiting for G1 |
+| S2 Workspace isolation | Run 2026-12-18. Option 1: **FAIL** (T2). Option 2, original: **FAIL** (wrong-workspace one-time link). Option 2, remediated: **PASS**. [Results](#s2-workspace-isolation); accepted at G1 |
+| S3 Contract generation | **Passed** 2026-12-19, on two calendar days and two computers. [Results](#s3-contract-generation); accepted at G1 |
+| S4 Dependency set | Passed 2026-12-18; results below; accepted at G1 |
 
 ## S1: API routing
 **Status:** completed, with [evidence limitations](#evidence-limitations); ready for the user's review at gate G1. **R3 stays conditional** until you decide it there. **Date:** 2026-12-18. **Scope:** [C6 spike S1](api-and-security.md#c6-laravel-integration), options A and C.
@@ -116,9 +116,11 @@ If you prefer A for the transition, it must ship with the signed-route guard and
 
 On branch `revamp/1-spike-s1`: `python3 spike-s1/setup.py`, `spike-s1/dc.sh up -d --wait app`, migrate and grant, then `spike-s1/run-config.sh <label> S1_API_OPTION=A|C [S1_PATH_FIX=1] …`, `spike-s1/path-checks.py`, `spike-s1/suites.sh` and `spike-s1/suites2.sh`. Results are in `spike-s1/results/` on that branch; evidence file names in the tables refer to that folder.
 
-These commands need the spike branch, which is currently missing (below).
+These commands need the spike branch, which is local only ([recovered](#original-evidence-recovered)). `suites.sh` and `suites2.sh` delete that stack's database volumes first.
 
 ### Evidence limitations
+
+> **Superseded in part on 2026-12-18:** the original evidence was found later. The text below is kept as written; read it with [the recovery](#original-evidence-recovered). "UNCONFIRMED" in the S1 tables above also dates from before it.
 
 Added 2026-12-18, after the results above were merged in cyrusmanatad/prm#201. Nothing was rerun at that point. The [S1 recovery](#s1-recovery-option-c-foundation) later rebuilt option C and answered the scan-pending question for it.
 
@@ -131,6 +133,17 @@ Added 2026-12-18, after the results above were merged in cyrusmanatad/prm#201. N
 - C6 says S1 passes only if every row passes. Before R3 is final, either recover the raw result or run one targeted scan-pending check on the chosen option, or accept the gap explicitly at G1.
 
 **Effect on S2 and S3:** the missing results block neither. The missing **code** matters, because both need a working `/api/app` route ([roadmap](roadmap.md#phase-1-decisions-baseline-and-feasibility)). Without the branch, a minimal route must be rebuilt first in a throwaway worktree. That would be new spike work and needs approval with S2 or S3.
+
+### Original evidence recovered
+
+The original branch (`revamp/1-spike-s1`, `b73fecb`) and its raw results were found on the computer where S1 ran. It stays local, with a private backup. Nothing was rerun.
+
+- **Scan-pending denial, option A and original option C: supported by the recovered raw evidence.** With ClamAV paused, the upload answered 201 and both downloads 403, on both surfaces.
+- **Limits:** that test did not capture the stored `pending` state, so the cause of the 403 is inferred. The option is known from the file label and the session log.
+- **The contradiction above is explained, not removed:** the main probe downloaded after the scan had finished; a separate paused-scanner test was added later and the "Not exercised" list was not updated.
+- **Stronger evidence** for option C remains the recovery build below. The R3 recommendation is unchanged.
+
+Full comparison of both builds: [feasibility report](phase-1-feasibility-report.md#s1-api-routing).
 
 ## S1 recovery: option C foundation
 
@@ -230,15 +243,17 @@ The tenancy review found nothing critical or high. Besides the link:
 
 ## S3: Contract generation
 
-**Status:** day one passed 2026-12-18; **not complete**. The criterion "identical on two calendar days" needs a second run on a later date. **R7** stays provisional until G3. Spike branch `revamp/1-spike-s3` is local only (`c149f0c`); report and raw results are in `spike-s3/`.
+**Status:** **passed** 2026-12-19. **R7** stays approved in principle until G3. Spike branch `revamp/1-spike-s3` is local only (day one `c149f0c`, day two `6c3f7f7`); report and raw results are in `spike-s3/`.
 
 | Criterion | Result |
 |---|---|
-| Identical on two calendar days, each on a new database | **Pending** |
-| Identical on the same day with other random IDs | Pass, four recordings |
-| Strict schemas and complete manifest | Pass: 34 fixtures, 8 endpoints |
-| Deliberate backend changes fail | Pass: rename, remove, retype, add a field, change an error code |
+| Identical on two calendar days, each on a new database | Pass: 2026-12-18 07:34 UTC and 2026-12-19 01:01 UTC, 34 of 34 byte-identical |
+| Identical on the same day with other random IDs | Pass: four recordings on day one, three on day two |
+| Strict schemas and complete manifest | Pass: 34 fixtures, 8 endpoints; a missing and an extra fixture are reported |
+| Deliberate backend changes fail | Pass on both days: rename, remove, retype, add a field, change an error code |
 | References between records, and no real or unstable values | Pass |
+
+**Second day on another computer:** new images, new credentials and an empty database server, with the same pinned image digests and Node 24.18.0. Fixtures, schemas, normalisation and application code were not changed. Both computers use x86_64 and UTC+8. Details: [feasibility report](phase-1-feasibility-report.md#s3-recorded-contracts).
 
 **Deviation:** the recorder seeds timestamps instead of replacing them, which hides less.
 
@@ -307,6 +322,12 @@ Source: npm registry, read 2026-12-18 with `npm view @hookform/resolvers@<versio
 - **Tested choice:** 6.0.2 stays in the recommended set because it is the version S4 installed, type-checked and built in a sample form. The original S4 run did not exercise form validation through the resolver; the [follow-up](#follow-up-2026-12-18) did, and it passes.
 - **Not a compatibility requirement:** Zod 4 does not force 6.x. A declared peer range is not a test, so 5.9.2 would need its own check before use.
 - **S4 results:** unchanged. They were all obtained with 6.0.2.
+
+#### Strict peer correction
+
+**Corrected 2026-12-19, during task 2.1.** S4 set `strict-peer-dependencies=true` in `.npmrc`. pnpm 11.29.1 ignores that setting there, so S4's install **did not enforce** strict peers. A deliberate mismatch passed with only a warning when the setting was in `.npmrc`, and failed when it was in `pnpm-workspace.yaml`.
+
+**The approved set is not affected.** The same versions were installed again in a scratch copy with the setting in `pnpm-workspace.yaml`: no peer problems, no overrides, 9 of 9 tasks and 10 unit tests pass. The workspace keeps the setting in `pnpm-workspace.yaml`.
 
 ### Findings for G1
 

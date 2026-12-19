@@ -1,6 +1,6 @@
 # Frontend rebuild: status
 
-Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisions: [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
+Updated: 2026-12-19. This is the starting point for the rebuild. Plan and decisions: [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
 
 ## Current state
 
@@ -10,35 +10,45 @@ Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisi
 | 1.2 Vue reference and freeze notice | Done. Uses the existing tag `pre-frontend-revamp` (`1c3bddd`) |
 | 1.3 Parity register | Done: [parity](parity.md) |
 | 1.4 Baseline | Done: [baseline](baseline-evidence.md). All suites pass; one flaky test and the known WebKit limit recorded |
-| 1.5 Spike S1, API routing | Completed 2026-12-18 (cyrusmanatad/prm#201), with [evidence limitations](spikes-evidence.md#evidence-limitations). Recommends option C. [Evidence](spikes-evidence.md#s1-api-routing), [prompt](spike-prompts/s1-claude.md). R3 open until G1 |
+| 1.5 Spike S1, API routing | Completed 2026-12-18 (cyrusmanatad/prm#201), with [evidence limitations](spikes-evidence.md#evidence-limitations); original raw results [recovered](spikes-evidence.md#original-evidence-recovered). Recommends option C. [Evidence](spikes-evidence.md#s1-api-routing), [prompt](spike-prompts/s1-claude.md). R3 open until G1 |
 | 1.5b S1 recovery, option C foundation | Done 2026-12-18, local commit `44f7a40`: [evidence](spikes-evidence.md#s1-recovery-option-c-foundation). S2 and S3 build on it |
-| 1.6 Spike S2, workspace isolation | Run 2026-12-18; verdicts confirmed by the user. Option 1 **FAIL** (T2); option 2 original **FAIL** (wrong-workspace one-time link); option 2 remediated **PASS**. R13 recommendation: option 2 with the mandatory fix, subject to G1. [Evidence](spikes-evidence.md#s2-workspace-isolation), [prompt](spike-prompts/s2-workspace-isolation.md) |
-| 1.7 Spike S3, contract generation | Day one passed 2026-12-18; second calendar day pending. [Evidence](spikes-evidence.md#s3-contract-generation), [prompt](spike-prompts/s3-contract-generation.md) |
-| 1.8 Spike S4, dependency set | Completed 2026-12-18: strict install and all checks pass; pinned set merged in cyrusmanatad/prm#202. [Follow-up](spikes-evidence.md#follow-up-2026-12-18) covers touch and form validation. [Evidence](spikes-evidence.md#s4-dependency-set), [prompt](spike-prompts/s4-codex.md). Set awaits your approval at G1 |
-| 1.9 Feasibility report, gate G1 | Not started; G1 pending. Needs S3's second day |
+| 1.6 Spike S2, workspace isolation | Run 2026-12-18; verdicts confirmed by the user. Option 1 **FAIL** (T2); option 2 original **FAIL** (wrong-workspace one-time link); option 2 remediated **PASS**. R13: option 2 with the mandatory fix. [Evidence](spikes-evidence.md#s2-workspace-isolation), [prompt](spike-prompts/s2-workspace-isolation.md) |
+| 1.7 Spike S3, contract generation | **Passed** 2026-12-19: identical on two calendar days and two computers; deliberate changes detected. [Evidence](spikes-evidence.md#s3-contract-generation), [prompt](spike-prompts/s3-contract-generation.md) |
+| 1.8 Spike S4, dependency set | Completed 2026-12-18: strict install and all checks pass; pinned set merged in cyrusmanatad/prm#202. [Follow-up](spikes-evidence.md#follow-up-2026-12-18) covers touch and form validation. [Evidence](spikes-evidence.md#s4-dependency-set), [prompt](spike-prompts/s4-codex.md). Set approved at G1, tested versions only |
+| 1.9 Feasibility report, gate G1 | [Report](phase-1-feasibility-report.md) done. **G1 approved 2026-12-19** ([decision](../shared/decisions.md#gate-g1-decision-2026-12-19)) |
 
 **Backend baseline for technical work (2026-12-18):** spikes and later backend experiments start from `main` at `a2c74b2`, which also runs on staging. Since the reference tag it adds the S1-01 and S3-01 migrations, session fixes (sessions are encrypted and replaced after sign-in and authenticator checks; sign-out and revocation also end replaced sessions) and dependency security updates; see the [baseline update](baseline-evidence.md#backend-baseline-update-a2c74b2-2026-12-18). The tag `pre-frontend-revamp` (`1c3bddd`) stays the **Vue functional reference**. `/logout` is exempt from route throttling ([D52](../shared/decisions.md#d52--logout-is-exempt-from-route-throttling)); the exemption covers that route only.
 
-**Not authorized yet:** permanent application code, new dependencies, repository restructuring, CI or infrastructure changes.
+| Phase 2 task | Status |
+|---|---|
+| 2.1 Workspace foundation | Authorized 2026-12-19; next |
+| 2.2 Shared configuration | Authorized; after 2.1 is reviewed |
+| 2.3 Minimal `apps/prm` and `apps/web` | Authorized; after 2.2 |
+| 2.4 Workspace CI and path filters | Authorized; path filters in their own pull request |
+| 2.5 Agent instructions, hooks and rules | Authorized |
 
-**`main` (2026-12-18):** `d7887fa`, the merge of cyrusmanatad/prm#202. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
+**Also authorized:** a written Level 3 plan for task 5.1, without code.
+
+**Not authorized:** Laravel, Vue or database changes, task 5.1 code (needs G2 and its own approval), Phases 3–5, merging spike code, and staging, production or deployment changes. Each push, pull request and merge needs approval.
+
+**`main` (2026-12-19):** `8cbdfdc`, the merge of cyrusmanatad/prm#203. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
 
 ## Outstanding validation gaps
 
 | Gap | Needed before |
 |---|---|
-| S1 scan-pending download denial: confirmed for option C on the recovery build; still **UNCONFIRMED** for option A | Only if option A is chosen at G1 |
-| Original S1 branch and raw results are missing; a minimal option C was rebuilt | Nothing; results stay marked as inherited |
+| S1 scan-pending download denial: confirmed for option C on the recovery build. For option A supported by recovered raw evidence, but the stored `pending` state was not captured | Nothing: option A was not chosen |
+| The two option C builds differ, and neither ran every check ([comparison](phase-1-feasibility-report.md#original-and-reconstruction-compared)) | Permanent adoption of R3 |
 | No tenancy or security review of the option C code | Permanent adoption of R3 |
 | S2: untested areas and the open review findings ([list](spikes-evidence.md#open-before-permanent-work)) | Permanent adoption of R13 |
-| S3 second calendar day | G1 |
+| S3 contract check in CI, and endpoints beyond leads | G3 |
+| The other approved [validation gates](phase-1-feasibility-report.md#remaining-validation-and-proposed-gates) | As listed there |
 | S4 touch dragging tested only with emulated touch in Chromium | The first drag-and-drop slice: test a physical device and choose a drag handle or delay |
 
 ## Open decisions
 
 | Decision | Decided at |
 |---|---|
-| R3 API routing (conditional), R13 request-scoped workspace (proposed) | Gate G1 |
 | R9 Home and Hub merge | Gate G2 |
 | R7 contract method (final), R12 pilot timing | Gate G3 |
 | R11 contact endpoint | Separate approval; mail link until then |
@@ -57,6 +67,7 @@ Updated: 2026-12-18. This is the starting point for the rebuild. Plan and decisi
 | [quality-and-delivery](quality-and-delivery.md) | Tests, infrastructure, Vue reference, agent workflow | F |
 | [roadmap](roadmap.md) | Phases, tasks, gates | G |
 | [baseline-evidence](baseline-evidence.md) | Test and runtime results before the rebuild | F1 |
-| [spikes-evidence](spikes-evidence.md) | Feasibility spike results (S3 waits for its second day) | 1.5–1.8 |
+| [spikes-evidence](spikes-evidence.md) | Feasibility spike results | 1.5–1.8 |
+| [phase-1-feasibility-report](phase-1-feasibility-report.md) | Verdicts, recommendations, risks, gates and G1 criteria | 1.9 |
 
 Section A3 of the plan is decision D51.

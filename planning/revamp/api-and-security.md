@@ -2,7 +2,7 @@
 
 Source: the plan approved on 2026-12-15. Section codes (B4, C6 and so on) are kept so references work across files; [status](status.md) maps them.
 
-**Open:** R3 (routing mechanism) and R13 (request-scoped workspace) are undecided until gate G1. See [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
+**Decided at gate G1 (2026-12-19):** R3 is option C and R13 is the remediated option 2, each with mandatory conditions: [R3](phase-1-feasibility-report.md#recommendation-for-r3), [R13](phase-1-feasibility-report.md#recommendation-for-r13), [decision record](../shared/decisions.md#gate-g1-decision-2026-12-19). The comparisons and spike definitions below are kept as the basis for those decisions.
 
 ## C6. Laravel integration
 
@@ -30,7 +30,9 @@ Source: the plan approved on 2026-12-15. Section codes (B4, C6 and so on) are ke
 | `EnforceOwnerMfa`, `EnforcePrivacyClosure` exemptions | **Fails closed:** users locked out of the pages that unblock them |
 | `HomeController` (`segment(1)`), `bootstrap/app.php` messages | Wrong result or message |
 
-**Recommendation.** Use A for the transition if S1 passes, and C as the permanent shape, reached when Vue is removed (task 10b.2). Moving to C means replacing each path check with a route name or route attribute, with tests. If S1 rejects A, go straight to C. B is the last resort.
+**Decision (G1, 2026-12-19):** option C from the start; option A is not built, not even as a transition.
+
+**Original recommendation, superseded.** Use A for the transition if S1 passes, and C as the permanent shape, reached when Vue is removed (task 10b.2). Moving to C means replacing each path check with a route name or route attribute, with tests. If S1 rejects A, go straight to C. B is the last resort.
 
 **Spike S1: API routing.** Runs in a throwaway worktree with a disposable Compose project, and covers A and C on the same sample: sign-in, MFA challenge, workspace select, lead list/create/update, onboarding upload, CSV and document download, partner invitation revoke, verification link.
 
@@ -133,7 +135,9 @@ OpenAPI stays deferred until an external consumer exists (FUT-05). Spike S3 prov
 | Code impact | One middleware | About 70 controller reads of `active_org_id` use one request-level accessor. Vue keeps the session behaviour |
 | Review | Standard | Level 3 plan, tenancy and security review |
 
-**Recommendation:** build option 1 for safety and prove option 2 in spike S2. If S2 passes and you approve R13, adopt option 2 **before** the vertical slice so no module is built on the weaker model. Otherwise the slice runs on option 1, which refuses mismatches safely. In both cases a missing or malformed header on a workspace route is refused, never defaulted. Plain file links and images cannot send headers, so their URLs carry the workspace ID as a query value checked by the same rule. It is an identifier, not a secret, and grants nothing by itself.
+**Decision (G1, 2026-12-19):** option 2, only with the one-time link remediation and the other R13 conditions. Option 1 failed T2 and is not built. The header selects context and authorizes nothing. The client rules below never replace server-side enforcement.
+
+**Original recommendation, superseded.** Build option 1 for safety and prove option 2 in spike S2. If S2 passes and you approve R13, adopt option 2 **before** the vertical slice so no module is built on the weaker model. Otherwise the slice runs on option 1, which refuses mismatches safely. In both cases a missing or malformed header on a workspace route is refused, never defaulted. Plain file links and images cannot send headers, so their URLs carry the workspace ID as a query value checked by the same rule. It is an identifier, not a secret, and grants nothing by itself.
 
 **Client rules**
 - **Pending writes:** switching waits for running writes to finish, up to their timeout. It never aborts them. If the result is unknown, the app says so and rechecks the record. Finance and public forms can safely repeat with the same idempotency key; other creates are never repeated automatically.

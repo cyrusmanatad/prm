@@ -18,7 +18,7 @@ Priority: **M** must, **S** should. No dates are given, because staffing and rev
 
 | Gate | You decide | Evidence |
 |---|---|---|
-| **G1 Feasibility** | R3, R13, the pinned dependency set | Baseline and spike reports |
+| **G1 Feasibility** (approved 2026-12-19) | R3, R13, the pinned dependency set | Baseline and spike reports |
 | **G2 Experience** | R9, navigation, record layout, thread | Prototype tasks at desktop and 390 px |
 | **G3 Architecture** | Continue, adjust or stop; R7 final; R12 | The Lead Management slice |
 | **G4 Readiness** | Start the portal cutover | Parity, security, accessibility, acceptance |
@@ -93,7 +93,7 @@ Spike code lives in throwaway worktrees and folders and is never merged. Only fi
 
 | Task | Pri | Done when |
 |---|---|---|
-| 5.1 Backend API-1 to API-4, 5a and 6, using the approved R3 and R13 outcomes | M | Baseline suites unchanged; JSON-only sweep passes; tenancy and security reviews clean |
+| 5.1 Backend API-1 to API-4, 5a and 6, on shared route definitions (R3) with the workspace header (R13). Needs an approved Level 3 plan first | M | All [R3](phase-1-feasibility-report.md#recommendation-for-r3) and [R13](phase-1-feasibility-report.md#recommendation-for-r13) conditions and the [gates due before merge](phase-1-feasibility-report.md#remaining-validation-and-proposed-gates) met in one build; baseline suites unchanged; JSON-only sweep passes; tenancy and security reviews clean |
 | 5.2 Contract pipeline in CI (C6) | M | All slice endpoints and scenarios recorded; drift in either direction fails CI |
 | 5.3 HTTP client, error model, query defaults, session store | M | Every code in C6 handled; workspace captured per request |
 | 5.4 Shell, routing, guards, sign-in, MFA challenge, workspace switch | M | Works end to end as each role; return path safe; lead redirects tested |
@@ -114,7 +114,7 @@ Roles other than `owner` do not exist in real data, so the tests create syntheti
 7. A second agent builds one small lead screen using only the written conventions, without new patterns.
 8. A written review lists what to keep, change or drop, with effort measured for later waves.
 
-**If it fails:** fix and repeat the gate, or use a recorded fallback (option C routing, header check, another library). No module work starts meanwhile.
+**If it fails:** fix and repeat the gate, or propose a recorded alternative for approval (another library, a narrower slice). No module work starts meanwhile.
 
 **Risks:** slice grows (the left-for-Wave-1 list is fixed); auth edge cases (test first on real Laravel). **Parallel:** 5.1 and 5.3 first; then 5.4; then 5.5 and 5.6.
 
@@ -192,7 +192,7 @@ Roles other than `owner` do not exist in real data, so the tests create syntheti
 | 10a.2 Observe and fix | M | Agreed period with no Critical defect; rollback is a routing change |
 | 10a.3 M6 pilot acceptance on React, if R12 is confirmed at G3 | M | Pilot gates use React evidence |
 | 10b.1 Switch `/admin` after Wave 5 and its review | M | Operators approve |
-| 10b.2 Move to shared route definitions (option C), then remove Vue and Inertia | M | Path checks replaced and tested; `no-store` and referrer headers kept; URLs unchanged for React; PHP suites pass without Inertia |
+| 10b.2 Drop the web registration of the shared routes, then remove Vue and Inertia | M | `no-store` and referrer headers kept; URLs unchanged for React; PHP suites pass without Inertia |
 | 10b.3 Rename `src/` to `backend/` | S | All references, ignores, hooks and deny rules verified |
 
 **Rollback:** Vue stays deployable until 10b.2. Backend changes stay additive until then. **Approvals:** 10a, 10b and 10b.2 separately. Production remains a separate M6 decision.

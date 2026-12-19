@@ -325,7 +325,7 @@ A conditional, provisional, deferred or proposed row below is **not** approved. 
 |---|---|---|---|
 | R1 | Supersede D02 (Vue/Inertia stack), the Vue parts of D16, and the exact-UI rule in D21–D24 and D46–D47. Business rules in them stay | **Approved** | – |
 | R2 | Freeze Vue features. Backend security, M6 readiness and approved backend work continue. FUT-02 and D45 Part B get React screens only | **Approved** | – |
-| R3 | `/api/app/*` compatibility layer | **Conditional** | Spike S1 completed and reviewed by you at gate G1 |
+| R3 | `/api/app/*` compatibility layer | **Approved at G1 (2026-12-19)**: option C, shared route definitions | All six [R3 conditions](../revamp/phase-1-feasibility-report.md#recommendation-for-r3) are implementation requirements |
 | R4 | Rename `src/` after cutover | **Approved** | – |
 | R5 | TanStack Router | **Approved** | – |
 | R6 | Marketing as a static export, no Node in production | **Approved** | – |
@@ -335,7 +335,18 @@ A conditional, provisional, deferred or proposed row below is **not** approved. 
 | R10 | Remove "Soon" and "Unavailable" placeholders | **Approved** | – |
 | R11 | Laravel contact endpoint for marketing | **Deferred** | Architecture defined in Part E. Mail link until you approve it separately |
 | R12 | M6 pilot acceptance runs on React | **Provisional** | Revisit at gate G3 with the facts below |
-| R13 | **New.** Identify the workspace per request instead of per session, on `/api/app` only | **Proposed, not approved** | Spike S2 results at gate G1 |
+| R13 | **New.** Identify the workspace per request instead of per session, on `/api/app` only | **Approved at G1 (2026-12-19)**: remediated option 2, request header | All seven [R13 conditions](../revamp/phase-1-feasibility-report.md#recommendation-for-r13) are implementation requirements |
+
+### Gate G1 decision (2026-12-19)
+
+**Confirmed:** the user approved gate G1, with R3 and R13 as above. Technical feasibility is accepted within the documented experimental scope. The approval covers the architecture and Phase 2. It does **not** certify any permanent implementation as secure, complete or production-ready.
+
+- **R13 boundaries.** The original option 2 remains a confirmed **FAIL**; the remediated option 2 is accepted only against the executed feasibility criteria. The one-time link remediation is mandatory. The header selects context and authorizes nothing: server-side membership validation, authorization, tenant isolation and RLS stay enforced. Running session-changing steps alone in the client never replaces server-side enforcement.
+- **Dependencies.** The [pinned set verified by S4](../revamp/phase-1-feasibility-report.md#recommended-versions) is approved, in those versions only. Any other package, including Tiptap, Sonner, Lucide, `uqr`, further Radix components, the shadcn CLI, Testing Library, axe and Prettier, is pinned and validated when it is introduced. No unnecessary dependencies.
+- **Risks and gates.** The [proposed treatment](../revamp/phase-1-feasibility-report.md#remaining-validation-and-proposed-gates) is approved. It waives no security requirement: everything required before the permanent API merges stays mandatory.
+- **Authorized:** Phase 2, tasks 2.1–2.5, and a written Level 3 plan for task 5.1. Pushes, pull requests and merges still need approval each time.
+- **Not authorized:** Laravel, Vue or database changes; task 5.1 code (needs gate G2 and its own approval); Phases 3–5; staging, production or deployment changes; merging spike code.
+- **Still deferred:** R7 and R12 (G3), R9 (G2), R11 (separate approval).
 
 **R12: what decides pilot timing.** The pilot needs Waves 1–4, Phase 8 and cutover 10a if it runs on React. These M6 items do not depend on the frontend and can proceed now: recovery, hosting choice, monitoring, security fixes, staging migrations and privacy policy. These would be repeated if done on Vue first: pilot acceptance (M6-07), screen-reader, zoom and Safari reviews (M1-01 to M1-03) and final candidate checks (M6-08). At G3 the slice gives real effort data for an informed choice. A Vue pilot stays technically possible until then.
 
