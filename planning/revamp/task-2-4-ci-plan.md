@@ -1,6 +1,6 @@
 # Task 2.4: workspace CI
 
-Updated: 2026-12-19. Status: **design approved with conditions (2026-12-19); implementation not authorized.** Work starts only after cyrusmanatad/prm#207 is merged and the user authorizes it.
+Updated: 2026-12-19. Status: **design approved; part A authorized.** Parts B and C need their own authorization.
 
 ## Goal
 
@@ -286,4 +286,4 @@ Until then the existing policy stays: a timeout is a failed check, and each merg
 
 ## Open points
 
-None blocks part A. It still needs cyrusmanatad/prm#207 merged and the user's authorization to start.
+None blocks part A.

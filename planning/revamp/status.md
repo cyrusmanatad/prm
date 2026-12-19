@@ -23,15 +23,15 @@ Updated: 2026-12-19. This is the starting point for the rebuild. Plan and decisi
 |---|---|
 | 2.1 Workspace foundation | Done: merged in cyrusmanatad/prm#205 (`fa8cb28`) |
 | 2.2 Shared configuration | Done: merged in cyrusmanatad/prm#206 (`63fa07e`) with a [CI exception](phase-2-evidence.md#ci-exception-for-cyrusmanatadprm206) for that pull request only |
-| 2.3 Minimal `apps/prm` and `apps/web` | Integrated and validated locally (`28f4a31`); the user previews it before any push. [Size baselines](phase-2-evidence.md#task-23-initial-size-baselines) |
-| 2.4 Workspace CI and path filters | [Design approved with conditions](task-2-4-ci-plan.md) 2026-12-19. Not started: needs cyrusmanatad/prm#207 merged and implementation authorization |
+| 2.3 Minimal `apps/prm` and `apps/web` | Done: merged in cyrusmanatad/prm#207 (`993d961`). [Results and size baselines](phase-2-evidence.md#task-23-merge-cyrusmanatadprm207) |
+| 2.4 Workspace CI and path filters | [Plan approved](task-2-4-ci-plan.md). Part A authorized 2026-12-19, in progress on a local branch. Parts B and C not started |
 | 2.5 Agent instructions, hooks and rules | Not started; waits for the user |
 
 **Also authorized:** a written Level 3 plan for task 5.1, without code.
 
 **Not authorized:** Laravel, Vue or database changes, task 5.1 code (needs G2 and its own approval), Phases 3–5, merging spike code, and staging, production or deployment changes. Each push, pull request and merge needs approval.
 
-**`main` (2026-12-19):** `63fa07e`, the merge of cyrusmanatad/prm#206. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
+**`main` (2026-12-19):** `993d961`, the merge of cyrusmanatad/prm#207. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
 
 ## Outstanding validation gaps
 
