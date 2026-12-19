@@ -94,6 +94,18 @@ Concurrent revocation and role demotion are tested in both lock orderings, with 
 
 Process tests kill a worker after writes but before commit, reclaim its expired Redis reservation in a replacement worker, and verify one committed audit per tenant. Synthetic scheduler tests cover task exceptions, overlapping runs, SIGKILL, real overlap-lock expiration, and dispatch after restart. Docker restart counters also increased after killing the actual worker/scheduler processes. M5 extends this baseline with [durable workflow and SMTP recovery acceptance](planning/m5/recovery-contract.md).
 
+## React and marketing workspace
+
+The repository root is a pnpm workspace for the new frontends ([rebuild status](planning/revamp/status.md)). It has no apps yet. `src/` is not part of it and keeps npm.
+
+```sh
+pnpm install --frozen-lockfile   # needs pnpm 11.29.1
+pnpm audit:check
+pnpm build                       # also: typecheck, lint, test
+```
+
+pnpm downloads the pinned Node version for this workspace only. Do not run `npm install` at the root. Versions, release age, strict peers and allowed install scripts are set in `pnpm-workspace.yaml`.
+
 ## Frontend and browser verification
 
 From `src/`, run:

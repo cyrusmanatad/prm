@@ -43,3 +43,9 @@ Thumbs.db
 
 # Superpowers execution ledgers and brainstorm sessions; plans belong in planning/.
 /.superpowers/
+
+# React and marketing workspace (pnpm, Turborepo).
+/node_modules
+/apps/*/node_modules
+/packages/*/node_modules
+.turbo/
