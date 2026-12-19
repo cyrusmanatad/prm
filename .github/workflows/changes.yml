@@ -1,0 +1,36 @@
+name: Changes
+# Called by the other workflows. Says which check suites a change needs; the rules are in scripts/classify-changes.mjs.
+# If this fails, its outputs are empty. The callers skip a suite only for the exact answer "false", so then all run.
+on:
+  workflow_call:
+    outputs:
+      workspace:
+        description: '"false" if the pnpm workspace is not affected'
+        value: ${{ jobs.classify.outputs.workspace }}
+      application:
+        description: '"false" if the Laravel and Vue application is not affected'
+        value: ${{ jobs.classify.outputs.application }}
+permissions:
+  contents: read
+jobs:
+  classify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      workspace: ${{ steps.classify.outputs.workspace }}
+      application: ${{ steps.classify.outputs.application }}
+    steps:
+      # A pull request is checked out as its merge commit. Depth 2 adds both parents, which the comparison needs.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.18.0'
+      - name: Classify the changed files
+        id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/classify-changes.mjs

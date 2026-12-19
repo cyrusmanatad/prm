@@ -118,6 +118,8 @@ pnpm check:links                  # links and headings in every Markdown file of
 
 The link check also runs without an install: `node scripts/check-links.mjs`. A link that must stay broken needs an entry in `scripts/link-exceptions.json` with its exact `source`, `target` and `reason`; remove the entry when it is no longer needed.
 
+**Which checks run on a pull request:** a change to Markdown only skips both suites. Workspace files run the workspace checks, and `src/` or Compose files run the Laravel and Vue checks. Everything else runs both, and so do `main` and manual runs. Links and secrets are always checked. The rules are in `scripts/classify-changes.mjs`; a new root file or folder runs everything until it gets a rule.
+
 pnpm downloads the pinned Node 24.18.0 for this workspace and runs these scripts with it. `npm` and `npx` refuse to run at the root with another Node version. Versions, release age, strict peers and allowed install scripts are set in `pnpm-workspace.yaml`.
 
 ## Frontend and browser verification

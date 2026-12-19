@@ -13,7 +13,12 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
   backend:
+    # Skipped only when the changed files surely do not need it. If that is unknown, it runs.
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.application != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -88,6 +93,9 @@ jobs:
         if: always() && hashFiles('src/.env') != ''
         run: docker compose --env-file src/.env down --volumes
   clean-setup:
+    # Skipped only when the changed files surely do not need it. If that is unknown, it runs.
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.application != 'false' }}
     strategy:
       fail-fast: false
       matrix:

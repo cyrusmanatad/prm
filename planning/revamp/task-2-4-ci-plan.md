@@ -153,10 +153,10 @@ Open pull requests without the workflow must first merge `main`.
 
 | Part | Contents | Status |
 |---|---|---|
-| B1 | Concurrency, the `secrets` job, and the `links` job with its exceptions. Every job runs for every change | Implemented on a local branch |
-| B2 | Path classification, skipped jobs and the matching gate rules | Not started; needs its own authorization |
+| B1 | Concurrency, the `secrets` job, and the `links` job with its exceptions. Every job runs for every change | Done: merged in cyrusmanatad/prm#212 (`66c8e13`) |
+| B2 | Path classification, skipped jobs and the matching gate rules | Implemented on a local branch. [Hosted controls](task-2-4-path-controls.md) proposed |
 
-**Proposals for B2, not yet approved:**
+**Rules added for B2 (Confirmed, 2026-12-19):**
 
 - Only Markdown counts as documentation. `planning/` also holds scripts, JSON and logs; those get every check.
 - The `links` job always runs. Deleting or renaming any file can break a link, even when no Markdown changed, and the check takes about a second.
@@ -166,17 +166,19 @@ Open pull requests without the workflow must first merge `main`.
 
 | Change | Documentation check | Workspace checks | Laravel, Vue and clean setup |
 |---|---|---|---|
-| Only documentation: `planning/**`, or Markdown outside `src/` | Yes | No | No |
-| `apps/**`, `packages/**`, `scripts/**`, root manifest, catalog, lockfile, Turbo or formatting configuration | If Markdown changed | Yes, complete | No |
-| `src/**`, Compose files | If Markdown changed | No | Yes, complete |
-| `.github/**`, `.gitignore`, or **any path without a rule** | Yes | Yes | Yes |
+| Only documentation: Markdown outside `src/`, `apps/`, `packages/`, `scripts/` and `.github/` | Yes | No | No |
+| `apps/**`, `packages/**`, `scripts/**`, root manifest, catalog, lockfile, Turbo or formatting configuration | Yes | Yes, complete | No |
+| `src/**`, Compose files | Yes | No | Yes, complete |
+| `.github/**`, the classifier, a symbolic link, or **any path without a rule**, such as `.gitignore` | Yes | Yes | Yes |
 | `main` and manual runs | Yes | Yes | Yes |
 
 - **The secret scan always runs.** It becomes a small job of its own in `workspace.yml` and counts in the gate. The existing step in `backend` also stays.
 - **Mixed changes** run the checks of every row they touch. One source file is enough to stop a change from counting as documentation only.
 - **Markdown inside `apps/`, `packages/` or `src/`** counts as source.
 - **Renames** count as a deletion and an addition, so both paths are classified.
-- **If classification fails,** the existing jobs run in full and the gate fails.
+- **If classification fails,** the existing jobs run in full and the gate fails. A job is skipped only for the exact answer `false`.
+- **How changes are read:** GitHub checks out the merge commit of the pull request, and Git compares it with its first parent. There is no list from an API that could be cut off. The script refuses a checkout that is not that merge commit, and an empty list.
+- **One classifier:** `.github/workflows/changes.yml` runs `scripts/classify-changes.mjs`, and all three workflows call it.
 
 **Documentation check.** There is none today. Part B adds a small script without dependencies that checks relative links and heading anchors. A trial over 216 Markdown files found ten broken links. All point to `mockup/v2/`, a design mockup that was never committed. Each becomes one exception with its exact source, its exact target and that reason:
 

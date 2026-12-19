@@ -13,7 +13,12 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
   components:
+    # Skipped only when the changed files surely do not need it. If that is unknown, it runs.
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.application != 'false' }}
     runs-on: ubuntu-24.04
     container: node:24-bookworm
     timeout-minutes: 10

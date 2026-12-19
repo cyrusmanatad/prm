@@ -117,6 +117,14 @@ On a normal cancel GitHub checks each running job's `if` again, and `always()` k
 | Playwright prints the text of test errors in the job log, outside the sanitized summary | Any browser test that signs in |
 | The pinned checkout and setup-node actions target Node 20, and GitHub runs them on Node 24 | Nothing now; update them as maintenance |
 
+## Task 2.4, part B1: cyrusmanatad/prm#212
+
+Merged on 2026-12-19 as `66c8e13`, with a merge commit. All 11 checks passed on the first attempt. New: the `links` job (10 s) and the `secrets` job (17 s), both required by the gate.
+
+**Normal runs 4 to 7,** all successful on the first attempt: [#211](https://github.com/cyrusmanatad/prm/actions/runs/50468963270), [`main` at `ccc6d52`](https://github.com/cyrusmanatad/prm/actions/runs/50470349402), [#212](https://github.com/cyrusmanatad/prm/actions/runs/50473929532) and [`main` at `66c8e13`](https://github.com/cyrusmanatad/prm/actions/runs/50476729881). That is 7 of the 10 needed before the required check is proposed.
+
+**Concurrency on `main`:** the frontend workflow was started by hand ([run](https://github.com/cyrusmanatad/prm/actions/runs/50476740134)) 7 s after its [run for the merge](https://github.com/cyrusmanatad/prm/actions/runs/50476729761). Both ran at the same time and passed. The backend workflow has the same rule and was not tested separately.
+
 ## WebKit instability
 
 It also occurs on `main`. **The root cause is not confirmed.**
