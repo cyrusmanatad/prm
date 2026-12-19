@@ -1,0 +1,39 @@
+{
+    "name": "@weavdash/prototype",
+    "version": "0.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "type": "module",
+    "scripts": {
+        "dev": "vite --port 3110 --strictPort",
+        "build": "vite build",
+        "preview": "vite preview --port 3111 --strictPort",
+        "typecheck": "tsc",
+        "lint": "eslint .",
+        "test": "vitest run",
+        "test:browser": "playwright test"
+    },
+    "dependencies": {
+        "@tanstack/react-router": "catalog:",
+        "@weavdash/ui": "workspace:*",
+        "lucide-react": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "catalog:",
+        "@playwright/test": "catalog:",
+        "@tailwindcss/vite": "catalog:",
+        "@types/node": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "@vitejs/plugin-react": "catalog:",
+        "@weavdash/eslint-config": "workspace:*",
+        "@weavdash/typescript-config": "workspace:*",
+        "eslint": "catalog:",
+        "tailwindcss": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:"
+    }
+}

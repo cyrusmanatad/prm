@@ -5,17 +5,40 @@
     "license": "UNLICENSED",
     "type": "module",
     "exports": {
-        "./button": "./src/button.tsx"
+        "./badge": "./src/badge.tsx",
+        "./button": "./src/button.tsx",
+        "./cn": "./src/cn.ts",
+        "./dialog": "./src/dialog.tsx",
+        "./dropdown-menu": "./src/dropdown-menu.tsx",
+        "./input": "./src/input.tsx",
+        "./logo": "./src/logo.tsx",
+        "./sheet": "./src/sheet.tsx",
+        "./stage": "./src/stage.tsx",
+        "./styles.css": "./src/styles.css",
+        "./tooltip": "./src/tooltip.tsx"
     },
     "scripts": {
         "typecheck": "tsc",
         "lint": "eslint .",
         "test": "vitest run"
     },
+    "dependencies": {
+        "@radix-ui/react-dialog": "catalog:",
+        "@radix-ui/react-dropdown-menu": "catalog:",
+        "@radix-ui/react-slot": "catalog:",
+        "@radix-ui/react-tooltip": "catalog:",
+        "class-variance-authority": "catalog:",
+        "clsx": "catalog:",
+        "lucide-react": "catalog:",
+        "tailwind-merge": "catalog:",
+        "tailwindcss": "catalog:"
+    },
     "peerDependencies": {
-        "react": "catalog:"
+        "react": "catalog:",
+        "react-dom": "catalog:"
     },
     "devDependencies": {
+        "@types/node": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "@weavdash/eslint-config": "workspace:*",
