@@ -49,3 +49,12 @@ Thumbs.db
 /apps/*/node_modules
 /packages/*/node_modules
 .turbo/
+/apps/*/dist
+/apps/*/.next
+/apps/*/out
+/apps/*/next-env.d.ts
+/apps/*/playwright-report
+/apps/*/test-results
+/apps/*/.env*
+/packages/*/.env*
+*.tsbuildinfo
