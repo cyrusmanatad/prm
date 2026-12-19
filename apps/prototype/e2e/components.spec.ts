@@ -283,7 +283,10 @@ test('a layer and its scrim move out before they are removed', async ({ page }) 
     await open(page);
     const started = await page.evaluateHandle(() => {
         const names: string[] = [];
-        document.addEventListener('animationstart', ({ animationName }) => names.push(animationName));
+        document.addEventListener('animationstart', ({ animationName }) => {
+            // The working buttons on the page turn all the time.
+            if (animationName !== 'spin') names.push(animationName);
+        });
         return names;
     });
     for (const [button, names] of [
