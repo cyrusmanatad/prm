@@ -3,6 +3,9 @@
 .env
 .env.backup
 .env.production
+.env.staging
+.env.local
+.env.*.local
 /docs/demo-user.txt
 .phpactor.json
 .phpunit.result.cache

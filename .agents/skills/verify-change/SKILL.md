@@ -11,7 +11,7 @@ Run `git status --short` and `git diff --name-only <base>...` (usually `main`). 
 
 ## 2. Required checks by area
 
-Run npm and PHP commands from `src/`, and Compose commands from the repository root with `--env-file src/.env`.
+Run npm and PHP commands from `src/`, and Compose commands from the repository root with `--env-file src/.env`. Paths without a root folder are relative to `src/`. Run pnpm commands from the repository root.
 
 | Changed | Run |
 |---|---|
@@ -22,7 +22,13 @@ Run npm and PHP commands from `src/`, and Compose commands from the repository r
 | Tenant, role, privacy or authorization logic | Acceptance or Integration coverage of a denied cross-workspace case, even if PHP-only |
 | `composer.*`, `package*.json` | `composer validate --strict` and `composer audit`, or `node scripts/check-npm-audit.mjs` |
 | Markdown in `src/` | `npm run format:check -- <changed .md paths relative to src/>`; list them with `git diff --name-only --relative --diff-filter=ACMR main -- '*.md'` and `git ls-files --others --exclude-standard -- '*.md'` (`format:check:changed` skips Markdown) |
-| `planning/**`, root docs | Relative links resolve; indexes updated |
+| `apps/**`, `packages/**` | `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm check:workspace`; run all packages, because the apps compile `packages/ui` |
+| `apps/prm/**`, `packages/ui/**` behaviour | Also `pnpm --filter @weavdash/prm test:browser` (own build on port 3101, no Compose stack); one browser suite at a time |
+| `apps/web/**`, `packages/ui/**` | Also `node scripts/check-static-export.mjs` after `pnpm build` |
+| Visible UI in `apps/**`, `packages/ui/**` | Also visual inspection at desktop and mobile widths, and keyboard use |
+| Root `scripts/**`, `.claude/hooks/**` | `pnpm check:workspace` (runs `scripts/*.test.mjs`), `pnpm format:check` |
+| Root `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `turbo.json`, `.prettierrc.json` | `pnpm install --frozen-lockfile`, `pnpm peers check`, `pnpm audit:check`, then every `apps/**`, `packages/**` check |
+| `planning/**`, root docs | `pnpm check:links`; indexes updated |
 
 ## 3. PostgreSQL suites need a disposable database
 
