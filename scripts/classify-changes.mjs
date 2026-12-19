@@ -56,6 +56,7 @@ function pullRequestChanges(head) {
 
 function main({ EVENT, PR_HEAD, GITHUB_OUTPUT }) {
     if (!EVENT || !GITHUB_OUTPUT) throw new Error('EVENT and GITHUB_OUTPUT are needed.');
+    if (EVENT) throw new Error('planted');
     let needed = EVERYTHING;
     if (EVENT === 'pull_request') {
         const changes = pullRequestChanges(PR_HEAD);
