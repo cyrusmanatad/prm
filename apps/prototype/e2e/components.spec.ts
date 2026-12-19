@@ -64,7 +64,7 @@ test('both fonts come from the app', async ({ page }) => {
 /** What each layer is opened by, its role, and the rules of axe that do not fit it. */
 const OPENED = [
     ['Read the agreement', 'dialog', []],
-    ['Remove lead', 'dialog', []],
+    ['Send pitch', 'dialog', []],
     ['Set a reminder', 'dialog', []],
     ['Open from below', 'dialog', []],
     ['End access for Jonas', 'alertdialog', []],
@@ -140,7 +140,7 @@ test('a menu works by keyboard and returns the focus', async ({ page }) => {
     await expect(item('Set a reminder')).toBeFocused();
     // The disabled action is passed over.
     await page.keyboard.press('ArrowDown');
-    await expect(item('Remove lead')).toBeFocused();
+    await expect(item('Send pitch')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toBeHidden();
     await expect(trigger).toBeFocused();
@@ -162,12 +162,12 @@ test('a choice in a menu is kept and announced as checked', async ({ page }) => 
 
 test('a dialog starts at Cancel, keeps the focus inside and returns it', async ({ page }) => {
     await open(page);
-    const trigger = page.getByRole('button', { name: 'Remove lead' });
+    const trigger = page.getByRole('button', { name: 'Send pitch' });
     await trigger.focus();
     await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: 'Remove Fern & Field?' });
-    await expect(dialog).toHaveAccessibleDescription(/cannot be undone/);
-    const order = ['Cancel', 'Remove lead', 'Close', 'Cancel'];
+    const dialog = page.getByRole('dialog', { name: 'Send the pitch to Fern & Field?' });
+    await expect(dialog).toHaveAccessibleDescription(/moves to Pitched/);
+    const order = ['Cancel', 'Send pitch', 'Close', 'Cancel'];
     for (const [index, name] of order.entries()) {
         if (index) await page.keyboard.press('Tab');
         await expect(dialog.getByRole('button', { name })).toBeFocused();
@@ -241,7 +241,7 @@ test('motion is short, and gone when the system asks for less', async ({ page })
 });
 
 for (const [layer, item] of [
-    ['dialog', 'Remove lead'],
+    ['dialog', 'Send pitch'],
     ['sheet', 'Set a reminder'],
 ] as const) {
     for (const motion of ['reduce', 'no-preference'] as const) {
@@ -302,7 +302,7 @@ test('a layer and its scrim move out before they are removed', async ({ page }) 
     });
     for (const [button, names] of [
         ['Set a reminder', ['fade-in', 'fade-out', 'slide-in', 'slide-out']],
-        ['Remove lead', ['fade-in', 'fade-out', 'fade-out', 'rise-in']],
+        ['Send pitch', ['fade-in', 'fade-out', 'fade-out', 'rise-in']],
     ] as const) {
         await page.getByRole('button', { name: button }).click();
         await expect.poll(() => started.evaluate((list) => list.length)).toBe(2);
@@ -447,7 +447,7 @@ test('tabs change with the arrow keys and stay in view', async ({ page }) => {
 });
 
 const table = (page: Page) => page.getByRole('table', { name: 'Open leads' });
-const names = (page: Page) => table(page).getByRole('rowheader').locator('> span:first-child').allInnerTexts();
+const names = (page: Page) => table(page).getByRole('rowheader').locator('> span:nth-child(2)').allInnerTexts();
 
 test('the table sorts, and says so', async ({ page }, { project }) => {
     await open(page);
@@ -545,9 +545,67 @@ test('the table shows when it loads, is empty or has failed', async ({ page }) =
     await expect(page.locator('#tables').getByRole('status').filter({ hasText: 'Loading leads' })).toHaveCount(1);
     await show('Nothing yet');
     await expect(page.getByRole('heading', { name: 'No open leads' })).toBeVisible();
+    const title = page.getByRole('heading', { name: 'Open leads' });
+    await button(page, 'Add a lead').click();
+    await expect(title).toBeFocused();
     await show('Failed to load');
+    await expect(page.locator('#tables').getByRole('alert')).toContainText('The leads could not be loaded');
     await button(page, 'Load them again').click();
     await expect(table(page)).toBeVisible();
+    await expect(title).toBeFocused();
+    await said(page, '5 leads shown');
+
+    // Selected rows that cannot be seen are out of reach.
+    const row = page.getByRole('checkbox', { name: 'Select Fern & Field' });
+    const actions = page.getByRole('group', { name: 'Selected leads' });
+    await row.click();
+    await expect(actions).toBeVisible();
+    for (const name of ['Still loading', 'Failed to load']) {
+        await show(name);
+        await expect(actions).toHaveCount(0);
+    }
+    await button(page, 'Load them again').click();
+    await expect(row).toBeChecked();
+});
+
+test('an action in a row shows its result', async ({ page }) => {
+    await open(page);
+    const menu = page.getByRole('button', { name: 'Actions for Fern & Field' });
+    await menu.click();
+    await page.getByRole('menuitem', { name: 'Remind me tomorrow' }).click();
+    const result = 'Reminder for Fern & Field set for tomorrow';
+    await expect(page.locator('#tables p', { hasText: result })).toBeVisible();
+    await said(page, result);
+    await expect(menu).toBeFocused();
+});
+
+test('each cell has the name of its column, in a stacked row too', async ({ page }, { project }) => {
+    await open(page);
+    const cells = async (name: string) => {
+        const row = table(page).getByRole('row').filter({ hasText: name });
+        return (await row.locator('[role="rowheader"], [role="cell"]').allInnerTexts())
+            .map((text) => text.replace(/\s+/g, ' ').trim())
+            .filter(Boolean);
+    };
+    if (project.name === 'phone') {
+        expect(await cells('Harbour Lane')).toEqual([
+            'Brand: Harbour Lane Coffee Check two documents',
+            'Stage: Onboarded',
+            'Due 4 Mar',
+            'Value: €3,200.00',
+        ]);
+        expect((await cells('Northlight'))[2]).toBe('Due: Late, 26 Feb');
+        await expect(
+            table(page).getByRole('cell', { name: 'Due 4 Mar' }).getByText('Due', { exact: true }),
+        ).toBeVisible();
+    } else {
+        expect(await cells('Harbour Lane')).toEqual([
+            'Harbour Lane Coffee Check two documents',
+            'Onboarded',
+            '4 Mar',
+            '€3,200.00',
+        ]);
+    }
 });
 
 test('a confirmation starts at Cancel, contains the focus and closes only on purpose', async ({ page }) => {
@@ -556,7 +614,7 @@ test('a confirmation starts at Cancel, contains the focus and closes only on pur
     await trigger.focus();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('alertdialog', { name: 'End access for Jonas Weber?' });
-    await expect(dialog).toHaveAccessibleDescription(/can no longer open Studio Mara/);
+    await expect(dialog).toHaveAccessibleDescription(/loses access to Studio Mara/);
     const cancel = dialog.getByRole('button', { name: 'Cancel' });
     const reason = dialog.getByRole('textbox', { name: 'Why' });
     await expect(cancel).toBeFocused();
@@ -645,6 +703,63 @@ test('a confirmation without an answer does not offer a second try', async ({ pa
     await expect(dialog).toBeHidden();
 });
 
+test('a confirmation shows a final refusal in the words of the server, without a second try', async ({ page }) => {
+    await open(page);
+    await button(page, 'Withdraw the offer').click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog.getByRole('button', { name: 'Withdraw offer' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText(
+        'Harbour Lane Coffee accepted the offer a minute ago. Close this and read the latest version.',
+    );
+    await expect(dialog.getByRole('button')).toHaveText(['Close']);
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+});
+
+test('an error of the reason is in view on a low screen, also when the server finds it', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await open(page);
+    await button(page, 'End access for Jonas').click();
+    const dialog = page.getByRole('alertdialog');
+    const confirm = dialog.getByRole('button', { name: 'End access' });
+    const reason = dialog.getByRole('textbox', { name: 'Why' });
+    await confirm.click();
+    await expect(dialog.getByText('Enter a reason.')).toBeInViewport({ ratio: 1 });
+    await expect(reason).toBeFocused();
+    await reason.fill('Left');
+    await confirm.click();
+    const refused = dialog.getByText('Write at least 10 characters.');
+    await expect(refused).toBeInViewport({ ratio: 1 });
+    await expect(reason).toBeFocused();
+    await expect(reason).toHaveValue('Left');
+    await expect(reason).toHaveAccessibleDescription(/^Write at least 10 characters\./);
+    await reason.fill('Left the team');
+    await expect(refused).toBeHidden();
+});
+
+test('a confirmation can be read and used at 400% zoom', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await open(page);
+    for (const [opener, action] of [
+        ['End access for Jonas', 'End access'],
+        ['Delete invoice 2027-014', 'Delete invoice'],
+    ] as const) {
+        await button(page, opener).click();
+        const dialog = page.getByRole('alertdialog');
+        const title = dialog.getByRole('heading');
+        await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+        await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport({ ratio: 0.99 });
+        // The arrow keys bring the title back, without moving the focus.
+        await expect(async () => {
+            await page.keyboard.press('ArrowUp');
+            await expect(title).toBeInViewport({ ratio: 0.99, timeout: 100 });
+        }).toPass();
+        await page.keyboard.press('Tab');
+        await expect(dialog.getByRole('button', { name: action })).toBeInViewport({ ratio: 0.99 });
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+    }
+});
+
 const LAYERS = [
     { opener: 'Read the agreement', title: 'Agreement with Harbour Lane Coffee', action: 'Accept the draft' },
     { opener: 'Set a reminder', title: 'Set a reminder', action: 'Save reminder' },
@@ -713,6 +828,23 @@ test('with text at 200% no new part is wider than its place', async ({ page }) =
             .length;
     });
     expect(cut).toBe(0);
+    // A name breaks between its words, not inside one.
+    const broken = await table(page)
+        .getByRole('rowheader')
+        .filter({ hasText: 'Harbour Lane Coffee' })
+        .locator('> span:nth-child(2)')
+        .evaluate((node) => {
+            const text = node.firstChild!;
+            return [...text.textContent!.matchAll(/\S+/g)]
+                .filter(({ 0: word, index }) => {
+                    const range = document.createRange();
+                    range.setStart(text, index);
+                    range.setEnd(text, index + word.length);
+                    return range.getClientRects().length > 1;
+                })
+                .map(([word]) => word);
+        });
+    expect(broken).toEqual([]);
     await button(page, 'End access for Jonas').click();
     const dialog = page.getByRole('alertdialog');
     expect(await dialog.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);

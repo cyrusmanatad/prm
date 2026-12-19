@@ -73,12 +73,22 @@ const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', t
 
 function Due({ date }: { date: string }) {
     const text = day.format(new Date(date));
-    if (date > TODAY) return <span className="whitespace-nowrap">{text}</span>;
+    if (date > TODAY) {
+        return (
+            <span className="whitespace-nowrap">
+                <span className="text-foreground-muted @3xl:hidden">Due </span>
+                {text}
+            </span>
+        );
+    }
     return (
-        <Badge variant={date === TODAY ? 'warning' : 'danger'}>
-            <Clock aria-hidden="true" />
-            {date === TODAY ? 'Today' : `Late, ${text}`}
-        </Badge>
+        <>
+            <span className="sr-only @3xl:hidden">Due: </span>
+            <Badge variant={date === TODAY ? 'warning' : 'danger'}>
+                <Clock aria-hidden="true" />
+                {date === TODAY ? 'Today' : `Late, ${text}`}
+            </Badge>
+        </>
     );
 }
 
@@ -103,7 +113,7 @@ const COLUMNS: ColumnDef<Lead, unknown>[] = [
         accessorFn: ({ stage }) => position(stage),
         header: 'Stage',
         sortDescFirst: false,
-        meta: { order: { asc: 'earliest first', desc: 'latest first' }, className: 'ml-control @3xl:ml-0' },
+        meta: { order: { asc: 'earliest first', desc: 'latest first' }, className: 'ml-3 @2xs:ml-control @3xl:ml-0' },
         cell: ({ row: { original } }) => (
             <Stage stage={original.stage} className="whitespace-normal @3xl:whitespace-nowrap" />
         ),
@@ -113,7 +123,12 @@ const COLUMNS: ColumnDef<Lead, unknown>[] = [
         accessorKey: 'due',
         header: 'Due',
         sortDescFirst: false,
-        meta: { order: { asc: 'soonest first', desc: 'latest first' } },
+        meta: {
+            order: { asc: 'soonest first', desc: 'latest first' },
+            namesItself: true,
+            // On a line of its own, below the stage and the value.
+            className: 'order-3 basis-full pl-3 @2xs:pl-control @3xl:pl-3',
+        },
         cell: ({ row: { original } }) => <Due date={original.due} />,
     },
     {
@@ -158,7 +173,7 @@ export function Tables() {
                         ))}
                     </Select>
                 </Field>
-                <LeadsTable view={view} onRetry={() => setView('rows')} />
+                <LeadsTable view={view} onShow={() => setView('rows')} />
                 <Group
                     title="Plain table"
                     note="For a few facts to read. If it is wider than the screen, it scrolls on its own."
@@ -200,58 +215,69 @@ export function Tables() {
     );
 }
 
-function LeadsTable({ view, onRetry }: { view: View; onRetry: () => void }) {
+function LeadsTable({ view, onShow }: { view: View; onShow: () => void }) {
     const [leads, setLeads] = useState(LEADS);
     const [status, setStatus] = useState('');
-    const [archived, setArchived] = useState<Lead[]>([]);
+    /** What the last action did, and the leads that Undo brings back. */
+    const [result, setResult] = useState<{ text: string; undo?: Lead[] } | null>(null);
     const [asked, setAsked] = useState<Lead | null>(null);
     const [open, setOpen] = useState(false);
     const title = useRef<HTMLHeadingElement>(null);
+    // The button that brings the rows goes away with the state it stands in.
+    const showRows = (number: number) => {
+        onShow();
+        setResult(null);
+        setStatus(`${count(number)} shown`);
+        title.current?.focus();
+    };
     const placeholder = {
         rows: leads.length === 0 && (
             <NoLeads
                 onAdd={() => {
                     setLeads(LEADS);
-                    setArchived([]);
+                    showRows(LEADS.length);
                 }}
             />
         ),
         loading: <LoadingRows label="Loading leads" />,
-        empty: <NoLeads onAdd={onRetry} />,
+        empty: <NoLeads onAdd={() => showRows(leads.length)} />,
         error: (
             <PageState
                 kind="error"
                 heading="h4"
                 title="The leads could not be loaded"
                 actions={
-                    <Button variant="secondary" onClick={onRetry}>
+                    <Button variant="secondary" onClick={() => showRows(leads.length)}>
                         Load them again
                     </Button>
                 }
             >
-                Your leads are safe; only showing them failed. If it happens again, tell us the request: 7f3a-91c2.
+                Try again. If it happens once more, tell us the request: 7f3a-91c2.
             </PageState>
         ),
     }[view];
 
     return (
         <>
-            {archived.length > 0 && (
+            {result && (
                 <Notice
                     kind="done"
-                    title={`${count(archived.length)} archived`}
+                    title={result.text}
                     actions={
-                        <Button
-                            variant="secondary"
-                            onClick={() => {
-                                setLeads([...leads, ...archived]);
-                                setStatus(`${count(archived.length)} restored`);
-                                setArchived([]);
-                                title.current?.focus();
-                            }}
-                        >
-                            Undo
-                        </Button>
+                        result.undo && (
+                            <Button
+                                variant="secondary"
+                                onClick={() => {
+                                    const back = result.undo ?? [];
+                                    setLeads([...leads, ...back]);
+                                    setStatus(`${count(back.length)} restored`);
+                                    setResult(null);
+                                    title.current?.focus();
+                                }}
+                            >
+                                Undo
+                            </Button>
+                        )
                     }
                 />
             )}
@@ -273,7 +299,13 @@ function LeadsTable({ view, onRetry }: { view: View; onRetry: () => void }) {
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => setStatus(`Reminder set for ${lead.name}`)}>
+                            <DropdownMenuItem
+                                onSelect={() => {
+                                    const text = `Reminder for ${lead.name} set for tomorrow`;
+                                    setResult({ text });
+                                    setStatus(text);
+                                }}
+                            >
                                 <Bell aria-hidden="true" />
                                 Remind me tomorrow
                             </DropdownMenuItem>
@@ -296,8 +328,9 @@ function LeadsTable({ view, onRetry }: { view: View; onRetry: () => void }) {
                         variant="secondary"
                         onClick={() => {
                             setLeads(leads.filter(({ id }) => !ids.includes(id)));
-                            setArchived(leads.filter(({ id }) => ids.includes(id)));
-                            done(`${count(ids.length)} archived`);
+                            const text = `${count(ids.length)} archived`;
+                            setResult({ text, undo: leads.filter(({ id }) => ids.includes(id)) });
+                            done(text);
                         }}
                     >
                         <Archive aria-hidden="true" />
@@ -320,7 +353,9 @@ function LeadsTable({ view, onRetry }: { view: View; onRetry: () => void }) {
                     if (leads.some(({ id }) => id === asked?.id)) return;
                     event.preventDefault();
                     title.current?.focus();
-                    setStatus(`${asked?.name} deleted`);
+                    const text = `${asked?.name} deleted`;
+                    setResult({ text });
+                    setStatus(text);
                 }}
             />
         </>

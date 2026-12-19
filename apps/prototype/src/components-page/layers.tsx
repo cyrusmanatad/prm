@@ -34,7 +34,7 @@ import {
     SheetTrigger,
 } from '@weavdash/ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@weavdash/ui/tooltip';
-import { Archive, Bell, ChevronDown, Copy, Pencil, Trash2 } from 'lucide-react';
+import { Archive, Bell, ChevronDown, Copy, Pencil, Send } from 'lucide-react';
 import { useState } from 'react';
 import { Group, Section } from './section';
 
@@ -53,7 +53,7 @@ export function Layers() {
             </Group>
             <Group title="Dialog" note="For a decision. The title and the actions stay in place when the text is long.">
                 <div className="flex flex-wrap gap-3">
-                    <RemoveDialog />
+                    <SendDialog />
                     <TermsDialog />
                 </div>
             </Group>
@@ -82,7 +82,7 @@ export function Layers() {
 
 /** Two of the items open a layer, which then has no trigger of its own: the focus goes back to the menu's button. */
 function ActionsMenu() {
-    const [layer, setLayer] = useState<'remove' | 'remind' | null>(null);
+    const [layer, setLayer] = useState<'send' | 'remind' | null>(null);
     const close = () => setLayer(null);
     return (
         <>
@@ -111,14 +111,14 @@ function ActionsMenu() {
                         Archive
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="danger" onSelect={() => setLayer('remove')}>
-                        <Trash2 aria-hidden="true" />
-                        Remove lead
+                    <DropdownMenuItem onSelect={() => setLayer('send')}>
+                        <Send aria-hidden="true" />
+                        Send pitch
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
-            <Dialog open={layer === 'remove'} onOpenChange={close}>
-                <RemoveContent />
+            <Dialog open={layer === 'send'} onOpenChange={close}>
+                <SendContent />
             </Dialog>
             <Sheet open={layer === 'remind'} onOpenChange={close}>
                 <ReminderContent />
@@ -153,24 +153,24 @@ function SortMenu() {
     );
 }
 
-function RemoveDialog() {
+function SendDialog() {
     return (
         <Dialog>
             <DialogTrigger asChild>
-                <Button variant="secondary">Remove lead</Button>
+                <Button variant="secondary">Send pitch</Button>
             </DialogTrigger>
-            <RemoveContent />
+            <SendContent />
         </Dialog>
     );
 }
 
-function RemoveContent() {
+function SendContent() {
     return (
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>Remove Fern & Field?</DialogTitle>
+                <DialogTitle>Send the pitch to Fern & Field?</DialogTitle>
                 <DialogDescription>
-                    The lead, its 4 notes and its reminder are deleted. This cannot be undone.
+                    It goes to ines@fernandfield.example now, and the lead moves to Pitched.
                 </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -178,7 +178,7 @@ function RemoveContent() {
                     <Button variant="secondary">Cancel</Button>
                 </DialogClose>
                 <DialogClose asChild>
-                    <Button variant="danger">Remove lead</Button>
+                    <Button>Send pitch</Button>
                 </DialogClose>
             </DialogFooter>
         </DialogContent>
