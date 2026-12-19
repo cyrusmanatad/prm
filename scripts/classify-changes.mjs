@@ -66,7 +66,7 @@ function main({ EVENT, PR_HEAD, GITHUB_OUTPUT }) {
             console.log(`- ${JSON.stringify(change.path)}: ${suites.join(', ') || 'documentation'}`);
         }
     }
-    const lines = Object.entries(needed).map(([suite, runs]) => `${suite}=maybe-${runs}`);
+    const lines = Object.entries(needed).map(([suite, runs]) => `${suite}=${runs}`);
     console.log(`Event ${EVENT}: ${lines.join(', ')}`);
     appendFileSync(GITHUB_OUTPUT, `${lines.join('\n')}\n`);
 }

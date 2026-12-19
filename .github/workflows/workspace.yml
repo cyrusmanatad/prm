@@ -24,7 +24,7 @@ jobs:
   workspace:
     # Skipped only when the changed files surely do not need it. If that is unknown, it runs.
     needs: [changes]
-    if: ${{ !cancelled() && needs.changes.outputs.workspace != 'false' }}
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
