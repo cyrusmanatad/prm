@@ -1,4 +1,7 @@
 {
     "extends": "@weavdash/typescript-config/react",
+    "compilerOptions": {
+        "types": ["node"]
+    },
     "include": ["src", "test"]
 }

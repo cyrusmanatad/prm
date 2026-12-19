@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { checkStaticExport } from './check-static-export.mjs';
 
 const ROBOTS = '<meta name="robots" content="noindex, nofollow"/>';
-const INDEX = `${ROBOTS}<h1>Website</h1><button type="button">Go</button>`;
+const INDEX = `${ROBOTS}<h1>Website</h1><button type="button" class="px-4">Go</button>`;
 const NOT_FOUND = `${ROBOTS}<h1>Page not found</h1>`;
 
 function problems(t, files) {

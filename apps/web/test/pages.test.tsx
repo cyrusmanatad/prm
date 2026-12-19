@@ -7,7 +7,7 @@ test('renders the placeholder and shared button', () => {
     const html = renderToStaticMarkup(<Home />);
 
     expect(html).toContain('<h1>Website placeholder</h1>');
-    expect(html).toContain('<button type="button">Placeholder button</button>');
+    expect(html).toMatch(/<button type="button"[^>]*>Placeholder button<\/button>/);
 });
 
 test('renders the not-found page', () => {

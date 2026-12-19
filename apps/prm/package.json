@@ -22,6 +22,7 @@
     },
     "devDependencies": {
         "@playwright/test": "catalog:",
+        "@tailwindcss/vite": "catalog:",
         "@types/node": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
@@ -29,6 +30,7 @@
         "@weavdash/eslint-config": "workspace:*",
         "@weavdash/typescript-config": "workspace:*",
         "eslint": "catalog:",
+        "tailwindcss": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
         "vitest": "catalog:"

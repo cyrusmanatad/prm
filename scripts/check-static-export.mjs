@@ -7,7 +7,7 @@ const NO_INDEX = /<meta name="robots" content="[^"]*\bnoindex\b[^"]*"/;
 const PAGES = {
     'index.html': {
         'a heading': /<h1>[^<]+<\/h1>/,
-        'the shared button': /<button type="button">/,
+        'the shared button': /<button type="button"[ >]/,
         'no-index': NO_INDEX,
     },
     '404.html': { 'the not-found heading': /<h1>Page not found<\/h1>/, 'no-index': NO_INDEX },
