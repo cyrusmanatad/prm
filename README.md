@@ -96,15 +96,26 @@ Process tests kill a worker after writes but before commit, reclaim its expired 
 
 ## React and marketing workspace
 
-The repository root is a pnpm workspace for the new frontends ([rebuild status](planning/revamp/status.md)). It has no apps yet. `src/` is not part of it and keeps npm.
+The repository root is a pnpm workspace for the new frontends ([rebuild status](planning/revamp/status.md)). It has no apps yet. `src/` is not part of it and keeps npm. Conventions for packages are in [packages/README.md](packages/README.md).
+
+**Install once per machine.** You need any Node from 22.13 and pnpm 11.29.1. Run one of these outside the repository; the installed Node version does not change:
 
 ```sh
-pnpm install --frozen-lockfile   # needs pnpm 11.29.1
-pnpm audit:check
-pnpm build                       # also: typecheck, lint, test
+corepack enable pnpm              # Node 22 or 24; reads the pinned pnpm version and its checksum
+npm install --global pnpm@11.29.1 # without Corepack
 ```
 
-pnpm downloads the pinned Node version for this workspace only. Do not run `npm install` at the root. Versions, release age, strict peers and allowed install scripts are set in `pnpm-workspace.yaml`.
+**Then, at the repository root** (CI uses the same commands):
+
+```sh
+pnpm install --frozen-lockfile
+pnpm audit:check
+pnpm check:workspace              # dependency versions come from the catalog
+pnpm format:check                 # never touches src/; pnpm format writes
+pnpm typecheck                    # also: lint, test, build
+```
+
+pnpm downloads the pinned Node 24.18.0 for this workspace and runs these scripts with it. `npm` and `npx` refuse to run at the root with another Node version. Versions, release age, strict peers and allowed install scripts are set in `pnpm-workspace.yaml`.
 
 ## Frontend and browser verification
 

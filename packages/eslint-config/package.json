@@ -1,0 +1,21 @@
+{
+    "name": "@weavdash/eslint-config",
+    "version": "0.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "type": "module",
+    "exports": {
+        "./base": "./base.js",
+        "./react": "./react.js",
+        "./nextjs": "./nextjs.js"
+    },
+    "scripts": {
+        "lint": "eslint .",
+        "test": "node --test"
+    },
+    "dependencies": {
+        "eslint": "catalog:",
+        "typescript": "catalog:",
+        "typescript-eslint": "catalog:"
+    }
+}
