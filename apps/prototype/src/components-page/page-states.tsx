@@ -53,6 +53,11 @@ export function PageStates() {
             <Group title="Above the content" note="It can still be read.">
                 <div className="flex flex-col gap-4">
                     <Notice
+                        kind="done"
+                        title="The pitch to Fern & Field is archived"
+                        actions={<Button variant="secondary">Undo</Button>}
+                    />
+                    <Notice
                         kind="conflict"
                         title="Jonas changed this lead while you were typing"
                         actions={<Button variant="secondary">Review latest</Button>}

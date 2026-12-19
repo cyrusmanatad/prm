@@ -10,6 +10,7 @@ import {
     DropdownMenuTrigger,
 } from '@weavdash/ui/dropdown-menu';
 import { Field } from '@weavdash/ui/field';
+import { Notice } from '@weavdash/ui/notice';
 import { LoadingRows, PageState } from '@weavdash/ui/page-state';
 import { Select, SelectItem } from '@weavdash/ui/select';
 import { Stage, stages, type StageValue } from '@weavdash/ui/stage';
@@ -129,6 +130,8 @@ const COLUMNS: ColumnDef<Lead, unknown>[] = [
     },
 ];
 
+const count = (leads: number) => `${leads} ${leads === 1 ? 'lead' : 'leads'}`;
+
 const VIEWS = { rows: 'Leads', loading: 'Still loading', empty: 'Nothing yet', error: 'Failed to load' };
 type View = keyof typeof VIEWS;
 
@@ -200,11 +203,19 @@ export function Tables() {
 function LeadsTable({ view, onRetry }: { view: View; onRetry: () => void }) {
     const [leads, setLeads] = useState(LEADS);
     const [status, setStatus] = useState('');
+    const [archived, setArchived] = useState<Lead[]>([]);
     const [asked, setAsked] = useState<Lead | null>(null);
     const [open, setOpen] = useState(false);
     const title = useRef<HTMLHeadingElement>(null);
     const placeholder = {
-        rows: leads.length === 0 && <NoLeads onAdd={() => setLeads(LEADS)} />,
+        rows: leads.length === 0 && (
+            <NoLeads
+                onAdd={() => {
+                    setLeads(LEADS);
+                    setArchived([]);
+                }}
+            />
+        ),
         loading: <LoadingRows label="Loading leads" />,
         empty: <NoLeads onAdd={onRetry} />,
         error: (
@@ -225,6 +236,25 @@ function LeadsTable({ view, onRetry }: { view: View; onRetry: () => void }) {
 
     return (
         <>
+            {archived.length > 0 && (
+                <Notice
+                    kind="done"
+                    title={`${count(archived.length)} archived`}
+                    actions={
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setLeads([...leads, ...archived]);
+                                setStatus(`${count(archived.length)} restored`);
+                                setArchived([]);
+                                title.current?.focus();
+                            }}
+                        >
+                            Undo
+                        </Button>
+                    }
+                />
+            )}
             <DataTable
                 title="Open leads"
                 noun={['lead', 'leads']}
@@ -266,7 +296,8 @@ function LeadsTable({ view, onRetry }: { view: View; onRetry: () => void }) {
                         variant="secondary"
                         onClick={() => {
                             setLeads(leads.filter(({ id }) => !ids.includes(id)));
-                            done(`${ids.length} ${ids.length === 1 ? 'lead' : 'leads'} archived`);
+                            setArchived(leads.filter(({ id }) => ids.includes(id)));
+                            done(`${count(ids.length)} archived`);
                         }}
                     >
                         <Archive aria-hidden="true" />

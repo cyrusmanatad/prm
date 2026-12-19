@@ -497,6 +497,10 @@ test('rows are selected and archived, and the focus is not lost', async ({ page 
     await expect(title).toBeFocused();
     await said(page, '2 leads archived');
     await expect(row('Fern & Field')).toHaveCount(0);
+    await page.locator('#tables').getByRole('button', { name: 'Undo' }).click();
+    await expect(title).toBeFocused();
+    await said(page, '2 leads restored');
+    await expect(row('Fern & Field')).not.toBeChecked();
     await row('Northlight Cameras').click();
     await actions.getByRole('button', { name: 'Clear' }).click();
     await expect(title).toBeFocused();

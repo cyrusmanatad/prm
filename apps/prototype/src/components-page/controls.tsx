@@ -1,5 +1,6 @@
 import { Badge } from '@weavdash/ui/badge';
 import { Button } from '@weavdash/ui/button';
+import { TextLink } from '@weavdash/ui/link';
 import { Stage, stages } from '@weavdash/ui/stage';
 import { Archive, Check, CircleAlert, Clock, Send, Trash2 } from 'lucide-react';
 import { Example, Group, Section } from './section';
@@ -67,6 +68,11 @@ export function Buttons() {
                     </div>
                 </Group>
             ))}
+            <Group title="Text link" note="Leads to another place. A button does something here.">
+                <p className="text-sm text-foreground-soft">
+                    Ines wrote twice this week. <TextLink href="#tables">See all open leads</TextLink>
+                </p>
+            </Group>
             <Group title="Long label" note="Wraps inside the space there is.">
                 <div className="flex">
                     <Button variant="secondary">
