@@ -163,7 +163,8 @@ export function ProgrammePage() {
 
     const reasons = readOnlyReasons({ experience, ended, roleWrites });
     return (
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-8 lg:px-8">
+        // The room below lets the last button of a form scroll clear of a message, which floats until it is dismissed.
+        <div className="mx-auto max-w-6xl px-4 pt-6 pb-32 sm:px-6 md:pt-8 md:pb-24 lg:px-8">
             {reasons.map((reason) => (
                 <ReadOnlyNote key={reason.title} {...reason} />
             ))}
