@@ -45,13 +45,22 @@ Found while building Leads, for the contract work before production:
 - **Unclear rules:** there is no duplicate rule for leads; the Vue form starts with PHP as currency; snoozing refuses past dates while the update allows them; [the pipeline contract](../m2/pipeline-contract.md) does not list the `reply` activity.
 - **Assumption / Open:** Professional "Clients" is still Leads with other words. Serving ongoing client work would need current clients apart from prospects, jobs with dates, and invoices that name their client.
 
-**Task 4.4, Brand partnerships (2026-12-20):** built in `apps/prototype`, in review: partners, campaigns, rewards from offer to delivery, setup reviews and contract templates for a Brand, and the Brands area of a creator, on one store for both sides. The UI review found seven defects to fix before merging; all are fixed, with tests. The building agent and the reviewer both recommend tabs for the partner record.
+**Task 4.4, Brand partnerships (2026-12-20):** done in `apps/prototype`, merged in cyrusmanatad/prm#225 (`0b4fee6`): partners, campaigns, rewards from offer to delivery, setup reviews and contract templates for a Brand, and the Brands area of a creator, on one store for both sides. The UI review found seven defects to fix before merging; all are fixed, with tests. The building agent and the reviewer both recommend tabs for the partner record.
 
 Found while building it, for the contract work before production:
 
 - **Endpoints:** nothing returns the history of one partnership. Campaigns, rewards and setup cannot be filtered by partner. Nothing says who claimed, decided or ended an offer, and a cancelled claim has no date. Home of a creator gets no news about its claims.
 - **Product consequences to confirm:** a Professional counts as not finished in setup for good. After a partnership ends, the Brand sees an approved reward under "A former partner".
 - **Assumption / Open:** whether managers may share leads or decide on claims (today they only read), and whether the title of a draft brief may change.
+
+**Task 4.5, onboarding, money, media kit and Team (2026-12-20):** built in `apps/prototype`, in review: onboarding for the creator and the client, invoice drafts and payments, the media kit with its public page and lead links, and Team as a marked concept, all on the store of Leads and Home. The UI review found five items to fix before merging; all are fixed, with tests. The building agent and the reviewer both recommend one page for the client's form. Only gate G2 (task 4.6) is left in Phase 4.
+
+Found while building it, for the contract work before production:
+
+- **Endpoints:** the client link returns neither the sender nor its expiry, and a used, expired or revoked link gives the same answer. The list of invoice drafts returns no line text, a draft's matched payments have no id, and a single payment has no endpoint. There is no list of enquiries, and no currency is stored with one.
+- **Product consequence to confirm:** a client's access ends at most 24 hours after the link was opened. After a request for changes, only the email or a new link leads back.
+- **Workflow change to decide at G2:** a confirmation with an exact list replaces the consent tick on each save of a published kit.
+- **Assumption / Open:** whether the creator may read a client's saved answers before consent (as today); whether an enquiry becomes a lead at once (as today); who may invite, remove and change roles in Team.
 
 **Also authorized:** a written Level 3 plan for task 5.1, without code.
 

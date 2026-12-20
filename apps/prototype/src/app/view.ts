@@ -16,6 +16,8 @@ export const CHOICES = {
     save: ['works', 'fails', 'conflict'],
     /** Only a Professional has a plan with limits. */
     plan: ['room', 'full'],
+    /** How a client fills in the onboarding form. */
+    form: ['page', 'steps'],
 } as const;
 
 type Choices = typeof CHOICES;
@@ -36,6 +38,7 @@ const DEFAULTS: View = {
     record: 'tabs',
     save: 'works',
     plan: 'room',
+    form: 'page',
 };
 
 export const isExperience = (value: string): value is Experience => (EXPERIENCES as readonly string[]).includes(value);

@@ -26,7 +26,7 @@ export function Start() {
         <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center gap-10 px-5 py-16">
             <Wordmark />
             <div className="flex flex-col gap-3">
-                <h1 className="text-2xl">Try the new WeavDash</h1>
+                <h1 className="text-2xl wrap-anywhere">Try the new WeavDash</h1>
                 <p className="max-w-xl text-foreground-soft">
                     A prototype of the new interface, with invented people, brands and amounts. It is not connected to
                     your workspace. “Queue first” with a sidebar is the chosen version; the others are there to compare.

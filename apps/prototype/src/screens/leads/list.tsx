@@ -269,7 +269,15 @@ export function ListFrame({
 }
 
 /** Searches as one types. The address follows a moment later, so that typing stays quick. */
-function SearchField({ words, value, onChange }: { words: Words; value: string; onChange: (q: string) => void }) {
+export function SearchField({
+    words,
+    value,
+    onChange,
+}: {
+    words: Pick<Words, 'many'>;
+    value: string;
+    onChange: (q: string) => void;
+}) {
     const [text, setText] = useState(value);
     const [known, setKnown] = useState(value);
     // The address can change from elsewhere, such as "Clear" or the back button.

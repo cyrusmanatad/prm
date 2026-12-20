@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Page } from '@playwright/test';
+import { doubleText, expectFits } from './fits';
 
 /** Every test also proves that the page is quiet: no console problem, and no request that leaves the app. */
 const test = base.extend<{ quiet: void }>({
@@ -32,11 +33,6 @@ async function expectNoViolations(page: Page) {
     await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`)).toEqual([]);
-}
-
-async function expectFits(page: Page) {
-    const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-    expect(content).toBe(screen);
 }
 
 const main = (page: Page) => page.locator('#main');
@@ -90,13 +86,13 @@ for (const [name, address] of [
         await open(page, address);
         await expectNoViolations(page);
         await expectFits(page);
-        await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
-        await expect(() => expectFits(page)).toPass({ timeout: 3000 });
+        await doubleText(page);
+        await expectFits(page);
         if (project.name === 'phone') return;
         await page.evaluate(() => void (document.documentElement.style.fontSize = ''));
         for (const width of [390, 768, 1024]) {
             await page.setViewportSize({ width, height: 900 });
-            await expect(() => expectFits(page)).toPass({ timeout: 3000 });
+            await expectFits(page);
         }
     });
 }

@@ -10,11 +10,13 @@ import { partSearch } from '../screens/programme/model';
 import { stageName } from '../screens/shared/events';
 import { clock, workspaces } from '../mock/workspaces';
 import { AppLink } from './app-link';
+import { aboutLead, areaSearch } from './area-search';
 import { MessageHost } from './message-host';
 import { arriveAt } from './messages';
 import { areasFor, createActions, phoneTabs, SETTINGS } from './navigation';
 import { arriveInTrail } from './trail';
 import { useDesk } from './use-desk';
+import { useRecordName } from './use-areas';
 import { usePlace } from './use-place';
 import { parseSearch, viewHref, type Experience, type ViewSearch } from './view';
 
@@ -32,7 +34,8 @@ export function ExperienceFrame() {
         (brand
             ? registrations.find(({ id }) => id === record)?.display_name
             : records.leads.find(({ id }) => id === record)?.brand_name);
-    const title = name || (record && programmeName(programme, area.id, record)) || place.title;
+    const ownName = useRecordName();
+    const title = name || ownName || (record && programmeName(programme, area.id, record)) || place.title;
     const { history } = useRouter();
     const filters: Record<string, unknown> = useSearch({ strict: false });
     const navigate = useNavigate();
@@ -43,10 +46,10 @@ export function ExperienceFrame() {
             to: '.',
             search: {
                 ...parseSearch({ ...search, ...next }),
-                ...(record ? {} : listSearch(filters)),
+                ...areaSearch(filters),
                 ...partSearch(filters),
-                // The lead that a page is about.
-                ...(typeof filters.lead === 'string' && { lead: filters.lead }),
+                ...aboutLead(filters),
+                ...(record ? {} : listSearch(filters)),
             },
             replace: true,
             resetScroll: false,
@@ -61,7 +64,9 @@ export function ExperienceFrame() {
     }, [view.accent]);
 
     const page = `/${experience}/${area.id}`;
-    const path = `${page}/${record ?? ''}/${workspace.id}`;
+    // To edit a record is a page of its own, and the parts of a list are not.
+    const { part } = areaSearch(filters);
+    const path = `${page}/${record ?? ''}/${workspace.id}${record && part ? `/${part}` : ''}`;
     const lastPath = useRef<string>(undefined);
     const lastRecord = useRef<string>(undefined);
     const { href: address, state: entry } = history.location;

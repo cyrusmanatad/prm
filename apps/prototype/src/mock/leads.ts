@@ -1,6 +1,6 @@
 import type { StageValue } from '@weavdash/ui/stage';
 import type { Experience, Volume } from '../app/view';
-import type { Activity, LeadDetail, Records, Reminder } from '../screens/leads/types';
+import type { Activity, LeadDetail, OnboardingStatus, Records, Reminder } from '../screens/leads/types';
 
 type Creator = Exclude<Experience, 'brand'>;
 
@@ -243,12 +243,13 @@ function lead(
     };
 }
 
-const onboarding = (id: string, status: 'submitted' | 'accepted', created_at: string, submitted_at: string) => ({
-    id,
-    status,
-    created_at,
-    submitted_at,
-});
+const onboarding = (
+    id: string,
+    status: OnboardingStatus,
+    created_at: string,
+    submitted_at: string | null,
+    accepted_at?: string,
+) => ({ id, status, created_at, submitted_at, ...(accepted_at && { accepted_at }) });
 
 /** Sixteen leads: four at the start, three pitched, three in talks, and what came of the others. */
 function normalLeads(kind: Creator): Seed[] {
@@ -309,7 +310,13 @@ function normalLeads(kind: Creator): Seed[] {
             first: '2025-01-14T09:30:00',
             last: '2026-12-11T14:02:00',
             history: longHistory(),
-            onboarding: onboarding('o0', 'accepted', '2025-02-24T09:00:00', '2025-02-26T16:20:00'),
+            onboarding: onboarding(
+                'o0',
+                'accepted',
+                '2025-02-24T09:00:00',
+                '2025-02-26T16:20:00',
+                '2025-02-27T09:40:00',
+            ),
         },
         {
             brand_name: name(5),
@@ -325,6 +332,7 @@ function normalLeads(kind: Creator): Seed[] {
             value: [900, 'USD'],
             first: '2026-11-02T10:00:00',
             last: '2026-11-30T12:10:00',
+            onboarding: onboarding('o4', 'draft', '2026-12-15T10:20:00', null),
         },
         {
             brand_name: name(7),
@@ -341,7 +349,13 @@ function normalLeads(kind: Creator): Seed[] {
             next_action_due: '2027-01-11T09:00:00',
             first: '2026-06-03T10:00:00',
             last: '2026-12-02T16:00:00',
-            onboarding: onboarding('o7', 'accepted', '2026-07-20T10:00:00', '2026-07-22T11:30:00'),
+            onboarding: onboarding(
+                'o7',
+                'accepted',
+                '2026-07-20T10:00:00',
+                '2026-07-22T11:30:00',
+                '2026-07-22T15:05:00',
+            ),
         },
         {
             brand_name: name(9),
@@ -365,6 +379,7 @@ function normalLeads(kind: Creator): Seed[] {
             next_action_due: '2026-12-23T09:00:00',
             first: '2026-09-14T10:00:00',
             last: '2026-12-04T13:30:00',
+            onboarding: onboarding('o5', 'correction', '2026-12-11T09:10:00', '2026-12-14T17:25:00'),
         },
         {
             brand_name: name(12),
@@ -457,6 +472,15 @@ function busyLeads(kind: Creator): Seed[] {
                       : null,
                 first: stamp(new Date(end.getTime() - (stage === 'lead' ? 0 : 24 * HOUR * (20 + (number % 90))))),
                 last: stamp(end),
+                ...(['onboarded', 'active', 'repeat-client'].includes(stage) && {
+                    onboarding: onboarding(
+                        `o${100 + number}`,
+                        'accepted',
+                        stamp(new Date(end.getTime() - 96 * HOUR)),
+                        stamp(new Date(end.getTime() - 48 * HOUR)),
+                        stamp(new Date(end.getTime() - 24 * HOUR)),
+                    ),
+                }),
             });
             number += 1;
         }

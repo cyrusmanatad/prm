@@ -11,6 +11,7 @@ import { shortDay } from '../screens/shared/format';
 import { afterDraw, save } from './save';
 import { showMessage } from './messages';
 import { readOnlyReasons } from './read-only';
+import { useAreas } from './use-areas';
 import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
 import { parseSearch } from './view';
@@ -19,13 +20,20 @@ import { withBrandNews } from './programme-names';
 export function HomePage() {
     const { experience, search, view, workspace, account, ended, roleWrites, href } = usePlace();
     const { store, records, hub, programme } = useDesk();
+    const { presence } = useAreas();
     const navigate = useNavigate();
     const { data, role, state } = view;
     const professional = experience === 'professional';
     const context = { now: clock, allowed: roleWrites, ended, owner: role === 'owner', professional, href };
 
     const brand = experience === 'brand' ? brandHome(data, role, programme) : null;
-    const creator = experience === 'brand' ? null : creatorHome(experience, data, role, records);
+    const creator =
+        experience === 'brand'
+            ? null
+            : {
+                  ...creatorHome(experience, data, role, records),
+                  profilePublished: presence.kit?.published ?? false,
+              };
 
     // "Try again" goes away with the error, so the focus moves to the heading of what came back.
     const retried = useRef(false);

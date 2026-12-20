@@ -1,4 +1,5 @@
 import { createRoute, lazyRouteComponent, notFound, redirect } from '@tanstack/react-router';
+import { aboutLead, areaSearch } from '../app/area-search';
 import { findArea } from '../app/navigation';
 import { isExperience, parseSearch } from '../app/view';
 import { listSearch } from '../screens/leads/model';
@@ -30,16 +31,13 @@ const knownArea = ({ params }: { params: { experience: string; area: string } })
     if (!isExperience(params.experience) || !findArea(params.experience, params.area)) notFound({ throw: true });
 };
 
-/** The lead that a page was opened for, such as to start its onboarding. */
-const aboutLead = ({ lead }: Record<string, unknown>): { lead?: string } =>
-    typeof lead === 'string' && lead ? { lead } : {};
-
 export const areaRoute = createRoute({
     getParentRoute: () => experienceRoute,
     path: '/$area',
     // The filters of a list, so that a filtered list can be shared and returned to.
     validateSearch: (search: Record<string, unknown>) => ({
         ...listSearch(search),
+        ...areaSearch(search),
         ...partSearch(search),
         ...aboutLead(search),
     }),
@@ -51,7 +49,11 @@ export const areaRoute = createRoute({
 export const recordRoute = createRoute({
     getParentRoute: () => experienceRoute,
     path: '/$area/$record',
-    validateSearch: (search: Record<string, unknown>) => ({ ...partSearch(search), ...aboutLead(search) }),
+    validateSearch: (search: Record<string, unknown>) => ({
+        ...areaSearch(search),
+        ...partSearch(search),
+        ...aboutLead(search),
+    }),
     beforeLoad: knownArea,
     component: page,
 });

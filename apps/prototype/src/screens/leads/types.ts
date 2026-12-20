@@ -47,7 +47,14 @@ export interface LeadDetail extends Lead {
     updated_at: string;
     /** Newest first, at most 50 from the server. */
     activities: Activity[];
-    onboarding: { id: string; status: OnboardingStatus; created_at: string; submitted_at: string | null } | null;
+    onboarding: {
+        id: string;
+        status: OnboardingStatus;
+        created_at: string;
+        submitted_at: string | null;
+        /** Gap: no endpoint says when the answers were accepted. */
+        accepted_at?: string;
+    } | null;
     sharing: {
         brand_name: string;
         paused: boolean;

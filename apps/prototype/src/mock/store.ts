@@ -1,6 +1,6 @@
 import type { StageValue } from '@weavdash/ui/stage';
 import type { Experience, Volume } from '../app/view';
-import type { Desk, LeadDetail, Outcome, Records, Reminder } from '../screens/leads/types';
+import type { Desk, LeadDetail, LeadInput, Outcome, Records, Reminder } from '../screens/leads/types';
 import { stamp, startRecords } from './leads';
 import { clock } from './workspaces';
 
@@ -13,11 +13,25 @@ export interface Store extends Desk {
     subscribe: (listener: () => void) => () => void;
     /** Prepares trouble for the next write. `onUsed` is called when it has happened. */
     arm: (trouble: Trouble | null, onUsed?: () => void) => void;
+    kernel: Kernel;
+}
+
+/** For the stores of other areas, such as onboarding: they share the clock, the waiting and the prepared trouble. */
+export interface Kernel {
+    write: <Value>(work: () => Outcome<Value>, rival: () => void) => Promise<Outcome<Value>>;
+    now: () => string;
+    newId: (kind: string) => string;
+    /** Changes what another area says about a lead. It is no edit of the lead, so its version stays. */
+    changeLead: (id: string, change: (lead: LeadDetail) => LeadDetail) => void;
+    /** Adds a lead that someone outside sent in. The database writes no entry for it. Returns its id. */
+    addLead: (input: LeadInput) => string;
+    isFull: () => boolean;
 }
 
 const REFUSED_DELETE =
     'This lead has onboarding history. Retain the lead and revoke invitation access from Onboarding requests.';
-const FULL =
+/** bootstrap/app.php: what a member reads when a quota is reached or the access has ended (P0004). */
+export const FULL =
     'Workspace access is inactive or its record quota has been reached. Existing records remain available. Contact your administrator.';
 
 const NEXT_STAGE: Partial<Record<StageValue, StageValue>> = {
@@ -117,7 +131,15 @@ export function createStore(
         }, rival);
     }
 
+    const addLead = (input: LeadInput) => {
+        const id = newId('enquiry');
+        const row = { ...input, id, stage: 'lead' as const, version: 1, updated_at: now(), onboarding: null };
+        set({ leads: [{ ...row, activities: [], sharing: [], linked: [] }, ...state.leads] });
+        return id;
+    };
+
     return {
+        kernel: { write, now, newId, changeLead, addLead, isFull },
         get: () => state,
         subscribe(listener) {
             listeners.add(listener);

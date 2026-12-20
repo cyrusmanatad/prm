@@ -106,10 +106,21 @@ export function professionalHub(
     volume: Volume,
     role: Role,
     state: View['state'],
-    /** How many clients there are now, and whether the plan has room for one more. */
-    { clients = { empty: 0, normal: 16, busy: 169 }[volume], full = false } = {},
+    /** How many records there are now, and whether the plan has room for one more client. */
+    {
+        clients = { empty: 0, normal: 16, busy: 169 }[volume],
+        full = false,
+        requests = { empty: 0, normal: 9, busy: 41 }[volume],
+        invoices = {
+            drafts: { empty: 0, normal: 3, busy: 17 }[volume],
+            dueWeek: { empty: 0, normal: 1, busy: 4 }[volume],
+        },
+        payments = { empty: 0, normal: 6, busy: 88 }[volume],
+    } = {},
 ): ProfessionalHub {
-    const used = { empty: [clients, 0, 0], normal: [clients, 22, 9], busy: [clients, 180, 41] }[volume];
+    const used = { empty: [clients, 0, requests], normal: [clients, 22, requests], busy: [clients, 180, requests] }[
+        volume
+    ];
     const limits = { empty: [50, 100, 25], normal: [50, 100, 25], busy: [200, 400, 50] }[volume];
     const owner = role === 'owner';
     return {
@@ -125,9 +136,7 @@ export function professionalHub(
                 limit: full && index === 0 ? clients : (limits[index] ?? 0),
             })),
         },
-        invoices: owner
-            ? { drafts: { empty: 0, normal: 3, busy: 17 }[volume], dueWeek: { empty: 0, normal: 1, busy: 4 }[volume] }
-            : null,
-        payments: owner ? { empty: 0, normal: 6, busy: 88 }[volume] : null,
+        invoices: owner ? invoices : null,
+        payments: owner ? payments : null,
     };
 }

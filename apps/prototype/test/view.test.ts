@@ -12,6 +12,7 @@ test('an address without choices is the default view', () => {
         save: 'works',
         plan: 'room',
         record: 'tabs',
+        form: 'page',
     });
 });
 
