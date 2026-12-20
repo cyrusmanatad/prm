@@ -27,6 +27,7 @@ export function MessageHost() {
 
     return (
         <div
+            data-message={message ? '' : undefined}
             onFocus={({ currentTarget, relatedTarget }) => {
                 if (!currentTarget.contains(relatedTarget)) before.current = relatedTarget as HTMLElement | null;
             }}

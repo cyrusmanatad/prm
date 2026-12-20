@@ -154,6 +154,13 @@ export const formOfInvoice = (invoice: Invoice): InvoiceForm => ({
     })),
 });
 
+/** Whether two forms hold the same text. The keys of the lines are only for drawing. */
+export function sameInvoice(a: InvoiceForm, b: InvoiceForm) {
+    const text = (form: InvoiceForm) =>
+        JSON.stringify(form, (name, value: unknown) => (name === 'key' ? undefined : value));
+    return text(a) === text(b);
+}
+
 export const LINE_LIMIT = 50;
 const quantityOf = (text: string) => (/^\d{1,7}$/.test(text.trim()) ? Number(text) : NaN);
 /** The amount of one line, or null while it is not complete. */

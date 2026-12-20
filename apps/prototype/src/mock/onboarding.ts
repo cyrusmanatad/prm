@@ -66,7 +66,7 @@ function requestOf(lead: LeadDetail, workspace: string, index: number): Onboardi
                       revision: 3,
                       consent_at: submitted_at,
                       snapshot: answers,
-                      documents: documents.map(({ name }) => name),
+                      documents: documents.map(({ id: file }) => file),
                   },
               ]
             : [],
@@ -81,7 +81,17 @@ function requestOf(lead: LeadDetail, workspace: string, index: number): Onboardi
                       },
                   ]
                 : []),
-            ...(index % 2 ? [] : [{ id: `${id}-i`, kind: 'invitation' as const, state: 'sent' as const, created_at }]),
+            ...(index % 2
+                ? []
+                : [
+                      {
+                          id: `${id}-i`,
+                          kind: 'invitation' as const,
+                          // One invitation shows what happens when the mail server gave no clear answer.
+                          state: status === 'draft' ? ('uncertain' as const) : ('sent' as const),
+                          created_at,
+                      },
+                  ]),
         ],
         notify_submission: true,
         opened: submitted_at !== null,
@@ -143,6 +153,9 @@ export function createOnboarding(store: Store, workspace: string, { scan = 1200 
         change(id, (row) => ({ ...next(row), version: row.version + 1 }));
     const email = (kind: OnboardingRequest['emails'][number]['kind']) =>
         ({ id: newId('email'), kind, state: 'pending', created_at: now() }) as const;
+
+    const withdrawn = (mail: OnboardingRequest['emails'][number]) =>
+        mail.state === 'pending' ? { ...mail, state: 'cancelled' as const } : mail;
 
     /** Someone was first: another person in the workspace, or another tab of the client. */
     const rival = (id: string) => () => {
@@ -218,7 +231,7 @@ export function createOnboarding(store: Store, workspace: string, { scan = 1200 
                 edit(id, ({ emails }) => ({
                     status: 'revoked',
                     decided_at: now(),
-                    emails: emails.map((mail) => (mail.state === 'pending' ? { ...mail, state: 'cancelled' } : mail)),
+                    emails: emails.map(withdrawn),
                 }));
                 return done;
             }),
@@ -229,7 +242,8 @@ export function createOnboarding(store: Store, workspace: string, { scan = 1200 
                     expires_at: later(now(), LINK_DAYS),
                     notify_submission: notify,
                     opened: false,
-                    emails: recipient ? [email('invitation'), ...emails] : emails,
+                    // An email that waits with the link before is not sent any more.
+                    emails: [...(recipient ? [email('invitation')] : []), ...emails.map(withdrawn)],
                 }));
                 return done;
             }),
@@ -265,7 +279,7 @@ export function createOnboarding(store: Store, workspace: string, { scan = 1200 
                             revision: version,
                             consent_at: at,
                             snapshot: form,
-                            documents: documents.map(({ name }) => name),
+                            documents: documents.map(({ id: file }) => file),
                         },
                         ...submissions,
                     ],
@@ -299,8 +313,7 @@ export function createOnboarding(store: Store, workspace: string, { scan = 1200 
             onRequest(id, version, (row) => {
                 const item = row.documents.find((document) => document.id === file);
                 if (!editable(row) || !item) return stale;
-                if (row.submissions.some(({ documents }) => documents.includes(item.name)))
-                    return refused('This file belongs to answers you sent before, so it stays.');
+                if (row.submissions.some(({ documents }) => documents.includes(item.id))) return stale;
                 edit(id, ({ documents }) => ({ documents: documents.filter((document) => document.id !== file) }));
                 return done;
             }),

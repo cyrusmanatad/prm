@@ -111,6 +111,30 @@ test('a file must pass its check before the form can be sent', async () => {
     expect(await onboarding.submit('o4', request('o4').version, ANSWERS)).toMatchObject({ ok: true });
 });
 
+test('a file that was sent stays, and another one with its name can go', async () => {
+    const { onboarding, request } = desk();
+    const [sent] = request('o5').documents;
+    expect(request('o5').submissions[0]!.documents).toContain(sent!.id);
+    expect(await onboarding.removeFile('o5', request('o5').version, sent!.id)).toMatchObject({ ok: false });
+    await onboarding.upload('o5', request('o5').version, { name: sent!.name, size: 10 });
+    const again = request('o5').documents.at(-1)!;
+    expect(await onboarding.removeFile('o5', request('o5').version, again.id)).toMatchObject({ ok: true });
+    expect(request('o5').documents.map(({ id }) => id)).toContain(sent!.id);
+});
+
+test('a new link takes back the email that waits with the one before', async () => {
+    const { onboarding, request } = desk();
+    const renew = () => onboarding.renew('o4', request('o4').version, { recipient: 'a@b.example', notify: false });
+    await renew();
+    await renew();
+    expect(
+        request('o4')
+            .emails.slice(0, 2)
+            .map(({ state }) => state),
+    ).toEqual(['pending', 'cancelled']);
+    expect(request('o4')).toMatchObject({ opened: false, notify_submission: false });
+});
+
 test('the list opens on what waits, and searches names and titles', () => {
     const { requests } = desk().onboarding.get();
     expect(listRequests(requests, { q: '' })).toMatchObject({ status: 'submitted', total: 1 });

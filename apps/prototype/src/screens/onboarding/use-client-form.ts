@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useUnsaved } from '../../app/use-unsaved';
 import type { Outcome } from '../leads/types';
 import { mergeFields, sameFields } from '../shared/merge';
 import { checkAnswers, checkDraft, type ClientErrors } from './model';
@@ -32,6 +33,8 @@ export function useClientForm(request: OnboardingRequest, actions: ClientActions
     const [pending, setPending] = useState<Work | null>(null);
     const [saved, setSaved] = useState(false);
     const busy = useRef(false);
+    const clean = sameFields(form, base);
+    useUnsaved(!clean);
 
     const keep = (change: (now: Held) => Held) =>
         setState((now) => {
@@ -112,7 +115,7 @@ export function useClientForm(request: OnboardingRequest, actions: ClientActions
         problem,
         pending,
         /** Everything that is typed is saved. */
-        clean: sameFields(form, base),
+        clean,
         saved,
         check,
         change: (next: Partial<ClientForm>) => {

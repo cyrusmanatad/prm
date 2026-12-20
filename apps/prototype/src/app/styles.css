@@ -12,3 +12,10 @@
         }
     }
 }
+
+/* On a phone a message covers much of the screen, so the end of the page can be scrolled clear of it. */
+@media (max-width: 47.99rem) {
+    body:has([data-message]) #main {
+        padding-bottom: calc(16rem + env(safe-area-inset-bottom));
+    }
+}

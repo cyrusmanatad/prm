@@ -51,7 +51,7 @@ export function StartOnboarding({
     };
     const [label, setLabel] = useState(() => suggestion(own?.id ?? ''));
     const [email, setEmail] = useState(NO_EMAIL);
-    const [notify, setNotify] = useState(true);
+    const [notify, setNotify] = useState(false);
     const [errors, setErrors] = useState<{ lead?: string; label?: string; email?: string }>({});
     const [problem, setProblem] = useState<string>();
     const [pending, setPending] = useState(false);

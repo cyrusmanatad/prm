@@ -111,7 +111,7 @@ test('onboarding: from the request, through the client’s side, to acceptance',
     await button(page, 'Ask for a change').click();
     await field(page, 'What should change').fill('Which garden is it?');
     await inDialog(page, 'Ask for the change').click();
-    await expect(said(page, 'Fernhollow can change the form again.')).toBeAttached();
+    await expect(said(page, 'The form of Fernhollow can be changed again. No email was sent.')).toBeAttached();
     await link(page, 'Open the client’s page').click();
     await expect(page.getByText('Which garden is it?')).toBeVisible();
     await field(page, 'Tell us about the work').fill('Two films about the walled garden.');
@@ -128,6 +128,94 @@ test('onboarding: from the request, through the client’s side, to acceptance',
     await link(page, 'Open Fernhollow').click();
     await expect(page.getByText('Onboarding answers accepted').first()).toBeVisible();
 });
+
+test('onboarding: a new link asks first, ends the form that is open, and can be sent by email', async ({ page }) => {
+    await open(page, '/client/partner/o5');
+    await expect(page.getByText(/stays open in this browser for up to 24 hours/)).toBeVisible();
+    await link(page, /^Back/).click();
+    await expect(page.getByText(/^Whoever opened the last link, in that browser, for up to 24 hours/)).toBeVisible();
+    const name = (await page.locator('#main h1').innerText()).trim();
+
+    const opener = button(page, 'Make a new link');
+    await opener.click();
+    const question = page.getByRole('alertdialog', { name: `Make a new link for ${name}?` });
+    await expect(question).toContainText('closes at once');
+    await expect(inDialog(page, 'Cancel')).toBeFocused();
+    await expectNoViolations(page);
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+
+    await opener.click();
+    await question.getByRole('checkbox', { name: 'Also send the new link by email' }).click();
+    await inDialog(page, 'Make a new link').click();
+    await expect(field(page, 'Send it to')).toBeFocused();
+    await field(page, 'Send it to').fill('ada@example.com');
+    await inDialog(page, 'Make a new link').click();
+    await expect(said(page, 'There is a new link.')).toBeAttached();
+    await expect(page.getByRole('textbox', { name: 'The link' })).toHaveValue(/#token=/);
+    await link(page, 'Open the client’s page').click();
+    await expect(heading(page, 'You have a private form')).toBeVisible();
+});
+
+test('onboarding: after a request for a change and after acceptance, the way back is said and offered', async ({
+    page,
+}) => {
+    for (const [ask, act] of [
+        ['Ask for a change', 'Ask for the change'],
+        ['Accept answers', 'Accept answers'],
+    ] as const) {
+        await open(page, '/partner/onboarding/o1');
+        await button(page, ask).click();
+        await expect(page.getByRole('dialog')).toContainText('for up to 24 hours after they opened it');
+        if (ask === 'Ask for a change') await field(page, 'What should change').fill('Which room?');
+        await inDialog(page, act).click();
+        await expect(
+            said(page, 'No email was sent. If their form is no longer open, they need a new link.'),
+        ).toBeAttached();
+        // One stands in the message, and one beside the answers.
+        await expect(button(page, 'Make a new link')).toHaveCount(2);
+        await button(page, 'Make a new link').first().click();
+        await expect(page.getByRole('alertdialog')).toBeVisible();
+        await expect(inDialog(page, 'Cancel')).toBeFocused();
+    }
+});
+
+test('onboarding: a new file with the name of one that was sent can be removed', async ({ page }) => {
+    await open(page, '/client/partner/o5');
+    const files = page.getByRole('region', { name: 'Files' }).getByRole('listitem');
+    const sent = await files.count();
+    const name = (await files.first().innerText()).split('\n')[0]!.replace(/ [\d.]+ [KM]B.*$/, '');
+    await expect(button(page, /^Remove /)).toHaveCount(0);
+    await page
+        .getByLabel('Choose a file')
+        .setInputFiles({ name, mimeType: 'application/pdf', buffer: Buffer.from('again') });
+    await expect(files).toHaveCount(sent + 1);
+    await button(page, `Remove ${name}`).click();
+    await inDialog(page, 'Remove file').click();
+    await expect(files).toHaveCount(sent);
+    await expect(button(page, /^Remove /)).toHaveCount(0);
+});
+
+for (const [name, address, label] of [
+    ['client form', '/client/partner/o5', 'Contact person'],
+    ['invoice draft', '/partner/money/new', 'For'],
+    ['media kit', '/partner/media-kit', 'Title'],
+] as const) {
+    test(`${name}: the browser asks before typed text is lost, and not without it`, async ({ page }) => {
+        const asked: string[] = [];
+        page.on('dialog', (dialog) => {
+            asked.push(dialog.type());
+            void dialog.accept();
+        });
+        await open(page, address);
+        await field(page, label).click();
+        await page.reload();
+        expect(asked).toEqual([]);
+        await field(page, label).fill('Something new');
+        await page.reload();
+        expect(asked).toEqual(['beforeunload']);
+    });
+}
 
 test('onboarding: revoking closes the form of the client', async ({ page }) => {
     await open(page, '/partner/onboarding/o5');

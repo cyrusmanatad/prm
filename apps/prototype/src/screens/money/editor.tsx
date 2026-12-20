@@ -8,6 +8,7 @@ import { Plus, X } from 'lucide-react';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { AppLink } from '../../app/app-link';
+import { useUnsaved } from '../../app/use-unsaved';
 import { CURRENCIES } from '../leads/model';
 import type { Outcome } from '../leads/types';
 import { count, money, shortDay } from '../shared/format';
@@ -21,6 +22,7 @@ import {
     invoiceInput,
     LINE_LIMIT,
     lineTotal,
+    sameInvoice,
     type InvoiceForm,
     type LineForm,
 } from './model';
@@ -61,6 +63,7 @@ export function InvoiceEditor({
     const busy = useRef(false);
     const fieldId = (name: string) => `${id}-${name}`;
     const total = formTotal(form);
+    useUnsaved(!sameInvoice(form, invoice ? formOfInvoice(invoice) : start));
 
     const change = (next: Partial<InvoiceForm>) =>
         setState((now) => {

@@ -10,7 +10,7 @@ import { Notice } from '@weavdash/ui/notice';
 import { PageState } from '@weavdash/ui/page-state';
 import { Status } from '@weavdash/ui/status';
 import { Textarea } from '@weavdash/ui/textarea';
-import { Check, FileText, LockKeyhole, Plus, Save, ShieldOff } from 'lucide-react';
+import { Check, Clock, FileText, LockKeyhole, Plus, Save, ShieldOff } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { afterDraw } from '../../app/save';
@@ -19,7 +19,7 @@ import { Facts } from '../shared/panel';
 import { Loop } from '../shared/thread';
 import { checkFile, fileSize, QUESTIONS } from './model';
 import { SCANS } from './record';
-import { FILE_LIMIT, type ClientForm, type Document, type OnboardingRequest } from './types';
+import { FILE_LIMIT, SESSION_HOURS, type ClientForm, type Document, type OnboardingRequest } from './types';
 import { useClientForm, type ClientActions, type ClientState } from './use-client-form';
 
 /** A page for someone without an account: no navigation, nothing about the workspace but the title it chose. */
@@ -62,7 +62,10 @@ export function ClientOpening({ onOpen }: { onOpen: () => Promise<Outcome> }) {
                 </p>
                 {failed && (
                     <Notice kind="error" title="The form did not open" className="mt-4">
-                        <p>There was no answer. The link is not used up; try again.</p>
+                        <p>
+                            There was no answer. Try again. If the link no longer works then, ask the person who sent it
+                            for a new one.
+                        </p>
                     </Notice>
                 )}
                 <Status>{pending ? 'Opening…' : ''}</Status>
@@ -100,8 +103,12 @@ export function ClientClosed() {
 
 const PROMISES = [
     {
+        Icon: Clock,
+        text: `This form stays open in this browser for up to ${SESSION_HOURS} hours after you opened the link. Later you need a new link from the person who sent it.`,
+    },
+    {
         Icon: Save,
-        text: 'Save when you like and come back in this browser. Whoever sent you the link can read what you save.',
+        text: 'What you save is kept, also for a new link. Whoever sent you the link can read it.',
     },
     {
         Icon: ShieldOff,
@@ -140,16 +147,14 @@ export function ClientPage({
                             <p className="mt-1 wrap-anywhere whitespace-pre-line">{note}</p>
                         </div>
                     )}
-                    {status === 'draft' && (
-                        <ul className="mt-5 flex flex-col gap-2 text-sm text-foreground-soft">
-                            {PROMISES.map(({ Icon, text }) => (
-                                <li key={text} className="flex gap-2.5">
-                                    <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                                    {text}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
+                    <ul className="mt-5 flex flex-col gap-2 text-sm text-foreground-soft">
+                        {PROMISES.map(({ Icon, text }) => (
+                            <li key={text} className="flex gap-2.5">
+                                <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                                {text}
+                            </li>
+                        ))}
+                    </ul>
                     <ClientForms request={request} steps={steps} actions={actions} />
                 </>
             ) : (
@@ -172,8 +177,8 @@ function Sent({ request: { status, form, documents, correction_note: note } }: {
                     <h2>{accepted ? 'Your answers are accepted' : 'Your answers are sent'}</h2>
                     <p className="mt-1 text-foreground-soft">
                         {accepted
-                            ? 'Nothing more is needed here. The form can be read, and no longer changed.'
-                            : 'They will be read now. If something is missing, this form opens again with a note for you. You can close the page.'}
+                            ? `Nothing more is needed. You can read the form in this browser for up to ${SESSION_HOURS} hours after you opened it, and no longer change it.`
+                            : `They will be read now. If something is missing, you can change them: here, if you opened the form less than ${SESSION_HOURS} hours ago, or with a new link. You can close the page.`}
                     </p>
                     {accepted && note && <p className="mt-3 wrap-anywhere whitespace-pre-line">{note}</p>}
                 </div>
@@ -302,7 +307,8 @@ function ClientForms({
                 />
             </CheckboxField>
             <p className="text-sm text-foreground-muted">
-                After sending you can read the form but not change it, unless you are asked to.
+                After sending you can read the form here for as long as it stays open, but not change it, unless you are
+                asked to.
             </p>
         </div>
     );
@@ -499,7 +505,7 @@ function Files({
     state: { pending, upload, remove },
 }: {
     documents: Document[];
-    /** The names of files that came with answers sent before. They stay. */
+    /** The ids of files that came with answers sent before. They stay. */
     sentBefore: string[];
     state: ClientState;
 }) {
@@ -529,7 +535,7 @@ function Files({
                                 </span>
                             </p>
                             <Badge variant={SCANS[file.scan_state].variant}>{SCANS[file.scan_state].label}</Badge>
-                            {!sentBefore.includes(file.name) && (
+                            {!sentBefore.includes(file.id) && (
                                 <Button
                                     variant="ghost"
                                     aria-label={`Remove ${file.name}`}

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { afterDraw } from '../../app/save';
+import { useUnsaved } from '../../app/use-unsaved';
 import type { Outcome } from '../leads/types';
 import { checkKit, contentOf, formOfKit, kitOf, mergeKit, sameKit, type KitForm } from './model';
 import type { Kit, KitContent } from './types';
@@ -45,7 +46,9 @@ export function useKitForm({
     const [trouble, setTrouble] = useState<KitTrouble | null>(null);
     const [pending, setPending] = useState(false);
     const busyRef = useRef(false);
-    const dirty = !kit || !sameKit(held.form, held.base);
+    const typed = !sameKit(held.form, held.base);
+    const dirty = !kit || typed;
+    useUnsaved(typed);
 
     const keep = (next: Held) => {
         drafts.set(draftKey, next);

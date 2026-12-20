@@ -24,7 +24,13 @@ const EMAIL_KINDS = {
     accepted: 'Acceptance',
 };
 /** The mail server takes a message. Nobody knows whether it was read. */
-const EMAIL_STATES = { pending: 'Waiting to be sent', sent: 'Handed to the mail server', cancelled: 'Cancelled' };
+const EMAIL_STATES = {
+    pending: 'Waiting to be sent',
+    sending: 'Being sent',
+    sent: 'Handed to the mail server',
+    cancelled: 'Cancelled',
+    uncertain: 'Not known whether it was sent',
+};
 export const SCANS: Record<Document['scan_state'], { label: string; variant: 'neutral' | 'warning' | 'danger' }> = {
     clean: { label: 'Checked', variant: 'neutral' },
     pending: { label: 'Being checked', variant: 'warning' },
@@ -61,7 +67,8 @@ export function RequestRecord({
     clientHref: string;
     onDecide: (decision: Decision, answer: Answer) => Promise<Outcome>;
     onRevoke: () => Promise<Outcome>;
-    onDone: (decision: Decision, emailed: boolean) => void;
+    /** `renew` opens the question for a new link. */
+    onDone: (decision: Decision, emailed: boolean, renew: () => void) => void;
 }) {
     const [decision, setDecision] = useState<Decision | null>(null);
     const [revoking, setRevoking] = useState(false);
@@ -69,6 +76,8 @@ export function RequestRecord({
     const works = linkWorks(request, now);
     const sent = status !== 'draft' && request.submissions.length > 0;
     const started = !sent && QUESTIONS.some(({ key }) => form[key]);
+    /** Something came in, so a link was opened. Nothing else says so. */
+    const used = sent || started;
     /** Set once the buttons that asked are gone with the decision. The focus then goes to the name. */
     const decided = useRef(false);
     const afterDecision = (event: Event) => {
@@ -146,7 +155,7 @@ export function RequestRecord({
                                 {status === 'revoked'
                                     ? 'Access ended before any answers came in.'
                                     : works
-                                      ? `${request.opened ? 'The form has been opened.' : 'The answers appear here when your client sends them.'} The link works until ${dayAndTime(new Date(request.expires_at), now)}.`
+                                      ? `The answers appear here when your client sends them. The link works until ${dayAndTime(new Date(request.expires_at), now)}.`
                                       : 'The link expired before any answers came in. Make a new one to go on.'}
                             </p>
                         </Panel>
@@ -186,7 +195,7 @@ export function RequestRecord({
                             {status === 'revoked'
                                 ? 'Nobody outside. Access was ended and cannot be given back.'
                                 : works
-                                  ? `Whoever opened the link, until ${dayAndTime(new Date(request.expires_at), now)} at the latest.`
+                                  ? `${used ? 'Whoever opened the last link, in that browser' : 'Whoever opens the link first, in that browser'}, for up to 24 hours from then. ${used ? 'After that your client needs a new link, or the one in an email about your decision.' : `A link that nobody opened stops working ${dayAndTime(new Date(request.expires_at), now)}.`}`
                                   : 'Nobody outside. The link has expired.'}
                         </p>
                         {status !== 'revoked' && canWrite && (
@@ -220,6 +229,11 @@ export function RequestRecord({
                                             <span className="block text-foreground-muted">
                                                 {EMAIL_STATES[state]}, {dayAndTime(new Date(created_at), now)}
                                             </span>
+                                            {state === 'uncertain' && (
+                                                <span className="block text-warning">
+                                                    Ask your client whether it arrived before you send another.
+                                                </span>
+                                            )}
                                         </li>
                                     ))}
                                 </ul>
@@ -235,10 +249,11 @@ export function RequestRecord({
                 decision={decision}
                 name={name}
                 expired={!works}
+                notified={request.notify_submission}
                 onDecide={onDecide}
                 onDone={(done, emailed) => {
                     decided.current = true;
-                    onDone(done, emailed);
+                    onDone(done, emailed, () => setDecision('renew'));
                 }}
                 onClose={() => setDecision(null)}
                 onCloseAutoFocus={afterDecision}
@@ -320,7 +335,8 @@ export function FreshLink({
         >
             <h2 className="font-sans text-base">{title}</h2>
             <p className="mt-1 max-w-prose text-sm text-foreground-soft">
-                {children ?? 'It opens once, so your client should use the browser they want to fill the form in with.'}{' '}
+                {children ??
+                    'It opens once, so your client should use the browser they want to fill the form in with. The form stays open there for up to 24 hours.'}{' '}
                 It works until {until}. You only see it now; WeavDash cannot show it again.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">

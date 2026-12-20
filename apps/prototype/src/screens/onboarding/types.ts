@@ -7,6 +7,14 @@ import type { OnboardingStatus, Outcome } from '../leads/types';
  * - The form of a client gets only the label of the request. It does not name the workspace that asks, nor say until
  *   when the link works. The prototype therefore puts the name of the workspace into the label it suggests.
  * - A link that is wrong, used, expired or withdrawn gives the same 404, so the page cannot say which it is.
+ * - A link opens once, and the session that follows lasts 24 hours at most, or until the link expires
+ *   (app_exchange_onboarding). Neither side is told when it ends or whether the link has been opened. Afterwards only the
+ *   link in an email about the decision, which also opens once, or a new link leads back to the form.
+ * - A client who typed and did not save loses that text when the session ends.
+ * - The form does not say which files belong to answers that were sent before. They cannot be removed, and the client
+ *   learns that from a 409.
+ * - Whether someone is emailed when answers arrive is stored, but no endpoint returns it. Renewing must send it again,
+ *   so the form for a new link cannot show the earlier choice.
  * - No endpoint sends the day of a decision. It stands in `onboarding_events`.
  * - The detail of a lead has no `submitted_at` for its onboarding.
  * - The saved draft of a client is in the answer to the workspace before the client has agreed to share it.
@@ -31,14 +39,15 @@ export interface Submission {
     revision: number;
     consent_at: string;
     snapshot: ClientForm;
-    /** The names of the files that came with it. */
+    /** The ids of the files that came with it. */
     documents: string[];
 }
 
 export interface OnboardingEmail {
     id: string;
     kind: 'invitation' | 'submitted' | 'corrected' | 'accepted';
-    state: 'pending' | 'sent' | 'cancelled';
+    /** `uncertain`: the mail server gave no clear answer, so nobody knows whether it was sent. */
+    state: 'pending' | 'sending' | 'sent' | 'cancelled' | 'uncertain';
     created_at: string;
 }
 
@@ -60,6 +69,7 @@ export interface OnboardingRequest {
     submissions: Submission[];
     /** Newest first. Only those who can write see them. */
     emails: OnboardingEmail[];
+    /** Prototype only: no endpoint returns it. */
     notify_submission: boolean;
     /** Whether the link has been opened. It opens once. Prototype only: no endpoint says so. */
     opened: boolean;
@@ -96,5 +106,7 @@ export interface OnboardingDesk {
 export const FILE_LIMIT = 5;
 export const FILE_SIZE = 2 * 1024 * 1024;
 export const LINK_DAYS = 7;
+/** How long an opened form stays open in its browser, at most. */
+export const SESSION_HOURS = 24;
 /** Rows in one answer of the list. */
 export const REQUEST_PAGE = 20;

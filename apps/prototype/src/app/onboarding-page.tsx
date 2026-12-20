@@ -124,17 +124,24 @@ function RecordPage() {
                                 ? onboarding!.renew(request.id, version(), { recipient, notify })
                                 : onboarding!.review(request.id, version(), decision, note, recipient)
                         }
-                        onDone={(decision, emailed) => {
-                            const mail = emailed ? 'The email is on its way to the mail server.' : 'No email was sent.';
+                        onDone={(decision, emailed, renew) => {
                             if (decision === 'renew') setLink(keepFreshLink(request.id));
                             showMessage({
                                 kind: 'done',
                                 title: {
                                     accept: `The answers of ${request.brand_name} are accepted.`,
-                                    correct: `${request.brand_name} can change the form again.`,
+                                    correct: `The form of ${request.brand_name} can be changed again.`,
                                     renew: 'There is a new link. Copy it now.',
                                 }[decision],
-                                text: decision === 'renew' && !emailed ? undefined : mail,
+                                text: emailed
+                                    ? 'The email is on its way to the mail server.'
+                                    : decision === 'renew'
+                                      ? undefined
+                                      : 'No email was sent. If their form is no longer open, they need a new link.',
+                                action:
+                                    emailed || decision === 'renew'
+                                        ? undefined
+                                        : { label: 'Make a new link', run: renew },
                             });
                         }}
                     />
