@@ -13,6 +13,9 @@ import type { Money } from '../shared/format';
  * - POST /pipeline/{id}/activities takes no time and knows no meeting. An entry cannot be changed or deleted.
  * - A next action is a date without a text.
  * - No invoice or payment names its lead.
+ * - The detail of a lead does not say what a Brand was given (name, summary, contact), nor whether it has follow-up
+ *   drafts, which are deleted with it.
+ * - GET /brand/lead-registrations filters by campaign, but its rows do not name one. Only the detail does.
  */
 
 /** A row of the list. */

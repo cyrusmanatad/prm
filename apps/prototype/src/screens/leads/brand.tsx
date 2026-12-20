@@ -25,14 +25,9 @@ const COLUMNS: ColumnDef<Row, unknown>[] = [
         id: 'name',
         header: 'Lead',
         cell: ({ row: { original } }) => (
-            <>
-                <AppLink href={original.href} className={ROW_LINK}>
-                    {original.display_name}
-                </AppLink>
-                {original.campaign && (
-                    <span className="block font-normal text-foreground-muted">{original.campaign.title}</span>
-                )}
-            </>
+            <AppLink href={original.href} className={ROW_LINK}>
+                {original.display_name}
+            </AppLink>
         ),
     },
     {
@@ -57,6 +52,21 @@ const COLUMNS: ColumnDef<Row, unknown>[] = [
                 {fullDate(new Date(original.registered_at))}
             </>
         ),
+    },
+    {
+        id: 'changed',
+        header: 'Last change',
+        meta: { className: 'text-foreground-soft @3xl:w-36', namesItself: true },
+        cell: ({ row: { original } }) =>
+            original.shared_updated_at > original.registered_at ? (
+                <>
+                    <span className="text-foreground-muted @3xl:hidden">Changed </span>
+                    {dayName(new Date(original.shared_updated_at), original.now)}
+                </>
+            ) : (
+                // A stacked row stays short: it has its date of registration.
+                <span className="hidden text-foreground-muted @3xl:inline">None</span>
+            ),
     },
 ];
 const ANY = 'any';
