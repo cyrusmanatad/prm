@@ -1,5 +1,45 @@
-import { expect, type Page } from '@playwright/test';
-import { expectFits, expectNoViolations, heading, open, test } from './fixtures';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test as base, type Page } from '@playwright/test';
+
+/** Every test also proves that the page is quiet: no console problem, and no request that leaves the app. */
+const test = base.extend<{ quiet: void }>({
+    quiet: [
+        async ({ page, baseURL }, use) => {
+            const problems: string[] = [];
+            page.on('console', (message) => {
+                if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+            });
+            page.on('pageerror', (error) => problems.push(error.message));
+            page.on('request', (request) => {
+                const files = ['document', 'script', 'stylesheet', 'font'];
+                const local = request.url().startsWith(`${baseURL}/`) && files.includes(request.resourceType());
+                if (!local && !request.url().startsWith('data:')) problems.push(request.url());
+            });
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await use();
+            expect(problems).toEqual([]);
+        },
+        { auto: true },
+    ],
+});
+
+async function open(page: Page, address: string) {
+    await page.goto(address);
+    await expect(page.locator('#main h1')).toBeAttached();
+}
+
+async function expectNoViolations(page: Page, except: string[] = []) {
+    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    const { violations } = await new AxeBuilder({ page }).disableRules(except).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`)).toEqual([]);
+}
+
+async function expectFits(page: Page) {
+    const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(content).toBe(screen);
+}
+
+const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name });
 
 const column = (page: Page, stage: string) => page.getByRole('region', { name: new RegExp(`^${stage}, \\d+$`) });
 const card = (page: Page, id: string) => page.locator(`#main [data-lead="${id}"]`);
@@ -27,10 +67,15 @@ for (const [name, address] of [
         await open(page, address);
         await expectNoViolations(page);
         await expectFits(page);
-        if (project.name === 'phone') return;
+        if (project.name === 'phone') {
+            await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
+            await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+            return;
+        }
         for (const width of [390, 768, 1024]) {
             await page.setViewportSize({ width, height: 900 });
-            await expectFits(page);
+            // The sidebar and the board change a moment later.
+            await expect(() => expectFits(page)).toPass({ timeout: 3000 });
         }
     });
 }
@@ -55,8 +100,19 @@ test('a lead moves by its menu, keeps the focus, and moves back', async ({ page 
 });
 
 test('a lead moves with the keyboard, and each step is announced', async ({ page }, { project }) => {
-    test.skip(project.name === 'phone', 'A narrow board has one stage, and its menu moves.');
     await open(page, '/partner/leads');
+    if (project.name === 'phone') {
+        // One stage at a time: there is no column to drag to, so the keyboard uses the menu.
+        await expect(page.getByRole('button', { name: /^Drag / })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Move Marrowby Tea' }).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('menuitemradio', { name: 'Lead', exact: true })).toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(page.getByRole('menuitemradio', { name: 'Pitched' })).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(said(page, 'Marrowby Tea moved to Pitched.')).toBeAttached();
+        return;
+    }
     const grip = card(page, 'fernhollow').getByRole('button', { name: 'Drag Fernhollow' });
     await grip.focus();
     await page.keyboard.press('Space');
@@ -82,8 +138,8 @@ test('a lead moves with the keyboard, and each step is announced', async ({ page
     await expect(said(page, 'Fernhollow moved to Active.')).toBeAttached();
 });
 
-test('a lead moves with the mouse, also to a stage without a column', async ({ page }, { project }) => {
-    test.skip(project.name === 'phone');
+test('a lead moves with the mouse, also to a stage without a column', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '/partner/leads');
     const drag = async (
         id: string,
@@ -109,8 +165,7 @@ test('a lead moves with the mouse, also to a stage without a column', async ({ p
     await expect(page.getByRole('link', { name: /^Lost/ })).toContainText('3');
 });
 
-test('a lead moves by touch after a long press', async ({ page }, { project }) => {
-    test.skip(project.name === 'desktop');
+test('a lead moves by touch after a long press', async ({ page }) => {
     // A tablet: a phone has one stage at a time.
     await page.setViewportSize({ width: 1180, height: 900 });
     await open(page, '/partner/leads');
@@ -176,18 +231,19 @@ test('filters stay in the address, and a record leads back to the same list and 
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
     await expect(page).toHaveURL('/partner/leads?data=busy&view=table');
     await expect(heading(page, 'Leads')).toBeFocused();
-    await page.getByRole('link', { name: 'Board' }).click();
+    await page.getByRole('link', { name: 'Board', exact: true }).click();
     await expect(page).toHaveURL('/partner/leads?data=busy');
 });
 
 test('a phone steps through the stages of the board', async ({ page }, { project }) => {
-    test.skip(project.name === 'desktop');
+    await page.setViewportSize({ width: 390, height: 844 });
     await open(page, '/partner/leads');
     await expect(page.locator('#main [data-lead]')).toHaveCount(4);
-    await page.getByRole('button', { name: 'Next stage: Pitched' }).tap();
+    await page.getByRole('button', { name: 'Next stage: Pitched' }).click();
     await expect(page).toHaveURL('/partner/leads?stage=pitched');
     await expect(page.locator('#main [data-lead]')).toHaveCount(3);
     await expectNoViolations(page);
+    if (project.name === 'desktop') return;
     for (const control of await page.locator('#main button, #main nav a').all()) {
         const box = await control.boundingBox();
         if (box) expect(box.height, await control.innerText()).toBeGreaterThanOrEqual(42);
@@ -376,4 +432,15 @@ test('a Brand filters and orders registered leads, and only reads them', async (
     await page.getByRole('link', { name: 'Oatmere Kitchen' }).click();
     await expect(page.getByText('Tomas Rell keeps this up to date.')).toBeVisible();
     await expect(page.locator('#main').getByRole('button')).toHaveCount(0);
+});
+
+test('a reminder that could not be finished on Home comes back', async ({ page }) => {
+    await open(page, '/partner/home?save=fails');
+    const done = page.getByRole('button', { name: 'Mark done: Ask for the studio address' });
+    await done.click();
+    await expect(alert(page, '“Ask for the studio address” is still open')).toBeVisible();
+    await expect(done).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(done).toHaveCount(0);
+    await expect(heading(page, 'Six things need you')).toBeVisible();
 });
