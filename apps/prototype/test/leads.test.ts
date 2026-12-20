@@ -26,6 +26,7 @@ import {
     summaryOf,
     toMinor,
     totalsOf,
+    withNext,
 } from '../src/screens/leads/model';
 import { eventText } from '../src/screens/shared/events';
 import { dueText } from '../src/screens/shared/format';
@@ -277,4 +278,32 @@ test('the command menu finds records from two letters on, six at most', () => {
     const [group] = foundRecords(find, 'tea');
     expect(group?.label).toBe('Leads, 6 of 9');
     expect(group?.commands).toHaveLength(6);
+});
+
+test('a pause is only told when every entry is there', () => {
+    const lead = startRecords('partner', 'normal').leads.find(({ id }) => id === 'quillon-outdoor')!;
+    const { entries } = historyOf(lead, [], clock, (page) => page);
+    expect(daysOf(entries, clock).some(({ silence }) => silence)).toBe(true);
+    const changes = entries.filter(({ group }) => group === 'change');
+    expect(daysOf(changes, clock, false).some(({ silence }) => silence)).toBe(false);
+});
+
+test('snoozing refuses a date that has passed, and a full update takes it', async () => {
+    const desk = store();
+    const past = inDays(clock, -3);
+    const lead = find(desk, 'fernhollow');
+    expect(await desk.snooze(lead.id, lead.version, past)).toMatchObject({ ok: false, problem: 'refused' });
+    const [reminder] = desk.get().reminders;
+    expect(await desk.snoozeReminder(reminder!.id, reminder!.version, past)).toMatchObject({ problem: 'refused' });
+    expect(find(desk, 'fernhollow').version).toBe(lead.version);
+    expect((await desk.update(lead.id, lead.version, withNext(lead, past))).ok).toBe(true);
+    expect(new Date(find(desk, 'fernhollow').next_action_due!)).toEqual(past);
+});
+
+test('an empty stage is not a search without a result', () => {
+    const leads = normal().leads.filter(({ stage }) => stage !== 'onboarded');
+    const say = (search: Record<string, unknown>) =>
+        summaryOf(listLeads(leads, filters(search), clock), filters(search), words);
+    expect(say({ stage: 'onboarded' })).toBe('No lead is in this stage.');
+    expect(say({ stage: 'onboarded', q: 'zebra' })).toBe('No lead matches.');
 });

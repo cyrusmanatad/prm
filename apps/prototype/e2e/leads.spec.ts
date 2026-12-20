@@ -80,6 +80,44 @@ for (const [name, address] of [
     });
 }
 
+test('the board shows all five columns, or one stage at a time', async ({ page }) => {
+    await open(page, '/partner/leads');
+    for (const width of [1024, 1180, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const last = column(page, 'Active');
+        await expect(last).toBeVisible();
+        const box = (await last.boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        await expectFits(page);
+    }
+    await page.setViewportSize({ width: 900, height: 900 });
+    await expect(column(page, 'Active')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Next stage: Pitched' })).toBeVisible();
+});
+
+for (const trouble of ['fails', 'conflict'] as const) {
+    test(`the focus stays with a lead on the board when its move ${trouble === 'fails' ? 'fails' : 'meets another one'}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await open(page, `/partner/leads?save=${trouble}`);
+        const menu = page.getByRole('button', { name: 'Move Fernhollow' });
+        await moveByMenu(page, 'Fernhollow', 'Active');
+        const [title, place, again] =
+            trouble === 'fails'
+                ? ['Fernhollow is still in Pitched', 'Pitched', 'Try again']
+                : ['Fernhollow is now in Negotiating', 'Negotiating', 'Move to Active'];
+        await expect(alert(page, title)).toBeVisible();
+        await expect(column(page, place).getByRole('button', { name: 'Move Fernhollow' })).toBeFocused();
+        await page.getByRole('button', { name: again }).click();
+        await expect(said(page, 'Fernhollow moved to Active.')).toBeAttached();
+        await expect(column(page, 'Active').locator(menu)).toBeFocused();
+        await page.getByRole('button', { name: 'Move back' }).click();
+        await expect(said(page, `Fernhollow moved to ${place}.`)).toBeAttached();
+        await expect(column(page, place).locator(menu)).toBeFocused();
+    });
+}
+
 test('a lead moves by its menu, keeps the focus, and moves back', async ({ page }, { project }) => {
     await open(page, '/partner/leads?stage=pitched');
     await moveByMenu(page, 'Fernhollow', 'Negotiating');
@@ -245,6 +283,16 @@ test('a phone steps through the stages of the board', async ({ page }, { project
     await expect(page).toHaveURL('/partner/leads?stage=pitched');
     await expect(page.locator('#main [data-lead]')).toHaveCount(3);
     await expectNoViolations(page);
+    if (project.name === 'phone') {
+        // The only onboarded lead moves on, which leaves its stage empty.
+        await page.getByRole('button', { name: 'Next stage: Negotiating' }).click();
+        await page.getByRole('button', { name: 'Next stage: Onboarded' }).click();
+        await moveByMenu(page, 'Harbourlane Coffee', 'Active');
+        await expect(page.getByText('No lead is in this stage.').first()).toBeVisible();
+        await expect(page.locator('#main')).not.toContainText('matches');
+        await expect(page.getByRole('button', { name: 'Next stage: Active' })).toBeVisible();
+        await page.getByRole('button', { name: 'Next stage: Active' }).click();
+    }
     if (project.name === 'desktop') return;
     for (const control of await page.locator('#main button, #main nav a').all()) {
         const box = await control.boundingBox();
@@ -360,7 +408,9 @@ test('a long history opens in parts and says that it has more than it can show',
     await history.getByRole('button', { name: 'Show 15 older' }).click();
     await history.getByRole('button', { name: 'Show 5 older' }).click();
     await expect(history).toContainText('These are the latest 50 entries.');
+    await expect(history).toContainText('without an entry');
     await history.getByRole('button', { name: 'Changes' }).click();
+    await expect(history, 'a part of the entries says nothing about a pause').not.toContainText('without an entry');
     await expect(history.getByRole('listitem').first()).not.toContainText('Call');
 });
 
@@ -411,7 +461,7 @@ test('Home opens the lead, and a change on its page shows on Home', async ({ pag
     await open(page, '/partner/home');
     await page.getByRole('link', { name: 'Open lead: Marrowby Tea' }).click();
     await expect(heading(page, 'Marrowby Tea')).toBeFocused();
-    await page.getByRole('button', { name: 'Move to a later day: Next action of Marrowby Tea' }).click();
+    await page.getByRole('button', { name: 'More: Next action of Marrowby Tea' }).click();
     await page.getByRole('menuitem', { name: 'In a week' }).click();
     await expect(said(page, 'Next action set for Thu 24 Dec, 09:00.')).toBeAttached();
     await page.goBack();
@@ -445,4 +495,112 @@ test('a reminder that could not be finished on Home comes back', async ({ page }
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(done).toHaveCount(0);
     await expect(heading(page, 'Six things need you')).toBeVisible();
+});
+
+test('a reminder that someone else changed is saved at the second try', async ({ page }) => {
+    await open(page, '/partner/leads/pellwick-paper?save=conflict');
+    const more = page.getByRole('button', { name: 'More: “Ask for the studio address”' });
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Edit the reminder' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit the reminder' });
+    await dialog.getByRole('textbox', { name: 'What to remember' }).fill('Ask for the new address');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('Someone else changed this first');
+    await expectNoViolations(page);
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: 'More: “Ask for the new address”' })).toBeFocused();
+});
+
+test('a next action that was not saved is reported once, and leaves nothing behind', async ({ page }) => {
+    await open(page, '/partner/leads/harbourlane-coffee?save=fails');
+    const set = page.getByRole('button', { name: 'Set the next action' });
+    await set.click();
+    const dialog = page.getByRole('dialog', { name: 'Set the next action' });
+    await dialog.getByRole('button', { name: /In a week/ }).click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('Not saved');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(set).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await set.click();
+    await dialog.getByRole('button', { name: /In a week/ }).click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(said(page, 'Next action set for')).toBeAttached();
+    await expect(page.getByRole('heading', { name: 'What comes next' })).toBeFocused();
+});
+
+test('leaving a question returns the focus to what asked it', async ({ page }) => {
+    await open(page, '/partner/leads/pellwick-paper');
+    const more = page.getByRole('button', { name: 'More: “Ask for the studio address”' });
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Delete the reminder' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(more).toBeFocused();
+    await page.getByRole('button', { name: 'More for Pellwick Paper' }).click();
+    await page.getByRole('menuitem', { name: 'Delete lead' }).click();
+    const question = page.getByRole('alertdialog');
+    await expect(question).toContainText('any follow-up drafts are deleted');
+    await expect(question).toContainText('Brindlecote Ceramics can no longer see it.');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'More for Pellwick Paper' })).toBeFocused();
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Delete the reminder' }).click();
+    await question.getByRole('button', { name: 'Delete reminder' }).click();
+    await expect(page.getByRole('heading', { name: 'What comes next' })).toBeFocused();
+});
+
+test('the same result twice is shown and read out twice', async ({ page }) => {
+    await open(page, '/partner/leads/pellwick-paper');
+    const region = said(page, 'Next action set for Thu 24 Dec, 09:00.');
+    const weekLater = async () => {
+        await page.getByRole('button', { name: 'More: Next action of Pellwick Paper' }).click();
+        await page.getByRole('menuitem', { name: 'In a week' }).click();
+    };
+    await weekLater();
+    await expect(region).toBeAttached();
+    const first = await region.elementHandle();
+    await weekLater();
+    await expect.poll(() => first.evaluate((element) => element.isConnected)).toBe(false);
+    await expect(region).toBeAttached();
+});
+
+test('sharing and onboarding open for the lead they were opened from', async ({ page }) => {
+    await open(page, '/partner/leads/fernhollow');
+    await page.getByRole('link', { name: 'Start onboarding' }).click();
+    await expect(page).toHaveURL('/partner/onboarding/new?lead=fernhollow');
+    await page.getByRole('link', { name: 'Back to Fernhollow' }).click();
+    await page.getByRole('link', { name: 'Share with a Brand' }).click();
+    await expect(page).toHaveURL('/partner/brands?lead=fernhollow');
+    await open(page, '/partner/leads/pellwick-paper?role=member');
+    await expect(page.getByRole('link', { name: 'Start onboarding' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Manage sharing' })).toHaveCount(0);
+});
+
+test('notes and onboarding are one step away on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '/partner/leads/quillon-outdoor');
+    await page.getByRole('button', { name: 'Notes and onboarding' }).click();
+    await expect(page.getByRole('heading', { name: 'Private notes' })).toBeFocused();
+    await expect(page.getByRole('link', { name: 'Open onboarding' }).last()).toBeInViewport();
+});
+
+test('Undo on Home brings back a date that has passed, also at the second try', async ({ page }) => {
+    await open(page, '/partner/home');
+    const row = page.locator('[data-queue-item="fernhollow"]');
+    await expect(row).toContainText('2 days late');
+    await page.getByRole('button', { name: 'Move to a later day: Next action of Fernhollow' }).click();
+    await page.getByRole('menuitem', { name: 'In a week' }).click();
+    const undo = page.getByRole('button', { name: 'Undo' });
+    await expect(undo).toBeVisible();
+    await expect(row).toHaveCount(0);
+    // The panel of the prototype makes the next save fail.
+    await page.getByRole('button', { name: 'Change view' }).click();
+    await page.getByText('Fails', { exact: true }).click();
+    await page.keyboard.press('Escape');
+    await undo.click();
+    await expect(alert(page, 'Next action of Fernhollow was not moved back')).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(row).toContainText('2 days late');
+    await expect(row.getByRole('link').first()).toBeFocused();
 });
