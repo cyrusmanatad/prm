@@ -23,8 +23,8 @@ export interface Kernel {
     newId: (kind: string) => string;
     /** Changes what another area says about a lead. It is no edit of the lead, so its version stays. */
     changeLead: (id: string, change: (lead: LeadDetail) => LeadDetail) => void;
-    /** Adds a lead that someone outside sent in, with the sentence of its first entry. Returns its id. */
-    addLead: (input: LeadInput, body: string) => string;
+    /** Adds a lead that someone outside sent in. The database writes no entry for it. Returns its id. */
+    addLead: (input: LeadInput) => string;
     isFull: () => boolean;
 }
 
@@ -130,14 +130,10 @@ export function createStore(
         }, rival);
     }
 
-    const addLead = (input: LeadInput, body: string) => {
-        const at = now();
+    const addLead = (input: LeadInput) => {
         const id = newId('enquiry');
-        const activities = [{ id: newId('activity'), kind: 'created', body, occurred_at: at }];
-        const rest = { stage: 'lead', version: 1, onboarding: null } as const;
-        set({
-            leads: [{ ...input, ...rest, sharing: [], linked: [], id, updated_at: at, activities }, ...state.leads],
-        });
+        const row = { ...input, id, stage: 'lead' as const, version: 1, updated_at: now(), onboarding: null };
+        set({ leads: [{ ...row, activities: [], sharing: [], linked: [] }, ...state.leads] });
         return id;
     };
 

@@ -88,7 +88,7 @@ export function PrototypePanel({
                 {outside && (
                     <AppLink
                         href={outside.back.href}
-                        className="ml-auto flex min-h-control shrink-0 items-center rounded-sm px-2 font-semibold underline underline-offset-4"
+                        className="ml-auto flex min-h-control shrink-0 items-center rounded-sm px-2 font-semibold whitespace-pre underline underline-offset-4"
                     >
                         Back<span className="max-sm:sr-only"> {outside.back.text}</span>
                     </AppLink>

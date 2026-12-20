@@ -15,3 +15,30 @@ export const clientRoute = createRoute({
     beforeLoad: creatorsOnly,
     component: lazyRouteComponent(() => import('../app/client-page'), 'ClientFormPage'),
 });
+
+const enquiryPage = lazyRouteComponent(() => import('../app/kit-pages'), 'EnquiryPage');
+
+/** The media kit as everyone with the address sees it. The product has it at /kits/{id}. */
+export const kitRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/kit/$experience',
+    validateSearch: parseSearch,
+    beforeLoad: creatorsOnly,
+    component: lazyRouteComponent(() => import('../app/kit-pages'), 'PublicKitPage'),
+});
+/** Its contact form. The product has it at /kits/{id}/contact. */
+export const kitContactRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/kit/$experience/contact',
+    validateSearch: parseSearch,
+    beforeLoad: creatorsOnly,
+    component: enquiryPage,
+});
+/** The form behind a lead link. The product has it at /lead#token=. */
+export const leadLinkRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/lead-link/$experience/$link',
+    validateSearch: parseSearch,
+    beforeLoad: creatorsOnly,
+    component: enquiryPage,
+});

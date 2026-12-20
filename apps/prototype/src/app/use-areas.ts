@@ -1,8 +1,10 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useState, useSyncExternalStore } from 'react';
+import { mediaKitOf } from '../mock/media-kit';
 import { moneyOf } from '../mock/money';
 import { onboardingOf } from '../mock/onboarding';
 import type { Outcome } from '../screens/leads/types';
+import type { Presence } from '../screens/media-kit/types';
 import { listSearch } from '../screens/leads/model';
 import { money } from '../screens/shared/format';
 import { areaSearch, type AreaSearch } from './area-search';
@@ -23,18 +25,22 @@ export function useHeld<State>(store: Readable<State> | null, nothing: State): S
 
 const NO_REQUESTS = { requests: [] };
 const NO_BOOKS = { invoices: [], payments: [] };
+const NO_PRESENCE: Presence = { kit: null, images: [], links: [], views: 0, received: 0, today: 0 };
 
 /** The stores of onboarding, money and the media kit for the open workspace. A Brand has none. */
 export function useAreas() {
-    const { workspace } = usePlace();
+    const { workspace, experience, view } = usePlace();
     const { store } = useDesk();
     const onboarding = store && onboardingOf(store, workspace.name);
     const books = store && moneyOf(store);
+    const kit = store && mediaKitOf(store, experience === 'professional', view.data);
     return {
         onboarding,
         requests: useHeld(onboarding, NO_REQUESTS).requests,
         money: books,
         books: useHeld(books, NO_BOOKS),
+        kit,
+        presence: useHeld(kit, NO_PRESENCE),
     };
 }
 
