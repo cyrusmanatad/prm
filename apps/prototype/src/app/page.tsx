@@ -8,8 +8,12 @@ import { MediaKitPage } from './media-kit-page';
 import { MoneyPage } from './money-page';
 import { OnboardingPage } from './onboarding-page';
 import { SettingsPage } from './settings-page';
+import { ProgrammePage } from './programme-page';
 import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
+
+/** What a Brand and a creator share. */
+const SHARED_AREAS = ['partners', 'campaigns', 'rewards', 'setup-reviews', 'brands'];
 
 export function Page() {
     const { experience, area, record, title, href, allowed, suspended, mayAdd } = usePlace();
@@ -55,5 +59,6 @@ export function Page() {
     if (area.id === 'onboarding') return <OnboardingPage />;
     if (area.id === 'media-kit' || area.id === 'portfolio') return <MediaKitPage />;
     if (area.id === 'money') return <MoneyPage />;
+    if (SHARED_AREAS.includes(area.id)) return <ProgrammePage key={record ?? area.id} />;
     return <NotDesigned key={`${area.id}/${record}`} title={title} holds={holds} back={back} />;
 }

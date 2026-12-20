@@ -95,6 +95,7 @@ export function AppShell({ data, navigation, Link, onNavigate, children }: AppSh
                 onOpenChange={setCommandOpen}
                 groups={commandGroups(data)}
                 find={data.find}
+                alsoFinds={data.alsoFinds}
                 onRun={onNavigate}
             />
         </>

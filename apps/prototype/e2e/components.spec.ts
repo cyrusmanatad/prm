@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { expectFits } from './fits';
 
 const ACCENTS = ['purple', 'burgundy'] as const;
 
@@ -110,8 +111,7 @@ test('the accent changes the main action and leaves the rest', async ({ page }) 
 
 test('nothing is wider than the screen', async ({ page }) => {
     await open(page);
-    const widths = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-    expect(widths[0]).toBe(widths[1]);
+    await expectFits(page);
 });
 
 test('controls are 44 pixels high on touch and 36 with a mouse', async ({ page }, { project }) => {
@@ -819,7 +819,7 @@ test('with text at 200% no new part is wider than its place', async ({ page }, {
     await open(page);
     await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
     if (project.name === 'phone') {
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+        await expectFits(page);
     }
     for (const id of ['fields', 'choices', 'form', 'tables', 'confirmation', 'states']) {
         const section = page.locator(`#${id}`);

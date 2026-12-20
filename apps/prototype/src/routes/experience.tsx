@@ -3,6 +3,7 @@ import { aboutLead, areaSearch } from '../app/area-search';
 import { findArea } from '../app/navigation';
 import { isExperience, parseSearch } from '../app/view';
 import { listSearch } from '../screens/leads/model';
+import { partSearch } from '../screens/programme/model';
 import { rootRoute } from './root';
 
 /** The shell stays in place while the pages inside it change. The view is part of every address. */
@@ -37,6 +38,7 @@ export const areaRoute = createRoute({
     validateSearch: (search: Record<string, unknown>) => ({
         ...listSearch(search),
         ...areaSearch(search),
+        ...partSearch(search),
         ...aboutLead(search),
     }),
     beforeLoad: knownArea,
@@ -47,7 +49,11 @@ export const areaRoute = createRoute({
 export const recordRoute = createRoute({
     getParentRoute: () => experienceRoute,
     path: '/$area/$record',
-    validateSearch: (search: Record<string, unknown>) => ({ ...areaSearch(search), ...aboutLead(search) }),
+    validateSearch: (search: Record<string, unknown>) => ({
+        ...areaSearch(search),
+        ...partSearch(search),
+        ...aboutLead(search),
+    }),
     beforeLoad: knownArea,
     component: page,
 });

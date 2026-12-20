@@ -15,17 +15,18 @@ import { useAreas } from './use-areas';
 import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
 import { parseSearch } from './view';
+import { withBrandNews } from './programme-names';
 
 export function HomePage() {
     const { experience, search, view, workspace, account, ended, roleWrites, href } = usePlace();
-    const { store, records, hub } = useDesk();
+    const { store, records, hub, programme } = useDesk();
     const { presence } = useAreas();
     const navigate = useNavigate();
     const { data, role, state } = view;
     const professional = experience === 'professional';
     const context = { now: clock, allowed: roleWrites, ended, owner: role === 'owner', professional, href };
 
-    const brand = experience === 'brand' ? brandHome(data, role) : null;
+    const brand = experience === 'brand' ? brandHome(data, role, programme) : null;
     const creator =
         experience === 'brand'
             ? null
@@ -125,7 +126,7 @@ export function HomePage() {
             build={(removed) =>
                 brand
                     ? brandModel(brand, { ...context, removed })
-                    : creatorModel(creator!, hub, { ...context, removed })
+                    : withBrandNews(creatorModel(creator!, hub, { ...context, removed }), programme, workspace.id, href)
             }
             onFinish={finish}
             onMove={move}

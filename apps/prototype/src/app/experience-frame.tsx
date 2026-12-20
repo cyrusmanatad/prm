@@ -3,9 +3,10 @@ import { useEffect, useLayoutEffect, useRef, type ComponentProps } from 'react';
 import { AppShell } from '../layouts/app-shell';
 import type { ShellData, ShellWorkspace } from '../layouts/types';
 import { PrototypePanel } from '../panel/prototype-panel';
-import { registrationsOf } from '../mock/registrations';
 import { setPlanFull } from '../mock/store';
 import { listLeads, listRegistrations, listSearch, parseFilters } from '../screens/leads/model';
+import { programmeName, findProgramme } from './programme-names';
+import { partSearch } from '../screens/programme/model';
 import { stageName } from '../screens/shared/events';
 import { clock, workspaces } from '../mock/workspaces';
 import { AppLink } from './app-link';
@@ -25,17 +26,16 @@ const KINDS: Record<Experience, string> = { partner: 'Partner', brand: 'Brand', 
 export function ExperienceFrame() {
     const place = usePlace();
     const { experience, search, view, workspace, area, record, href } = place;
-    const { store, records, plan } = useDesk();
+    const { store, records, plan, programmeStore, programme, registrations } = useDesk();
     const brand = experience === 'brand';
     const leadArea = experience === 'professional' ? 'clients' : 'leads';
-    const registrations = brand ? registrationsOf(view.data) : [];
     const name =
         area.id === leadArea &&
         (brand
             ? registrations.find(({ id }) => id === record)?.display_name
             : records.leads.find(({ id }) => id === record)?.brand_name);
     const ownName = useRecordName();
-    const title = name || ownName || place.title;
+    const title = name || ownName || (record && programmeName(programme, area.id, record)) || place.title;
     const { history } = useRouter();
     const filters: Record<string, unknown> = useSearch({ strict: false });
     const navigate = useNavigate();
@@ -47,7 +47,9 @@ export function ExperienceFrame() {
             search: {
                 ...parseSearch({ ...search, ...next }),
                 ...areaSearch(filters),
-                ...(record ? aboutLead(filters) : listSearch(filters)),
+                ...partSearch(filters),
+                ...aboutLead(filters),
+                ...(record ? {} : listSearch(filters)),
             },
             replace: true,
             resetScroll: false,
@@ -88,7 +90,8 @@ export function ExperienceFrame() {
     useEffect(() => setPlanFull(full), [full]);
     // The address loses the trouble once it has happened, so that the panel stays true.
     useEffect(() => {
-        store?.arm(view.save === 'works' ? null : view.save, () => change({ save: 'works' }));
+        const trouble = view.save === 'works' ? null : view.save;
+        for (const desk of [store, programmeStore]) desk?.arm(trouble, () => change({ save: 'works' }));
     });
 
     const shellWorkspace = ({ id, name, experience: kind }: (typeof workspaces)[number]): ShellWorkspace => {
@@ -126,6 +129,7 @@ export function ExperienceFrame() {
         })),
         account: place.account,
         signOutHref: '/',
+        alsoFinds: place.suspended ? [] : findProgramme(programme, experience, workspace.id, href),
         find: place.suspended
             ? undefined
             : {
