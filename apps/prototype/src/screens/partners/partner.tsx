@@ -12,14 +12,14 @@ import { SidePart } from '../leads/record';
 import { PAGE_SIZE } from '../leads/types';
 import { EventThread } from '../programme/event-thread';
 import type { Desk } from '../programme/desk';
-import { isOpen, offerState, rewardText, ruleText, type Tab } from '../programme/model';
+import { isOpen, offerState, onDay, rewardText, ruleText, type Tab } from '../programme/model';
 import { eventsOf, tasksOf } from '../programme/news';
 import { EmptyRow, notDone, Quiet, Row, Rows, Section } from '../programme/parts';
 import { RecordParts, Waiting, type Part } from '../programme/record';
 import type { Partnership, SharedLead, SharedProfile } from '../programme/types';
 import { ClaimRow } from '../rewards/rewards';
 import { SetupParts } from '../setup/brand-setup';
-import { dayName, fullDate } from '../shared/format';
+import { fullDate } from '../shared/format';
 
 /** Everything that a Brand and one partner share. */
 export function PartnerRecord({
@@ -280,8 +280,8 @@ function PartnerLeads({ leads, desk: { now, href }, name }: { leads: SharedLead[
                         state={<Stage stage={lead.stage} />}
                         when={
                             lead.event === 'updated'
-                                ? `Changed ${dayName(new Date(lead.shared_updated_at), now)}`
-                                : `Registered ${dayName(new Date(lead.registered_at), now)}`
+                                ? `Changed ${onDay(lead.shared_updated_at, now)}`
+                                : `Registered ${onDay(lead.registered_at, now)}`
                         }
                     />
                 ))}

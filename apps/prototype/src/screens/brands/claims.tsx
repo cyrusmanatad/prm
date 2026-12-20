@@ -23,23 +23,22 @@ import {
     ruleText,
 } from '../programme/model';
 import { lower } from '../programme/news';
-import { EmptyRow, Facts, focusOn, FormSheet, Section, useRound, useSave } from '../programme/parts';
+import { EmptyRow, focusOn, FormSheet, Section, useRound, useSave } from '../programme/parts';
 import type { Claim, Offer, Partnership } from '../programme/types';
 
 /** What a Brand offers this creator, and what became of each claim. Claims first: that is where an answer arrives. */
 export function CreatorRewards({ partnership, brand, desk }: { partnership: Partnership; brand: string; desk: Desk }) {
     const { programme, now } = desk;
+    // What can be claimed now comes first, what has ended last.
+    const rank = (offer: Offer) =>
+        readinessOf(offer, partnership.id, programme, now).ok ? 0 : offer.state === 'ended' ? 2 : 1;
     const claims = programme.claims
         .filter((row) => row.partnership_id === partnership.id)
         .sort((a, b) => b.claimed_at.localeCompare(a.claimed_at));
     // An offer is never sent to a partner as a draft.
     const offers = programme.offers
         .filter((row) => row.audience.includes(partnership.id) && row.state !== 'draft')
-        .sort(
-            (a, b) =>
-                Number(a.state === 'ended') - Number(b.state === 'ended') ||
-                (b.shared_at ?? '').localeCompare(a.shared_at ?? ''),
-        );
+        .sort((a, b) => rank(a) - rank(b) || (b.shared_at ?? '').localeCompare(a.shared_at ?? ''));
     return (
         <div className="flex flex-col gap-10">
             {claims.length > 0 && (
@@ -118,13 +117,9 @@ function OfferCard({
                 )}
             </div>
             {offer.terms && <p className="mt-3 max-w-prose text-sm wrap-anywhere whitespace-pre-line">{offer.terms}</p>}
-            <Facts
-                className="mt-4 border-t border-border pt-4"
-                rows={[
-                    ['Claims accepted', datesText(offer)],
-                    ['Given to you', `${given} of ${offer.cap_per_partner} at most`],
-                ]}
-            />
+            <p className="mt-3 text-sm text-foreground-muted">
+                Claims accepted {datesText(offer)}. {given} of {offer.cap_per_partner} given to you.
+            </p>
             {act && (ok || claiming) && (
                 <ClaimSheet
                     key={round}

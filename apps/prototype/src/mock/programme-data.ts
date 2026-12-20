@@ -99,7 +99,7 @@ function ownPartners(volume: Volume): Partnership[] {
             signed_in_at: '2026-12-17T08:30:00',
             profile: MARA,
         }),
-        partnership('juniper-hale', 'Juniper Hale', '2026-12-07T10:00:00'),
+        partnership('juniper-hale', 'Juniper Hale', '2026-12-07T10:00:00', { signed_in_at: '2026-12-15T12:50:00' }),
     ];
     if (volume !== 'busy') return rows;
     // 64 partners in all. One of them has a suspended workspace.

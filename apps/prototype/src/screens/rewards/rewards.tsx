@@ -151,7 +151,11 @@ export function ClaimRow({
         <Row
             id={claim.id}
             href={href(`rewards/${claim.id}`)}
-            name={plain ? rewardText(claim) : `${partner ?? 'A former partner'} claims ${lower(rewardText(claim))}`}
+            name={
+                plain
+                    ? rewardText(claim)
+                    : `${partner ?? 'A former partner'} ${claim.state === 'pending' ? 'claims' : 'claimed'} ${lower(rewardText(claim))}`
+            }
             detail={`${offer?.title}. ${count(claim.leads.length, 'lead')} behind it`}
             state={<Badge variant={state.variant}>{state.label}</Badge>}
             when={shortDay(new Date(claim.claimed_at))}

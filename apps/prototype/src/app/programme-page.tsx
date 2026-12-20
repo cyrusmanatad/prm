@@ -193,6 +193,7 @@ export function ProgrammePage() {
                                         search: {
                                             ...parseSearch({ ...search, state: 'normal' }),
                                             ...partSearch({ ...raw }),
+                                            ...(raw.lead && { lead: raw.lead }),
                                         },
                                         replace: true,
                                     });

@@ -9,10 +9,10 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { AppLink } from '../../app/app-link';
 import { afterDraw } from '../../app/save';
-import { count, dayName, fullDate, shortDay } from '../shared/format';
+import { count, fullDate, shortDay } from '../shared/format';
 import { TextLink } from '../shared/text-link';
 import type { Desk } from '../programme/desk';
-import { dateText, rewardText } from '../programme/model';
+import { dateText, onDay, rewardText } from '../programme/model';
 import {
     AskDialog,
     EmptyRow,
@@ -254,7 +254,7 @@ export function CampaignRecord({ campaign, desk }: { campaign: Campaign; desk: D
                                         id={lead.id}
                                         href={href(`leads/${lead.id}`)}
                                         name={lead.display_name}
-                                        detail={`Linked ${dayName(new Date(lead.campaign!.linked_at), now)}`}
+                                        detail={`Linked ${onDay(lead.campaign!.linked_at, now)}`}
                                         state={<Stage stage={lead.stage} />}
                                     />
                                 ))}
@@ -331,7 +331,7 @@ function BriefForm({ campaign, desk }: { campaign: Campaign; desk: Desk }) {
                 error={errors.brief}
             >
                 <Textarea
-                    rows={9}
+                    className="min-h-48"
                     maxLength={8000}
                     value={brief}
                     onChange={(event) => {

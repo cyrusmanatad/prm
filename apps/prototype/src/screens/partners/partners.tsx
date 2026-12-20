@@ -435,7 +435,7 @@ function JoinLinkPart({ link, desk }: { link: JoinLink | null; desk: Desk }) {
                                 <Copy text={link.code} what="code" desk={desk} />
                             </div>
                         </div>
-                        <div className="mt-5 -ml-4 flex flex-wrap border-t border-border pt-3 pl-4">
+                        <div className="mt-5 flex flex-wrap border-t border-border pt-3">
                             <Button
                                 variant="ghost"
                                 className="-ml-4"

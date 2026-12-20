@@ -12,6 +12,7 @@ import { AppLink } from '../../app/app-link';
 import { afterDraw } from '../../app/save';
 import { CURRENCIES, fromMinor, toMinor } from '../leads/model';
 import { TextLink } from '../shared/text-link';
+import { count } from '../shared/format';
 import type { Desk } from '../programme/desk';
 import {
     candidatesOf,
@@ -162,7 +163,7 @@ function Audience({ offer, desk: { programme, href } }: { offer: Offer; desk: De
                         name={partner.creator_name}
                         detail={
                             offer.state === 'shared'
-                                ? `${ready} of ${offer.leads_per_award} ${offer.leads_per_award === 1 ? 'lead' : 'leads'} ready for ${open ? 'another' : 'a'} claim`
+                                ? `${count(ready, 'lead fits', 'leads fit')}, ${offer.leads_per_award} needed for ${open ? 'another' : 'a'} claim`
                                 : undefined
                         }
                         when={`${given} of ${offer.cap_per_partner} given`}
@@ -321,7 +322,7 @@ export function OfferForm({ offer, desk, brand }: { offer: Offer | null; desk: D
     return (
         <form
             noValidate
-            className="grid items-start gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_20rem]"
+            className="grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]"
             onSubmit={(event) => {
                 event.preventDefault();
                 keep();
@@ -459,7 +460,7 @@ export function OfferForm({ offer, desk, brand }: { offer: Offer | null; desk: D
             </div>
             <aside
                 aria-label="Before you share it"
-                className="rounded-lg border border-border bg-surface p-5 xl:sticky xl:top-32"
+                className="rounded-lg border border-border bg-surface p-5 lg:sticky lg:top-32"
             >
                 <h2 className="font-sans text-sm text-foreground-soft">What partners will read</h2>
                 <p className="mt-2 font-semibold wrap-anywhere">{rewardText(terms)}</p>

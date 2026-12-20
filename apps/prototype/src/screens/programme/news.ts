@@ -233,7 +233,7 @@ export function eventsOf(programme: Programme, at: Partnership, side: 'brand' | 
         events.push({
             id: `lead-${lead.id}`,
             at: lead.registered_at,
-            title: `${partner} registered ${lead.display_name}`,
+            title: brand ? `${partner} registered ${lead.display_name}` : `You shared ${lead.display_name}`,
             page: lead.state === 'active' ? page : undefined,
             link: lead.display_name,
         });

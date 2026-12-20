@@ -45,6 +45,8 @@ export function ExperienceFrame() {
                 ...parseSearch({ ...search, ...next }),
                 ...(record ? {} : listSearch(filters)),
                 ...partSearch(filters),
+                // The lead that a page is about.
+                ...(typeof filters.lead === 'string' && { lead: filters.lead }),
             },
             replace: true,
             resetScroll: false,
