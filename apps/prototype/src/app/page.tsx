@@ -1,23 +1,35 @@
+import { useSearch } from '@tanstack/react-router';
 import { NotDesigned } from '../screens/not-designed';
 import { Suspended } from '../screens/suspended';
 import { HomePage } from './home-page';
 import { BrandLeadsPage, LeadsPage } from './leads-page';
 import { SETTINGS } from './navigation';
+import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
 
 export function Page() {
     const { experience, area, record, title, href, allowed, suspended, mayAdd } = usePlace();
+    const { lead: about }: { lead?: string } = useSearch({ strict: false });
+    const { records } = useDesk();
     // The account and its security are outside the workspace, so Settings stays open.
     if (suspended && area !== SETTINGS) return <Suspended />;
     if (area.id === 'home' && !record) return <HomePage />;
-    const back = record
-        ? { text: `Back to ${area.label}`, href: href(area.id) }
-        : { text: 'Back to Home', href: href('home') };
-    const holds = !record
-        ? area.holds
-        : record === 'new'
-          ? `A short form. What you add appears in ${area.label}.`
-          : `One record of ${area.label}, on its own page with its own address.`;
+    const lead = records.leads.find(({ id }) => id === about);
+    const back = lead
+        ? {
+              text: `Back to ${lead.brand_name}`,
+              href: href(`${experience === 'professional' ? 'clients' : 'leads'}/${lead.id}`),
+          }
+        : record
+          ? { text: `Back to ${area.label}`, href: href(area.id) }
+          : { text: 'Back to Home', href: href('home') };
+    const holds = lead
+        ? `${area.holds} It opens for ${lead.brand_name}.`
+        : !record
+          ? area.holds
+          : record === 'new'
+            ? `A short form. What you add appears in ${area.label}.`
+            : `One record of ${area.label}, on its own page with its own address.`;
     if (!allowed) {
         return (
             <NotDesigned title={`Only the owner opens ${area.label}`} holds={area.holds} back={back}>

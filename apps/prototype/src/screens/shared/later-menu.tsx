@@ -7,7 +7,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@weavdash/ui/dropdown-menu';
-import { Clock } from 'lucide-react';
+import { Clock, Ellipsis } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { DELAYS, inDays } from '../leads/model';
 import { shortDay } from './format';
@@ -23,14 +23,19 @@ export function LaterMenu({
     what: string;
     now: Date;
     onMove: (days: number) => void;
-    /** More items, for a place where more can be done with it. */
+    /** What else can be done with it. The button is then called "More" and has the sign for that. */
     children?: ReactNode;
 }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={`Move to a later day: ${what}`}>
-                    <Clock aria-hidden="true" />
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`${children ? 'More' : 'Move to a later day'}: ${what}`}
+                    data-more=""
+                >
+                    {children ? <Ellipsis aria-hidden="true" /> : <Clock aria-hidden="true" />}
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

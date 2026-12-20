@@ -10,6 +10,7 @@ import { CalendarClock, ChevronLeft, ChevronRight, Plus, Search, SquareKanban, T
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppLink } from '../../app/app-link';
 import { DataTable } from '../shared/data-table';
+import { stageName } from '../shared/events';
 import { money } from '../shared/format';
 import type { Words } from '../shared/words';
 import { Board } from './board';
@@ -52,21 +53,17 @@ export function LeadList({
     addHref?: string;
     recordHref: (id: string) => string;
     /** Only for who may change a lead. */
-    onMove?: (id: string, stage: StageValue) => void;
+    onMove?: (id: string, stage: StageValue, keep: () => () => void) => void;
     /** How many rows are loaded, for each stage of the board or for the table (`all`). */
     shown: Record<string, number>;
     onShow: (key: string, count: number) => void;
 }) {
     const { words, filters, onChange } = list;
-    const [content, wide] = useWide(40);
     const board = filters.view === 'board';
+    // All five columns, or one stage at a time: no column is ever cut off.
+    const [content, wide] = useWide(board ? 52 : 40);
     const move =
-        onMove &&
-        ((id: string, stage: StageValue, control: string) => {
-            const focus = keepFocus(id, control);
-            onMove(id, stage);
-            focus();
-        });
+        onMove && ((id: string, stage: StageValue, control: string) => onMove(id, stage, () => keepFocus(id, control)));
     // A narrow board shows one stage. It is the first with a lead until one is chosen.
     const single = board && (!wide || filters.stage !== '') ? stageInView(filters.stage, listing.stageCounts) : null;
     const rows = single && !filters.stage ? listing.rows.filter(({ stage }) => stage === single) : listing.rows;
@@ -148,7 +145,7 @@ export function LeadList({
                             />
                         ) : (
                             <p className="rounded-lg border border-dashed border-border-control px-5 py-8 text-sm text-foreground-soft">
-                                No {words.one} is in this stage.
+                                {words.Many} that you move to {stageName(single!)} appear here.
                             </p>
                         )}
                         <More
@@ -191,7 +188,8 @@ export function ListFrame({
     const ready = status === 'ready' && !empty;
     // The steps of the board have their own way back to all stages.
     const steps = filters.view === 'board' && Boolean(stageNode);
-    const clearable = isFiltered(steps ? { ...filters, stage: '' } : filters);
+    const others = isFiltered({ ...filters, stage: '' });
+    const clearable = steps ? others : isFiltered(filters);
     const clear = () => {
         onChange(NO_FILTERS);
         heading.current?.focus();
@@ -245,13 +243,13 @@ export function ListFrame({
                         <ViewSwitch view={filters.view} hrefWith={hrefWith} />
                     </div>
                     {stageNode && <div className="mb-4">{stageNode}</div>}
-                    {count > 0 ? (
+                    {count > 0 || (steps && !others) ? (
                         children
                     ) : (
                         <div className="rounded-lg border border-border bg-surface">
                             <PageState
                                 kind="empty"
-                                title={`No ${words.one} matches`}
+                                title={others ? `No ${words.one} matches` : `No ${words.one} is in this stage`}
                                 actions={
                                     <Button variant="secondary" onClick={clear}>
                                         Show all {words.many}

@@ -14,7 +14,7 @@ import type { LeadActions } from '../../app/use-leads';
 import { dayAndTime, money } from '../shared/format';
 import { LaterMenu } from '../shared/later-menu';
 import { TextLink } from '../shared/text-link';
-import { Loop, RelationshipThread } from '../shared/thread';
+import { Loop } from '../shared/thread';
 import type { Words } from '../shared/words';
 import { EditSheet } from './form';
 import { History, ROW, Thread, THREAD } from './history';
@@ -23,6 +23,9 @@ import { aheadOf, historyOf, inDays, ONBOARDING, type Ahead } from './model';
 import { MoveMenu } from './move-menu';
 import type { LeadDetail, Outcome, Reminder } from './types';
 import { WhenDialog, type WhenQuestion } from './when-dialog';
+
+/** `lead` goes along in the address, so that the next page knows which one it is about. */
+type Href = (page: string, about?: { lead: string }) => string;
 
 const KEPT = 'It has onboarding history, so it is kept. To end the access, revoke the invitation in Onboarding.';
 
@@ -33,6 +36,7 @@ export function LeadRecord({
     words,
     now,
     canWrite,
+    canShare,
     actions,
     href,
     onDeleted,
@@ -43,8 +47,10 @@ export function LeadRecord({
     words: Words;
     now: Date;
     canWrite: boolean;
+    /** Only owners and admins share with a Brand. */
+    canShare: boolean;
     actions: LeadActions;
-    href: (page: string) => string;
+    href: Href;
     onDeleted: () => void;
 }) {
     const [logging, setLogging] = useState(() => canWrite && hasDraft(lead.id));
@@ -54,6 +60,8 @@ export function LeadRecord({
     const [removing, setRemoving] = useState<Reminder | null>(null);
     const deleted = useRef(false);
     const logButton = useRef<HTMLButtonElement>(null);
+    /** What opened a dialog about the next steps. Its row can be gone when the dialog closes. */
+    const opener = useRef('');
     const details = useRef<HTMLHeadingElement>(null);
     const next = useRef<HTMLHeadingElement>(null);
     const ahead = aheadOf(lead, reminders, now);
@@ -64,15 +72,29 @@ export function LeadRecord({
         afterDraw(() => {
             if (document.activeElement === document.body) next.current?.focus();
         });
-    const askNext = () =>
+    const returnFocus = (event: Event) => {
+        event.preventDefault();
+        (document.querySelector<HTMLElement>(opener.current) ?? next.current)?.focus();
+    };
+    const moreOf = (id: string) => `[data-ahead="${id}"] [data-more]`;
+    const askNext = () => {
+        opener.current = lead.next_action_due ? moreOf('next-action') : '[data-set="next-action"]';
         setQuestion({
             title: lead.next_action_due ? 'Change the next action' : 'Set the next action',
             description: `The day on which ${lead.brand_name} comes up on Home again.`,
             action: 'Save',
             due: lead.next_action_due ? new Date(lead.next_action_due) : null,
-            onSave: (due) => actions.setNext(lead.id, due),
+            // The dialog itself says what went wrong.
+            onSave: async (due) => {
+                const outcome = await actions.writeNext(lead.id, due);
+                if (outcome.ok) showMessage({ kind: 'done', title: `Next action set for ${dayAndTime(due, now)}.` });
+                return outcome;
+            },
         });
-    const askReminder = (reminder?: Reminder) =>
+    };
+    const askReminder = (reminder?: Reminder) => {
+        opener.current = reminder ? moreOf(reminder.id) : '[data-set="reminder"]';
+        let version = reminder?.version ?? 0;
         setQuestion({
             title: reminder ? 'Edit the reminder' : 'Set a reminder',
             description: `For ${lead.brand_name}. It shows on Home when it is due.`,
@@ -80,16 +102,22 @@ export function LeadRecord({
             text: reminder?.title ?? '',
             due: reminder ? new Date(reminder.due_at) : null,
             onSave: async (due, title) => {
-                // After a conflict the second try is made with the latest version.
-                const latest = reminder && reminders.find(({ id }) => id === reminder.id);
-                const outcome = await (latest
-                    ? actions.updateReminder(latest, { title, due })
+                const outcome = await (reminder
+                    ? actions.updateReminder(reminder.id, version, { title, due })
                     : actions.addReminder(lead.id, { title, due }));
+                // The dialog asks to save again, which then means the latest version.
+                if (reminder && !outcome.ok && outcome.problem === 'conflict')
+                    version = actions.latestReminder(reminder.id)?.version ?? version;
                 if (outcome.ok)
                     showMessage({ kind: 'done', title: `Reminder set for ${dayAndTime(due, now)}.`, text: title });
                 return outcome;
             },
         });
+    };
+    const askRemove = (reminder: Reminder) => {
+        opener.current = moreOf(reminder.id);
+        setRemoving(reminder);
+    };
 
     return (
         <>
@@ -101,10 +129,13 @@ export function LeadRecord({
                         <MoveMenu
                             name={lead.brand_name}
                             stage={lead.stage}
-                            onMove={(stage) => {
-                                void actions.move(lead.id, stage);
-                                afterDraw(() => document.querySelector<HTMLElement>('[data-stage]')?.focus());
-                            }}
+                            onMove={(stage) =>
+                                void actions.move(
+                                    lead.id,
+                                    stage,
+                                    () => () => document.querySelector<HTMLElement>('[data-stage]')?.focus(),
+                                )
+                            }
                         >
                             <Button
                                 variant="secondary"
@@ -196,7 +227,7 @@ export function LeadRecord({
                                         onEdit={() => (item.reminder ? askReminder(item.reminder) : askNext())}
                                         onRemove={() =>
                                             item.reminder
-                                                ? setRemoving(item.reminder)
+                                                ? askRemove(item.reminder)
                                                 : void actions.setNext(lead.id, null).then(afterRow)
                                         }
                                     />
@@ -210,12 +241,12 @@ export function LeadRecord({
                         )}
                         {canWrite && (
                             <div className="flex flex-wrap gap-x-1 pb-3 pl-10 sm:pl-12 lg:pl-42">
-                                <Button variant="ghost" onClick={() => askReminder()}>
+                                <Button variant="ghost" data-set="reminder" onClick={() => askReminder()}>
                                     <Plus aria-hidden="true" />
                                     Set a reminder
                                 </Button>
                                 {!lead.next_action_due && (
-                                    <Button variant="ghost" onClick={askNext}>
+                                    <Button variant="ghost" data-set="next-action" onClick={askNext}>
                                         <Plus aria-hidden="true" />
                                         Set the next action
                                     </Button>
@@ -279,7 +310,7 @@ export function LeadRecord({
                         />
                     </div>
                 </div>
-                <Side {...{ lead, words, now, canWrite, href }} headingRef={details} />
+                <Side {...{ lead, words, now, canWrite, canShare, href }} headingRef={details} />
             </div>
 
             <EditSheet
@@ -290,12 +321,17 @@ export function LeadRecord({
                 onSave={(version, input) => actions.update(lead.id, version, input)}
                 onSaved={() => showMessage({ kind: 'done', title: 'Changes saved.' })}
             />
-            <WhenDialog question={question} now={now} onClose={() => setQuestion(null)} />
+            <WhenDialog
+                question={question}
+                now={now}
+                onClose={() => setQuestion(null)}
+                onCloseAutoFocus={returnFocus}
+            />
             <ConfirmDialog
                 open={deleting}
                 onOpenChange={setDeleting}
                 title={`Delete ${lead.brand_name}?`}
-                description={`The ${words.one}, its history and its reminders are deleted for everyone in the workspace. Contacts stay. This cannot be undone.`}
+                description={deletion(lead, words)}
                 action={`Delete ${words.one}`}
                 onConfirm={async () => {
                     const outcome = await actions.remove(lead.id);
@@ -323,13 +359,22 @@ export function LeadRecord({
                     showMessage({ kind: 'done', title: 'Reminder deleted.' });
                     return undefined;
                 }}
-                onCloseAutoFocus={(event) => {
-                    event.preventDefault();
-                    next.current?.focus();
-                }}
+                onCloseAutoFocus={returnFocus}
             />
         </>
     );
+}
+
+/** What goes with a lead. Gap: its detail does not say whether it has follow-up drafts, so the text says "any". */
+function deletion({ sharing }: LeadDetail, { one }: Words) {
+    const brands = sharing.map(({ brand_name }) => brand_name);
+    return [
+        `The ${one}, its history, its reminders and any follow-up drafts are deleted for everyone in the workspace.`,
+        brands.length > 0 && `${new Intl.ListFormat('en-GB').format(brands)} can no longer see it.`,
+        'Contacts stay. This cannot be undone.',
+    ]
+        .filter(Boolean)
+        .join(' ');
 }
 
 /** Why nothing was deleted, for the dialog that asked. After a conflict the latest version must be seen first. */
@@ -370,7 +415,7 @@ function Header({
                 <div className="-ml-4 flex flex-wrap items-center gap-1 max-sm:order-1 sm:ml-0">
                     {/* The details stand below the thread there, which can be long. */}
                     <Button variant="ghost" onClick={onDetails} className="xl:hidden">
-                        Notes and links
+                        Notes and onboarding
                     </Button>
                     {actions}
                 </div>
@@ -383,7 +428,6 @@ function Header({
                             money({ currency: lead.currency, amount_minor: lead.value_minor })
                         )}
                     </p>
-                    <RelationshipThread stage={lead.stage} className="ml-auto hidden sm:block" />
                 </div>
             </div>
         </header>
@@ -423,7 +467,7 @@ function Next({
     const { title, when, late, reminder } = item;
     const colour = late ? 'font-semibold text-danger' : 'text-foreground-soft';
     return (
-        <li className={cn(ROW, 'items-center py-2')}>
+        <li data-ahead={item.id} className={cn(ROW, 'items-center py-2')}>
             <p className={cn('hidden text-right text-sm lg:block', colour)}>{when}</p>
             <span aria-hidden="true" className="relative grid h-7 w-7 place-items-center bg-surface">
                 <span
@@ -471,6 +515,7 @@ function Side({
     words,
     now,
     canWrite,
+    canShare,
     href,
     headingRef,
 }: {
@@ -478,13 +523,14 @@ function Side({
     words: Words;
     now: Date;
     canWrite: boolean;
-    href: (page: string) => string;
+    canShare: boolean;
+    href: Href;
     headingRef: React.Ref<HTMLHeadingElement>;
 }) {
     const { onboarding } = lead;
     return (
         <aside
-            aria-label="Notes and links"
+            aria-label="Notes and onboarding"
             className="grid content-start gap-x-10 gap-y-7 md:grid-cols-2 xl:grid-cols-1"
         >
             <SidePart title="Private notes" headingRef={headingRef}>
@@ -520,7 +566,9 @@ function Side({
                 ) : (
                     <>
                         <Quiet>Not started.</Quiet>
-                        {canWrite && <TextLink href={href('onboarding/new')}>Start onboarding</TextLink>}
+                        {canWrite && (
+                            <TextLink href={href('onboarding/new', { lead: lead.id })}>Start onboarding</TextLink>
+                        )}
                     </>
                 )}
             </SidePart>
@@ -532,17 +580,23 @@ function Side({
                                 <span className="font-semibold">{brand_name}</span>
                                 <span className="block text-foreground-soft">
                                     Since {dayAndTime(new Date(registered_at), now).split(',')[0]}
-                                    {paused && '. This partnership is paused'}
                                 </span>
                                 {campaign && <span className="block">Campaign: {campaign.title}</span>}
                                 <span className="block text-foreground-muted">
-                                    Sees the name and the stage, never value, notes or history.
+                                    {paused
+                                        ? 'The partnership is paused, so it sees nothing now.'
+                                        : 'Sees the stage as it changes, the name you shared, and a summary and the contact if you chose that. Value, notes and history stay private.'}
                                 </span>
                             </li>
                         ))}
                     </ul>
                 ) : (
                     <Quiet>Not shared. No Brand sees this {words.one}.</Quiet>
+                )}
+                {canShare && (
+                    <TextLink href={href('brands', { lead: lead.id })}>
+                        {lead.sharing.length ? 'Manage sharing' : 'Share with a Brand'}
+                    </TextLink>
                 )}
             </SidePart>
         </aside>

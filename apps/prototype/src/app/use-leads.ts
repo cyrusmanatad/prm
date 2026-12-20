@@ -2,13 +2,13 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { StageValue } from '@weavdash/ui/stage';
 import { clock } from '../mock/workspaces';
-import { fieldValue, formOf, inputOf, type ReminderInput } from '../screens/leads/model';
-import type { LeadDetail, LeadInput, Outcome, Reminder } from '../screens/leads/types';
+import { withNext, type ReminderInput } from '../screens/leads/model';
+import type { LeadDetail, Outcome, Reminder } from '../screens/leads/types';
 import type { ConversationKind } from '../screens/shared/events';
 import { stageName } from '../screens/shared/events';
 import { dayAndTime } from '../screens/shared/format';
 import { wordsFor } from '../screens/shared/words';
-import { save } from './save';
+import { afterDraw, save } from './save';
 import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
 
@@ -35,46 +35,63 @@ export function useLeads() {
         text: 'Someone else changed it first. You see the latest version now.',
     });
 
-    async function move(id: string, to: StageValue): Promise<void> {
+    /**
+     * The card is drawn anew in another column, at once and again if the move is taken back, and that would lose the
+     * focus. `keep` is called before such a change and returns what gives the focus back to the lead.
+     */
+    async function move(id: string, to: StageValue, keep?: () => () => void): Promise<void> {
         const name = lead(id)?.brand_name ?? '';
+        const focus = keep?.();
+        let placed: Element | null = null;
         flushSync(() => setMoving((all) => ({ ...all, [id]: to })));
+        if (focus) {
+            afterDraw(() => {
+                focus();
+                placed = document.activeElement;
+            });
+        }
         const before = tails.current.get(id);
         const run = (async () => {
             await before;
             const from = lead(id)?.stage;
-            if (!from || from === to) return;
-            await save(() => store.move(id, lead(id)!.version, to), {
+            if (!from || from === to) return true;
+            const { ok } = await save(() => store.move(id, lead(id)!.version, to), {
                 failed: `${name} is still in ${stageName(from)}`,
-                again: () => void move(id, to),
+                again: () => void move(id, to, keep),
                 conflict: () => ({
                     title: `${name} is now in ${stageName(lead(id)!.stage)}`,
                     text: 'Someone else moved it before you.',
-                    action: { label: `Move to ${stageName(to)}`, run: () => void move(id, to) },
+                    action: { label: `Move to ${stageName(to)}`, run: () => void move(id, to, keep) },
                 }),
                 done: () => ({
                     kind: 'done',
                     title: `${name} moved to ${stageName(to)}.`,
                     text: MEANING[to],
-                    action: { label: 'Move back', run: () => void move(id, from) },
+                    action: { label: 'Move back', run: () => void move(id, from, keep) },
                 }),
             });
+            return ok;
         })();
         tails.current.set(id, run);
-        await run;
+        const ok = await run;
         if (tails.current.get(id) !== run) return;
         tails.current.delete(id);
-        setMoving(({ [id]: _done, ...others }) => others);
+        flushSync(() => setMoving(({ [id]: _done, ...others }) => others));
+        if (!focus) return;
+        afterDraw(() => {
+            // Whoever has gone on to something else keeps the focus there.
+            const now = document.activeElement;
+            if (now === document.body || (!ok && now === placed)) focus();
+        });
     }
 
-    /** Laravel takes the whole form, also when only the date changes. */
-    function setNext(id: string, due: Date | null): Promise<Outcome> {
+    const writeNext = (id: string, due: Date | null) => {
         const row = lead(id)!;
-        const failed = `The next action of ${row.brand_name} was not changed`;
-        const input: LeadInput = {
-            ...inputOf(formOf(row)),
-            next_action_due: due && `${fieldValue(due)}:00`,
-        };
-        return save(() => store.update(id, lead(id)!.version, input), {
+        return store.update(id, row.version, withNext(row, due));
+    };
+    function setNext(id: string, due: Date | null): Promise<Outcome> {
+        const failed = `The next action of ${lead(id)!.brand_name} was not changed`;
+        return save(() => writeNext(id, due), {
             failed,
             conflict: changed(failed),
             again: () => void setNext(id, due),
@@ -126,14 +143,16 @@ export function useLeads() {
             finishReminder,
             moveReminder,
             /* These stand in a form or a dialog, which shows a failure itself and keeps what was typed. */
+            writeNext,
             log: (id: string, kind: ConversationKind, body: string) =>
                 store.log(id, lead(id)?.version ?? 0, kind, body),
             update: store.update,
             remove: (id: string) => store.remove(id, lead(id)?.version ?? 0),
             create: store.create,
             addReminder: (id: string, { title, due }: ReminderInput) => store.addReminder(id, title, due),
-            updateReminder: ({ id, version }: Reminder, { title, due }: ReminderInput) =>
+            updateReminder: (id: string, version: number, { title, due }: ReminderInput) =>
                 store.updateReminder(id, version, title, due),
+            latestReminder: (id: string) => store.get().reminders.find((item) => item.id === id),
             removeReminder: ({ id, version }: Reminder) => store.removeReminder(id, version),
         },
     };

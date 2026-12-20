@@ -83,7 +83,7 @@ export function History({
                     ))}
                 </div>
             </div>
-            {daysOf(visible, now).map(({ day, silence, entries: rows }) => (
+            {daysOf(visible, now, show === 'all').map(({ day, silence, entries: rows }) => (
                 <div key={`${day}-${rows[0]?.id}`}>
                     {silence && (
                         <p className={cn(ROW, 'py-2 text-sm text-foreground-muted')}>

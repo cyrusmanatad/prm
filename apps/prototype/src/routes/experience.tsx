@@ -29,11 +29,15 @@ const knownArea = ({ params }: { params: { experience: string; area: string } })
     if (!isExperience(params.experience) || !findArea(params.experience, params.area)) notFound({ throw: true });
 };
 
+/** The lead that a page was opened for, such as to start its onboarding. */
+const aboutLead = ({ lead }: Record<string, unknown>): { lead?: string } =>
+    typeof lead === 'string' && lead ? { lead } : {};
+
 export const areaRoute = createRoute({
     getParentRoute: () => experienceRoute,
     path: '/$area',
     // The filters of a list, so that a filtered list can be shared and returned to.
-    validateSearch: listSearch,
+    validateSearch: (search: Record<string, unknown>) => ({ ...listSearch(search), ...aboutLead(search) }),
     beforeLoad: knownArea,
     component: page,
 });
@@ -42,6 +46,7 @@ export const areaRoute = createRoute({
 export const recordRoute = createRoute({
     getParentRoute: () => experienceRoute,
     path: '/$area/$record',
+    validateSearch: aboutLead,
     beforeLoad: knownArea,
     component: page,
 });

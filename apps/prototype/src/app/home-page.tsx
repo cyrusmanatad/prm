@@ -6,7 +6,7 @@ import { clock } from '../mock/workspaces';
 import { Home } from '../screens/home/home';
 import { brandModel, creatorModel, type QueueItem } from '../screens/home/model';
 import { focusRow } from '../screens/home/queue';
-import { inDays } from '../screens/leads/model';
+import { inDays, withNext } from '../screens/leads/model';
 import { shortDay } from '../screens/shared/format';
 import { afterDraw, save } from './save';
 import { showMessage } from './messages';
@@ -45,23 +45,25 @@ export function HomePage() {
     /** Gap: Home has no `version`. The prototype adds it, because Laravel refuses a change without it. */
     async function finish(item: QueueItem): Promise<boolean> {
         const title = item.reminder!;
-        const again = () => void finish(item);
-        const { ok } = await save(() => store!.finishReminder(item.id, reminder(item.id)?.version ?? 0), {
-            failed: `“${title}” is still open`,
-            conflict: conflict(`“${title}” is still open`),
-            again,
+        const version = () => reminder(item.id)?.version ?? 0;
+        const reopen = async () => {
+            const failed = `“${title}” is still done`;
+            await save(() => store!.reopenReminder(item.id, version()), {
+                failed,
+                conflict: conflict(failed),
+                again: () => void reopen(),
+            });
+            back(item.id);
+        };
+        const failed = `“${title}” is still open`;
+        const { ok } = await save(() => store!.finishReminder(item.id, version()), {
+            failed,
+            conflict: conflict(failed),
+            again: () => void finish(item),
             done: () => ({
                 kind: 'done',
                 title: `Done: ${title}.`,
-                action: {
-                    label: 'Undo',
-                    run: () =>
-                        void save(() => store!.reopenReminder(item.id, reminder(item.id)?.version ?? 0), {
-                            failed: `“${title}” is still done`,
-                            conflict: conflict(`“${title}” is still done`),
-                            again: () => undefined,
-                        }).then(() => back(item.id)),
-                },
+                action: { label: 'Undo', run: () => void reopen() },
             }),
         });
         return ok;
@@ -69,30 +71,36 @@ export function HomePage() {
 
     async function move(item: QueueItem, days: number): Promise<boolean> {
         const due = inDays(clock, days);
-        const before = reminder(item.id)?.due_at ?? lead(item.id)?.next_action_due;
-        const set = (at: Date) => {
-            const task = reminder(item.id);
-            if (task) return store!.updateReminder(item.id, task.version, task.title, at);
-            const { version = 0 } = lead(item.id) ?? {};
-            return store!.snooze(item.id, version, at);
-        };
+        const before = new Date((reminder(item.id)?.due_at ?? lead(item.id)?.next_action_due)!);
         const failed = `${item.moves} was not moved`;
-        const { ok } = await save(() => set(due), {
+        /** The old date can be in the past. Only the full update takes that, snoozing does not. */
+        const set = (at: Date, how: 'snooze' | 'update') => {
+            const task = reminder(item.id);
+            if (task)
+                return how === 'snooze'
+                    ? store!.snoozeReminder(task.id, task.version, at)
+                    : store!.updateReminder(task.id, task.version, task.title, at);
+            const row = lead(item.id);
+            return how === 'snooze' || !row
+                ? store!.snooze(item.id, row?.version ?? 0, at)
+                : store!.update(row.id, row.version, withNext(row, at));
+        };
+        const undo = async () => {
+            await save(() => set(before, 'update'), {
+                failed: `${item.moves} was not moved back`,
+                conflict: conflict(`${item.moves} was not moved back`),
+                again: () => void undo(),
+            });
+            back(item.id);
+        };
+        const { ok } = await save(() => set(due, 'snooze'), {
             failed,
             conflict: conflict(failed),
             again: () => void move(item, days),
             done: () => ({
                 kind: 'done',
                 title: `${item.moves} moved to ${shortDay(due)}.`,
-                action: {
-                    label: 'Undo',
-                    run: () =>
-                        void save(() => set(new Date(before!)), {
-                            failed,
-                            conflict: conflict(failed),
-                            again: () => undefined,
-                        }).then(() => back(item.id)),
-                },
+                action: { label: 'Undo', run: () => void undo() },
             }),
         });
         return ok;

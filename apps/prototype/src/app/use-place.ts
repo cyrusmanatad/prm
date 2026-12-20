@@ -20,7 +20,10 @@ export function usePlace() {
     const paused = view.state === 'paused';
     const suspended = paused && experience !== 'professional';
     const ended = paused && experience === 'professional';
-    const href = (page: string) => viewHref(`/${experience}/${page}`, search);
+    const href = (page: string, about?: { lead: string }) => {
+        const address = viewHref(`/${experience}/${page}`, search);
+        return about ? `${address}${address.includes('?') ? '&' : '?'}lead=${encodeURIComponent(about.lead)}` : address;
+    };
     const roleWrites = canWrite(experience, view.role);
     return {
         experience,

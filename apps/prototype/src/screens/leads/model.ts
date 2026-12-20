@@ -166,7 +166,10 @@ export function summaryOf(
     if (!isFiltered(filters)) {
         return [`${count(open, `open ${words.one}`)}${worth}.`, lost ? `${lost} lost.` : ''].filter(Boolean).join(' ');
     }
-    if (!total) return `No ${words.one} matches.`;
+    if (!total) {
+        const onlyStage = filters.stage && !isFiltered({ ...filters, stage: '' });
+        return onlyStage ? `No ${words.one} is in this stage.` : `No ${words.one} matches.`;
+    }
     const found = `${count(total, words.one)} ${total === 1 ? 'matches' : 'match'}`;
     if (!open) return `${found}. The value of lost ${words.many} is not counted.`;
     if (lost) return `${found}. ${open} of them ${open === 1 ? 'is' : 'are'} open${worth && `,${worth}`}.`;
@@ -275,8 +278,8 @@ export const KINDS = { note: 'Note', call: 'Call', email: 'Email', chat: 'Chat',
 const DAY = 86_400_000;
 const SILENCE = 21;
 
-/** Entries by day, with the long pauses between them. */
-export function daysOf(entries: ThreadEntry[], now: Date): ThreadDay[] {
+/** Entries by day. The long pauses between them are only true if `all` entries are there, not for a part of them. */
+export function daysOf(entries: ThreadEntry[], now: Date, all = true): ThreadDay[] {
     const days: ThreadDay[] = [];
     let previous: Date | undefined;
     for (const entry of entries) {
@@ -286,7 +289,7 @@ export function daysOf(entries: ThreadEntry[], now: Date): ThreadDay[] {
         if (last?.day === day) {
             last.entries.push(entry);
         } else {
-            const quiet = previous ? Math.floor((previous.getTime() - entry.at.getTime()) / DAY) : 0;
+            const quiet = all && previous ? Math.floor((previous.getTime() - entry.at.getTime()) / DAY) : 0;
             days.push({ day, entries: [entry], ...(quiet >= SILENCE && { silence: silence(quiet) }) });
         }
         previous = entry.at;
@@ -423,6 +426,12 @@ export const inputOf = (form: LeadForm): LeadInput => ({
     value_minor: form.amount.trim() ? (toMinor(form.amount, form.currency) ?? '0') : '0',
     currency: form.currency,
     next_action_due: form.next_action_due ? `${form.next_action_due}:00` : null,
+});
+
+/** Everything PATCH /pipeline takes, with another next action. Laravel wants all of it, also when only the date changes. */
+export const withNext = (lead: LeadDetail, due: Date | null): LeadInput => ({
+    ...inputOf(formOf(lead)),
+    next_action_due: due && `${fieldValue(due)}:00`,
 });
 
 const FORM_KEYS = [

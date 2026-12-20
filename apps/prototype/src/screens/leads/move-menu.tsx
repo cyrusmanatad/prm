@@ -10,7 +10,6 @@ import {
 import { Stage, stages, type StageValue } from '@weavdash/ui/stage';
 import { ArrowRightLeft } from 'lucide-react';
 import { useRef, type ReactElement } from 'react';
-import { afterDraw } from '../../app/save';
 
 /** The stage of a lead as a menu: the way to move one without dragging. */
 export function MoveMenu({
@@ -64,16 +63,15 @@ export function MoveMenu({
     );
 }
 
-/** Puts the focus on a control of a lead. Without the lead, on the one that followed it, or on the heading. */
+/**
+ * Looks at the list before a lead moves, and returns what puts the focus on a control of that lead. Without the lead, it
+ * goes to the one that followed, or to the heading.
+ */
 export function keepFocus(id: string, control: string) {
     const all = [...document.querySelectorAll<HTMLElement>('#main [data-lead]')].map((row) => row.dataset.lead);
     const next = all[all.indexOf(id) + 1];
     const find = (lead: string | undefined, part: string) =>
         lead ? document.querySelector<HTMLElement>(`#main [data-lead="${lead}"] ${part}`) : null;
     return () =>
-        afterDraw(() => {
-            const target =
-                find(id, control) ?? find(next, 'a') ?? document.querySelector<HTMLElement>('#main h1[tabindex]');
-            target?.focus();
-        });
+        (find(id, control) ?? find(next, 'a') ?? document.querySelector<HTMLElement>('#main h1[tabindex]'))?.focus();
 }

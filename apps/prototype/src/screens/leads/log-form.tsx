@@ -103,83 +103,85 @@ export function LogForm({
     }
 
     return (
-        <form
-            noValidate
-            onSubmit={(event) => {
-                event.preventDefault();
-                void submit();
-            }}
-            className="flex flex-col gap-3"
-        >
-            {problem && !asking && (
-                <Notice kind={problem.kind} title={problem.title}>
-                    <p>{problem.text}</p>
-                </Notice>
-            )}
-            <fieldset className="min-w-0">
-                <legend className="sr-only">What happened</legend>
-                <div className="flex flex-wrap gap-1.5">
-                    {CONVERSATIONS.map((value) => {
-                        const { label, Icon } = KINDS[value];
-                        return (
-                            <label
-                                key={value}
-                                className={cn(
-                                    'flex min-h-control cursor-pointer items-center gap-2 rounded-md border border-border-control px-3 text-sm font-medium text-foreground-soft transition-colors hover:border-border-field',
-                                    'has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-                                    'forced-colors:has-checked:outline-2',
-                                )}
-                            >
-                                <input
-                                    type="radio"
-                                    name={`${field}-kind`}
-                                    value={value}
-                                    checked={kind === value}
-                                    onChange={() => change({ kind: value })}
-                                    className="sr-only"
-                                />
-                                <Icon aria-hidden="true" className="size-4" />
-                                {label}
-                            </label>
-                        );
-                    })}
-                </div>
-            </fieldset>
-            <Field
-                id={field}
-                label={KINDS[kind].ask}
-                error={error}
-                hint="It is logged with the time of now and stays in the history. It cannot be changed later."
+        <>
+            <form
+                noValidate
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    void submit();
+                }}
+                className="flex flex-col gap-3"
             >
-                <Textarea
-                    autoFocus
-                    value={text}
-                    maxLength={5000}
-                    onChange={(event) => {
-                        change({ text: event.target.value });
-                        setError('');
-                    }}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) void submit();
-                    }}
-                />
-            </Field>
-            <Status>{pending ? 'Saving…' : ''}</Status>
-            <div className="flex flex-wrap gap-2">
-                <Button type="submit" pending={pending}>
-                    {kind === 'reply' ? 'Log reply' : `Log ${KINDS[kind].label.toLowerCase()}`}
-                </Button>
-                <Button
-                    variant="ghost"
-                    disabled={pending}
-                    onClick={() => {
-                        drafts.delete(id);
-                        onClose();
-                    }}
+                {problem && !asking && (
+                    <Notice kind={problem.kind} title={problem.title}>
+                        <p>{problem.text}</p>
+                    </Notice>
+                )}
+                <fieldset className="min-w-0">
+                    <legend className="sr-only">What happened</legend>
+                    <div className="flex flex-wrap gap-1.5">
+                        {CONVERSATIONS.map((value) => {
+                            const { label, Icon } = KINDS[value];
+                            return (
+                                <label
+                                    key={value}
+                                    className={cn(
+                                        'flex min-h-control cursor-pointer items-center gap-2 rounded-md border border-border-control px-3 text-sm font-medium text-foreground-soft transition-colors hover:border-border-field',
+                                        'has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
+                                        'forced-colors:has-checked:outline-2',
+                                    )}
+                                >
+                                    <input
+                                        type="radio"
+                                        name={`${field}-kind`}
+                                        value={value}
+                                        checked={kind === value}
+                                        onChange={() => change({ kind: value })}
+                                        className="sr-only"
+                                    />
+                                    <Icon aria-hidden="true" className="size-4" />
+                                    {label}
+                                </label>
+                            );
+                        })}
+                    </div>
+                </fieldset>
+                <Field
+                    id={field}
+                    label={KINDS[kind].ask}
+                    error={error}
+                    hint="It is logged with the time of now and stays in the history. It cannot be changed later."
                 >
-                    Cancel
-                </Button>
-            </div>
+                    <Textarea
+                        autoFocus
+                        value={text}
+                        maxLength={5000}
+                        onChange={(event) => {
+                            change({ text: event.target.value });
+                            setError('');
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) void submit();
+                        }}
+                    />
+                </Field>
+                <Status>{pending ? 'Saving…' : ''}</Status>
+                <div className="flex flex-wrap gap-2">
+                    <Button type="submit" pending={pending}>
+                        {kind === 'reply' ? 'Log reply' : `Log ${KINDS[kind].label.toLowerCase()}`}
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        disabled={pending}
+                        onClick={() => {
+                            drafts.delete(id);
+                            onClose();
+                        }}
+                    >
+                        Cancel
+                    </Button>
+                </div>
+            </form>
             <ConfirmDialog
                 open={asking}
                 onOpenChange={setAsking}
@@ -193,6 +195,6 @@ export function LogForm({
                     onLogged(kind);
                 }}
             />
-        </form>
+        </>
     );
 }

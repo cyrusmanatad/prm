@@ -9,7 +9,8 @@ export interface Message {
     action?: { label: string; run: () => void };
 }
 
-let current: { message: Message; page: string | null } | null = null;
+let current: { message: Message & { id: number }; page: string | null } | null = null;
+let last = 0;
 let page = '';
 const listeners = new Set<() => void>();
 const change = (next: typeof current) => {
@@ -18,7 +19,9 @@ const change = (next: typeof current) => {
 };
 
 /** `stays` keeps the message over the next change of the page, for an action that leads to another one. */
-export const showMessage = (message: Message, { stays = false } = {}) => change({ message, page: stays ? null : page });
+export const showMessage = (message: Message, { stays = false } = {}) =>
+    // The same result twice is two messages: each is drawn and read out.
+    change({ message: { ...message, id: (last += 1) }, page: stays ? null : page });
 export const clearMessage = () => change(null);
 
 /** The frame calls it when another page is shown. */

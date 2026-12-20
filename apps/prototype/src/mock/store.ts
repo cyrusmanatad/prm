@@ -82,6 +82,9 @@ export function createStore(
 
     const done: Outcome = { ok: true, value: undefined };
     const stale = { ok: false, problem: 'conflict' } as const;
+    /** Both snooze routes validate `after:now`. A full update takes any date. */
+    const past = (due: Date, field: string): Outcome | null =>
+        due > clock ? null : { ok: false, problem: 'refused', message: `The ${field} field must be a date after now.` };
 
     /** Someone else moves the lead one stage on, but never to the stage that this write asks for. */
     const movedByOther = (avoid?: StageValue) => (lead: LeadDetail) => {
@@ -103,15 +106,14 @@ export function createStore(
         );
     }
 
-    function onReminder(id: string, version: number, work: () => void) {
+    function onReminder(id: string, version: number, work: () => Outcome | void) {
         const rival = () => {
             const row = state.reminders.find((item) => item.id === id);
             if (row) changeReminder(id, { title: `${row.title} (with the new dates)` });
         };
         return write(() => {
             if (state.reminders.find((item) => item.id === id)?.version !== version) return stale;
-            work();
-            return done;
+            return work() ?? done;
         }, rival);
     }
 
@@ -182,6 +184,8 @@ export function createStore(
             ),
         snooze: (id, version, due) =>
             onLead(id, version, () => {
+                const refused = past(due, 'next action due');
+                if (refused) return refused;
                 const next_action_due = stamp(due);
                 changeLead(id, (lead) =>
                     record(lead, 'snoozed', `Next action moved to ${next_action_due}.`, { next_action_due }),
@@ -223,7 +227,11 @@ export function createStore(
         finishReminder: (id, version) => onReminder(id, version, () => changeReminder(id, { completed_at: now() })),
         reopenReminder: (id, version) => onReminder(id, version, () => changeReminder(id, { completed_at: null })),
         snoozeReminder: (id, version, due) =>
-            onReminder(id, version, () => changeReminder(id, { due_at: stamp(due), completed_at: null })),
+            onReminder(id, version, () => {
+                const refused = past(due, 'due at');
+                if (!refused) changeReminder(id, { due_at: stamp(due), completed_at: null });
+                return refused ?? undefined;
+            }),
         removeReminder: (id, version) =>
             onReminder(id, version, () => set({ reminders: state.reminders.filter((item) => item.id !== id) })),
     };

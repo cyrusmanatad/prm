@@ -32,11 +32,13 @@ export function MessageHost() {
             }}
             className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto w-fit max-w-xl md:bottom-6"
         >
-            <Status>{message?.kind === 'done' ? [message.title, message.text].filter(Boolean).join(' ') : ''}</Status>
+            <Status key={`said-${message?.id ?? 0}`}>
+                {message?.kind === 'done' ? [message.title, message.text].filter(Boolean).join(' ') : ''}
+            </Status>
             {message && (
                 <Notice
                     // A new message is announced as a new one.
-                    key={message.title}
+                    key={`shown-${message.id}`}
                     kind={message.kind}
                     title={message.title}
                     className={`pointer-events-auto animate-rise-in py-2 pr-2 shadow-float ${message.kind === 'done' ? 'bg-surface' : ''}`}

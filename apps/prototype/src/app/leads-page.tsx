@@ -117,7 +117,7 @@ function ListPage() {
                 isEmpty={leads.length === 0}
                 addHref={canWrite ? href(`${words.page}/new`) : undefined}
                 recordHref={(id) => href(`${words.page}/${id}`)}
-                onMove={canWrite ? (id, stage) => void actions.move(id, stage) : undefined}
+                onMove={canWrite ? (id, stage, keep) => void actions.move(id, stage, keep) : undefined}
             />
         </Frame>
     );
@@ -125,6 +125,7 @@ function ListPage() {
 
 function RecordPage() {
     const { words, leads, records, record, view, now, canWrite, href, listHref, actions, search } = useLeads();
+    const canShare = canWrite && (view.role === 'owner' || view.role === 'admin');
     const navigate = useNavigate();
     /** Stays on the screen until the list is there, while the record is already deleted. */
     const [leaving, setLeaving] = useState<LeadDetail | null>(null);
@@ -149,7 +150,7 @@ function RecordPage() {
                     <LeadRecord
                         lead={lead}
                         reminders={records.reminders.filter(({ pipeline_entry_id }) => pipeline_entry_id === lead.id)}
-                        {...{ words, now, canWrite, href }}
+                        {...{ words, now, canWrite, canShare, href }}
                         actions={{
                             ...actions,
                             remove: (id) => {

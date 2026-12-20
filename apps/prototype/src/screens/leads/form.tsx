@@ -423,7 +423,7 @@ export function AddLead({
                 {usable.length > 0 && (
                     <Field
                         label="Share with a connected Brand"
-                        hint="The Brand sees the name, the stage and later changes of both. Value, notes and history stay private."
+                        hint="The Brand sees the name as it is now, and the stage as it changes. Value, contact, notes and history stay private."
                     >
                         <Select value={brand} onValueChange={setBrand}>
                             <SelectItem value={NO_BRAND}>Do not share</SelectItem>

@@ -34,14 +34,16 @@ export function WhenDialog({
     question,
     now,
     onClose,
+    onCloseAutoFocus,
 }: {
     question: WhenQuestion | null;
     now: Date;
     onClose: () => void;
+    onCloseAutoFocus: (event: Event) => void;
 }) {
     return (
         <Dialog open={question !== null} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent onInteractOutside={(event) => event.preventDefault()}>
+            <DialogContent onInteractOutside={(event) => event.preventDefault()} onCloseAutoFocus={onCloseAutoFocus}>
                 {question && <WhenForm {...question} now={now} close={onClose} />}
             </DialogContent>
         </Dialog>
