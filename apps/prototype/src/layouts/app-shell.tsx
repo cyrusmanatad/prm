@@ -28,13 +28,14 @@ export interface AppShellProps {
     children: ReactNode;
 }
 
-const WIDE = '(min-width: 64rem)';
+const WIDE = '(min-width: 80rem)';
 const subscribeToWidth = (onChange: () => void) => {
     const query = window.matchMedia(WIDE);
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
 };
-/** The sidebar has room for names beside the icons from 1024 px. Below that they stand under them. */
+/** The sidebar has room for names beside the icons from 1280 px. Below that they stand under them,
+ * which leaves the page room for a board with five columns. */
 const useWide = () => useSyncExternalStore(subscribeToWidth, () => window.matchMedia(WIDE).matches);
 
 const isApple = /Mac|iPhone|iPad/.test(navigator.userAgent);

@@ -164,9 +164,9 @@ export function Board({
             <div
                 role="group"
                 aria-label={`${words.Many} by stage`}
-                className="-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+                className="grid grid-cols-5 items-stretch gap-2 xl:gap-3"
             >
-                <div className="grid min-w-240 grid-cols-5 items-stretch gap-3">{COLUMNS.map(column)}</div>
+                {COLUMNS.map(column)}
             </div>
             <ul aria-label="Other stages" className="mt-4 grid gap-3 sm:grid-cols-2">
                 {ENDS.map((stage) => (
@@ -292,7 +292,7 @@ function Card({ lead, now, href, onMove }: { lead: Lead; now: Date; href: string
 function CardText({ lead, now, end, children }: { lead: Lead; now: Date; end?: ReactNode; children: ReactNode }) {
     return (
         <>
-            <p className="text-sm">{children}</p>
+            <p className="text-sm wrap-anywhere">{children}</p>
             <div className="flex min-h-9 items-start justify-between gap-1 text-sm">
                 <div className="min-w-0 pt-0.5">
                     {lead.value_minor !== '0' && (
