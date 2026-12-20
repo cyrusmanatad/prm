@@ -29,13 +29,15 @@ Updated: 2026-12-19. This is the starting point for the rebuild. Plan and decisi
 
 **Authorized 2026-12-19:** Phase 3 and tasks 4.1 to 4.3 in the order of the [execution plan](phase-3-execution-plan.md), as a prototype only.
 
+**Authorized 2026-12-20:** tasks 4.4 and 4.5 (Brand partner record, rewards and setup; onboarding, finance, media kit and the Team concept), as a prototype only, on the branches `revamp/4-prototype-brand` and `revamp/4-prototype-creator`.
+
 **Package 3A, design foundation (2026-12-19):** done, merged in cyrusmanatad/prm#221 (`381c09e`). Tokens, fonts, logo, both accents, the first seven controls and `apps/prototype` with the component page (`pnpm --filter @weavdash/prototype dev`, then `/components`). A UI review found six defects, all fixed. Checked in Chromium at 1440 and 390 px; not in WebKit, on real devices or with a screen reader. Open: CI does not run the browser tests of the prototype yet.
 
 **Package 4A, shell and Home (2026-12-19):** done in `apps/prototype`, merged in cyrusmanatad/prm#222 (`83d4293`). An independent UI review found seven defects to fix before merging; all are fixed, with tests. Suspended Professional workspaces and the scheduled and pending activation states are not shown yet. Data that Home needs and the current endpoints do not give: record versions for reminders and due leads, `canWrite` for Partner and Professional, and plan, invoice, claim and setup facts from other endpoints. **Confirmed by the user (2026-12-19):** the next screens use the light collapsible **sidebar** (version A) and the **queue first** Home (direction 1). The icon rail and the balanced Home stay in the prototype for comparison until gate G2. This choice is not gate G2 and approves nothing for production.
 
 **Package 3B, remaining components (2026-12-20):** done, merged in cyrusmanatad/prm#223 (`d087fe3`). Field, textarea, checkbox, select, tabs, confirmation dialog, page states, notices, table parts and text link in `packages/ui`, with [usage rules](../../packages/ui/README.md) that the UI review accepted; a working data table on the component page of the prototype. Six review defects fixed before merging. Open: Radix Select writes an inline `<style>`, so a strict Content-Security-Policy needs a nonce or another solution before production; a password inside the confirmation dialog is not supported yet.
 
-**Package 4B, Leads (2026-12-20):** built in `apps/prototype`, in review: board, table, lead record with its thread, adding and editing, and the read-only Brand view, on one shared in-memory store with Home. The UI review found nine defects to fix before merging; all are fixed, with tests. With it the packages of the [execution plan](phase-3-execution-plan.md) are complete.
+**Package 4B, Leads (2026-12-20):** done in `apps/prototype`, merged in cyrusmanatad/prm#224 (`dd34eed`): board, table, lead record with its thread, adding and editing, and the read-only Brand view, on one shared in-memory store with Home. The UI review found nine defects to fix before merging; all are fixed, with tests. With it the packages of the [execution plan](phase-3-execution-plan.md) are complete.
 
 Found while building Leads, for the contract work before production:
 
@@ -43,9 +45,17 @@ Found while building Leads, for the contract work before production:
 - **Unclear rules:** there is no duplicate rule for leads; the Vue form starts with PHP as currency; snoozing refuses past dates while the update allows them; [the pipeline contract](../m2/pipeline-contract.md) does not list the `reply` activity.
 - **Assumption / Open:** Professional "Clients" is still Leads with other words. Serving ongoing client work would need current clients apart from prospects, jobs with dates, and invoices that name their client.
 
+**Task 4.4, Brand partnerships (2026-12-20):** built in `apps/prototype`, in review: partners, campaigns, rewards from offer to delivery, setup reviews and contract templates for a Brand, and the Brands area of a creator, on one store for both sides. The UI review found seven defects to fix before merging; all are fixed, with tests. The building agent and the reviewer both recommend tabs for the partner record.
+
+Found while building it, for the contract work before production:
+
+- **Endpoints:** nothing returns the history of one partnership. Campaigns, rewards and setup cannot be filtered by partner. Nothing says who claimed, decided or ended an offer, and a cancelled claim has no date. Home of a creator gets no news about its claims.
+- **Product consequences to confirm:** a Professional counts as not finished in setup for good. After a partnership ends, the Brand sees an approved reward under "A former partner".
+- **Assumption / Open:** whether managers may share leads or decide on claims (today they only read), and whether the title of a draft brief may change.
+
 **Also authorized:** a written Level 3 plan for task 5.1, without code.
 
-**Not authorized:** Laravel, Vue or database changes, task 5.1 code (needs G2 and its own approval), tasks 4.4 to 4.6, Phase 5, production screens, merging spike code, and staging, production or deployment changes. Each merge needs approval, and so does each push or pull request outside the branches named in the execution plan.
+**Not authorized:** Laravel, Vue or database changes, task 5.1 code (needs G2 and its own approval), gate G2 (task 4.6), Phase 5, production screens, merging spike code, and staging, production or deployment changes. Each merge needs approval, and so does each push or pull request outside the branches named here and in the execution plan.
 
 **`main` (2026-12-19):** `5d1ab9c`, the merge of cyrusmanatad/prm#218. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
 

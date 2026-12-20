@@ -40,4 +40,6 @@ export interface ShellData {
     signOutHref: string;
     /** Finds records by name for the command menu. Without it the menu finds only pages and actions. */
     find?: { label: string; search: (query: string) => { id: string; label: string; href: string; note?: string }[] };
+    /** Other kinds of records that the menu finds, each under its own name. */
+    alsoFinds?: NonNullable<ShellData['find']>[];
 }

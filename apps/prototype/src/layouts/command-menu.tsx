@@ -59,12 +59,14 @@ export function CommandMenu({
     onOpenChange,
     groups,
     find,
+    alsoFinds,
     onRun,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     groups: CommandGroup[];
     find?: ShellData['find'];
+    alsoFinds?: ShellData['alsoFinds'];
     onRun: (href: string) => void;
 }) {
     const { onLeave, onCloseAutoFocus } = useLeavingLayer();
@@ -79,6 +81,7 @@ export function CommandMenu({
                 <CommandList
                     groups={groups}
                     find={find}
+                    alsoFinds={alsoFinds}
                     onRun={(href) => {
                         onLeave();
                         onOpenChange(false);
@@ -93,17 +96,22 @@ export function CommandMenu({
 function CommandList({
     groups,
     find,
+    alsoFinds,
     onRun,
 }: {
     groups: CommandGroup[];
     find?: ShellData['find'];
+    alsoFinds?: ShellData['alsoFinds'];
     onRun: (href: string) => void;
 }) {
     const id = useId();
     const [query, setQuery] = useState('');
     const [active, setActive] = useState(0);
     const list = useRef<HTMLDivElement>(null);
-    const found = [...filterCommands(groups, query), ...foundRecords(find, query)];
+    const found = [find, ...(alsoFinds ?? [])].reduce(
+        (groups, records) => [...groups, ...foundRecords(records, query)],
+        filterCommands(groups, query),
+    );
     const commands = found.flatMap((group) => group.commands);
     const optionId = (command: Command) => `${id}-${command.id}`;
     const current = commands[active];

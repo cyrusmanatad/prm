@@ -2,7 +2,6 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button } from '@weavdash/ui/button';
 import { LoadingRows, PageState } from '@weavdash/ui/page-state';
 import { useState, type ReactNode } from 'react';
-import { registrationsOf } from '../mock/registrations';
 import { clock } from '../mock/workspaces';
 import { BrandLeads, BrandRecord } from '../screens/leads/brand';
 import { AddLead } from '../screens/leads/form';
@@ -16,6 +15,7 @@ import { AppLink } from './app-link';
 import { showMessage } from './messages';
 import { afterDraw } from './save';
 import { readOnlyReasons } from './read-only';
+import { useDesk } from './use-desk';
 import { useLeads } from './use-leads';
 import { usePlace } from './use-place';
 import { parseSearch } from './view';
@@ -272,7 +272,7 @@ export function BrandLeadsPage() {
     const words = { ...wordsFor(false) };
     const list = useList(words);
     const navigate = useNavigate();
-    const all = registrationsOf(view.data);
+    const { registrations: all } = useDesk();
     if (record) {
         const lead = all.find(({ id }) => id === record);
         return (

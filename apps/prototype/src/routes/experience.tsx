@@ -2,6 +2,7 @@ import { createRoute, lazyRouteComponent, notFound, redirect } from '@tanstack/r
 import { findArea } from '../app/navigation';
 import { isExperience, parseSearch } from '../app/view';
 import { listSearch } from '../screens/leads/model';
+import { partSearch } from '../screens/programme/model';
 import { rootRoute } from './root';
 
 /** The shell stays in place while the pages inside it change. The view is part of every address. */
@@ -37,7 +38,11 @@ export const areaRoute = createRoute({
     getParentRoute: () => experienceRoute,
     path: '/$area',
     // The filters of a list, so that a filtered list can be shared and returned to.
-    validateSearch: (search: Record<string, unknown>) => ({ ...listSearch(search), ...aboutLead(search) }),
+    validateSearch: (search: Record<string, unknown>) => ({
+        ...listSearch(search),
+        ...partSearch(search),
+        ...aboutLead(search),
+    }),
     beforeLoad: knownArea,
     component: page,
 });
@@ -46,7 +51,7 @@ export const areaRoute = createRoute({
 export const recordRoute = createRoute({
     getParentRoute: () => experienceRoute,
     path: '/$area/$record',
-    validateSearch: aboutLead,
+    validateSearch: (search: Record<string, unknown>) => ({ ...partSearch(search), ...aboutLead(search) }),
     beforeLoad: knownArea,
     component: page,
 });

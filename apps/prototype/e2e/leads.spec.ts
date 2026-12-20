@@ -406,7 +406,7 @@ test('a long history opens in parts and says that it has more than it can show',
     await history.getByRole('button', { name: 'Show 15 older' }).click();
     await expect(history.getByRole('listitem').nth(15)).toBeFocused();
     await history.getByRole('button', { name: 'Show 15 older' }).click();
-    await history.getByRole('button', { name: 'Show 5 older' }).click();
+    await history.getByRole('button', { name: 'Show 6 older' }).click();
     await expect(history).toContainText('These are the latest 50 entries.');
     await expect(history).toContainText('without an entry');
     await history.getByRole('button', { name: 'Changes' }).click();
