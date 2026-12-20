@@ -1,4 +1,5 @@
 import { Button } from '@weavdash/ui/button';
+import { cn } from '@weavdash/ui/cn';
 import {
     Dialog,
     DialogBody,
@@ -15,6 +16,7 @@ import { Status } from '@weavdash/ui/status';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { shortDay } from '../shared/format';
 import { DELAYS, fieldValue, inDays } from './model';
+import { PRESSED } from './parts';
 import type { Outcome } from './types';
 
 export interface WhenQuestion {
@@ -144,7 +146,7 @@ function WhenForm({
                                 <Button
                                     key={name}
                                     variant="secondary"
-                                    className="px-3 font-medium"
+                                    className={cn('px-3 font-medium', PRESSED)}
                                     aria-pressed={when === fieldValue(date)}
                                     onClick={() => {
                                         setWhen(fieldValue(date));

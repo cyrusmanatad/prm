@@ -158,5 +158,8 @@ export function ExperienceFrame() {
     );
 }
 
-/** Returns from a record to its list as it was left. */
-const ShellLink = (props: ComponentProps<typeof AppLink>) => <AppLink back {...props} />;
+/** The way from a record to its list goes back to the list as it was left. Every other link goes on. */
+function ShellLink(props: ComponentProps<typeof AppLink>) {
+    const { record, listHref } = usePlace();
+    return <AppLink back={record !== undefined && props.href === listHref} {...props} />;
+}

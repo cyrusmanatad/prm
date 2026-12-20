@@ -11,6 +11,8 @@ declare module '@tanstack/react-table' {
     interface ColumnMeta<TData extends RowData, TValue> {
         /** For the cells on a wide screen, and for their place when a row is stacked. */
         className?: string;
+        /** The cell says the name of its column itself while the row is stacked. Otherwise only screen readers get it. */
+        namesItself?: boolean;
         /** For the title of the column. */
         headClassName?: string;
     }
@@ -113,13 +115,21 @@ export function DataTable<T extends { id: string }>({
                             className="relative flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-background sm:px-6 @3xl:table-row"
                         >
                             {row.getVisibleCells().map(({ id, column, getContext }, index) => {
-                                const content = flexRender(column.columnDef.cell, getContext());
+                                const { cell, header, meta } = column.columnDef;
+                                const content = (
+                                    <>
+                                        {index > 0 && !meta?.namesItself && (
+                                            <span className="sr-only @3xl:hidden">{String(header)}: </span>
+                                        )}
+                                        {flexRender(cell, getContext())}
+                                    </>
+                                );
                                 const className = cn(
                                     'p-0 first:pl-0 last:pr-0 sm:first:pl-0 sm:last:pr-0 @3xl:px-3 @3xl:py-3 @3xl:first:pl-6 @3xl:last:pr-6',
-                                    column.columnDef.meta?.className,
+                                    meta?.className,
                                 );
                                 return index ? (
-                                    <TableCell key={id} role="cell" className={cn('order-1', className)}>
+                                    <TableCell key={id} role="cell" className={cn('order-2', className)}>
                                         {content}
                                     </TableCell>
                                 ) : (
@@ -127,10 +137,11 @@ export function DataTable<T extends { id: string }>({
                                         key={id}
                                         scope="row"
                                         role="rowheader"
-                                        // Takes what the menu leaves of the first line.
+                                        // Takes what the menu leaves of the first line. With large text that is too little for a
+                                        // word, so it gets a line of its own.
                                         className={cn(
-                                            'min-w-0 shrink grow',
-                                            rowMenu ? 'basis-[calc(100%-var(--wd-control)-1rem)]' : 'basis-full',
+                                            'order-1 min-w-0 grow basis-full @2xs:order-none',
+                                            rowMenu && '@2xs:basis-[calc(100%-var(--wd-control)-1rem)]',
                                             className,
                                         )}
                                     >
@@ -141,7 +152,7 @@ export function DataTable<T extends { id: string }>({
                             {rowMenu && (
                                 <TableCell
                                     role="cell"
-                                    className="relative -mr-3 self-start p-0 last:pr-0 sm:last:pr-0 @3xl:py-2 @3xl:pl-0 @3xl:last:pr-4"
+                                    className="relative -mr-3 ml-auto self-start p-0 last:pr-0 sm:last:pr-0 @3xl:py-2 @3xl:pl-0 @3xl:last:pr-4"
                                 >
                                     {rowMenu(row.original)}
                                 </TableCell>

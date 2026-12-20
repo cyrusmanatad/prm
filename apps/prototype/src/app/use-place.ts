@@ -1,4 +1,4 @@
-import { useParams, useSearch } from '@tanstack/react-router';
+import { useParams, useRouterState, useSearch } from '@tanstack/react-router';
 import { account, workspaces } from '../mock/workspaces';
 import { areasFor, canWrite, createActions, findArea, SETTINGS } from './navigation';
 import { backTo } from './trail';
@@ -8,6 +8,7 @@ import { isView, viewHref, viewOf, type Experience } from './view';
 export function usePlace() {
     const params: { experience?: string; area?: string; record?: string } = useParams({ strict: false });
     const search = useSearch({ from: '/$experience' });
+    const index = useRouterState({ select: ({ location }) => location.state.__TSR_index });
     const experience = params.experience as Experience;
     const view = viewOf(search);
     const own = workspaces.filter((workspace) => workspace.experience === experience);
@@ -41,7 +42,8 @@ export function usePlace() {
         /** The address of a page in this workspace and view. */
         href,
         /** The list of this area as it was left, with its filters. Use it with `back`. */
-        listHref: backTo((visited) => isView(visited, `/${experience}/${area.id}`, search))?.href ?? href(area.id),
+        listHref:
+            backTo(index, (visited) => isView(visited, `/${experience}/${area.id}`, search))?.href ?? href(area.id),
     };
 }
 

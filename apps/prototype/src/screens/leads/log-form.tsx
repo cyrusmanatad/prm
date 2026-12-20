@@ -1,6 +1,6 @@
 import { Button } from '@weavdash/ui/button';
 import { cn } from '@weavdash/ui/cn';
-import { ConfirmDialog } from '@weavdash/ui/confirm-dialog';
+import { ConfirmDialog, type ConfirmResult } from '@weavdash/ui/confirm-dialog';
 import { Field } from '@weavdash/ui/field';
 import { Notice } from '@weavdash/ui/notice';
 import { Status } from '@weavdash/ui/status';
@@ -58,8 +58,8 @@ export function LogForm({
         drafts.set(id, all);
     };
 
-    /** Returns a message if the entry was not saved. */
-    async function log(): Promise<string | void> {
+    /** Resolves with a message if the entry was not saved. */
+    async function log(): Promise<ConfirmResult> {
         setProblem(undefined);
         const outcome = await onLog(kind, text.trim());
         if (outcome.ok) {
@@ -73,11 +73,14 @@ export function LogForm({
                 title: 'Someone else changed this first',
                 text: 'You see the latest version now. Your text is still here; log it again.',
             });
-            return 'Someone else changed this first. Close this, check the latest version and try again.';
+            return {
+                message: 'Someone else changed this first. Check the latest version, then log the reply again.',
+                final: true,
+            };
         }
         const message = outcome.problem === 'refused' ? outcome.message : 'WeavDash did not answer.';
         setProblem({ kind: 'error', title: 'Not logged', text: `${message} Your text is still here; try again.` });
-        return `Not logged. ${message}`;
+        return { message: `Not logged. ${message}` };
     }
 
     async function submit() {

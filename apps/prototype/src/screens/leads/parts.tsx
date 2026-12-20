@@ -1,5 +1,4 @@
 import { Button } from '@weavdash/ui/button';
-import { cn } from '@weavdash/ui/cn';
 import { useRef } from 'react';
 import { afterDraw } from '../../app/save';
 import { dueText } from '../shared/format';
@@ -44,17 +43,30 @@ export function More({
 }
 
 /** The next action of a lead in words. Late is said, not only coloured. */
-export function NextAction({ due, now, className }: { due: string | null; now: Date; className?: string }) {
+export function NextAction({
+    due,
+    now,
+    plain,
+}: {
+    due: string | null;
+    now: Date;
+    /** Its name stands beside it already. */
+    plain?: boolean;
+}) {
     if (!due) return null;
     const at = new Date(due);
     return (
-        <span className={cn(at < now ? 'font-semibold text-danger' : 'text-foreground-soft', className)}>
-            <span className="sr-only">Next action: </span>
+        <span className={at < now ? 'font-semibold text-danger' : 'text-foreground-soft'}>
+            {!plain && <span className="sr-only">Next action: </span>}
             {/* Here the words stand alone, without the heading that they have on Home. */}
             {dueText(at, now).replace(/^Since/, 'Due since')}
         </span>
     );
 }
+
+/** A secondary button that stays pressed. Forced colours remove its background, so it is underlined there. */
+export const PRESSED =
+    'aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary forced-colors:aria-pressed:underline';
 
 /** A record link that covers its row. */
 export const ROW_LINK =

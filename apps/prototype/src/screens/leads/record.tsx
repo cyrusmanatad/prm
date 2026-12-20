@@ -1,7 +1,7 @@
 import { Badge } from '@weavdash/ui/badge';
 import { Button } from '@weavdash/ui/button';
 import { cn } from '@weavdash/ui/cn';
-import { ConfirmDialog } from '@weavdash/ui/confirm-dialog';
+import { ConfirmDialog, type ConfirmResult } from '@weavdash/ui/confirm-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@weavdash/ui/dropdown-menu';
 import { Stage, stages } from '@weavdash/ui/stage';
 import { Check, ChevronDown, Ellipsis, Pencil, Plus } from 'lucide-react';
@@ -332,12 +332,12 @@ export function LeadRecord({
     );
 }
 
-/** Why nothing was deleted, for the dialog that asked. */
-function notDone(outcome: Extract<Outcome, { ok: false }>) {
-    if (outcome.problem === 'refused') return outcome.message;
+/** Why nothing was deleted, for the dialog that asked. After a conflict the latest version must be seen first. */
+function notDone(outcome: Extract<Outcome, { ok: false }>): ConfirmResult {
+    if (outcome.problem === 'refused') return { message: outcome.message };
     return outcome.problem === 'conflict'
-        ? 'Not deleted. Someone else changed it first. Try again if it should still go.'
-        : 'Not deleted. WeavDash did not answer.';
+        ? { message: 'Not deleted. Someone else changed it first. Check the latest version.', final: true }
+        : { message: 'Not deleted. WeavDash did not answer.' };
 }
 
 const stageLabel = ({ stage }: LeadDetail) => stages.find(({ value }) => value === stage)?.label;
@@ -367,7 +367,7 @@ function Header({
                         </p>
                     )}
                 </div>
-                <div className="-ml-4 flex items-center gap-1 max-sm:order-1 sm:ml-0">
+                <div className="-ml-4 flex flex-wrap items-center gap-1 max-sm:order-1 sm:ml-0">
                     {/* The details stand below the thread there, which can be long. */}
                     <Button variant="ghost" onClick={onDetails} className="xl:hidden">
                         Notes and links
@@ -439,7 +439,7 @@ function Next({
                     <p className={cn('text-sm lg:hidden', colour)}>{when}</p>
                 </div>
                 {canWrite && (
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
                         {reminder && (
                             <Button
                                 variant="secondary"

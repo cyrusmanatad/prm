@@ -15,7 +15,7 @@ import type { Words } from '../shared/words';
 import { Board } from './board';
 import { isFiltered, stageInView, summaryOf, type Filters } from './model';
 import { keepFocus, MoveMenu } from './move-menu';
-import { More, NextAction, ROW_LINK } from './parts';
+import { More, NextAction, PRESSED, ROW_LINK } from './parts';
 import { PAGE_SIZE, type Lead, type Listing } from './types';
 import { useWide } from './use-wide';
 
@@ -91,7 +91,7 @@ export function LeadList({
                     variant="secondary"
                     aria-pressed={filters.due}
                     onClick={() => onChange({ due: !filters.due })}
-                    className={cn(filters.due && 'border-primary bg-primary-soft text-primary hover:bg-primary-soft')}
+                    className={PRESSED}
                 >
                     <CalendarClock aria-hidden="true" />
                     Next action due
@@ -189,6 +189,9 @@ export function ListFrame({
 }) {
     const heading = useRef<HTMLHeadingElement>(null);
     const ready = status === 'ready' && !empty;
+    // The steps of the board have their own way back to all stages.
+    const steps = filters.view === 'board' && Boolean(stageNode);
+    const clearable = isFiltered(steps ? { ...filters, stage: '' } : filters);
     const clear = () => {
         onChange(NO_FILTERS);
         heading.current?.focus();
@@ -212,7 +215,7 @@ export function ListFrame({
                 </div>
             )}
             {status === 'error' && (
-                <div role="alert" className="rounded-lg border border-border bg-surface">
+                <div className="rounded-lg border border-border bg-surface">
                     <PageState
                         kind="error"
                         title={`${words.Many} did not load`}
@@ -234,7 +237,7 @@ export function ListFrame({
                     <div className="mb-4 flex flex-wrap items-center gap-2">
                         <SearchField words={words} value={filters.q} onChange={(q) => onChange({ q })} />
                         {filtersNode}
-                        {isFiltered(filters) && (
+                        {clearable && (
                             <Button variant="ghost" onClick={clear}>
                                 Clear
                             </Button>
@@ -286,7 +289,7 @@ function SearchField({ words, value, onChange }: { words: Words; value: string; 
         return () => clearTimeout(timer);
     }, [text, value]);
     return (
-        <div className="relative min-w-48 flex-1 basis-56 sm:max-w-72">
+        <div className="relative min-w-[min(12rem,100%)] flex-1 basis-56 sm:max-w-72">
             <Search
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground-muted"
@@ -491,12 +494,18 @@ const REST: ColumnDef<Row, unknown>[] = [
     {
         id: 'next',
         header: 'Next action',
-        meta: { className: '@3xl:w-52 @3xl:pl-8', headClassName: 'pl-8' },
+        meta: { className: '@3xl:w-52 @3xl:pl-8', headClassName: 'pl-8', namesItself: true },
         cell: ({ row: { original } }) => (
-            <>
-                <NextAction due={original.next_action_due} now={original.now} />
-                {!original.next_action_due && <span className="text-foreground-muted">No next action</span>}
-            </>
+            <span className="inline-flex flex-wrap gap-x-1">
+                {original.next_action_due ? (
+                    <>
+                        <span className="text-foreground-muted @3xl:hidden">Next: </span>
+                        <NextAction due={original.next_action_due} now={original.now} plain />
+                    </>
+                ) : (
+                    <span className="text-foreground-muted">No next action</span>
+                )}
+            </span>
         ),
     },
 ];

@@ -17,7 +17,7 @@ export function AppLink({ href, back, onClick, ...props }: ComponentProps<'a'> &
                     event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
                 if (event.defaultPrevented || opensElsewhere) return;
                 event.preventDefault();
-                const earlier = back ? backTo((visited) => visited === href) : null;
+                const earlier = back ? backTo(history.location.state.__TSR_index, (visited) => visited === href) : null;
                 if (earlier) history.go(-earlier.steps);
                 else history.push(href);
             }}

@@ -13,7 +13,7 @@ import { RelationshipThread } from '../shared/thread';
 import { ListFrame, StageFilter, type ListProps } from './list';
 import { isFiltered, REGISTRATION_SORTS, type RegistrationSort } from './model';
 import { ROW, THREAD } from './history';
-import { More, ROW_LINK } from './parts';
+import { More, PRESSED, ROW_LINK } from './parts';
 import { SidePart } from './record';
 import { PAGE_SIZE, type Listing, type Registration } from './types';
 import { useWide } from './use-wide';
@@ -50,10 +50,10 @@ const COLUMNS: ColumnDef<Row, unknown>[] = [
     {
         id: 'registered',
         header: 'Registered',
-        meta: { className: 'text-foreground-soft @3xl:w-44' },
+        meta: { className: 'text-foreground-soft @3xl:w-44', namesItself: true },
         cell: ({ row: { original } }) => (
             <>
-                <span className="sr-only">Registered </span>
+                <span className="text-foreground-muted @3xl:hidden">Registered </span>
                 {fullDate(new Date(original.registered_at))}
             </>
         ),
@@ -140,9 +140,7 @@ export function BrandLeads({
                         variant="secondary"
                         aria-pressed={filters.recent}
                         onClick={() => onChange({ recent: !filters.recent })}
-                        className={cn(
-                            filters.recent && 'border-primary bg-primary-soft text-primary hover:bg-primary-soft',
-                        )}
+                        className={PRESSED}
                     >
                         <CalendarDays aria-hidden="true" />
                         Last 30 days

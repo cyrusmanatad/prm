@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button } from '@weavdash/ui/button';
 import { LoadingRows, PageState } from '@weavdash/ui/page-state';
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { registrationsOf } from '../mock/registrations';
 import { clock } from '../mock/workspaces';
 import { BrandLeads, BrandRecord } from '../screens/leads/brand';
@@ -14,6 +14,7 @@ import { ReadOnlyNote } from '../screens/shared/read-only-note';
 import { wordsFor, type Words } from '../screens/shared/words';
 import { AppLink } from './app-link';
 import { showMessage } from './messages';
+import { afterDraw } from './save';
 import { readOnlyReasons } from './read-only';
 import { useLeads } from './use-leads';
 import { usePlace } from './use-place';
@@ -33,7 +34,7 @@ function useList(words: Words) {
         // The view that is the default stays out of the address.
         const { view: chosen, ...rest } = listSearch({ ...all, due: all.due ? 1 : '', recent: all.recent ? 1 : '' });
         const params = new URLSearchParams(
-            Object.entries({ ...rest, ...(chosen !== (brand ? 'table' : 'board') && { view: chosen }) }).map(
+            Object.entries({ ...(chosen !== (brand ? 'table' : 'board') && { view: chosen }), ...rest }).map(
                 ([key, value]) => [key, String(value)],
             ),
         );
@@ -59,8 +60,8 @@ function useList(words: Words) {
                 to: '.',
                 search: {
                     ...parseSearch({ ...search }),
-                    ...rest,
                     ...(chosen !== (brand ? 'table' : 'board') && { view: chosen }),
+                    ...rest,
                 },
                 replace: true,
                 resetScroll: false,
@@ -128,12 +129,9 @@ function RecordPage() {
     /** Stays on the screen until the list is there, while the record is already deleted. */
     const [leaving, setLeaving] = useState<LeadDetail | null>(null);
     const lead = leads.find(({ id }) => id === record) ?? leaving;
-    const back = useRef<HTMLDivElement>(null);
     return (
         <Frame>
-            <div ref={back}>
-                <BackToList href={listHref} label={words.Many} />
-            </div>
+            <BackToList href={listHref} label={words.Many} />
             <RecordState
                 state={view.state}
                 words={words}
@@ -197,16 +195,24 @@ function RecordState({
     }
     if (state === 'error') {
         return (
-            <div role="alert">
-                <PageState
-                    kind="error"
-                    heading="h1"
-                    title={`This ${words.one} did not load`}
-                    actions={<Button onClick={onRetry}>Try again</Button>}
-                >
-                    WeavDash did not answer. The record is safe.
-                </PageState>
-            </div>
+            <PageState
+                kind="error"
+                heading="h1"
+                title={`This ${words.one} did not load`}
+                actions={
+                    <Button
+                        onClick={() => {
+                            onRetry();
+                            // The button goes away with the error.
+                            afterDraw(() => document.querySelector<HTMLElement>('#main h1')?.focus());
+                        }}
+                    >
+                        Try again
+                    </Button>
+                }
+            >
+                WeavDash did not answer. The record is safe.
+            </PageState>
         );
     }
     if (!found) {
