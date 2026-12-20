@@ -10,6 +10,10 @@ export const CHOICES = {
     accent: ['purple', 'burgundy'],
     nav: ['sidebar', 'rail'],
     home: ['queue', 'balanced'],
+    /** What happens to the next write. The address loses it again when that has happened. */
+    save: ['works', 'fails', 'conflict'],
+    /** Only a Professional has a plan with limits. */
+    plan: ['room', 'full'],
 } as const;
 
 type Choices = typeof CHOICES;
@@ -27,6 +31,8 @@ const DEFAULTS: View = {
     accent: 'purple',
     nav: 'sidebar',
     home: 'queue',
+    save: 'works',
+    plan: 'room',
 };
 
 export const isExperience = (value: string): value is Experience => (EXPERIENCES as readonly string[]).includes(value);
@@ -51,4 +57,11 @@ export function viewOf(search: ViewSearch): View {
 export function viewHref(path: string, search: ViewSearch): string {
     const query = new URLSearchParams(parseSearch(search)).toString();
     return query ? `${path}?${query}` : path;
+}
+
+/** Whether an address shows its page in this view. What happens to the next write does not matter for that. */
+export function isView(href: string, path: string, search: ViewSearch): boolean {
+    const [pathname, query] = href.split('?');
+    const plain = (view: ViewSearch) => viewHref(path, { ...view, save: undefined });
+    return pathname === path && plain(Object.fromEntries(new URLSearchParams(query))) === plain(search);
 }

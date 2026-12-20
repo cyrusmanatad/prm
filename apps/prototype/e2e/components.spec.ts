@@ -101,10 +101,11 @@ test('the accent changes the main action and leaves the rest', async ({ page }) 
                 (selector) => getComputedStyle(document.querySelector(`main ${selector}`)!).backgroundColor,
             ),
         );
+    // The button fades to its colour, so the colours are read until they have settled.
+    await expect.poll(async () => (await colours())[0]).toBe('rgb(100, 29, 115)');
     const purple = await colours();
-    expect(purple[0]).toBe('rgb(100, 29, 115)');
     await open(page, 'burgundy');
-    expect(await colours()).toEqual(['rgb(142, 22, 80)', ...purple.slice(1)]);
+    await expect.poll(colours).toEqual(['rgb(142, 22, 80)', ...purple.slice(1)]);
 });
 
 test('nothing is wider than the screen', async ({ page }) => {

@@ -4,6 +4,7 @@ import { Input } from '@weavdash/ui/input';
 import type { LucideIcon } from 'lucide-react';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import type { ShellData } from './types';
 import { useLeavingLayer } from './use-leaving-layer';
 
 export interface Command {
@@ -32,19 +33,38 @@ export function filterCommands(groups: CommandGroup[], query: string): CommandGr
         .filter(({ commands }) => commands.length);
 }
 
+const FOUND = 6;
+
+/** Records that match, after the pages and actions. One letter would match nearly all of them. */
+export function foundRecords(find: ShellData['find'], query: string): CommandGroup[] {
+    const name = query.trim();
+    if (!find || name.length < 2) return [];
+    const records = find.search(name);
+    if (!records.length) return [];
+    const more = records.length > FOUND ? `, ${FOUND} of ${records.length}` : '';
+    return [
+        {
+            label: `${find.label}${more}`,
+            commands: records.slice(0, FOUND).map((record) => ({ ...record, id: `record-${record.id}` })),
+        },
+    ];
+}
+
 /**
- * Goes to a page or starts something new. The focus stays in the field, which names the active option
- * (combobox with a list box). It finds no records, because no endpoint searches across them.
+ * Goes to a page or a record, or starts something new. The focus stays in the field, which names the active option
+ * (combobox with a list box). It finds only the kind of record that the app can search.
  */
 export function CommandMenu({
     open,
     onOpenChange,
     groups,
+    find,
     onRun,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     groups: CommandGroup[];
+    find?: ShellData['find'];
     onRun: (href: string) => void;
 }) {
     const { onLeave, onCloseAutoFocus } = useLeavingLayer();
@@ -58,6 +78,7 @@ export function CommandMenu({
                 <DialogTitle className="sr-only">Go to a page or start something new</DialogTitle>
                 <CommandList
                     groups={groups}
+                    find={find}
                     onRun={(href) => {
                         onLeave();
                         onOpenChange(false);
@@ -69,12 +90,20 @@ export function CommandMenu({
     );
 }
 
-function CommandList({ groups, onRun }: { groups: CommandGroup[]; onRun: (href: string) => void }) {
+function CommandList({
+    groups,
+    find,
+    onRun,
+}: {
+    groups: CommandGroup[];
+    find?: ShellData['find'];
+    onRun: (href: string) => void;
+}) {
     const id = useId();
     const [query, setQuery] = useState('');
     const [active, setActive] = useState(0);
     const list = useRef<HTMLDivElement>(null);
-    const found = filterCommands(groups, query);
+    const found = [...filterCommands(groups, query), ...foundRecords(find, query)];
     const commands = found.flatMap((group) => group.commands);
     const optionId = (command: Command) => `${id}-${command.id}`;
     const current = commands[active];
@@ -114,7 +143,7 @@ function CommandList({ groups, onRun }: { groups: CommandGroup[]; onRun: (href: 
                     aria-autocomplete="list"
                     autoComplete="off"
                     spellCheck={false}
-                    placeholder="Go to or create"
+                    placeholder={find ? `Find ${find.label.toLowerCase()}, pages and actions` : 'Go to or create'}
                     className="pl-10"
                     value={query}
                     onChange={(event) => {
@@ -170,7 +199,10 @@ function CommandList({ groups, onRun }: { groups: CommandGroup[]; onRun: (href: 
                 ))}
             </div>
             <p role="status" className={cn('text-sm text-foreground-soft', !commands.length && 'p-6')}>
-                {!commands.length && `No page or action matches “${query}”. This menu does not search your records.`}
+                {!commands.length &&
+                    (find
+                        ? `No page, action or ${find.label.toLowerCase().slice(0, -1)} matches “${query}”.`
+                        : `No page or action matches “${query}”. This menu does not search your records.`)}
             </p>
         </>
     );

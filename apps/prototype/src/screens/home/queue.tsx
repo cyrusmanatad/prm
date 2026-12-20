@@ -1,24 +1,18 @@
 import { Button } from '@weavdash/ui/button';
 import { cn } from '@weavdash/ui/cn';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuTrigger,
-} from '@weavdash/ui/dropdown-menu';
-import { Check, Clock } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { Check } from 'lucide-react';
+import { useId, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AppLink } from '../../app/app-link';
-import { shortDay } from './format';
+import { LaterMenu } from '../shared/later-menu';
+import { TextLink } from '../shared/text-link';
 import type { HomeModel, QueueItem } from './model';
-import { Loop, ThreadLine } from './thread';
+import { Loop, ThreadLine } from '../shared/thread';
 
 export interface QueueActions {
     now: Date;
-    /** Takes an item off the list and says what happened. */
-    onRemove: (item: QueueItem, message: string) => void;
+    onFinish: (item: QueueItem) => void;
+    onMove: (item: QueueItem, days: number) => void;
 }
 
 const COMPACT_ROWS = 6;
@@ -113,17 +107,6 @@ const THREAD = `${COMPACT_THREAD} lg:left-39`;
 /** The line between two rows. It lies over the thread. */
 const Line = () => <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-border" />;
 
-export function TextLink({ href, children }: { href: string; children: ReactNode }) {
-    return (
-        <AppLink
-            href={href}
-            className="inline-flex min-h-control items-center rounded-sm text-sm font-semibold text-primary underline decoration-primary-soft decoration-2 underline-offset-4 transition-colors hover:text-primary-hover hover:decoration-current"
-        >
-            {children}
-        </AppLink>
-    );
-}
-
 function Row({
     item,
     index,
@@ -131,7 +114,8 @@ function Row({
     compact,
     reserve,
     now,
-    onRemove,
+    onFinish,
+    onMove,
 }: QueueActions & {
     item: QueueItem;
     index: number;
@@ -185,11 +169,7 @@ function Row({
                 )}
             >
                 {reminder ? (
-                    <Button
-                        {...weight}
-                        aria-label={`${step}: ${reminder}`}
-                        onClick={() => onRemove(item, `Done: ${reminder}.`)}
-                    >
+                    <Button {...weight} aria-label={`${step}: ${reminder}`} onClick={() => onFinish(item)}>
                         <Check aria-hidden="true" />
                         {step}
                     </Button>
@@ -200,45 +180,9 @@ function Row({
                         </AppLink>
                     </Button>
                 )}
-                {moves && <MoveMenu item={item} what={moves} now={now} onRemove={onRemove} />}
+                {moves && <LaterMenu what={moves} now={now} onMove={(days) => onMove(item, days)} />}
             </div>
         </li>
-    );
-}
-
-const DELAYS = [
-    { text: 'Tomorrow', days: 1 },
-    { text: 'In three days', days: 3 },
-    { text: 'In a week', days: 7 },
-];
-
-function MoveMenu({ item, what, now, onRemove }: QueueActions & { item: QueueItem; what: string }) {
-    return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={`Move to a later day: ${what}`}>
-                    <Clock aria-hidden="true" />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-                align="end"
-                onCloseAutoFocus={(event) => {
-                    // The row is gone, and the page has moved the focus to the next one.
-                    if (!rowOf(item.id)) event.preventDefault();
-                }}
-            >
-                <DropdownMenuLabel>Move to a later day</DropdownMenuLabel>
-                {DELAYS.map(({ text, days }) => {
-                    const day = shortDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
-                    return (
-                        <DropdownMenuItem key={text} onSelect={() => onRemove(item, `${what} moved to ${day}.`)}>
-                            {text}
-                            <span className="ml-auto pl-6 text-foreground-muted">{day}</span>
-                        </DropdownMenuItem>
-                    );
-                })}
-            </DropdownMenuContent>
-        </DropdownMenu>
     );
 }
 

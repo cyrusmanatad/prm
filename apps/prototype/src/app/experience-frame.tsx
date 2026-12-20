@@ -1,11 +1,19 @@
-import { Outlet, useNavigate, useRouter } from '@tanstack/react-router';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Outlet, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
+import { useEffect, useLayoutEffect, useRef, type ComponentProps } from 'react';
 import { AppShell } from '../layouts/app-shell';
 import type { ShellData, ShellWorkspace } from '../layouts/types';
-import { workspaces } from '../mock/workspaces';
 import { PrototypePanel } from '../panel/prototype-panel';
+import { registrationsOf } from '../mock/registrations';
+import { setPlanFull } from '../mock/store';
+import { listLeads, listRegistrations, listSearch, parseFilters } from '../screens/leads/model';
+import { stageName } from '../screens/shared/events';
+import { clock, workspaces } from '../mock/workspaces';
 import { AppLink } from './app-link';
+import { MessageHost } from './message-host';
+import { arriveAt } from './messages';
 import { areasFor, createActions, phoneTabs, SETTINGS } from './navigation';
+import { arriveInTrail } from './trail';
+import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
 import { parseSearch, viewHref, type Experience, type ViewSearch } from './view';
 
@@ -14,10 +22,30 @@ const KINDS: Record<Experience, string> = { partner: 'Partner', brand: 'Brand', 
 /** Gives the shell its data and keeps title, accent and focus in step with the address. */
 export function ExperienceFrame() {
     const place = usePlace();
-    const { experience, search, view, workspace, area, record, title, href } = place;
+    const { experience, search, view, workspace, area, record, href } = place;
+    const { store, records, plan } = useDesk();
+    const brand = experience === 'brand';
+    const leadArea = experience === 'professional' ? 'clients' : 'leads';
+    const registrations = brand ? registrationsOf(view.data) : [];
+    const name =
+        area.id === leadArea &&
+        (brand
+            ? registrations.find(({ id }) => id === record)?.display_name
+            : records.leads.find(({ id }) => id === record)?.brand_name);
+    const title = name || place.title;
     const { history } = useRouter();
+    const filters: Record<string, unknown> = useSearch({ strict: false });
     const navigate = useNavigate();
     const go = (address: string) => history.push(address);
+    /** Changes the view and leaves the filters of a list as they are. */
+    const change = (next: ViewSearch) => {
+        void navigate({
+            to: '.',
+            search: { ...parseSearch({ ...search, ...next }), ...(record ? {} : listSearch(filters)) },
+            replace: true,
+            resetScroll: false,
+        });
+    };
 
     useLayoutEffect(() => {
         document.documentElement.dataset.appearance = view.accent;
@@ -26,16 +54,33 @@ export function ExperienceFrame() {
         };
     }, [view.accent]);
 
-    const path = `/${experience}/${area.id}/${record ?? ''}/${workspace.id}`;
+    const page = `/${experience}/${area.id}`;
+    const path = `${page}/${record ?? ''}/${workspace.id}`;
     const lastPath = useRef<string>(undefined);
+    const lastRecord = useRef<string>(undefined);
+    const { href: address, state: entry } = history.location;
+    useEffect(() => arriveInTrail(entry.__TSR_index, address), [entry.__TSR_index, address]);
     useEffect(() => {
         document.title = `${title} · ${workspace.name} · WeavDash prototype`;
-        // A new page starts at its heading, for screen readers and the keyboard. The first page starts at the top.
+        // A new page starts at its heading, for screen readers and the keyboard. The first page starts at the top. A
+        // list that was left for one of its records goes on at that record.
         if (lastPath.current !== undefined && lastPath.current !== path) {
-            document.querySelector<HTMLElement>('#main h1')?.focus({ preventScroll: true });
+            const row =
+                lastPath.current === `${page}/${lastRecord.current}/${workspace.id}` &&
+                document.querySelector<HTMLElement>(`#main [data-lead="${lastRecord.current}"] a`);
+            (row || document.querySelector<HTMLElement>('#main h1'))?.focus({ preventScroll: true });
         }
         lastPath.current = path;
-    }, [path, title, workspace.name]);
+        lastRecord.current = record;
+        arriveAt(path);
+    }, [path, page, record, title, workspace.id, workspace.name]);
+
+    const full = plan?.full ?? false;
+    useEffect(() => setPlanFull(full), [full]);
+    // The address loses the trouble once it has happened, so that the panel stays true.
+    useEffect(() => {
+        store?.arm(view.save === 'works' ? null : view.save, () => change({ save: 'works' }));
+    });
 
     const shellWorkspace = ({ id, name, experience: kind }: (typeof workspaces)[number]): ShellWorkspace => {
         const first = workspaces.find((other) => other.experience === kind);
@@ -60,22 +105,46 @@ export function ExperienceFrame() {
         tabs: phoneTabs(experience),
         settings: { ...SETTINGS, href: href(SETTINGS.id) },
         current: area.id,
-        page: record ? { title, parent: { label: area.label, href: href(area.id) } } : { title },
+        page: record
+            ? {
+                  title,
+                  parent: { label: area.label, href: place.listHref },
+              }
+            : { title },
         create: (place.canWrite ? createActions(experience, view.role) : []).map((action) => ({
             ...action,
             href: href(`${action.area}/new`),
         })),
         account: place.account,
         signOutHref: '/',
+        find: place.suspended
+            ? undefined
+            : {
+                  label: leadArea === 'clients' ? 'Clients' : 'Leads',
+                  // GET /pipeline?q= and GET /brand/lead-registrations?q=
+                  search: (q) => {
+                      const all = { ...parseFilters({}, brand), q };
+                      const rows = brand
+                          ? listRegistrations(registrations, all, clock).rows.map((row) => ({
+                                id: row.id,
+                                label: row.display_name,
+                                note: `${stageName(row.stage)}, ${row.partner_name}`,
+                            }))
+                          : listLeads(records.leads, all, clock).rows.map((row) => ({
+                                id: row.id,
+                                label: row.brand_name,
+                                note: stageName(row.stage),
+                            }));
+                      return rows.map((row) => ({ ...row, href: href(`${leadArea}/${row.id}`) }));
+                  },
+              },
     };
-
-    const change = (next: ViewSearch) =>
-        void navigate({ to: '.', search: parseSearch({ ...search, ...next }), replace: true, resetScroll: false });
 
     return (
         <div className="flex min-h-dvh flex-col md:[--shell-top:2.5rem]">
             <div className="flex-1">
-                <AppShell data={data} navigation={view.nav} Link={AppLink} onNavigate={go}>
+                <AppShell data={data} navigation={view.nav} Link={ShellLink} onNavigate={go}>
+                    <MessageHost />
                     <Outlet />
                 </AppShell>
             </div>
@@ -87,4 +156,10 @@ export function ExperienceFrame() {
             />
         </div>
     );
+}
+
+/** The way from a record to its list goes back to the list as it was left. Every other link goes on. */
+function ShellLink(props: ComponentProps<typeof AppLink>) {
+    const { record, listHref } = usePlace();
+    return <AppLink back={record !== undefined && props.href === listHref} {...props} />;
 }

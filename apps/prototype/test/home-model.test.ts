@@ -4,7 +4,7 @@ import { filterCommands } from '../src/layouts/command-menu';
 import { brandHome } from '../src/mock/brand';
 import { creatorHome, professionalHub } from '../src/mock/creator';
 import { clock } from '../src/mock/workspaces';
-import { money, moneyList } from '../src/screens/home/format';
+import { money, moneyList } from '../src/screens/shared/format';
 import { brandModel, creatorModel, type Context, type HomeModel } from '../src/screens/home/model';
 
 const context = (change: Partial<Context> = {}): Context => ({

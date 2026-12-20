@@ -1,11 +1,8 @@
-import type { StageValue } from '@weavdash/ui/stage';
+import { stages } from '@weavdash/ui/stage';
 import type { Role, Volume } from '../app/view';
-import type { BrandHome, StageCount } from '../screens/home/types';
-
-const stages = (...counts: number[]): StageCount[] =>
-    (['lead', 'pitched', 'negotiating', 'onboarded', 'active', 'repeat-client', 'lost'] as StageValue[]).map(
-        (value, index) => ({ value, count: counts[index] ?? 0, totals: [] }),
-    );
+import type { BrandHome } from '../screens/home/types';
+import { registrationsOf } from './registrations';
+import { clock } from './workspaces';
 
 type Award = BrandHome['awards'][number];
 const award = (
@@ -42,12 +39,25 @@ const partner = (
 
 export function brandHome(volume: Volume, role: Role): BrandHome {
     const manages = role === 'owner' || role === 'admin';
+    const leads = registrationsOf(volume);
+    const month = new Date(clock.getTime() - 30 * 86_400_000);
+    const registered = {
+        metrics: {
+            leadsRegistered: leads.length,
+            registeredRecent: leads.filter(({ registered_at }) => new Date(registered_at) >= month).length,
+        },
+        stages: stages.map(({ value }) => ({
+            value,
+            count: leads.filter(({ stage }) => stage === value).length,
+            totals: [],
+        })),
+        activity: [...leads].sort((a, b) => b.shared_updated_at.localeCompare(a.shared_updated_at)).slice(0, 10),
+    };
     if (volume === 'empty') {
         return {
             tasks: { pendingInvitations: manages ? 0 : null },
-            metrics: { activePartners: 0, leadsRegistered: 0, registeredRecent: 0 },
-            stages: stages(),
-            activity: [],
+            ...registered,
+            metrics: { activePartners: 0, ...registered.metrics },
             awards: [],
             setup: [],
             partners: [],
@@ -56,48 +66,8 @@ export function brandHome(volume: Volume, role: Role): BrandHome {
     const busy = volume === 'busy';
     return {
         tasks: { pendingInvitations: manages ? (busy ? 9 : 2) : null },
-        metrics: busy
-            ? { activePartners: 64, leadsRegistered: 212, registeredRecent: 38 }
-            : { activePartners: 6, leadsRegistered: 17, registeredRecent: 5 },
-        stages: busy ? stages(71, 48, 33, 21, 19, 9, 11) : stages(5, 4, 3, 2, 1, 1, 1),
-        activity: [
-            {
-                id: 'reg-1',
-                display_name: 'Oatmere Kitchen',
-                stage: 'negotiating',
-                partner_name: 'Tomas Rell',
-                registered_at: '2026-12-02T10:00:00',
-                shared_updated_at: '2026-12-17T08:05:00',
-                event: 'updated',
-            },
-            {
-                id: 'reg-2',
-                display_name: 'Gullwick Guesthouse',
-                stage: 'lead',
-                partner_name: 'Ines Okafor-Vale',
-                registered_at: '2026-12-16T15:30:00',
-                shared_updated_at: '2026-12-16T15:30:00',
-                event: 'registered',
-            },
-            {
-                id: 'reg-3',
-                display_name: 'Tarnside Supper Club',
-                stage: 'onboarded',
-                partner_name: 'Tomas Rell',
-                registered_at: '2026-11-20T09:00:00',
-                shared_updated_at: '2026-12-15T12:44:00',
-                event: 'updated',
-            },
-            {
-                id: 'reg-4',
-                display_name: 'Merrow Street Deli',
-                stage: 'pitched',
-                partner_name: 'Kofi Lanstrom',
-                registered_at: '2026-12-11T13:10:00',
-                shared_updated_at: '2026-12-11T13:10:00',
-                event: 'registered',
-            },
-        ],
+        ...registered,
+        metrics: { activePartners: busy ? 64 : 6, ...registered.metrics },
         awards: [
             award('w1', 'Tomas Rell', 'Winter introductions', '2026-12-11T16:20:00', 2, 150),
             award('w2', 'Ines Okafor-Vale', 'First restaurant order', '2026-12-16T09:45:00', 1),

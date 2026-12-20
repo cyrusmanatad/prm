@@ -1,4 +1,5 @@
 import type { StageValue } from '@weavdash/ui/stage';
+import type { Money } from '../shared/format';
 
 /*
  * What current endpoints return. `CreatorHome` and `BrandHome` follow App\Services\PortalHome; the comments name the
@@ -12,12 +13,6 @@ import type { StageValue } from '@weavdash/ui/stage';
  * - No endpoint names the invoice drafts that are due: there is only their number.
  */
 
-/** An amount in minor units of one currency. Amounts in different currencies are never added together. */
-export interface Money {
-    currency: string;
-    amount_minor: string;
-}
-
 export interface StageCount {
     value: StageValue;
     count: number;
@@ -27,14 +22,21 @@ export interface StageCount {
 export interface CreatorHome {
     tasks: {
         /** Due within 24 hours, at most 6. Gap: no `version`. */
-        reminders: { id: string; title: string; due_at: string; lead: string | null; entry_id: string | null }[];
+        reminders: {
+            id: string;
+            title: string;
+            due_at: string;
+            lead: string | null;
+            entry_id: string | null;
+            version: number;
+        }[];
         reminderTotal: number;
         /** At most 6. The date can be missing. */
         onboarding: { id: string; label: string; lead: string; submitted_at: string | null }[];
         onboardingTotal: number;
         leadsDue: number;
         /** At most 5. Gap: no `version`. */
-        dueLeads: { id: string; name: string; next_action_due: string }[];
+        dueLeads: { id: string; name: string; next_action_due: string; version: number }[];
         approvals: number;
     };
     metrics: { openLeads: number; openValue: Money[]; partnerships: number | null };

@@ -9,6 +9,8 @@ test('an address without choices is the default view', () => {
         accent: 'purple',
         nav: 'sidebar',
         home: 'queue',
+        save: 'works',
+        plan: 'room',
     });
 });
 

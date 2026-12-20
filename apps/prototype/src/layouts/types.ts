@@ -38,4 +38,6 @@ export interface ShellData {
     create: ShellItem[];
     account: { name: string; email: string };
     signOutHref: string;
+    /** Finds records by name for the command menu. Without it the menu finds only pages and actions. */
+    find?: { label: string; search: (query: string) => { id: string; label: string; href: string; note?: string }[] };
 }

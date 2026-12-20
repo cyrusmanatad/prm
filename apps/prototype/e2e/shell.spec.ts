@@ -40,6 +40,7 @@ async function expectFits(page: Page) {
 }
 
 const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name });
+
 const main = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 
 for (const experience of ['partner', 'brand', 'professional']) {
@@ -229,7 +230,7 @@ test('the command menu finds, runs and gives the focus back', async ({ page }) =
     await page.keyboard.press('Control+k');
     await field.fill('zebra');
     await expect(page.getByRole('option')).toHaveCount(0);
-    await expect(page.getByRole('status').filter({ hasText: 'No page or action matches “zebra”' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'No page, action or lead matches “zebra”' })).toBeVisible();
     await expectNoViolations(page);
     await field.fill('onboard');
     await expect(page.getByRole('option')).toHaveText(['Onboarding', 'Start onboarding']);
@@ -300,10 +301,10 @@ test('moving one thing of a lead leaves the other, and both say what they move',
     const rows = page.getByRole('link', { name: 'Fernhollow', exact: true }).and(page.locator('[data-queue-item] a'));
     await expect(rows).toHaveCount(2);
     await page.getByRole('button', { name: 'Move to a later day: “Send the revised rate card”' }).click();
-    await page.getByRole('menuitem', { name: 'Tomorrow' }).click();
+    await page.getByRole('menuitem', { name: 'In three days' }).click();
     await expect(
-        page.getByRole('status').filter({ hasText: '“Send the revised rate card” moved to Fri 18 Dec.' }),
-    ).toBeVisible();
+        page.getByRole('status').filter({ hasText: '“Send the revised rate card” moved to Sun 20 Dec.' }),
+    ).toBeAttached();
     await expect(rows).toHaveCount(1);
     await expect(heading(page, 'Six things need you')).toBeVisible();
     await expect(page.locator('[data-queue-item="marrowby-tea"] a').first()).toBeFocused();

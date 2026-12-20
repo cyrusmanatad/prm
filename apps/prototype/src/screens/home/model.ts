@@ -1,5 +1,7 @@
-import { stages, type StageValue } from '@weavdash/ui/stage';
-import { count, dayName, daysAgo, fullDate, money, moneyList, opening, shortDay, time } from './format';
+import type { StageValue } from '@weavdash/ui/stage';
+import { eventText } from '../shared/events';
+import { count, dayName, dueText, fullDate, money, moneyList, opening, shortDay } from '../shared/format';
+import { wordsFor } from '../shared/words';
 import type { BrandHome, CreatorHome, ProfessionalHub, StageCount } from './types';
 
 /** What both directions of Home show. They differ in order and weight, never in facts. */
@@ -84,20 +86,7 @@ export interface Context {
     href: (page: string) => string;
 }
 
-const stageName = (value: string) => stages.find((stage) => stage.value === value)?.label ?? value;
 const byTime = (a: { at: Date }, b: { at: Date }) => a.at.getTime() - b.at.getTime();
-
-function dueText(at: Date, now: Date): string {
-    const days = daysAgo(at, now);
-    if (at >= now) return `${dayName(at, now)} ${time(at)}`;
-    return days === 0 ? `Since ${time(at)}` : `${count(days, 'day')} late`;
-}
-
-/** One word for the people a creator sells to: the navigation of a Professional says "Clients". */
-const wordsFor = (professional: boolean) =>
-    professional
-        ? { page: 'clients', one: 'client', many: 'clients', All: 'Clients' }
-        : { page: 'leads', one: 'lead', many: 'leads', All: 'Leads' };
 
 /**
  * Everything that waits, in order. A reminder and the next action of the same lead have their own dates and are closed
@@ -280,7 +269,7 @@ export function creatorModel(home: CreatorHome, hub: ProfessionalHub | null, con
                   },
               ],
         pipeline: {
-            title: `${lead.All} by stage`,
+            title: `${lead.Many} by stage`,
             stages: home.stages,
             summary: `${facts.join('. ')}.`,
             link: { text: `All ${lead.many}`, href: href(lead.page) },
@@ -328,22 +317,6 @@ export function creatorModel(home: CreatorHome, hub: ProfessionalHub | null, con
                         ],
                     },
     };
-}
-
-function eventText({ kind, body }: CreatorHome['activity'][number]): string {
-    const change = /^Stage changed from (\S+) to (\S+)\.$/.exec(body);
-    if (change) return `Moved from ${stageName(change[1] ?? '')} to ${stageName(change[2] ?? '')}`;
-    const known: Record<string, string> = {
-        note: 'Note logged',
-        call: 'Call logged',
-        email: 'Email logged',
-        chat: 'Chat logged',
-        reply: 'Reply received',
-        created: 'Added',
-        updated: 'Details updated',
-        snoozed: 'Next action moved',
-    };
-    return known[kind] ?? 'Updated';
 }
 
 const RESOURCES: Record<string, string> = {

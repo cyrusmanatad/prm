@@ -13,9 +13,14 @@ const LABELS: Record<ViewKey, { title: string; names: Record<string, string> }> 
     nav: { title: 'Navigation', names: { sidebar: 'A Sidebar', rail: 'B Rail' } },
     data: { title: 'Data', names: { normal: 'Normal', empty: 'Empty', busy: 'Busy' } },
     state: { title: 'Page', names: { normal: 'Normal', loading: 'Loading', error: 'Error', paused: 'Access ended' } },
+    save: { title: 'Next save', names: { works: 'Works', fails: 'Fails', conflict: 'Someone was first' } },
+    plan: { title: 'Plan', names: { room: 'Has room', full: 'Is full' } },
     accent: { title: 'Accent', names: { purple: 'Purple', burgundy: 'Burgundy' } },
 };
-const ORDER: ViewKey[] = ['role', 'nav', 'home', 'data', 'state', 'accent'];
+const ORDER: ViewKey[] = ['role', 'nav', 'home', 'data', 'state', 'save', 'plan', 'accent'];
+/** A Brand saves nothing yet, and only a Professional has a plan. */
+const offered = (key: ViewKey, experience: Experience) =>
+    key === 'save' ? experience !== 'brand' : key === 'plan' ? experience === 'professional' : true;
 const EXPERIENCE_NAMES = { partner: 'Partner', brand: 'Brand', professional: 'Professional' };
 
 /**
@@ -96,7 +101,7 @@ export function PrototypePanel({
                         options={EXPERIENCES.map((value) => ({ value, name: EXPERIENCE_NAMES[value] }))}
                         onChange={(value) => onExperience(value as Experience)}
                     />
-                    {ORDER.map((key) => (
+                    {ORDER.filter((key) => offered(key, experience)).map((key) => (
                         <Choice
                             key={key}
                             title={LABELS[key].title}

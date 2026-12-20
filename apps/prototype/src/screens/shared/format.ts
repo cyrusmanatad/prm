@@ -1,4 +1,8 @@
-import type { Money } from './types';
+/** An amount in minor units of one currency. Amounts in different currencies are never added together. */
+export interface Money {
+    currency: string;
+    amount_minor: string;
+}
 
 const DAY = 86_400_000;
 
@@ -44,4 +48,17 @@ export const opening = (value: number) => WORDS[value] ?? value.toLocaleString('
 export function greeting(now: Date): string {
     const hour = now.getHours();
     return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+/** When something is due: "Tomorrow 09:00", "Since 09:00" or "2 days late". */
+export function dueText(at: Date, now: Date): string {
+    const days = daysAgo(at, now);
+    if (at >= now) return `${dayName(at, now)} ${time(at)}`;
+    return days === 0 ? `Since ${time(at)}` : `${count(days, 'day')} late`;
+}
+
+/** A date with its time, and with the year when it is another one: "Fri 8 Jan 2027, 10:00". */
+export function dayAndTime(at: Date, now: Date): string {
+    const year = at.getFullYear() === now.getFullYear() ? '' : ` ${at.getFullYear()}`;
+    return `${shortDay(at)}${year}, ${time(at)}`;
 }
