@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { startRecords } from '../src/mock/leads';
 import { CLOSED, createMediaKit } from '../src/mock/media-kit';
-import { createStore, setPlanFull } from '../src/mock/store';
+import { createStore } from '../src/mock/store';
 import { clock } from '../src/mock/workspaces';
 import type { Volume } from '../src/app/view';
 import {
@@ -18,8 +18,11 @@ import {
     starterLeft,
 } from '../src/screens/media-kit/model';
 
-const desk = (volume: Volume = 'normal', professional = false) => {
-    const store = createStore(startRecords(professional ? 'professional' : 'partner', volume), { delay: 0 });
+const desk = (volume: Volume = 'normal', professional = false, full = false) => {
+    const store = createStore(startRecords(professional ? 'professional' : 'partner', volume), {
+        delay: 0,
+        isFull: () => full,
+    });
     return { store, kit: createMediaKit(store, professional, volume, { scan: 0 }) };
 };
 const ENQUIRY = {
@@ -98,10 +101,8 @@ test('a lead link works without a public page until it is revoked, and counts', 
 });
 
 test('a full plan tells the sender nothing about the plan', async () => {
-    const { kit } = desk('normal', true);
-    setPlanFull(true);
+    const { kit } = desk('normal', true, true);
     expect(await kit.enquire(ENQUIRY, 'link-1')).toMatchObject({ message: CLOSED });
-    setPlanFull(false);
 });
 
 test('pictures keep their order and are refused with a reason', async () => {

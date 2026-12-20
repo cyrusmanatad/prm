@@ -129,7 +129,10 @@ export function RequestRecord({
                                 <p className="text-sm text-foreground-muted">None.</p>
                             )}
                             {status === 'submitted' && canWrite && (
-                                <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] -mx-5 mt-5 -mb-5 flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-border bg-surface px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 md:bottom-0">
+                                <div
+                                    data-save-bar=""
+                                    className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] -mx-5 mt-5 -mb-5 flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-border bg-surface px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 md:bottom-0"
+                                >
                                     <Button variant="secondary" onClick={() => setDecision('correct')}>
                                         Ask for a change
                                     </Button>

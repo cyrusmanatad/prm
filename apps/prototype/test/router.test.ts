@@ -9,5 +9,8 @@ test('the route table holds the start page, the component page, the application 
         '/$experience/$area/$record',
         '/client/$experience/$request',
         '/components',
+        '/kit/$experience',
+        '/kit/$experience/contact',
+        '/lead-link/$experience/$link',
     ]);
 });

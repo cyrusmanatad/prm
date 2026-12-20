@@ -203,7 +203,10 @@ export function KitEditor({
     );
 
     const bar = (
-        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface px-4 py-2.5 sm:mx-0 sm:rounded-lg sm:border sm:shadow-float md:bottom-4">
+        <div
+            data-save-bar=""
+            className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface px-4 py-2.5 sm:mx-0 sm:rounded-lg sm:border sm:shadow-float md:bottom-4"
+        >
             <p className="mr-auto text-sm text-foreground-soft">{dirty ? 'Not saved yet' : 'Saved'}</p>
             <Status>{pending ? 'Saving…' : ''}</Status>
             {dirty && kit && (

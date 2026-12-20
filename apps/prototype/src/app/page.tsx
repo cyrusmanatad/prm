@@ -7,6 +7,7 @@ import { SETTINGS } from './navigation';
 import { MediaKitPage } from './media-kit-page';
 import { MoneyPage } from './money-page';
 import { OnboardingPage } from './onboarding-page';
+import { SettingsPage } from './settings-page';
 import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
 
@@ -16,6 +17,7 @@ export function Page() {
     const { records } = useDesk();
     // The account and its security are outside the workspace, so Settings stays open.
     if (suspended && area !== SETTINGS) return <Suspended />;
+    if (area === SETTINGS) return <SettingsPage />;
     if (area.id === 'home' && !record) return <HomePage />;
     const lead = records.leads.find(({ id }) => id === about);
     const back = lead
