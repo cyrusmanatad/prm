@@ -80,7 +80,7 @@ export function KitHeader({
                     )}
                 </div>
                 {kit?.published && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Button asChild variant="secondary">
                             <AppLink href={publicHref}>
                                 <Eye aria-hidden="true" />
@@ -155,11 +155,17 @@ export function KitEditor({
     const published = kit?.published ?? false;
     const content = kitOf(form);
 
+    /** Where the focus goes once the dialog is gone: its button can be gone as well. */
+    const goTo = useRef<string>(undefined);
+    const settle = () => {
+        if (goTo.current) document.querySelector<HTMLElement>(goTo.current)?.focus();
+        goTo.current = undefined;
+    };
+
     async function run(publish: boolean) {
         const outcome = await save(publish);
-        setPublishing(false);
+        goTo.current = outcome.ok ? '#main h1' : '[data-kit-trouble]';
         if (outcome.ok) {
-            if (publish && !published) focusHeading();
             showMessage({
                 kind: 'done',
                 title: !publish ? 'Saved.' : published ? 'The changes are public.' : `Your ${words.one} is public.`,
@@ -168,8 +174,9 @@ export function KitEditor({
         } else {
             const now = latest();
             if (outcome.problem === 'conflict' && now) takeIn(now);
-            afterDraw(() => document.querySelector<HTMLElement>('[data-kit-trouble]')?.focus());
         }
+        if (publish) setPublishing(false);
+        else afterDraw(settle);
     }
     const ask = () => {
         if (!check()) return;
@@ -301,8 +308,9 @@ export function KitEditor({
             <Dialog open={publishing} onOpenChange={(open) => !pending && setPublishing(open)}>
                 <DialogContent
                     onCloseAutoFocus={(event) => {
-                        // After a refusal the notice has the focus, after publishing the button may be gone.
-                        if (document.activeElement !== document.body) event.preventDefault();
+                        if (!goTo.current) return;
+                        event.preventDefault();
+                        settle();
                     }}
                 >
                     <DialogHeader>

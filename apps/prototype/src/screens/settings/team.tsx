@@ -119,7 +119,7 @@ export function TeamConcept({
                                             </div>
                                             <Button
                                                 variant="ghost"
-                                                className="-mr-4"
+                                                className="max-sm:-ml-4 sm:-mr-4"
                                                 aria-label={`Remove ${name}`}
                                                 onClick={() => setEnding({ kind: 'member', of: member })}
                                             >
@@ -154,7 +154,7 @@ export function TeamConcept({
                                         <p className="text-sm">{ROLE_NAMES[invitation.role]}</p>
                                         <Button
                                             variant="ghost"
-                                            className="-mr-4"
+                                            className="max-sm:-ml-4 sm:-mr-4"
                                             aria-label={`Withdraw the invitation for ${invitation.email}`}
                                             onClick={() => setEnding({ kind: 'invitation', of: invitation })}
                                         >

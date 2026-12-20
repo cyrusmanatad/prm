@@ -122,7 +122,7 @@ export function InvoiceRecord({
                         open &&
                         canWrite &&
                         unmatched > 0 && (
-                            <Button variant="ghost" data-match="" className="-mr-4" onClick={onMatch}>
+                            <Button variant="ghost" data-match="" className="max-sm:-ml-4 sm:-mr-4" onClick={onMatch}>
                                 Match a recorded payment
                             </Button>
                         )

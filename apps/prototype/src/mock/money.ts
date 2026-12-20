@@ -192,7 +192,7 @@ export function createMoney(store: Store): MoneyStore {
         createInvoice: (input) =>
             write(
                 () => {
-                    const id = newId('inv');
+                    const id = newId('inv-new');
                     const row: Invoice = {
                         ...input,
                         id,
@@ -222,7 +222,7 @@ export function createMoney(store: Store): MoneyStore {
                     const same = (a: string) =>
                         a.trim().toLowerCase() === input.evidence_reference.trim().toLowerCase();
                     if (state.get().payments.some((row) => same(row.evidence_reference))) return refused(USED);
-                    const id = newId('pay');
+                    const id = newId('pay-new');
                     const row: Payment = {
                         ...input,
                         id,
@@ -254,7 +254,7 @@ export function createMoney(store: Store): MoneyStore {
                 if (row.currency !== draft.currency || room.some((left) => amount > left))
                     return refused('The amount is larger than what is left of the payment or the draft.');
                 const allocation: Allocation = {
-                    id: newId('match'),
+                    id: newId('match-new'),
                     invoice_id: to,
                     recipient_name: draft.recipient_name,
                     amount_minor,

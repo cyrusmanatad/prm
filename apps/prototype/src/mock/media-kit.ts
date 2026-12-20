@@ -221,7 +221,7 @@ export function createMediaKit(store: Store, professional: boolean, volume: Volu
         addImage: (input) =>
             write(
                 () => {
-                    const id = newId('image');
+                    const id = newId('picture');
                     changeImages((images) => [...images, { ...input, id, version: 1, scan_state: 'pending' }]);
                     setTimeout(
                         () =>
@@ -254,7 +254,7 @@ export function createMediaKit(store: Store, professional: boolean, volume: Volu
         createLink: (label) =>
             write(
                 () => {
-                    const id = newId('link');
+                    const id = newId('lead-link');
                     const row = {
                         id,
                         label,

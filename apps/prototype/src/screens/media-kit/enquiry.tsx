@@ -21,7 +21,9 @@ const MESSAGE = 1000;
 export function EnquiryFrame({ children }: { children: ReactNode }) {
     return (
         <div className="mx-auto flex max-w-xl flex-col px-4 pt-5 pb-16 sm:px-6 sm:pt-8">
-            <Wordmark className="text-base [&_svg]:size-7" />
+            <header>
+                <Wordmark className="text-base [&_svg]:size-7" />
+            </header>
             <main id="main" tabIndex={-1} className="mt-8 outline-none sm:mt-12">
                 {children}
             </main>

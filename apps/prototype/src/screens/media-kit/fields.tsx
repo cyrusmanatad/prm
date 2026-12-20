@@ -46,9 +46,7 @@ export function KitFields({
                 onShown={(visible) => setSection('audience', { visible })}
                 wrong={has('audience')}
             >
-                <p className="mb-4 text-sm text-foreground-muted">
-                    You type these in. WeavDash does not check them against a platform, and the page does not say so.
-                </p>
+                <p className="mb-4 text-sm text-foreground-muted">You type these in. WeavDash does not check them.</p>
                 <Rows
                     rows={audience.rows}
                     limit={8}
