@@ -215,6 +215,25 @@ export const ONBOARDING: Record<
     revoked: { label: 'Revoked', variant: 'danger' },
 };
 
+/** The answers of a client and their acceptance, as entries of the thread. */
+function onboardingSteps(
+    { id, submitted_at, accepted_at }: NonNullable<LeadDetail['onboarding']>,
+    href: (page: string) => string,
+): ThreadEntry[] {
+    const step = (name: string, at: string, title: string) => ({
+        id: `${id}-${name}`,
+        at: new Date(at),
+        group: 'change' as const,
+        kind: 'onboarding',
+        title,
+        link: { text: 'Read the answers', href: href(`onboarding/${id}`) },
+    });
+    return [
+        ...(submitted_at ? [step('submitted', submitted_at, 'Onboarding answers received')] : []),
+        ...(accepted_at ? [step('accepted', accepted_at, 'Onboarding answers accepted')] : []),
+    ];
+}
+
 /**
  * Everything that happened, newest first: the entries of the lead, with what other records say about the same
  * relationship. `complete` is false if the server has older entries than it sent.
@@ -256,6 +275,7 @@ export function historyOf(lead: LeadDetail, reminders: Reminder[], now: Date, hr
                       title: 'Onboarding started',
                       link: { text: 'Open onboarding', href: href(`onboarding/${lead.onboarding.id}`) },
                   },
+                  ...onboardingSteps(lead.onboarding, href),
               ]
             : []),
         ...lead.sharing.map(({ brand_name, registered_at }) => ({

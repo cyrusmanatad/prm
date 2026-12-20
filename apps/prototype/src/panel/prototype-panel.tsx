@@ -15,12 +15,19 @@ const LABELS: Record<ViewKey, { title: string; names: Record<string, string> }> 
     state: { title: 'Page', names: { normal: 'Normal', loading: 'Loading', error: 'Error', paused: 'Access ended' } },
     save: { title: 'Next save', names: { works: 'Works', fails: 'Fails', conflict: 'Someone was first' } },
     plan: { title: 'Plan', names: { room: 'Has room', full: 'Is full' } },
+    form: { title: 'Client form', names: { page: '1 One page', steps: '2 Steps' } },
     accent: { title: 'Accent', names: { purple: 'Purple', burgundy: 'Burgundy' } },
 };
-const ORDER: ViewKey[] = ['role', 'nav', 'home', 'data', 'state', 'save', 'plan', 'accent'];
+const ORDER: ViewKey[] = ['role', 'nav', 'home', 'data', 'state', 'save', 'plan', 'form', 'accent'];
 /** A Brand saves nothing yet, and only a Professional has a plan. */
 const offered = (key: ViewKey, experience: Experience) =>
-    key === 'save' ? experience !== 'brand' : key === 'plan' ? experience === 'professional' : true;
+    key === 'form'
+        ? false
+        : key === 'save'
+          ? experience !== 'brand'
+          : key === 'plan'
+            ? experience === 'professional'
+            : true;
 const EXPERIENCE_NAMES = { partner: 'Partner', brand: 'Brand', professional: 'Professional' };
 
 /**
@@ -32,9 +39,12 @@ export function PrototypePanel({
     search,
     onExperience,
     onChange,
+    outside,
 }: {
     experience: Experience;
     search: ViewSearch;
+    /** For a page that someone outside the workspace sees: what it is, its choices, and the way back. */
+    outside?: { name: string; keys: ViewKey[]; back: { /** Follows "Back". */ text: string; href: string } };
     onExperience: (experience: Experience) => void;
     onChange: (change: ViewSearch) => void;
 }) {
@@ -69,18 +79,30 @@ export function PrototypePanel({
                     <strong className="font-semibold">Prototype</strong>
                     <span className="hidden sm:inline">
                         {' '}
-                        with invented data. {EXPERIENCE_NAMES[experience]},{' '}
-                        {LABELS.role.names[view.role]?.toLowerCase()}, {LABELS.nav.names[view.nav]},{' '}
-                        {LABELS.home.names[view.home]}.
+                        with invented data.{' '}
+                        {outside
+                            ? `${outside.name}.`
+                            : `${EXPERIENCE_NAMES[experience]}, ${LABELS.role.names[view.role]?.toLowerCase()}, ${LABELS.nav.names[view.nav]}, ${LABELS.home.names[view.home]}.`}
                     </span>
                 </p>
+                {outside && (
+                    <AppLink
+                        href={outside.back.href}
+                        className="ml-auto flex min-h-control shrink-0 items-center rounded-sm px-2 font-semibold underline underline-offset-4"
+                    >
+                        Back<span className="max-sm:sr-only"> {outside.back.text}</span>
+                    </AppLink>
+                )}
                 <button
                     ref={toggle}
                     type="button"
                     aria-expanded={open}
                     aria-controls={id}
                     onClick={() => setOpen(!open)}
-                    className="ml-auto flex min-h-control shrink-0 items-center gap-1.5 rounded-sm px-2 font-semibold underline-offset-4 hover:underline"
+                    className={cn(
+                        'flex min-h-control shrink-0 items-center gap-1.5 rounded-sm px-2 font-semibold underline-offset-4 hover:underline',
+                        !outside && 'ml-auto',
+                    )}
                 >
                     Change view
                     <ChevronDown
@@ -95,21 +117,28 @@ export function PrototypePanel({
                 className="bg-foreground px-4 pt-1 pb-4 md:absolute md:top-full md:right-0 md:w-104 md:rounded-bl-lg md:shadow-float"
             >
                 <div className="flex flex-col gap-3">
-                    <Choice
-                        title="Experience"
-                        value={experience}
-                        options={EXPERIENCES.map((value) => ({ value, name: EXPERIENCE_NAMES[value] }))}
-                        onChange={(value) => onExperience(value as Experience)}
-                    />
-                    {ORDER.filter((key) => offered(key, experience)).map((key) => (
+                    {!outside && (
                         <Choice
-                            key={key}
-                            title={LABELS[key].title}
-                            value={view[key]}
-                            options={CHOICES[key].map((value) => ({ value, name: LABELS[key].names[value] ?? value }))}
-                            onChange={(value) => onChange({ [key]: value })}
+                            title="Experience"
+                            value={experience}
+                            options={EXPERIENCES.map((value) => ({ value, name: EXPERIENCE_NAMES[value] }))}
+                            onChange={(value) => onExperience(value as Experience)}
                         />
-                    ))}
+                    )}
+                    {ORDER.filter((key) => (outside ? outside.keys.includes(key) : offered(key, experience))).map(
+                        (key) => (
+                            <Choice
+                                key={key}
+                                title={LABELS[key].title}
+                                value={view[key]}
+                                options={CHOICES[key].map((value) => ({
+                                    value,
+                                    name: LABELS[key].names[value] ?? value,
+                                }))}
+                                onChange={(value) => onChange({ [key]: value })}
+                            />
+                        ),
+                    )}
                 </div>
                 <p className="mt-4 text-xs text-background/80">
                     The address keeps this view, so you can share it. The clock stands at Thursday 17 December 2026,

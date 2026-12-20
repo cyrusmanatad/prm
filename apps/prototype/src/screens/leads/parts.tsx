@@ -10,23 +10,26 @@ export function More({
     shown,
     onShow,
     name,
+    step = PAGE_SIZE,
 }: {
     total: number;
     shown: number;
     onShow: (count: number) => void;
     /** What the rows belong to, if there are several lists. */
     name?: string;
+    /** How many rows one answer of the server has. */
+    step?: number;
 }) {
     const button = useRef<HTMLDivElement>(null);
     if (total <= shown) return null;
-    const next = Math.min(PAGE_SIZE, total - shown);
+    const next = Math.min(step, total - shown);
     return (
         <div ref={button} className="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-foreground-muted">
             <Button
                 variant="secondary"
                 onClick={() => {
                     const list = button.current?.parentElement;
-                    onShow(shown + PAGE_SIZE);
+                    onShow(shown + step);
                     afterDraw(() =>
                         list?.querySelectorAll<HTMLElement>('[data-lead]')[shown]?.querySelector('a')?.focus(),
                     );

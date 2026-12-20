@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest';
 import { router } from '../src/app/router';
 
-test('the route table holds the start page, the component page and the application', () => {
+test('the route table holds the start page, the component page, the application and the pages of people outside', () => {
     expect(Object.keys(router.routesByPath).sort()).toEqual([
         '/',
         '/$experience',
         '/$experience/$area',
         '/$experience/$area/$record',
+        '/client/$experience/$request',
         '/components',
     ]);
 });

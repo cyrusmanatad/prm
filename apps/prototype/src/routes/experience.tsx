@@ -1,4 +1,5 @@
 import { createRoute, lazyRouteComponent, notFound, redirect } from '@tanstack/react-router';
+import { areaSearch } from '../app/area-search';
 import { findArea } from '../app/navigation';
 import { isExperience, parseSearch } from '../app/view';
 import { listSearch } from '../screens/leads/model';
@@ -37,7 +38,11 @@ export const areaRoute = createRoute({
     getParentRoute: () => experienceRoute,
     path: '/$area',
     // The filters of a list, so that a filtered list can be shared and returned to.
-    validateSearch: (search: Record<string, unknown>) => ({ ...listSearch(search), ...aboutLead(search) }),
+    validateSearch: (search: Record<string, unknown>) => ({
+        ...listSearch(search),
+        ...areaSearch(search),
+        ...aboutLead(search),
+    }),
     beforeLoad: knownArea,
     component: page,
 });

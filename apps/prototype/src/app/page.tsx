@@ -4,6 +4,7 @@ import { Suspended } from '../screens/suspended';
 import { HomePage } from './home-page';
 import { BrandLeadsPage, LeadsPage } from './leads-page';
 import { SETTINGS } from './navigation';
+import { OnboardingPage } from './onboarding-page';
 import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
 
@@ -47,5 +48,6 @@ export function Page() {
     if (area.id === 'clients' || area.id === 'leads') {
         return experience === 'brand' ? <BrandLeadsPage /> : <LeadsPage />;
     }
+    if (area.id === 'onboarding') return <OnboardingPage />;
     return <NotDesigned key={`${area.id}/${record}`} title={title} holds={holds} back={back} />;
 }

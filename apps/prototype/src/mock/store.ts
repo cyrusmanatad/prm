@@ -1,6 +1,6 @@
 import type { StageValue } from '@weavdash/ui/stage';
 import type { Experience, Volume } from '../app/view';
-import type { Desk, LeadDetail, Outcome, Records, Reminder } from '../screens/leads/types';
+import type { Desk, LeadDetail, LeadInput, Outcome, Records, Reminder } from '../screens/leads/types';
 import { stamp, startRecords } from './leads';
 import { clock } from './workspaces';
 
@@ -13,6 +13,19 @@ export interface Store extends Desk {
     subscribe: (listener: () => void) => () => void;
     /** Prepares trouble for the next write. `onUsed` is called when it has happened. */
     arm: (trouble: Trouble | null, onUsed?: () => void) => void;
+    kernel: Kernel;
+}
+
+/** For the stores of other areas, such as onboarding: they share the clock, the waiting and the prepared trouble. */
+export interface Kernel {
+    write: <Value>(work: () => Outcome<Value>, rival: () => void) => Promise<Outcome<Value>>;
+    now: () => string;
+    newId: (kind: string) => string;
+    /** Changes what another area says about a lead. It is no edit of the lead, so its version stays. */
+    changeLead: (id: string, change: (lead: LeadDetail) => LeadDetail) => void;
+    /** Adds a lead that someone outside sent in, with the sentence of its first entry. Returns its id. */
+    addLead: (input: LeadInput, body: string) => string;
+    isFull: () => boolean;
 }
 
 const REFUSED_DELETE =
@@ -117,7 +130,19 @@ export function createStore(
         }, rival);
     }
 
+    const addLead = (input: LeadInput, body: string) => {
+        const at = now();
+        const id = newId('enquiry');
+        const activities = [{ id: newId('activity'), kind: 'created', body, occurred_at: at }];
+        const rest = { stage: 'lead', version: 1, onboarding: null } as const;
+        set({
+            leads: [{ ...input, ...rest, sharing: [], linked: [], id, updated_at: at, activities }, ...state.leads],
+        });
+        return id;
+    };
+
     return {
+        kernel: { write, now, newId, changeLead, addLead, isFull },
         get: () => state,
         subscribe(listener) {
             listeners.add(listener);

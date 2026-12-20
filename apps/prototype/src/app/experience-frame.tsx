@@ -9,11 +9,13 @@ import { listLeads, listRegistrations, listSearch, parseFilters } from '../scree
 import { stageName } from '../screens/shared/events';
 import { clock, workspaces } from '../mock/workspaces';
 import { AppLink } from './app-link';
+import { areaSearch } from './area-search';
 import { MessageHost } from './message-host';
 import { arriveAt } from './messages';
 import { areasFor, createActions, phoneTabs, SETTINGS } from './navigation';
 import { arriveInTrail } from './trail';
 import { useDesk } from './use-desk';
+import { useRecordName } from './use-areas';
 import { usePlace } from './use-place';
 import { parseSearch, viewHref, type Experience, type ViewSearch } from './view';
 
@@ -32,7 +34,8 @@ export function ExperienceFrame() {
         (brand
             ? registrations.find(({ id }) => id === record)?.display_name
             : records.leads.find(({ id }) => id === record)?.brand_name);
-    const title = name || place.title;
+    const ownName = useRecordName();
+    const title = name || ownName || place.title;
     const { history } = useRouter();
     const filters: Record<string, unknown> = useSearch({ strict: false });
     const navigate = useNavigate();
@@ -41,7 +44,10 @@ export function ExperienceFrame() {
     const change = (next: ViewSearch) => {
         void navigate({
             to: '.',
-            search: { ...parseSearch({ ...search, ...next }), ...(record ? {} : listSearch(filters)) },
+            search: {
+                ...parseSearch({ ...search, ...next }),
+                ...(record ? {} : { ...listSearch(filters), ...areaSearch(filters) }),
+            },
             replace: true,
             resetScroll: false,
         });
