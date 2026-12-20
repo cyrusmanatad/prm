@@ -143,6 +143,7 @@ test('a lead moves with the mouse, also to a stage without a column', async ({ p
     await open(page, '/partner/leads');
     const drag = async (
         id: string,
+        over: string,
         to: () => Promise<{ x: number; y: number; width: number; height: number } | null>,
     ) => {
         const from = (await card(page, id).boundingBox())!;
@@ -151,12 +152,13 @@ test('a lead moves with the mouse, also to a stage without a column', async ({ p
         await page.mouse.move(from.x + 60, from.y + 60, { steps: 4 });
         const target = (await to())!;
         await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
+        await expect(said(page, over)).toBeAttached();
         await page.mouse.up();
     };
-    await drag('fernhollow', () => column(page, 'Active').boundingBox());
+    await drag('fernhollow', 'Fernhollow is over Active.', () => column(page, 'Active').boundingBox());
     await expect(column(page, 'Active').locator('[data-lead="fernhollow"]')).toBeVisible();
     await expect(page, 'a drag is not a click').toHaveURL('/partner/leads');
-    await drag('hushwood-sound', async () => {
+    await drag('hushwood-sound', 'Hushwood Sound is over Lost.', async () => {
         const dock = page.locator('.fixed').getByText('Lost');
         await dock.waitFor();
         return dock.boundingBox();
