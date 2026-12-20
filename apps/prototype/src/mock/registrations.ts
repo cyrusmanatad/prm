@@ -19,6 +19,13 @@ const MORE_PARTNERS = {
 const ALL = { ...PARTNERS, ...MORE_PARTNERS };
 type PartnerId = keyof typeof ALL;
 
+/** The partners behind these leads, for the roster of the Brand. */
+export const PARTNERS_OF = (volume: Volume): { id: string; name: string; since: string }[] =>
+    Object.entries(volume === 'empty' ? {} : volume === 'busy' ? ALL : PARTNERS).map(([id, partner]) => ({
+        id,
+        ...partner,
+    }));
+
 const WINTER = { id: 'winter-tables', title: 'Winter tables' };
 const SUMMARIES = [
     'Looks for tableware for a new dining room. Opens in spring.',
@@ -99,9 +106,9 @@ const NORMAL: Registration[] = [
         'reg-5',
         'Hollinbeck Tea Room',
         'ines-okafor-vale',
-        'pitched',
+        'onboarded',
         '2026-12-04T11:00:00',
-        '2026-12-09T16:20:00',
+        '2026-12-15T16:20:00',
     ),
     registration('reg-6', 'Cobbleyard Wine Bar', 'tomas-rell', 'active', '2026-05-06T10:00:00', '2026-11-12T09:30:00'),
     registration('reg-7', 'Siltmarsh Inn', 'tomas-rell', 'negotiating', '2026-10-01T10:00:00', '2026-11-10T14:00:00'),

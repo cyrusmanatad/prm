@@ -158,10 +158,10 @@ test('a viewer of an empty workspace is not asked to add anything', () => {
 
 test('the partners of a Brand say what they did last, also when that was only a sign-in', () => {
     const home = brandHome('normal', 'owner');
-    home.partners[2] = { ...home.partners[2]!, paused: true, leads_total: null, leads_30d: null, last_active: null };
+    home.partners[3] = { ...home.partners[3]!, paused: true, leads_total: null, leads_30d: null, last_active: null };
     expect(
         brandModel(home, context())
-            .relationships.rows.slice(0, 3)
+            .relationships.rows.slice(1, 4)
             .map(({ event, when }) => [event, when]),
     ).toEqual([
         ['Updated a lead. 7 leads, 2 in the last 30 days', 'Today'],

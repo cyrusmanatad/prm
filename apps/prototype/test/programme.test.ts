@@ -1,0 +1,219 @@
+import { beforeEach, expect, test } from 'vitest';
+import { brandHome } from '../src/mock/brand';
+import { createProgramme, type ProgrammeStore } from '../src/mock/programme';
+import { OWN_BRAND, OWN_PARTNERSHIP, startProgramme } from '../src/mock/programme-data';
+import { createStore } from '../src/mock/store';
+import { startRecords } from '../src/mock/leads';
+import { clock } from '../src/mock/workspaces';
+import { CHOICES } from '../src/app/view';
+import {
+    candidatesOf,
+    contractOf,
+    grantedOf,
+    lateLink,
+    listRoster,
+    meets,
+    partSearch,
+    readinessOf,
+    rewardText,
+    rosterOf,
+    sumOf,
+} from '../src/screens/programme/model';
+
+let desk: ProgrammeStore;
+beforeEach(() => {
+    desk = createProgramme(startProgramme('normal'), { delay: 0 });
+});
+const claim = (id: string) => desk.get().claims.find((row) => row.id === id)!;
+const offer = (id: string) => desk.get().offers.find((row) => row.id === id)!;
+const shared = (source: string) =>
+    desk.get().shared.find((row) => row.source_id === source && row.partnership_id === OWN_PARTNERSHIP)!;
+const full = (id: string) => ({ amount_minor: claim(id).amount_minor, reason: '', confirmed: true });
+const INPUT = { display_name: 'Cindergate', summary: '', share_contact: false, campaign_id: null };
+const CYCLES = { id: 'cindergate-cycles', stage: 'negotiating' as const, contact_name: 'June', contact_email: null };
+
+test('the whole way: share a lead, claim, approve, deliver, and both sides see it', async () => {
+    const ready = () => readinessOf(offer('winter-introductions'), OWN_PARTNERSHIP, desk.get(), clock);
+    expect(ready()).toMatchObject({ ok: false, text: '1 of 2 leads is ready.' });
+    const lead = await desk.shareLead(OWN_PARTNERSHIP, CYCLES, INPUT);
+    expect(ready().ok).toBe(true);
+    const made = await desk.claim(
+        'winter-introductions',
+        OWN_PARTNERSHIP,
+        [shared('pellwick-paper').id, lead.ok ? lead.value : ''],
+        'Both met at the fair.',
+    );
+    const id = made.ok ? made.value : '';
+    const home = () => brandHome('normal', 'owner', desk.get()).awards.filter((row) => row.id === id);
+    expect(home()).toMatchObject([{ state: 'pending', partner_name: 'Mara Linde Studio', lead_count: 2 }]);
+    expect(await desk.approve(id, 1, full(id))).toMatchObject({ ok: true });
+    expect(home()).toMatchObject([{ state: 'approved' }]);
+    expect(await desk.deliver(id, 2, '2026-12-18', '')).toMatchObject({ problem: 'refused' });
+    expect(await desk.deliver(id, 2, '2026-12-17', 'Transfer 7')).toMatchObject({ ok: true });
+    expect(claim(id)).toMatchObject({ state: 'fulfilled', reference: 'Transfer 7', version: 3 });
+    expect(home()).toEqual([]);
+});
+
+test('a refused claim gives its leads back, an open one keeps them', async () => {
+    const eligible = () =>
+        candidatesOf(offer('winter-introductions'), 'tomas-rell', desk.get())
+            .filter((row) => row.eligible)
+            .map((row) => row.lead.id);
+    expect(eligible()).not.toContain('reg-1');
+    await desk.refuse('w1', 1, 'We knew both before.');
+    expect(eligible()).toContain('reg-1');
+    expect(claim('w1')).toMatchObject({ state: 'rejected', decision_reason: 'We knew both before.' });
+    expect(await desk.approve('w1', 2, full('w1')), 'a refusal is final').toMatchObject({ problem: 'conflict' });
+});
+
+test('an approval can be taken back before the delivery, and not after it', async () => {
+    expect((await desk.reopen('w3', 2, 'Wrong lead.')).ok).toBe(true);
+    expect(claim('w3')).toMatchObject({ state: 'pending', decided_at: null, decision_reason: 'Wrong lead.' });
+    expect(await desk.reopen('w8', 3, 'Wrong lead.')).toMatchObject({ ok: false });
+});
+
+test('another amount needs a reason, and a cap holds', async () => {
+    const less = { amount_minor: '10000', reason: '', confirmed: true };
+    expect(await desk.approve('w1', 1, less)).toMatchObject({ problem: 'refused' });
+    expect((await desk.approve('w1', 1, { ...less, reason: 'One lead was new.' })).ok).toBe(true);
+    expect(rewardText(claim('w1'))).toBe('€100');
+    expect(grantedOf(desk.get().claims, 'winter-introductions', 'tomas-rell')).toEqual({ total: 1, partner: 1 });
+    await desk.claim('first-introduction', OWN_PARTNERSHIP, [shared('pellwick-paper').id], '');
+    expect(readinessOf(offer('first-introduction'), OWN_PARTNERSHIP, desk.get(), clock)).toMatchObject({
+        ok: false,
+        text: 'You have claimed it as often as it can be claimed.',
+    });
+});
+
+test('a write with an old version changes nothing, and trouble is used up by one write', async () => {
+    desk.arm('fails');
+    expect(await desk.approve('w1', 1, full('w1'))).toEqual({ ok: false, problem: 'failed' });
+    expect(claim('w1').state).toBe('pending');
+    desk.arm('conflict');
+    expect(await desk.refuse('w1', 1, 'No.')).toEqual({ ok: false, problem: 'conflict' });
+    expect(claim('w1'), 'someone else approved it first').toMatchObject({ state: 'approved', version: 2 });
+});
+
+test('a claim made at the same moment by a colleague is not made twice', async () => {
+    desk.arm('conflict');
+    const outcome = await desk.claim('first-introduction', OWN_PARTNERSHIP, [shared('pellwick-paper').id], '');
+    expect(outcome).toMatchObject({ problem: 'refused' });
+    expect(desk.get().claims.filter((row) => row.offer_id === 'first-introduction')).toHaveLength(1);
+});
+
+test('taking a lead back cancels what waits and keeps what was decided', async () => {
+    const id = shared('pellwick-paper').id;
+    const made = await desk.claim('first-introduction', OWN_PARTNERSHIP, [id], '');
+    await desk.withdraw(id, 1);
+    expect(claim(made.ok ? made.value : '')).toMatchObject({ state: 'cancelled', cancel_reason: 'withdrawn' });
+    const again = await desk.shareLead(OWN_PARTNERSHIP, { ...CYCLES, id: 'pellwick-paper' }, INPUT);
+    expect(again).toEqual({ ok: true, value: id });
+    expect(shared('pellwick-paper').registered_at, 'the first day stays').toBe('2026-10-12T09:00:00');
+});
+
+test('a partnership that ends takes its leads and open claims with it', async () => {
+    await desk.endPartnership('tomas-rell');
+    expect(rosterOf(desk.get(), OWN_BRAND, clock).map(({ id }) => id)).not.toContain('tomas-rell');
+    expect(claim('w1')).toMatchObject({ state: 'cancelled', cancel_reason: 'partnership_ended' });
+    expect(claim('w8').state).toBe('fulfilled');
+    expect(desk.get().campaigns.find(({ id }) => id === 'winter-tables')?.status).toBe('ended');
+    expect(brandHome('normal', 'owner', desk.get()).metrics.leadsRegistered).toBe(11);
+});
+
+test('the shared lead follows the private one, and goes with it', async () => {
+    const leads = createStore(startRecords('partner', 'normal'), { delay: 0 });
+    leads.subscribe(() => desk.follow('linde-studio', leads.get().leads));
+    const lead = () => leads.get().leads.find(({ id }) => id === 'pellwick-paper')!;
+    await leads.move(lead().id, lead().version, 'onboarded');
+    expect(shared('pellwick-paper')).toMatchObject({ stage: 'onboarded', event: 'updated' });
+    await desk.claim('first-introduction', OWN_PARTNERSHIP, [shared('pellwick-paper').id], '');
+    await leads.remove(lead().id, lead().version);
+    expect(shared('pellwick-paper')).toMatchObject({ state: 'withdrawn', withdrawn_reason: 'source_deleted' });
+    expect(desk.get().claims[0]).toMatchObject({ state: 'cancelled', cancel_reason: 'source_deleted' });
+});
+
+test('a lead that is added and shared at once reaches the Brand with its name only', async () => {
+    const leads = createStore(startRecords('partner', 'normal'), { delay: 0 });
+    const input = { contact_name: 'A', contact_email: null, notes: 'Private', value_minor: '1', currency: 'EUR' };
+    await leads.create({ ...input, brand_name: 'Wayfold Inn', next_action_due: null }, OWN_BRAND);
+    desk.follow('linde-studio', leads.get().leads);
+    expect(desk.get().shared[0]).toMatchObject({ display_name: 'Wayfold Inn', summary: '', contact_name: null });
+});
+
+test('setup: a new copy after a refusal, and a payout change that waits for the Brand', async () => {
+    const setup = (id: string) => desk.get().setups.find((row) => row.partnership_id === id)!;
+    await desk.decideContract('juniper-hale', 'juniper-1', 1, { accept: false, reason: 'Page two is missing.' });
+    expect(contractOf(setup('juniper-hale'))).toBe('changes_requested');
+    await desk.uploadContract(OWN_PARTNERSHIP, { name: 'signed.pdf', size: 1000 });
+    expect(contractOf(setup(OWN_PARTNERSHIP))).toBe('submitted');
+    expect(await desk.uploadContract(OWN_PARTNERSHIP, { name: 'b.pdf', size: 1 })).toMatchObject({ ok: false });
+    await desk.choosePayout(OWN_PARTNERSHIP, 'mara-paypal');
+    expect(setup(OWN_PARTNERSHIP).payout_change).toMatchObject({ previous_masked: '•••• 1234' });
+    await desk.confirmPayout(OWN_PARTNERSHIP);
+    expect(setup(OWN_PARTNERSHIP).payout_change).toBeNull();
+    expect(await desk.confirmPayout(OWN_PARTNERSHIP)).toMatchObject({ problem: 'refused' });
+});
+
+test('a brief needs its text and date before it is shared, and is fixed afterwards', async () => {
+    const made = await desk.createCampaign('Summer cups');
+    const id = made.ok ? made.value : '';
+    expect(await desk.shareCampaign(id, 1, 'tomas-rell')).toMatchObject({ problem: 'refused' });
+    await desk.saveBrief(id, 1, 'Six cups.', '2027-05-01');
+    expect((await desk.shareCampaign(id, 2, 'tomas-rell')).ok).toBe(true);
+    expect(await desk.saveBrief(id, 3, 'Seven cups.', '2027-05-01')).toMatchObject({ ok: false });
+});
+
+test('the invented records fit together, and every open claim follows the rule of its offer', () => {
+    for (const volume of CHOICES.data) {
+        const { partnerships, shared: leads, claims, offers, campaigns, setups } = startProgramme(volume);
+        const ids = new Set(partnerships.map(({ id }) => id));
+        expect(ids.size).toBe(partnerships.length);
+        expect(leads.every(({ partnership_id }) => ids.has(partnership_id))).toBe(true);
+        expect(setups.every(({ partnership_id }) => ids.has(partnership_id))).toBe(true);
+        for (const row of claims) {
+            const terms = offers.find(({ id }) => id === row.offer_id)!;
+            expect(terms.audience, row.id).toContain(row.partnership_id);
+            expect(row.leads, row.id).toHaveLength(terms.leads_per_award);
+            for (const { registration_id, stage_at_claim } of row.leads) {
+                const lead = leads.find(({ id }) => id === registration_id)!;
+                expect(lead.partnership_id, row.id).toBe(row.partnership_id);
+                expect(lead.registered_at < row.claimed_at, `${row.id} ${lead.id}`).toBe(true);
+                expect(meets(stage_at_claim, terms.rule_stage), row.id).toBe(true);
+            }
+        }
+        for (const { status, partnership_id } of campaigns) {
+            if (status === 'shared') expect(ids).toContain(partnership_id);
+        }
+    }
+    expect(brandHome('busy', 'owner').metrics.activePartners).toBe(64);
+});
+
+test('the roster is ordered as the server does, and a paused partner has no figures', () => {
+    const rows = rosterOf(startProgramme('busy'), OWN_BRAND, clock);
+    const last = listRoster(rows, { q: '', order: 'last_active' }).at(-1)!;
+    expect(last).toMatchObject({ paused: true, leads_total: null, last_active: null });
+    expect(listRoster(rows, { q: 'linde mara', order: 'name' }).map(({ id }) => id)).toEqual([OWN_PARTNERSHIP]);
+});
+
+test('sums keep currencies apart, and a late link to a campaign is told', () => {
+    const { claims, shared: leads } = startProgramme('normal');
+    expect(sumOf(claims.filter(({ state }) => state === 'fulfilled'))).toEqual({
+        money: [
+            { currency: 'EUR', amount_minor: '7500' },
+            { currency: 'USD', amount_minor: '9000' },
+        ],
+        others: 0,
+    });
+    const lead = leads.find(({ id }) => id === 'reg-3')!;
+    expect(lateLink(lead)).toBe(0);
+    expect(lateLink({ ...lead, campaign: { ...lead.campaign!, linked_at: '2026-12-01T10:00:00' } })).toBe(11);
+});
+
+test('the address keeps only what these screens know', () => {
+    expect(partSearch({ tab: 'rewards', show: 'ended', order: 'name' })).toEqual({
+        tab: 'rewards',
+        show: 'ended',
+        order: 'name',
+    });
+    expect(partSearch({ tab: 'overview', show: 'zebra', order: 'last_active' })).toEqual({});
+});
