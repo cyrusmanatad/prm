@@ -44,7 +44,7 @@ export function ShareLead({
     desk: Desk;
     words: Words;
 }) {
-    const { programme, act, now, href } = desk;
+    const { programme, stop, now, href } = desk;
     const name = lead.brand_name;
     return (
         <>
@@ -78,7 +78,7 @@ export function ShareLead({
                                 }
                                 state={row && <Badge variant="success">Shared</Badge>}
                                 action={
-                                    act && (
+                                    stop && (
                                         <SharingActions
                                             {...{ lead, partnership, desk, words }}
                                             row={row}
@@ -116,7 +116,7 @@ export function SharingActions({
     const [editing, setEditing] = useState(false);
     const [stopping, setStopping] = useState(false);
     const group = useRef<HTMLDivElement>(null);
-    const usable = !partnership.paused;
+    const usable = desk.act && !partnership.paused;
     const focusFirst = (event: Event) => {
         event.preventDefault();
         (group.current?.querySelector('button') ?? document.querySelector<HTMLElement>('#main h1'))?.focus();
@@ -204,7 +204,7 @@ export function StopSharing({
             }
             action="Stop sharing"
             onConfirm={async () => {
-                const outcome = await desk.act!.withdraw(row.id, row.version);
+                const outcome = await desk.stop!.withdraw(row.id, row.version);
                 if (outcome.ok) desk.say(`${brand} no longer sees ${name}.`);
                 return notDone(outcome, 'Still shared');
             }}

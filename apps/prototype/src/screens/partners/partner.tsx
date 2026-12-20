@@ -161,7 +161,7 @@ export function PartnerRecord({
                     </h1>
                     <p className="mt-1 text-foreground-soft">Partner since {fullDate(new Date(partner.accepted_at))}</p>
                 </div>
-                {act && <EndPartnership partner={partner} desk={desk} onEnded={onEnded} />}
+                {desk.stop && <EndPartnership partner={partner} desk={desk} onEnded={onEnded} />}
             </header>
             {partner.paused ? (
                 <Notice kind="paused" title={`The workspace of ${name} is suspended.`}>
@@ -228,7 +228,7 @@ function EndPartnership({ partner, desk, onEnded }: { partner: Partnership; desk
                 }
                 action="End partnership"
                 onConfirm={async () => {
-                    const outcome = await desk.act!.endPartnership(partner.id);
+                    const outcome = await desk.stop!.endPartnership(partner.id);
                     if (!outcome.ok) return notDone(outcome, 'Not ended');
                     ended.current = true;
                     onEnded();

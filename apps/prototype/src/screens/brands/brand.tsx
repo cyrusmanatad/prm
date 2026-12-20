@@ -148,7 +148,7 @@ export function BrandRecord({
                         Connected since {fullDate(new Date(partnership.accepted_at))}
                     </p>
                 </div>
-                {act && <Leave {...{ partnership, brand, desk, words, onEnded }} />}
+                {desk.stop && <Leave {...{ partnership, brand, desk, words, onEnded }} />}
             </header>
             {partnership.paused ? (
                 <>
@@ -231,7 +231,9 @@ function SharedLeads({
                                         .join(' ')}
                                     state={<Stage stage={row.stage} />}
                                     action={
-                                        act && <SharingActions {...{ lead, row, partnership, brand, desk, words }} />
+                                        desk.stop && (
+                                            <SharingActions {...{ lead, row, partnership, brand, desk, words }} />
+                                        )
                                     }
                                 />
                             );
@@ -351,7 +353,7 @@ function Leave({
                 }
                 action="End partnership"
                 onConfirm={async () => {
-                    const outcome = await desk.act!.endPartnership(partnership.id);
+                    const outcome = await desk.stop!.endPartnership(partnership.id);
                     if (!outcome.ok) return notDone(outcome, 'Not ended');
                     ended.current = true;
                     onEnded();

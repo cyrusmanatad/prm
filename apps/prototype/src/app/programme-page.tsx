@@ -40,10 +40,12 @@ export function ProgrammePage() {
     const brand = experience === 'brand';
     const words = wordsFor(experience === 'professional');
     // Sharing, claiming and setup are for owners and admins, on both sides.
-    const manages = place.canWrite && (view.role === 'owner' || view.role === 'admin');
+    const inCharge = roleWrites && (view.role === 'owner' || view.role === 'admin');
+    const manages = inCharge && place.canWrite;
     const desk: Desk = {
         programme,
         act: manages ? programmeStore : null,
+        stop: manages || (inCharge && ended) ? programmeStore : null,
         now: clock,
         href: (page, { lead, ...more } = {}) => withParams(place.href(page, lead ? { lead } : undefined), { ...more }),
         say: (title, text, stays) => showMessage({ kind: 'done', title, text }, { stays }),
@@ -172,7 +174,15 @@ export function ProgrammePage() {
         // The room below lets the last button of a form scroll clear of a message, which floats until it is dismissed.
         <div className="mx-auto max-w-6xl px-4 pt-6 pb-32 sm:px-6 md:pt-8 md:pb-24 lg:px-8">
             {reasons.map((reason) => (
-                <ReadOnlyNote key={reason.title} {...reason} />
+                <ReadOnlyNote
+                    key={reason.title}
+                    {...reason}
+                    text={
+                        reason.paused && desk.stop
+                            ? `${reason.text} You can still stop sharing ${words.many} and end a partnership here.`
+                            : reason.text
+                    }
+                />
             ))}
             {!brand && !reasons.length && !manages && (
                 <ReadOnlyNote
