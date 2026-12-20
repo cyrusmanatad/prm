@@ -47,7 +47,7 @@ const COLUMNS: ColumnDef<Row, unknown>[] = [
     {
         id: 'created',
         header: 'Started',
-        meta: { className: 'text-foreground-muted max-@3xl:hidden @3xl:w-36' },
+        meta: { className: 'text-foreground-muted @max-3xl:hidden @3xl:w-36' },
         cell: ({ row: { original } }) => shortDay(new Date(original.created_at)),
     },
 ];

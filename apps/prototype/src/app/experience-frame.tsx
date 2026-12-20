@@ -61,7 +61,9 @@ export function ExperienceFrame() {
     }, [view.accent]);
 
     const page = `/${experience}/${area.id}`;
-    const path = `${page}/${record ?? ''}/${workspace.id}`;
+    // To edit a record is a page of its own, and the parts of a list are not.
+    const { part } = areaSearch(filters);
+    const path = `${page}/${record ?? ''}/${workspace.id}${record && part ? `/${part}` : ''}`;
     const lastPath = useRef<string>(undefined);
     const lastRecord = useRef<string>(undefined);
     const { href: address, state: entry } = history.location;

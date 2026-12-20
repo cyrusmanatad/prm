@@ -48,7 +48,7 @@ export function AreaState({
     /** What is loading: "requests". */
     many: string;
     /** For a record that does not exist: what it is and the way back. */
-    missing?: { title: string; back: { text: string; href: string } } | false;
+    missing?: { title: string; text?: string; back: { text: string; href: string } } | false;
     children: ReactNode;
 }) {
     const { view } = usePlace();
@@ -97,7 +97,7 @@ export function AreaState({
                     </Button>
                 }
             >
-                It may have been removed, or the address belongs to another workspace.
+                {missing.text ?? 'It may have been removed, or the address belongs to another workspace.'}
             </PageState>
         );
     }

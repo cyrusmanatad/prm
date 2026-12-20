@@ -1,8 +1,10 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useState, useSyncExternalStore } from 'react';
+import { moneyOf } from '../mock/money';
 import { onboardingOf } from '../mock/onboarding';
 import type { Outcome } from '../screens/leads/types';
 import { listSearch } from '../screens/leads/model';
+import { money } from '../screens/shared/format';
 import { areaSearch, type AreaSearch } from './area-search';
 import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
@@ -20,21 +22,33 @@ export function useHeld<State>(store: Readable<State> | null, nothing: State): S
 }
 
 const NO_REQUESTS = { requests: [] };
+const NO_BOOKS = { invoices: [], payments: [] };
 
 /** The stores of onboarding, money and the media kit for the open workspace. A Brand has none. */
 export function useAreas() {
     const { workspace } = usePlace();
     const { store } = useDesk();
     const onboarding = store && onboardingOf(store, workspace.name);
-    return { onboarding, requests: useHeld(onboarding, NO_REQUESTS).requests };
+    const books = store && moneyOf(store);
+    return {
+        onboarding,
+        requests: useHeld(onboarding, NO_REQUESTS).requests,
+        money: books,
+        books: useHeld(books, NO_BOOKS),
+    };
 }
 
 /** What the page of a record is called, for the title and the bar at the top. */
 export function useRecordName(): string | undefined {
     const { area, record } = usePlace();
-    const { requests } = useAreas();
+    const { requests, books } = useAreas();
     if (!record || record === 'new') return undefined;
     if (area.id === 'onboarding') return requests.find(({ id }) => id === record)?.brand_name ?? 'Onboarding request';
+    if (area.id === 'money') {
+        const payment = books.payments.find(({ id }) => id === record);
+        if (payment) return `${money(payment)} received`;
+        return books.invoices.find(({ id }) => id === record)?.recipient_name ?? 'Money';
+    }
     return undefined;
 }
 

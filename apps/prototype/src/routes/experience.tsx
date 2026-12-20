@@ -51,7 +51,7 @@ export const areaRoute = createRoute({
 export const recordRoute = createRoute({
     getParentRoute: () => experienceRoute,
     path: '/$area/$record',
-    validateSearch: aboutLead,
+    validateSearch: (search: Record<string, unknown>) => ({ ...areaSearch(search), ...aboutLead(search) }),
     beforeLoad: knownArea,
     component: page,
 });
