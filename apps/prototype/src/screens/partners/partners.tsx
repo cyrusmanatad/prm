@@ -118,8 +118,8 @@ export function Partners({
                     )
                 }
             >
-                {count(roster.length, 'partner')}
-                {act && open > 0 && `, and ${count(open, 'invitation')} not accepted yet`}.
+                {roster.length > 0 &&
+                    `${count(roster.length, 'partner')}${act && open > 0 ? `, and ${count(open, 'invitation')} not accepted yet` : ''}.`}
             </PageHead>
             {roster.length ? (
                 <>

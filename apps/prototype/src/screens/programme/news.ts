@@ -1,4 +1,4 @@
-import { count, shortDay } from '../shared/format';
+import { shortDay } from '../shared/format';
 import {
     currentSubmission,
     dateText,
@@ -320,4 +320,3 @@ export function eventsOf(programme: Programme, at: Partnership, side: 'brand' | 
 const sorted = (events: PastEvent[]) => events.sort((a, b) => b.at.localeCompare(a.at));
 
 /** "2 to decide, 1 to deliver" */
-export const waitingText = (tasks: Task[]) => (tasks.length ? `${count(tasks.length, 'thing')} to do` : '');

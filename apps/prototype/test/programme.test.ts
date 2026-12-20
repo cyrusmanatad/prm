@@ -19,6 +19,8 @@ import {
     rosterOf,
     sumOf,
 } from '../src/screens/programme/model';
+import { creatorNews, eventsOf, tasksOf } from '../src/screens/programme/news';
+import { checkOffer } from '../src/screens/rewards/offer';
 
 let desk: ProgrammeStore;
 beforeEach(() => {
@@ -216,4 +218,51 @@ test('the address keeps only what these screens know', () => {
         order: 'name',
     });
     expect(partSearch({ tab: 'overview', show: 'zebra', order: 'last_active' })).toEqual({});
+});
+
+test('each side is told what waits for it, and the creator hears of a decision for a week', async () => {
+    const at = () => desk.get().partnerships.find(({ id }) => id === OWN_PARTNERSHIP)!;
+    const tasks = (side: 'brand' | 'creator') => tasksOf(desk.get(), at(), side, clock).map(({ title }) => title);
+    const news = () => creatorNews(desk.get(), 'linde-studio', clock).map(({ text }) => text);
+    expect(tasks('brand')).toEqual([]);
+    expect(tasks('creator')).toEqual(['Sign the contract', 'You can claim €60']);
+    const made = await desk.claim('first-introduction', OWN_PARTNERSHIP, [shared('pellwick-paper').id], '');
+    const id = made.ok ? made.value : '';
+    expect(tasks('brand')).toEqual(['Claims €60']);
+    expect(tasks('creator')).toEqual(['Sign the contract']);
+    await desk.approve(id, 1, full(id));
+    expect(tasks('brand')).toEqual(['€60 is approved, not delivered']);
+    expect(news()).toContain('Brindlecote Ceramics approved your claim for €60. It is not delivered yet.');
+    const later = new Date(clock.getTime() + 8 * 86_400_000);
+    expect(creatorNews(desk.get(), 'linde-studio', later).some((row) => row.id === id)).toBe(false);
+    expect(eventsOf(desk.get(), at(), 'brand').map(({ title }) => title)).toContain('You approved €60');
+    expect(eventsOf(desk.get(), at(), 'creator').map(({ title }) => title)).toContain('You shared Pellwick Paper');
+});
+
+test('a draft offer may have gaps, a shared one may not', () => {
+    const form = {
+        title: 'Tea bowls',
+        type: 'cash' as const,
+        amount: '',
+        currency: 'EUR',
+        reward: '',
+        leads: '1',
+        stage: 'onboarded' as const,
+        campaign: 'none',
+        from: '',
+        until: '',
+        each: '1',
+        total: '10',
+        terms: '',
+        audience: [],
+    };
+    expect(checkOffer(form, false)).toEqual({});
+    expect(Object.keys(checkOffer(form, true)).sort()).toEqual(['amount', 'audience', 'from', 'until']);
+    expect(checkOffer({ ...form, title: ' ', amount: '0', total: '0' }, false)).toMatchObject({
+        title: 'Enter a title.',
+        amount: expect.any(String) as string,
+        total: expect.any(String) as string,
+    });
+    expect(checkOffer({ ...form, each: '5', total: '3' }, false)).toHaveProperty('total');
+    expect(checkOffer({ ...form, from: '2027-02-01', until: '2027-01-01' }, false)).toHaveProperty('until');
 });

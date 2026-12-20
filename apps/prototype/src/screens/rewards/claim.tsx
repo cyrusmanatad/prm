@@ -57,11 +57,11 @@ export function ClaimRecord({ claim, offer, desk }: { claim: Claim; offer: Offer
                     <TextLink href={href(`rewards/${offer.id}`)}>{offer.title}</TextLink>
                 </div>
             </header>
-            <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_20rem]">
                 <div className="min-w-0">
                     <Evidence {...{ claim, offer, name, desk }} />
                 </div>
-                <div className="flex min-w-0 flex-col gap-8 lg:sticky lg:top-32">
+                <div className="flex min-w-0 flex-col gap-8 lg:sticky lg:top-32 lg:row-span-2">
                     <Decision {...{ claim, offer, name, desk }} />
                 </div>
                 <div className="min-w-0 rounded-lg border border-border bg-surface">

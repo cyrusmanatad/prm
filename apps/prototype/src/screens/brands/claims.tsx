@@ -193,7 +193,7 @@ function ClaimSheet({
         >
             <fieldset className="min-w-0">
                 <legend id="claim-leads" tabIndex={-1} className="rounded-sm text-sm font-semibold">
-                    Choose {count(need, 'lead')} that {need === 1 ? 'reaches' : 'reach'} the stage
+                    Choose {ruleText(offer)}
                 </legend>
                 {error && (
                     <p role="alert" className="pt-1 text-sm text-danger">
