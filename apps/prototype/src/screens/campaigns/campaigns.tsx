@@ -18,7 +18,6 @@ import {
     EmptyRow,
     Facts,
     focusOn,
-    notDone,
     PageHead,
     Quiet,
     Row,
@@ -269,23 +268,56 @@ export function CampaignRecord({ campaign, desk }: { campaign: Campaign; desk: D
     );
 }
 
+interface BriefDraft {
+    brief: string;
+    due: string;
+    partnership: string;
+    /** The version that it was typed over, so that an old draft still meets a conflict. */
+    version: number;
+}
+/** What was typed and not saved, by campaign. It is still there after a look at another page. */
+const drafts = new Map<string, BriefDraft>();
+const savedBrief = (campaign: Campaign): BriefDraft => ({
+    brief: campaign.brief,
+    due: campaign.due_date ?? '',
+    partnership: '',
+    version: campaign.version,
+});
+
 function BriefForm({ campaign, desk }: { campaign: Campaign; desk: Desk }) {
     const { programme, act } = desk;
-    const [brief, setBrief] = useState(campaign.brief);
-    const [due, setDue] = useState(campaign.due_date ?? '');
-    const [partnership, setPartnership] = useState('');
-    const [version, setVersion] = useState(campaign.version);
+    const [draft, setDraft] = useState(() => drafts.get(campaign.id) ?? savedBrief(campaign));
+    const { brief, due, partnership, version } = draft;
+    const [kept, setKept] = useState(() => drafts.has(campaign.id));
+    const change = (next: Partial<BriefDraft>) => {
+        const all = { ...draft, ...next };
+        setDraft(all);
+        setErrors({});
+        drafts.set(campaign.id, all);
+    };
+    /** What is on the page is saved now, as the next version. */
+    const isSaved = () => {
+        drafts.delete(campaign.id);
+        setDraft((now) => ({ ...now, version: version + 1 }));
+        setKept(false);
+        setTheirs(null);
+    };
     const [theirs, setTheirs] = useState<{ brief: string; due: string } | null>(null);
     const [errors, setErrors] = useState<{ brief?: string; due?: string; partner?: string }>({});
     const [sharing, setSharing] = useState(false);
-    const save = useSave();
+    const toTitle = () => document.querySelector<HTMLElement>('#main h1')?.focus();
+    const save = useSave(() => {
+        desk.warn('Not saved', 'Someone else shared the brief first. You see the latest state now.');
+        drafts.delete(campaign.id);
+        toTitle();
+    });
     const partners = programme.partnerships
         .filter((row) => row.brand_id === campaign.brand_id && !row.professional && !row.paused)
         .sort((a, b) => a.creator_name.localeCompare(b.creator_name));
     const name = partners.find(({ id }) => id === partnership)?.creator_name ?? '';
     // The latest version arrives with the conflict. The next save means that one, so it is shown beside the own text.
     if (save.problem?.kind === 'conflict' && version !== campaign.version) {
-        setVersion(campaign.version);
+        setDraft({ ...draft, version: campaign.version });
         setTheirs({ brief: campaign.brief, due: campaign.due_date ?? '' });
     }
 
@@ -293,7 +325,7 @@ function BriefForm({ campaign, desk }: { campaign: Campaign; desk: Desk }) {
         const found = {
             ...(!brief.trim() && { brief: 'Write the brief first.' }),
             ...(!due && { due: 'Choose the day by which it is due.' }),
-            ...(!partnership && { partner: 'Choose who gets it.' }),
+            ...(!name && { partner: 'Choose who gets it.' }),
         };
         setErrors(found);
         const first = Object.keys(found)[0];
@@ -310,14 +342,31 @@ function BriefForm({ campaign, desk }: { campaign: Campaign; desk: Desk }) {
                 void save.run(
                     () => act!.saveBrief(campaign.id, version, brief, due || null),
                     () => {
-                        setVersion(version + 1);
-                        setTheirs(null);
+                        isSaved();
                         desk.say('Draft saved.');
                     },
                 );
             }}
         >
             <SaveState {...save} />
+            {kept && (
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md bg-sunken/70 px-4 py-3 text-sm">
+                    <p className="min-w-0 flex-1 basis-56">This is what you typed before. It is not saved yet.</p>
+                    <Button
+                        variant="secondary"
+                        onClick={() => {
+                            drafts.delete(campaign.id);
+                            setDraft(savedBrief(campaign));
+                            setKept(false);
+                            setTheirs(null);
+                            setErrors({});
+                            afterDraw(() => focusOn('brief-brief'));
+                        }}
+                    >
+                        Use the saved brief
+                    </Button>
+                </div>
+            )}
             {theirs && theirs.brief !== brief && (
                 <div className="rounded-md bg-warning-soft px-4 py-3 text-sm">
                     <p className="font-semibold">The brief that is saved now</p>
@@ -334,10 +383,7 @@ function BriefForm({ campaign, desk }: { campaign: Campaign; desk: Desk }) {
                     className="min-h-48"
                     maxLength={8000}
                     value={brief}
-                    onChange={(event) => {
-                        setBrief(event.target.value);
-                        setErrors({});
-                    }}
+                    onChange={(event) => change({ brief: event.target.value })}
                 />
             </Field>
             <Field
@@ -347,14 +393,7 @@ function BriefForm({ campaign, desk }: { campaign: Campaign; desk: Desk }) {
                 hint={theirs && theirs.due !== due ? `Saved by someone else: ${theirs.due || 'no date'}` : undefined}
                 className="sm:max-w-56"
             >
-                <Input
-                    type="date"
-                    value={due}
-                    onChange={(event) => {
-                        setDue(event.target.value);
-                        setErrors({});
-                    }}
-                />
+                <Input type="date" value={due} onChange={(event) => change({ due: event.target.value })} />
             </Field>
             <div>
                 <Button type="submit" variant="secondary" pending={save.pending}>
@@ -369,10 +408,7 @@ function BriefForm({ campaign, desk }: { campaign: Campaign; desk: Desk }) {
                             <Select
                                 placeholder="Choose a partner"
                                 value={partnership}
-                                onValueChange={(value) => {
-                                    setPartnership(value);
-                                    setErrors({});
-                                }}
+                                onValueChange={(value) => change({ partnership: value })}
                             >
                                 {partners.map((row) => (
                                     <SelectItem key={row.id} value={row.id}>
@@ -400,18 +436,24 @@ function BriefForm({ campaign, desk }: { campaign: Campaign; desk: Desk }) {
                 title={`Share “${campaign.title}” with ${name}?`}
                 description={`${name} can read the brief and the due date. Neither can be changed after that, and a brief goes to one partner only.`}
                 action="Share brief"
-                onConfirm={async () => {
-                    const saved = await act!.saveBrief(campaign.id, version, brief, due);
-                    if (!saved.ok) return notDone(saved, 'Not shared');
-                    setVersion(version + 1);
-                    const outcome = await act!.shareCampaign(campaign.id, version + 1, partnership);
-                    if (outcome.ok) desk.say(`The brief is shared with ${name}.`);
-                    return notDone(outcome, 'Not shared');
-                }}
+                onConfirm={() =>
+                    save.ask(
+                        async () => {
+                            const saved = await act!.saveBrief(campaign.id, version, brief, due);
+                            if (!saved.ok) return saved;
+                            isSaved();
+                            const outcome = await act!.shareCampaign(campaign.id, version + 1, partnership);
+                            if (outcome.ok) desk.say(`The brief is shared with ${name}.`);
+                            return outcome;
+                        },
+                        'Not shared',
+                        'share it again',
+                    )
+                }
                 onCloseAutoFocus={(event) => {
-                    if (document.querySelector('[data-share]')) return;
+                    if (save.toNotice(event) || document.querySelector('[data-share]')) return;
                     event.preventDefault();
-                    document.querySelector<HTMLElement>('#main h1')?.focus();
+                    toTitle();
                 }}
             />
         </form>

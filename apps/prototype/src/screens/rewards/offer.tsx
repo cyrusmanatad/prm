@@ -16,9 +16,13 @@ import { count } from '../shared/format';
 import type { Desk } from '../programme/desk';
 import {
     candidatesOf,
+    capText,
+    dateText,
     datesText,
+    givenText,
     grantedOf,
     holds,
+    isoDay,
     offerState,
     rewardText,
     RULE_STAGES,
@@ -90,8 +94,8 @@ export function OfferRecord({ offer, desk }: { offer: Offer; desk: Desk }) {
                                     <TextLink href={href(`campaigns/${campaign.id}`)}>{campaign.title}</TextLink>
                                 ),
                             ],
-                            ['For each partner', `${offer.cap_per_partner} at most`],
-                            ['For all partners together', `${offer.cap_total} at most`],
+                            ['For each partner', capText(offer.cap_per_partner)],
+                            ['For all partners together', capText(offer.cap_total)],
                         ]}
                     />
                     {offer.terms && (
@@ -166,7 +170,7 @@ function Audience({ offer, desk: { programme, href } }: { offer: Offer; desk: De
                                 ? `${count(ready, 'lead fits', 'leads fit')}, ${offer.leads_per_award} needed for ${open ? 'another' : 'a'} claim`
                                 : undefined
                         }
-                        when={`${given} of ${offer.cap_per_partner} given`}
+                        when={givenText(given, offer.cap_per_partner)}
                     />
                 );
             })}
@@ -202,8 +206,8 @@ const formOf = (offer: Offer | null): Form => ({
     campaign: offer?.campaign_id ?? NONE,
     from: offer?.starts_on ?? '',
     until: offer?.ends_on ?? '',
-    each: String(offer?.cap_per_partner ?? 1),
-    total: String(offer?.cap_total ?? 10),
+    each: String(offer?.cap_per_partner ?? ''),
+    total: String(offer?.cap_total ?? ''),
     terms: offer?.terms ?? '',
     audience: offer?.audience ?? [],
 });
@@ -223,8 +227,8 @@ const termsOf = (form: Form): OfferTerms => {
         campaign_id: form.campaign === NONE ? null : form.campaign,
         starts_on: form.from || null,
         ends_on: form.until || null,
-        cap_per_partner: Number(form.each) || 1,
-        cap_total: Number(form.total) || 1,
+        cap_per_partner: Number(form.each) || null,
+        cap_total: Number(form.total) || null,
         audience: form.audience,
     };
 };
@@ -240,25 +244,53 @@ const ORDER: (keyof Form)[] = [
     'until',
     'each',
     'total',
+    'terms',
     'audience',
 ];
 const whole = (value: string, most: number) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= most;
 
-/** A draft only needs a title and numbers that make sense. To share it, nothing may be missing. */
-export function checkOffer(form: Form, share: boolean): Errors {
+/** The terms in words, to show where two versions differ. */
+const termsText = (terms: OfferTerms, { campaigns, partnerships }: Programme): [string, string][] => [
+    ['Title', terms.title],
+    ['What they get', rewardText(terms)],
+    ['For', ruleText(terms)],
+    ['Campaign', campaigns.find(({ id }) => id === terms.campaign_id)?.title ?? 'None'],
+    ['Claims from', terms.starts_on ? dateText(terms.starts_on) : 'No day yet'],
+    ['Claims until', terms.ends_on ? dateText(terms.ends_on) : 'No day yet'],
+    ['Most for one partner', capText(terms.cap_per_partner)],
+    ['Most for all together', capText(terms.cap_total)],
+    ['Terms', terms.terms || 'None'],
+    [
+        'Who can claim it',
+        partnerships
+            .filter(({ id }) => terms.audience.includes(id))
+            .map(({ creator_name }) => creator_name)
+            .sort()
+            .join(', ') || 'Nobody yet',
+    ],
+];
+
+/**
+ * A draft only needs a title and numbers that make sense. To share it, nothing may be missing but the limits, which
+ * are a choice. `today` is a date without a time.
+ */
+export function checkOffer(form: Form, share: boolean, today: string): Errors {
     const errors: Errors = {};
     if (!form.title.trim()) errors.title = 'Enter a title.';
     if (form.type === 'cash' && (share || form.amount) && !Number(toMinor(form.amount, form.currency)))
         errors.amount = 'Enter an amount above zero, such as 150.';
     if (!whole(form.leads, 20)) errors.leads = 'Enter a number from 1 to 20.';
-    if (!whole(form.each, 1000)) errors.each = 'Enter a whole number from 1.';
-    if (!whole(form.total, 10_000)) errors.total = 'Enter a whole number from 1.';
-    else if (Number(form.total) < Number(form.each)) errors.total = 'This is fewer than one partner can get.';
+    if (form.each && !whole(form.each, 10_000)) errors.each = 'Enter a number from 1 to 10,000, or nothing.';
+    if (form.total && !whole(form.total, 100_000)) errors.total = 'Enter a number from 1 to 100,000, or nothing.';
+    else if (form.total && Number(form.total) < Number(form.each))
+        errors.total = 'This is fewer than one partner can get.';
     if (form.from && form.until && form.until < form.from) errors.until = 'This is before the first day.';
     if (!share) return errors;
     if (form.type !== 'cash' && !form.reward.trim()) errors.reward = 'Say what they get.';
     if (!form.from) errors.from = 'Choose the first day.';
     if (!form.until) errors.until = 'Choose the last day.';
+    else if (form.until < today) errors.until = 'Choose today or a later day.';
+    if (!form.terms.trim()) errors.terms = 'Write the terms. Partners rely on them.';
     if (form.campaign === NONE && !form.audience.length) errors.audience = 'Choose at least one partner.';
     return errors;
 }
@@ -276,7 +308,12 @@ export function OfferForm({ offer, desk, brand }: { offer: Offer | null; desk: D
     const [version, setVersion] = useState(offer?.version ?? 0);
     const [errors, setErrors] = useState<Errors>({});
     const [sharing, setSharing] = useState(false);
-    const save = useSave();
+    const [theirs, setTheirs] = useState<Offer | null>(null);
+    const toTitle = () => document.querySelector<HTMLElement>('#main h1')?.focus();
+    const save = useSave(() => {
+        desk.warn('Not saved', 'Someone else shared the offer first. You see the latest state now.');
+        toTitle();
+    });
     const id = (name: keyof Form) => `${prefix}-${name}`;
     const change = (next: Partial<Form>) => {
         setForm((now) => ({ ...now, ...next }));
@@ -298,7 +335,7 @@ export function OfferForm({ offer, desk, brand }: { offer: Offer | null; desk: D
     const terms = termsOf(form);
 
     function check(share: boolean) {
-        const found = checkOffer(form, share);
+        const found = checkOffer(form, share, isoDay(desk.now));
         setErrors(found);
         const first = ORDER.find((name) => found[name]);
         if (first) afterDraw(() => focusOn(id(first)));
@@ -311,12 +348,20 @@ export function OfferForm({ offer, desk, brand }: { offer: Offer | null; desk: D
             (made) => {
                 desk.say('Draft saved.', 'Nobody sees it until you share it.', !offer);
                 if (typeof made === 'string') desk.go(href(`rewards/${made}`), true);
-                else setVersion(version + 1);
+                else {
+                    setVersion(version + 1);
+                    setTheirs(null);
+                }
             },
         );
     }
-    // After a conflict the next save means the latest version. The notice says that someone else was first.
-    if (offer && save.problem?.kind === 'conflict' && version !== offer.version) setVersion(offer.version);
+    // After a conflict the next save means the latest version, so what differs in it is shown beside the own text.
+    if (offer && save.problem?.kind === 'conflict' && version !== offer.version) {
+        setVersion(offer.version);
+        setTheirs(offer);
+    }
+    const own = new Map(termsText({ ...terms, audience: receiver ? [receiver.id] : terms.audience }, programme));
+    const differs = theirs ? termsText(theirs, programme).filter(([name, text]) => own.get(name) !== text) : [];
 
     const readers = receiver ? [receiver] : partners.filter((row) => form.audience.includes(row.id));
     return (
@@ -330,6 +375,12 @@ export function OfferForm({ offer, desk, brand }: { offer: Offer | null; desk: D
         >
             <div className="flex min-w-0 flex-col gap-6 rounded-lg border border-border bg-surface p-5 sm:p-6">
                 <SaveState {...save} />
+                {differs.length > 0 && (
+                    <section aria-label="The version of someone else" className="rounded-md bg-warning-soft px-4 py-3">
+                        <p className="mb-2 text-sm font-semibold">Saved by someone else, where it differs from yours</p>
+                        <Facts rows={differs} />
+                    </section>
+                )}
                 <Field id={id('title')} label="Title" required error={errors.title} hint="Partners read it first.">
                     <Input maxLength={160} autoComplete="off" {...text('title')} />
                 </Field>
@@ -412,14 +463,29 @@ export function OfferForm({ offer, desk, brand }: { offer: Offer | null; desk: D
                     <Field id={id('until')} label="Claims until" error={errors.until}>
                         <Input type="date" {...text('until')} />
                     </Field>
-                    <Field id={id('each')} label="Most for one partner" error={errors.each}>
+                    <Field
+                        id={id('each')}
+                        label="Most for one partner"
+                        hint="Empty means no limit."
+                        error={errors.each}
+                    >
                         <Input inputMode="numeric" autoComplete="off" {...text('each')} />
                     </Field>
-                    <Field id={id('total')} label="Most for all together" error={errors.total}>
+                    <Field
+                        id={id('total')}
+                        label="Most for all together"
+                        hint="Empty means no limit. Partners do not see this."
+                        error={errors.total}
+                    >
                         <Input inputMode="numeric" autoComplete="off" {...text('total')} />
                     </Field>
                 </div>
-                <Field label="Terms" hint="What else a partner should know, in your own words.">
+                <Field
+                    id={id('terms')}
+                    label="Terms"
+                    hint="What a partner should know, in your own words. Needed before you share it."
+                    error={errors.terms}
+                >
                     <Textarea maxLength={4000} {...text('terms')} />
                 </Field>
                 <fieldset className="min-w-0">
@@ -466,8 +532,10 @@ export function OfferForm({ offer, desk, brand }: { offer: Offer | null; desk: D
                 <p className="mt-2 font-semibold wrap-anywhere">{rewardText(terms)}</p>
                 <p className="text-sm">
                     For {ruleText(terms)}
-                    {campaign && `, from the campaign “${campaign.title}”`}. {datesText(terms)}. At most{' '}
-                    {form.each || '1'} for each partner.
+                    {campaign && `, from the campaign “${campaign.title}”`}. {datesText(terms)}.{' '}
+                    {terms.cap_per_partner
+                        ? `At most ${terms.cap_per_partner} for each partner.`
+                        : 'No limit for each partner.'}
                 </p>
                 <Quiet className="mt-3">You approve every claim. Once it is shared, the terms are fixed.</Quiet>
                 <div className="mt-5 flex flex-wrap gap-2">
@@ -503,19 +571,29 @@ export function OfferForm({ offer, desk, brand }: { offer: Offer | null; desk: D
                         readers.length > 4 ? ` and ${readers.length - 4} more` : ''
                     } can read it and claim ${lower(rewardText(terms))}. The terms cannot change after that. You still approve every claim.`}
                     action="Share offer"
-                    onConfirm={async () => {
-                        const saved = await act!.saveOffer(offer.id, version, terms);
-                        if (!saved.ok) return notDone(saved, 'Not shared');
-                        setVersion(version + 1);
-                        const outcome = await act!.shareOffer(offer.id, version + 1);
-                        if (outcome.ok)
-                            desk.say(`“${terms.title}” is shared.`, 'Partners can claim it on the days you chose.');
-                        return notDone(outcome, 'Not shared');
-                    }}
+                    onConfirm={() =>
+                        save.ask(
+                            async () => {
+                                const saved = await act!.saveOffer(offer.id, version, terms);
+                                if (!saved.ok) return saved;
+                                setVersion(version + 1);
+                                setTheirs(null);
+                                const outcome = await act!.shareOffer(offer.id, version + 1);
+                                if (outcome.ok)
+                                    desk.say(
+                                        `“${terms.title}” is shared.`,
+                                        'Partners can claim it on the days you chose.',
+                                    );
+                                return outcome;
+                            },
+                            'Not shared',
+                            'share it again',
+                        )
+                    }
                     onCloseAutoFocus={(event) => {
-                        if (document.querySelector('[data-share]')) return;
+                        if (save.toNotice(event) || document.querySelector('[data-share]')) return;
                         event.preventDefault();
-                        document.querySelector<HTMLElement>('#main h1')?.focus();
+                        toTitle();
                     }}
                 />
             )}

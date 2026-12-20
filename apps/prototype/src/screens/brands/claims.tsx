@@ -15,7 +15,9 @@ import {
     CLAIM_STATES,
     dateText,
     datesText,
+    givenText,
     grantedOf,
+    holds,
     offerState,
     onDay,
     readinessOf,
@@ -84,6 +86,7 @@ function OfferCard({
     const [claiming, setClaiming] = useState(false);
     const round = useRound(claiming);
     const title = useId();
+    const key = `${partnership.id}/${offer.id}`;
     const { text, ok } = readinessOf(offer, partnership.id, programme, now);
     const state = offerState(offer, now);
     const campaign = programme.campaigns.find(({ id }) => id === offer.campaign_id);
@@ -111,18 +114,23 @@ function OfferCard({
                     <p className={cn('mt-2 text-sm font-medium', ok && 'text-success')}>{text}</p>
                 </div>
                 {act && ok && (
-                    <Button onClick={() => setClaiming(true)} aria-label={`Claim ${lower(rewardText(offer))}`}>
+                    <Button
+                        data-start={offer.id}
+                        onClick={() => setClaiming(true)}
+                        aria-label={`Claim ${lower(rewardText(offer))}`}
+                    >
                         Claim
                     </Button>
                 )}
             </div>
             {offer.terms && <p className="mt-3 max-w-prose text-sm wrap-anywhere whitespace-pre-line">{offer.terms}</p>}
             <p className="mt-3 text-sm text-foreground-muted">
-                Claims accepted {datesText(offer)}. {given} of {offer.cap_per_partner} given to you.
+                Claims accepted {datesText(offer)}. {givenText(given, offer.cap_per_partner)} to you.
             </p>
             {act && (ok || claiming) && (
                 <ClaimSheet
-                    key={round}
+                    key={`${round}-${key}`}
+                    draftKey={key}
                     {...{ offer, partnership, brand, desk }}
                     open={claiming}
                     onOpenChange={setClaiming}
@@ -132,6 +140,9 @@ function OfferCard({
     );
 }
 
+/** What was chosen and typed and not sent. It is still there when the form opens again. */
+const drafts = new Map<string, { chosen: string[]; note: string }>();
+
 /** Chooses the leads that support a claim. Those that do not fit are shown with the reason. */
 function ClaimSheet({
     offer,
@@ -140,7 +151,9 @@ function ClaimSheet({
     desk,
     open,
     onOpenChange,
+    draftKey,
 }: {
+    draftKey: string;
     offer: Offer;
     partnership: Partnership;
     brand: string;
@@ -152,13 +165,41 @@ function ClaimSheet({
     const { candidates } = readinessOf(offer, partnership.id, desk.programme, desk.now);
     const fitting = candidates.filter(({ eligible }) => eligible);
     const others = candidates.filter(({ eligible }) => !eligible);
-    const [chosen, setChosen] = useState<string[]>(() =>
-        fitting.length === need ? fitting.map(({ lead }) => lead.id) : [],
+    const [draft, setDraft] = useState(
+        () =>
+            drafts.get(draftKey) ?? {
+                chosen: fitting.length === need ? fitting.map(({ lead }) => lead.id) : [],
+                note: '',
+            },
     );
-    const [note, setNote] = useState('');
+    const { chosen, note } = draft;
+    const change = (next: Partial<typeof draft>) => {
+        const all = { ...draft, ...next };
+        setDraft(all);
+        drafts.set(draftKey, all);
+    };
     const [error, setError] = useState('');
-    const save = useSave();
+    const sending = useSave();
     const made = useRef('');
+    // Someone else in the workspace can be faster. Their claim is what matters then, not why this one was refused.
+    const theirs =
+        sending.problem &&
+        desk.programme.claims.find(
+            (claim) =>
+                claim.offer_id === offer.id &&
+                holds(claim) &&
+                claim.leads.some(({ registration_id }) => chosen.includes(registration_id)),
+        );
+    const save = theirs
+        ? {
+              ...sending,
+              problem: {
+                  kind: 'conflict' as const,
+                  title: 'Someone else in your workspace has claimed this already',
+                  text: `${brand} has that claim for ${lower(rewardText(theirs))}. Yours was not sent. Close this to see it.`,
+              },
+          }
+        : sending;
     const reward = lower(rewardText(offer));
     // Someone else can use a lead meanwhile. It then no longer counts as chosen.
     const valid = chosen.filter((id) => fitting.some(({ lead }) => lead.id === id));
@@ -169,6 +210,7 @@ function ClaimSheet({
             title={`Claim ${reward}`}
             description={`${offer.title}, from ${brand}`}
             submit="Send claim"
+            over={Boolean(theirs)}
             onSubmit={() => {
                 if (valid.length !== need) {
                     setError(`Choose ${count(need, 'lead')}. You have chosen ${valid.length}.`);
@@ -179,16 +221,26 @@ function ClaimSheet({
                     () => desk.act!.claim(offer.id, partnership.id, valid, note),
                     (id) => {
                         made.current = id;
+                        drafts.delete(draftKey);
                         desk.say(`${brand} has your claim for ${reward}.`, 'You see the decision here and on Home.');
                         onOpenChange(false);
                     },
                 );
             }}
             onCloseAutoFocus={(event) => {
-                if (!made.current) return;
-                // "Claim" can be gone now. The new claim stands in the list above.
+                const claim = made.current || theirs?.id;
+                if (theirs) drafts.delete(draftKey);
+                // "Claim" can be gone now. The claim stands in the list above.
                 event.preventDefault();
-                afterDraw(() => document.querySelector<HTMLElement>(`[data-claim="${made.current}"] h4`)?.focus());
+                afterDraw(() =>
+                    document
+                        .querySelector<HTMLElement>(
+                            claim
+                                ? `[data-claim="${claim}"] h4`
+                                : `[data-start="${offer.id}"], [data-offer="${offer.id}"] h4`,
+                        )
+                        ?.focus(),
+                );
             }}
         >
             <fieldset className="min-w-0">
@@ -208,7 +260,10 @@ function ClaimSheet({
                                 checked={valid.includes(lead.id)}
                                 onCheckedChange={(on) => {
                                     setError('');
-                                    setChosen(on === true ? [...valid, lead.id] : valid.filter((id) => id !== lead.id));
+                                    change({
+                                        chosen:
+                                            on === true ? [...valid, lead.id] : valid.filter((id) => id !== lead.id),
+                                    });
                                 }}
                             />
                             <label
@@ -236,7 +291,7 @@ function ClaimSheet({
                 )}
             </fieldset>
             <Field label={`Note for ${brand}`} hint="What helps them decide, such as how you introduced them.">
-                <Textarea maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
+                <Textarea maxLength={1000} value={note} onChange={(event) => change({ note: event.target.value })} />
             </Field>
             <p className="text-sm text-foreground-muted">
                 You cannot change a claim after you send it. {brand} decides, and delivers the reward outside WeavDash.

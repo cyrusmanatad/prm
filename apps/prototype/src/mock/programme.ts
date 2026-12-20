@@ -1,6 +1,14 @@
 import type { Volume } from '../app/view';
 import type { LeadDetail, Outcome } from '../screens/leads/types';
-import { candidatesOf, currentSubmission, grantedOf, holds, isOpen, isoDay } from '../screens/programme/model';
+import {
+    candidatesOf,
+    capReached,
+    currentSubmission,
+    grantedOf,
+    holds,
+    isOpen,
+    isoDay,
+} from '../screens/programme/model';
 import type { Claim, Offer, OfferTerms, Programme, ProgrammeDesk, Setup, SharedLead } from '../screens/programme/types';
 import { stamp } from './leads';
 import { OWN_BRAND, startProgramme } from './programme-data';
@@ -137,13 +145,11 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
         return before?.id === campaign.id ? before : { id: campaign.id, title: campaign.title, linked_at: now() };
     };
 
-    function approve(claim: Claim, { amount_minor, reason, confirmed }: Parameters<ProgrammeDesk['approve']>[2]) {
+    function approve(claim: Claim, { amount_minor, reason }: Parameters<ProgrammeDesk['approve']>[2]) {
         const offer = find('offers', claim.offer_id)!;
         if (claim.state !== 'pending') return stale;
-        const counts = grantedOf(state.claims, offer.id, claim.partnership_id);
-        if (counts.partner >= offer.cap_per_partner || counts.total >= offer.cap_total)
+        if (capReached(state.claims, offer, claim.partnership_id))
             return refuse('Approving this award would exceed a cap on this incentive.');
-        if (offer.campaign_id && !confirmed) return refuse('Confirm that the leads came from this campaign.');
         if (amount_minor !== offer.amount_minor && !reason.trim())
             return refuse('Say why the amount is different from the offer.');
         change('claims', claim.id, {
@@ -165,7 +171,7 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
               )
             : terms.audience,
     });
-    const otherTerms = (offer: Offer) => change('offers', offer.id, { cap_total: offer.cap_total + 5 });
+    const otherTerms = (offer: Offer) => change('offers', offer.id, { cap_total: (offer.cap_total ?? 0) + 5 });
 
     return {
         get: () => state,
@@ -308,7 +314,19 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
                 'offers',
                 id,
                 version,
-                (row) => (row.state === 'draft' ? change('offers', id, { state: 'shared', shared_at: now() }) : stale),
+                (row) => {
+                    if (row.state !== 'draft') return stale;
+                    const gaps =
+                        !row.terms ||
+                        !row.starts_on ||
+                        !row.ends_on ||
+                        row.ends_on < isoDay(clock) ||
+                        !(row.reward_type === 'cash' ? row.amount_minor : row.reward_text) ||
+                        !row.audience.length;
+                    if (gaps) return refuse('Complete the offer before you share it. It must end today or later.');
+                    change('offers', id, { state: 'shared', shared_at: now() });
+                    return done;
+                },
                 otherTerms,
             ),
         endOffer: (id, version) =>
@@ -326,7 +344,7 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
                 id,
                 version,
                 (claim) => approve(claim, decision),
-                (claim) => approve(claim, { amount_minor: claim.amount_minor, reason: '', confirmed: true }),
+                (claim) => approve(claim, { amount_minor: claim.amount_minor, reason: '' }),
             ),
         refuse: (id, version, reason) =>
             on(
@@ -338,7 +356,7 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
                     change('claims', id, { state: 'rejected', decision_reason: reason, decided_at: now() });
                     return done;
                 },
-                (claim) => approve(claim, { amount_minor: claim.amount_minor, reason: '', confirmed: true }),
+                (claim) => approve(claim, { amount_minor: claim.amount_minor, reason: '' }),
             ),
         reopen: (id, version, reason) =>
             on(
@@ -550,8 +568,10 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
                             'One of these leads already supports an award for this incentive. Choose another lead.',
                         );
                     if (
-                        taken.filter((row) => row.partnership_id === partnership_id).length >= offer.cap_per_partner ||
-                        grantedOf(state.claims, offer_id).total >= offer.cap_total
+                        (offer.cap_per_partner !== null &&
+                            taken.filter((row) => row.partnership_id === partnership_id).length >=
+                                offer.cap_per_partner) ||
+                        (offer.cap_total !== null && grantedOf(state.claims, offer_id).total >= offer.cap_total)
                     )
                         return refuse('No more awards are available for you on this incentive.');
                     const eligible = candidatesOf(offer, partnership_id, state).filter((row) => row.eligible);

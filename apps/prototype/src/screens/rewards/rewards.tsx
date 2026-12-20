@@ -5,7 +5,16 @@ import { Plus } from 'lucide-react';
 import { AppLink } from '../../app/app-link';
 import { count, moneyList, opening, shortDay } from '../shared/format';
 import type { Desk } from '../programme/desk';
-import { CLAIM_STATES, dateText, grantedOf, offerState, rewardText, ruleText, sumOf } from '../programme/model';
+import {
+    CLAIM_STATES,
+    dateText,
+    givenText,
+    grantedOf,
+    offerState,
+    rewardText,
+    ruleText,
+    sumOf,
+} from '../programme/model';
 import { lower } from '../programme/news';
 import { Choices, EmptyRow, PageHead, Row, Rows, Section } from '../programme/parts';
 import type { Claim, Offer, Programme } from '../programme/types';
@@ -126,7 +135,7 @@ function OfferUse({ offer, claims }: { offer: Offer; claims: Claim[] }) {
     if (offer.state === 'draft') return null;
     return (
         <span className="tabular-nums">
-            {grantedOf(claims, offer.id).total} of {offer.cap_total} given
+            {givenText(grantedOf(claims, offer.id).total, offer.cap_total)}
             {offer.state === 'shared' && offer.ends_on && `, until ${dateText(offer.ends_on)}`}
         </span>
     );

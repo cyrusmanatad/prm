@@ -18,7 +18,20 @@ import {
     payoutText,
     stepsOf,
 } from '../programme/model';
-import { AskDialog, Choices, EmptyRow, Facts, notDone, PageHead, Quiet, Row, Rows, Section } from '../programme/parts';
+import {
+    AskDialog,
+    Choices,
+    EmptyRow,
+    Facts,
+    notDone,
+    PageHead,
+    Quiet,
+    REASON_HINT,
+    Row,
+    Rows,
+    Section,
+    tooLong,
+} from '../programme/parts';
 import type { FormerPartner, Setup, Submission } from '../programme/types';
 
 type Show = 'review' | 'progress' | 'done' | 'all' | 'ended';
@@ -357,10 +370,12 @@ function ContractPart({ name, setup, desk, level, ended }: PartProps) {
                         action="Ask for a new copy"
                         reason={{
                             label: 'What is wrong with it',
-                            hint: `${name} reads exactly this text.`,
+                            hint: `${name} reads exactly this text. ${REASON_HINT}`,
                             required: true,
                         }}
-                        onConfirm={({ reason }) => decide(file, { accept: false, reason: reason.slice(0, 500) })}
+                        onConfirm={async ({ reason }) =>
+                            tooLong(reason) ?? (await decide(file, { accept: false, reason }))
+                        }
                         onCloseAutoFocus={refocus}
                     />
                 </>

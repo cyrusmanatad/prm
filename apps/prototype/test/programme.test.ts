@@ -30,7 +30,7 @@ const claim = (id: string) => desk.get().claims.find((row) => row.id === id)!;
 const offer = (id: string) => desk.get().offers.find((row) => row.id === id)!;
 const shared = (source: string) =>
     desk.get().shared.find((row) => row.source_id === source && row.partnership_id === OWN_PARTNERSHIP)!;
-const full = (id: string) => ({ amount_minor: claim(id).amount_minor, reason: '', confirmed: true });
+const full = (id: string) => ({ amount_minor: claim(id).amount_minor, reason: '' });
 const INPUT = { display_name: 'Cindergate', summary: '', share_contact: false, campaign_id: null };
 const CYCLES = { id: 'cindergate-cycles', stage: 'negotiating' as const, contact_name: 'June', contact_email: null };
 
@@ -75,7 +75,7 @@ test('an approval can be taken back before the delivery, and not after it', asyn
 });
 
 test('another amount needs a reason, and a cap holds', async () => {
-    const less = { amount_minor: '10000', reason: '', confirmed: true };
+    const less = { amount_minor: '10000', reason: '' };
     expect(await desk.approve('w1', 1, less)).toMatchObject({ problem: 'refused' });
     expect((await desk.approve('w1', 1, { ...less, reason: 'One lead was new.' })).ok).toBe(true);
     expect(rewardText(claim('w1'))).toBe('€100');
@@ -277,6 +277,8 @@ test('each side is told what waits for it, and the creator hears of a decision f
     expect(eventsOf(desk.get(), at(), 'creator').map(({ title }) => title)).toContain('You shared Pellwick Paper');
 });
 
+const TODAY = '2026-12-17';
+
 test('a draft offer may have gaps, a shared one may not', () => {
     const form = {
         title: 'Tea bowls',
@@ -294,13 +296,53 @@ test('a draft offer may have gaps, a shared one may not', () => {
         terms: '',
         audience: [],
     };
-    expect(checkOffer(form, false)).toEqual({});
-    expect(Object.keys(checkOffer(form, true)).sort()).toEqual(['amount', 'audience', 'from', 'until']);
-    expect(checkOffer({ ...form, title: ' ', amount: '0', total: '0' }, false)).toMatchObject({
+    expect(checkOffer(form, false, TODAY)).toEqual({});
+    expect(Object.keys(checkOffer(form, true, TODAY)).sort()).toEqual(['amount', 'audience', 'from', 'terms', 'until']);
+    expect(checkOffer({ ...form, title: ' ', amount: '0', total: '0' }, false, TODAY)).toMatchObject({
         title: 'Enter a title.',
         amount: expect.any(String) as string,
         total: expect.any(String) as string,
     });
-    expect(checkOffer({ ...form, each: '5', total: '3' }, false)).toHaveProperty('total');
-    expect(checkOffer({ ...form, from: '2027-02-01', until: '2027-01-01' }, false)).toHaveProperty('until');
+    expect(checkOffer({ ...form, each: '5', total: '3' }, false, TODAY)).toHaveProperty('total');
+    expect(checkOffer({ ...form, from: '2027-02-01', until: '2027-01-01' }, false, TODAY)).toHaveProperty('until');
+    // The limits are a choice, and an offer that is over cannot be shared.
+    expect(checkOffer({ ...form, each: '', total: '' }, false, TODAY)).toEqual({});
+    expect(checkOffer({ ...form, each: '50', total: '' }, false, TODAY)).toEqual({});
+    expect(checkOffer({ ...form, each: '10001', total: '100001' }, false, TODAY)).toMatchObject({
+        each: expect.any(String) as string,
+        total: expect.any(String) as string,
+    });
+    const ready = { ...form, amount: '20', terms: 'One set each.', from: '2026-12-01', audience: ['tomas-rell'] };
+    expect(checkOffer({ ...ready, until: '2026-12-16' }, true, TODAY)).toHaveProperty('until');
+    expect(checkOffer({ ...ready, until: TODAY }, true, TODAY)).toEqual({});
+});
+
+test('an offer is shared only when it is complete, and without limits it can be claimed without end', async () => {
+    expect(await desk.shareOffer('spring-tables', 1)).toMatchObject({ problem: 'refused' });
+    const terms = { ...offer('spring-tables'), terms: 'For the first order.', starts_on: '2026-12-01' };
+    await desk.saveOffer('spring-tables', 1, { ...terms, ends_on: '2026-12-16' });
+    expect(await desk.shareOffer('spring-tables', 2), 'it is over already').toMatchObject({ problem: 'refused' });
+    await desk.saveOffer('spring-tables', 2, {
+        ...terms,
+        ends_on: TODAY,
+        rule_stage: 'negotiating',
+        audience: [OWN_PARTNERSHIP],
+    });
+    expect((await desk.shareOffer('spring-tables', 3)).ok).toBe(true);
+    expect(offer('spring-tables')).toMatchObject({ cap_per_partner: null, cap_total: null, state: 'shared' });
+    const ready = () => readinessOf(offer('spring-tables'), OWN_PARTNERSHIP, desk.get(), clock);
+    expect(ready().ok).toBe(true);
+    const made = await desk.claim('spring-tables', OWN_PARTNERSHIP, [shared('pellwick-paper').id], '');
+    expect((await desk.approve(made.ok ? made.value : '', 1, { amount_minor: null, reason: '' })).ok).toBe(true);
+    await desk.shareLead(OWN_PARTNERSHIP, CYCLES, INPUT);
+    expect(ready().ok).toBe(true);
+});
+
+test('a partner reads why an offer cannot be claimed: its own limit, or nothing left for anyone', () => {
+    const programme = desk.get();
+    const text = (cap_per_partner: number, cap_total: number) =>
+        readinessOf({ ...offer('winter-introductions'), cap_per_partner, cap_total }, 'tomas-rell', programme, clock)
+            .text;
+    expect(text(1, 20), 'one claim waits').toBe('You have claimed it as often as it can be claimed.');
+    expect(text(3, 0)).toBe('Every reward of this offer is given away.');
 });

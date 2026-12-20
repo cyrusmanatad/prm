@@ -111,8 +111,10 @@ export interface OfferTerms {
     campaign_id: string | null;
     starts_on: string | null;
     ends_on: string | null;
-    cap_per_partner: number;
-    cap_total: number;
+    /** Null means no limit. */
+    cap_per_partner: number | null;
+    /** Null means no limit. A partner never gets the number, only whether something is left (`has_room`). */
+    cap_total: number | null;
     /** The partnerships that may claim. */
     audience: string[];
 }
@@ -239,7 +241,7 @@ export interface ProgrammeDesk {
     approve: (
         id: string,
         version: number,
-        decision: { amount_minor: string | null; reason: string; confirmed: boolean },
+        decision: { amount_minor: string | null; reason: string },
     ) => Promise<Outcome>;
     refuse: (id: string, version: number, reason: string) => Promise<Outcome>;
     reopen: (id: string, version: number, reason: string) => Promise<Outcome>;

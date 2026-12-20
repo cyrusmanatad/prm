@@ -1,9 +1,8 @@
 import { Badge } from '@weavdash/ui/badge';
 import { Button } from '@weavdash/ui/button';
-import { Checkbox } from '@weavdash/ui/checkbox';
 import { cn } from '@weavdash/ui/cn';
 import { ConfirmDialog } from '@weavdash/ui/confirm-dialog';
-import { CheckboxField, Field } from '@weavdash/ui/field';
+import { Field } from '@weavdash/ui/field';
 import { Input } from '@weavdash/ui/input';
 import { Notice } from '@weavdash/ui/notice';
 import { Stage } from '@weavdash/ui/stage';
@@ -21,6 +20,7 @@ import {
     CLAIM_STATES,
     dateText,
     datesText,
+    givenText,
     grantedOf,
     isoDay,
     lateLink,
@@ -32,7 +32,8 @@ import {
 } from '../programme/model';
 import { lower } from '../programme/news';
 import { EventThread } from '../programme/event-thread';
-import { Facts, focusOn, notDone, Quiet, SaveState, useSave } from '../programme/parts';
+import { Facts, focusOn, notDone, Quiet, REASON_HINT, SaveState, tooLong, useSave } from '../programme/parts';
+import type { Outcome } from '../leads/types';
 import type { Claim, Offer, SharedLead } from '../programme/types';
 
 const DECISION = 'claim-decision';
@@ -126,8 +127,8 @@ function Evidence({ claim, offer, name, desk }: { claim: Claim; offer: Offer; na
                     rows={[
                         ['Offered for each claim', rewardText(offer)],
                         ['Claims accepted', datesText(offer)],
-                        [`Given to ${name} from this offer`, `${granted.partner} of ${offer.cap_per_partner}`],
-                        ['Given to all partners', `${granted.total} of ${offer.cap_total}`],
+                        [`To ${name} from this offer`, givenText(granted.partner, offer.cap_per_partner)],
+                        ['To all partners', givenText(granted.total, offer.cap_total)],
                     ]}
                 />
             </div>
@@ -191,6 +192,27 @@ function VisibleLead({
 
 function Decision({ claim, offer, name, desk }: { claim: Claim; offer: Offer; name: string; desk: Desk }) {
     const { act } = desk;
+    // The questions stay here, so that a conflict which takes their button away does not take them along.
+    const [asking, setAsking] = useState<'refuse' | 'reopen' | null>(null);
+    const [unsent, setUnsent] = useState('');
+    const decide = async (work: () => Promise<Outcome>, reason: string, done: string, what: string) => {
+        const long = tooLong(reason);
+        if (long) return long;
+        const outcome = await work();
+        if (outcome.ok) desk.say(done);
+        setUnsent(!outcome.ok && outcome.problem === 'conflict' ? reason : '');
+        return notDone(outcome, what);
+    };
+    const question = {
+        onOpenChange: (open: boolean) => !open && setAsking(null),
+        reason: { label: 'Reason', hint: `${name} reads exactly this text. ${REASON_HINT}`, required: true },
+        onCloseAutoFocus: (event: Event) => {
+            event.preventDefault();
+            const button = document.querySelector<HTMLElement>('[data-refuse], [data-take-back]');
+            if (button) button.focus();
+            else focusOn(DECISION);
+        },
+    };
     const titles = {
         pending: act ? 'Your decision' : 'Waiting for a decision',
         approved: 'Approved, not delivered yet',
@@ -208,14 +230,27 @@ function Decision({ claim, offer, name, desk }: { claim: Claim; offer: Offer; na
                 {titles[claim.state]}
             </h2>
             <div className="mt-3">
+                {unsent && (
+                    <div className="mb-4 rounded-md bg-warning-soft px-4 py-3 text-sm">
+                        <p className="font-semibold">Your reason was not sent</p>
+                        <p>Someone else changed the claim first. You wrote:</p>
+                        <p className="mt-1 wrap-anywhere whitespace-pre-line">{unsent}</p>
+                    </div>
+                )}
                 {claim.state === 'pending' &&
                     (act ? (
                         // Another version is another decision: nothing that was typed for the old one stays.
-                        <Decide key={claim.version} {...{ claim, offer, name, desk }} />
+                        <Decide
+                            key={claim.version}
+                            {...{ claim, offer, name, desk }}
+                            onRefuse={() => setAsking('refuse')}
+                        />
                     ) : (
                         <p className="text-sm text-foreground-soft">An owner or admin approves or refuses it.</p>
                     ))}
-                {claim.state === 'approved' && <Deliver {...{ claim, offer, name, desk }} />}
+                {claim.state === 'approved' && (
+                    <Deliver {...{ claim, offer, name, desk }} onReopen={() => setAsking('reopen')} />
+                )}
                 {claim.state === 'fulfilled' && (
                     <Facts
                         className="sm:grid-cols-1"
@@ -248,6 +283,40 @@ function Decision({ claim, offer, name, desk }: { claim: Claim; offer: Offer; na
                     </p>
                 )}
             </div>
+            {act && (
+                <>
+                    <ConfirmDialog
+                        {...question}
+                        open={asking === 'refuse'}
+                        title={`Refuse the claim of ${name}?`}
+                        description={`${name} reads your reason. The leads are free again, so a new claim can use them. A refusal cannot be taken back.`}
+                        action="Refuse claim"
+                        onConfirm={({ reason }) =>
+                            decide(
+                                () => act.refuse(claim.id, claim.version, reason),
+                                reason,
+                                `Refused. ${name} sees your reason now.`,
+                                'Not refused',
+                            )
+                        }
+                    />
+                    <ConfirmDialog
+                        {...question}
+                        open={asking === 'reopen'}
+                        title={`Take back the approval for ${name}?`}
+                        description={`The claim waits for a decision again and ${lower(rewardText(claim))} is no longer promised. ${name} reads your reason.`}
+                        action="Take approval back"
+                        onConfirm={({ reason }) =>
+                            decide(
+                                () => act.reopen(claim.id, claim.version, reason),
+                                reason,
+                                'The claim waits for a decision again.',
+                                'Not taken back',
+                            )
+                        }
+                    />
+                </>
+            )}
         </section>
     );
 }
@@ -259,16 +328,15 @@ interface Part {
     desk: Desk;
 }
 
-function Decide({ claim, offer, name, desk }: Part) {
+function Decide({ claim, offer, name, desk, onRefuse }: Part & { onRefuse: () => void }) {
     const save = useSave();
     const cash = offer.reward_type === 'cash' && offer.currency;
     const [amount, setAmount] = useState(() =>
         cash && claim.amount_minor ? fromMinor(claim.amount_minor, offer.currency!) : '',
     );
     const [reason, setReason] = useState('');
-    const [confirmed, setConfirmed] = useState(false);
-    const [errors, setErrors] = useState<{ amount?: string; reason?: string; confirmed?: string }>({});
-    const [refusing, setRefusing] = useState(false);
+    const [errors, setErrors] = useState<{ amount?: string; reason?: string }>({});
+    const campaign = desk.programme.campaigns.find(({ id }) => id === offer.campaign_id);
     const minor = cash ? toMinor(amount, offer.currency!) : null;
     const other = Boolean(cash) && minor !== null && minor !== offer.amount_minor;
     const reward = cash && minor ? money({ currency: offer.currency!, amount_minor: minor }) : null;
@@ -281,7 +349,6 @@ function Decide({ claim, offer, name, desk }: Part) {
         const found = {
             ...(cash && !Number(minor) && { amount: 'Enter an amount above zero, such as 150.' }),
             ...(other && Number(minor) && !reason.trim() && { reason: 'Say why the amount is different.' }),
-            ...(offer.campaign_id && !confirmed && { confirmed: 'Confirm this before you approve.' }),
         };
         setErrors(found);
         const first = Object.keys(found)[0];
@@ -294,7 +361,6 @@ function Decide({ claim, offer, name, desk }: Part) {
                 desk.act!.approve(claim.id, claim.version, {
                     amount_minor: cash ? minor : null,
                     reason,
-                    confirmed: true,
                 }),
             () => {
                 desk.say(
@@ -349,7 +415,7 @@ function Decide({ claim, offer, name, desk }: Part) {
                 <Field
                     id="claim-reason"
                     label="Why another amount"
-                    hint={`${name} reads this.`}
+                    hint={`${name} reads this. ${REASON_HINT}`}
                     required
                     error={errors.reason}
                 >
@@ -363,21 +429,11 @@ function Decide({ claim, offer, name, desk }: Part) {
                     />
                 </Field>
             )}
-            {offer.campaign_id && (
-                <CheckboxField
-                    id="claim-confirmed"
-                    label="These leads came from the campaign of this offer"
-                    required
-                    error={errors.confirmed}
-                >
-                    <Checkbox
-                        checked={confirmed}
-                        onCheckedChange={(value) => {
-                            setConfirmed(value === true);
-                            setErrors({});
-                        }}
-                    />
-                </CheckboxField>
+            {campaign && (
+                <p className="text-sm">
+                    Approving also confirms that {claim.leads.length === 1 ? 'this lead' : 'these leads'} came from “
+                    {campaign.title}”.
+                </p>
             )}
             <Quiet>
                 WeavDash moves no money and sends nothing. You deliver the reward yourself, then record it here.
@@ -386,52 +442,20 @@ function Decide({ claim, offer, name, desk }: Part) {
                 <Button type="submit" pending={save.pending}>
                     Approve{reward && ` ${reward}`}
                 </Button>
-                <Button variant="secondary" disabled={save.pending} onClick={() => setRefusing(true)}>
+                <Button variant="secondary" data-refuse="" disabled={save.pending} onClick={onRefuse}>
                     Refuse
                 </Button>
             </div>
-            <Refuse {...{ claim, offer, name, desk }} open={refusing} onOpenChange={setRefusing} />
         </form>
     );
 }
 
-function Refuse({
-    claim,
-    name,
-    desk,
-    open,
-    onOpenChange,
-}: Part & { open: boolean; onOpenChange: (open: boolean) => void }) {
-    return (
-        <ConfirmDialog
-            open={open}
-            onOpenChange={onOpenChange}
-            title={`Refuse the claim of ${name}?`}
-            description={`${name} reads your reason. The leads are free again, so a new claim can use them. A refusal cannot be taken back.`}
-            action="Refuse claim"
-            reason={{ label: 'Reason', hint: `${name} reads exactly this text.`, required: true }}
-            onConfirm={async ({ reason }) => {
-                const outcome = await desk.act!.refuse(claim.id, claim.version, reason.slice(0, 500));
-                if (outcome.ok) desk.say(`Refused. ${name} sees your reason now.`);
-                return notDone(outcome, 'Not refused');
-            }}
-            // The button that opened it goes away with the decision.
-            onCloseAutoFocus={(event) => {
-                if (document.querySelector(`[aria-labelledby="${DECISION}"] form`)) return;
-                event.preventDefault();
-                focusOn(DECISION);
-            }}
-        />
-    );
-}
-
-function Deliver({ claim, offer, name, desk }: Part) {
+function Deliver({ claim, offer, name, desk, onReopen }: Part & { onReopen: () => void }) {
     const { act, programme, now, href } = desk;
     const save = useSave();
     const [on, setOn] = useState(isoDay(now));
     const [reference, setReference] = useState('');
     const [error, setError] = useState('');
-    const [reopening, setReopening] = useState(false);
     const reward = rewardText(claim);
     const setup = programme.setups.find(({ partnership_id }) => partnership_id === claim.partnership_id);
     const cash = offer.reward_type === 'cash';
@@ -511,12 +535,7 @@ function Deliver({ claim, offer, name, desk }: Part) {
                         <Button type="submit" pending={save.pending}>
                             Record delivery
                         </Button>
-                        <Button
-                            variant="ghost"
-                            data-take-back=""
-                            disabled={save.pending}
-                            onClick={() => setReopening(true)}
-                        >
+                        <Button variant="ghost" data-take-back="" disabled={save.pending} onClick={onReopen}>
                             Take approval back
                         </Button>
                     </div>
@@ -524,24 +543,6 @@ function Deliver({ claim, offer, name, desk }: Part) {
             ) : (
                 <Quiet className="mt-4">An owner or admin records when it is delivered.</Quiet>
             )}
-            <ConfirmDialog
-                open={reopening}
-                onOpenChange={setReopening}
-                title={`Take back the approval for ${name}?`}
-                description={`The claim waits for a decision again and ${lower(reward)} is no longer promised. ${name} reads your reason.`}
-                action="Take approval back"
-                reason={{ label: 'Reason', hint: `${name} reads exactly this text.`, required: true }}
-                onConfirm={async ({ reason }) => {
-                    const outcome = await act!.reopen(claim.id, claim.version, reason.slice(0, 500));
-                    if (outcome.ok) desk.say('The claim waits for a decision again.');
-                    return notDone(outcome, 'Not taken back');
-                }}
-                onCloseAutoFocus={(event) => {
-                    if (document.querySelector('[data-take-back]')) return;
-                    event.preventDefault();
-                    focusOn(DECISION);
-                }}
-            />
         </>
     );
 }

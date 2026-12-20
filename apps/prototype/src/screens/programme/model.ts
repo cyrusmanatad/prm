@@ -104,6 +104,16 @@ export function grantedOf(claims: Claim[], offer: string, partnership?: string) 
     return { total: rows.length, partner: rows.filter((claim) => claim.partnership_id === partnership).length };
 }
 
+const full = (number: number, cap: number | null) => cap !== null && number >= cap;
+export const capText = (cap: number | null) => (cap === null ? 'No limit' : `${cap} at most`);
+export const givenText = (given: number, cap: number | null) =>
+    cap === null ? `${given} given, no limit` : `${given} of ${cap} given`;
+/** Whether one more approval would go over a limit. */
+export const capReached = (claims: Claim[], offer: Offer, partnership: string) => {
+    const { total, partner } = grantedOf(claims, offer.id, partnership);
+    return full(partner, offer.cap_per_partner) || full(total, offer.cap_total);
+};
+
 export interface Candidate {
     lead: SharedLead;
     eligible: boolean;
@@ -142,27 +152,29 @@ export function readinessOf(offer: Offer, partnership: string, programme: Progra
         (claim) => claim.offer_id === offer.id && claim.partnership_id === partnership && holds(claim),
     ).length;
     const need = offer.leads_per_award;
+    // A partner may hold as many claims as its own limit, also while they wait. Only granted ones use up the total.
+    const own = full(open, offer.cap_per_partner);
+    const room = !full(grantedOf(programme.claims, offer.id).total, offer.cap_total);
     const text = !isOpen(offer, now)
         ? offer.state === 'ended'
             ? 'This offer has ended. You can no longer claim it.'
             : isoDay(now) < (offer.starts_on ?? '')
               ? `You can claim it from ${dateText(offer.starts_on!)}.`
               : `You could claim it until ${dateText(offer.ends_on!)}.`
-        : open >= offer.cap_per_partner || grantedOf(programme.claims, offer.id).total >= offer.cap_total
-          ? open
-              ? 'You have claimed it as often as it can be claimed.'
-              : 'Every reward of this offer is given away.'
-          : ready >= need
-            ? `You have ${count(ready, 'lead')} that ${ready === 1 ? 'meets' : 'meet'} the rule.`
-            : ready
-              ? `${ready} of ${need} leads is ready.`
-              : `No shared lead has reached this yet.`;
-    const room = isOpen(offer, now) && open < offer.cap_per_partner;
+        : own
+          ? 'You have claimed it as often as it can be claimed.'
+          : !room
+            ? 'Every reward of this offer is given away.'
+            : ready >= need
+              ? `You have ${count(ready, 'lead')} that ${ready === 1 ? 'meets' : 'meet'} the rule.`
+              : ready
+                ? `${ready} of ${need} leads is ready.`
+                : `No shared lead has reached this yet.`;
     return {
         candidates,
         ready,
         text,
-        ok: room && grantedOf(programme.claims, offer.id).total < offer.cap_total && ready >= need,
+        ok: isOpen(offer, now) && !own && room && ready >= need,
     };
 }
 

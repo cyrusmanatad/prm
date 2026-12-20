@@ -23,6 +23,7 @@ import {
 import { Status } from '@weavdash/ui/status';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AppLink } from '../../app/app-link';
+import { afterDraw } from '../../app/save';
 import { PRESSED, ROW_LINK } from '../leads/parts';
 import type { Outcome } from '../leads/types';
 
@@ -282,8 +283,22 @@ const problemOf = (outcome: Failed): Problem =>
                       : 'WeavDash did not answer. What you entered is still here; try again.',
           };
 
-/** One save at a time. It keeps the problem until the next try. */
-export function useSave() {
+/** The longest reason that the server takes. */
+const REASON = 500;
+export const REASON_HINT = `At most ${REASON} characters.`;
+/** Stops a reason that would be cut. */
+export const tooLong = (reason: string) =>
+    reason.length > REASON
+        ? { reasonError: `This has ${reason.length} characters. Use at most ${REASON}.` }
+        : undefined;
+
+/**
+ * One save at a time. It keeps the problem until the next try. `gone` runs when the latest state took the form away, and
+ * its notice with it.
+ */
+export function useSave(gone?: () => void) {
+    const id = useId();
+    const stopped = useRef(false);
     const [pending, setPending] = useState(false);
     const [problem, setProblem] = useState<Problem | null>(null);
     const busy = useRef(false);
@@ -302,20 +317,51 @@ export function useSave() {
         setPending(false);
         if (outcome.ok) onDone(outcome.value);
         else if (outcome.problem === 'conflict' && onConflict) onConflict();
-        else setProblem(problemOf(outcome));
+        else {
+            setProblem(problemOf(outcome));
+            afterDraw(() => document.getElementById(id) ?? gone?.());
+        }
     }
-    return { pending, problem, run };
+    /**
+     * The same for a question that the form asks first. A conflict closes the question, and the form shows it like its
+     * own: what was typed stays, beside the latest version. `again` is what to do then: "share again".
+     */
+    async function ask(work: () => Promise<Outcome<unknown>>, what: string, again: string): Promise<ConfirmResult> {
+        setProblem(null);
+        const outcome = await work();
+        stopped.current = !outcome.ok && outcome.problem === 'conflict';
+        if (!stopped.current) return notDone(outcome, what);
+        setProblem({
+            kind: 'conflict',
+            title: `${what}. Someone else changed it first`,
+            text: `What you entered is still here. Check it against the latest version, then ${again}.`,
+        });
+        return undefined;
+    }
+    /** For `onCloseAutoFocus` of that question. After a conflict the focus goes to the notice, and this says so. */
+    function toNotice(event: Event) {
+        if (!stopped.current) return false;
+        stopped.current = false;
+        event.preventDefault();
+        const notice = document.getElementById(id);
+        if (notice) notice.focus();
+        else gone?.();
+        return true;
+    }
+    return { id, pending, problem, run, ask, toNotice };
 }
 export type Save = ReturnType<typeof useSave>;
 
-export function SaveState({ pending, problem }: Pick<Save, 'pending' | 'problem'>) {
+export function SaveState({ id, pending, problem }: Pick<Save, 'id' | 'pending' | 'problem'>) {
     return (
         <>
             <Status>{pending ? 'Saving…' : ''}</Status>
             {problem && (
-                <Notice kind={problem.kind} title={problem.title}>
-                    <p>{problem.text}</p>
-                </Notice>
+                <div id={id} tabIndex={-1} className="rounded-md">
+                    <Notice kind={problem.kind} title={problem.title}>
+                        <p>{problem.text}</p>
+                    </Notice>
+                </div>
             )}
         </>
     );
@@ -337,6 +383,7 @@ export function FormSheet({
     submit,
     save,
     onSubmit,
+    over = false,
     onCloseAutoFocus,
     children,
 }: {
@@ -348,9 +395,16 @@ export function FormSheet({
     submit: string;
     save: Save;
     onSubmit: () => void;
+    /** Nothing is left to send, so it can only be closed. */
+    over?: boolean;
     onCloseAutoFocus?: (event: Event) => void;
     children: ReactNode;
 }) {
+    const close = useRef<HTMLButtonElement>(null);
+    // The button that sent it is gone.
+    useEffect(() => {
+        if (over) close.current?.focus();
+    }, [over]);
     return (
         <Sheet open={open} onOpenChange={(next) => !save.pending && onOpenChange(next)}>
             <SheetContent onInteractOutside={(event) => event.preventDefault()} onCloseAutoFocus={onCloseAutoFocus}>
@@ -371,12 +425,19 @@ export function FormSheet({
                         {children}
                     </SheetBody>
                     <SheetFooter>
-                        <Button variant="secondary" disabled={save.pending} onClick={() => onOpenChange(false)}>
-                            Cancel
+                        <Button
+                            ref={close}
+                            variant="secondary"
+                            disabled={save.pending}
+                            onClick={() => onOpenChange(false)}
+                        >
+                            {over ? 'Close' : 'Cancel'}
                         </Button>
-                        <Button type="submit" pending={save.pending}>
-                            {submit}
-                        </Button>
+                        {!over && (
+                            <Button type="submit" pending={save.pending}>
+                                {submit}
+                            </Button>
+                        )}
                     </SheetFooter>
                 </form>
             </SheetContent>
@@ -452,7 +513,14 @@ function Ask({
         busyRef.current = true;
         setPending(true);
         setFailure(null);
-        const result = await onConfirm();
+        // A rejection means that the result is unknown, so there is no second try.
+        const result = await onConfirm().catch((error: unknown) => {
+            reportError(error);
+            return {
+                message: 'We do not know whether this worked. Close this and check before you try again.',
+                final: true,
+            };
+        });
         busyRef.current = false;
         setPending(false);
         if (!result) close();
