@@ -2,6 +2,7 @@ import type { StageValue } from '@weavdash/ui/stage';
 import type { Volume } from '../app/view';
 import type { Registration } from '../screens/leads/types';
 import type {
+    ContractTemplate,
     Brand,
     Campaign,
     Claim,
@@ -469,7 +470,22 @@ function claims(volume: Volume, leads: Registration[]): Claim[] {
     ];
 }
 
-const TEMPLATE = { name: 'Partner agreement 2026', version: 2, size: 184_000 };
+const template = (
+    id: string,
+    name: string,
+    version: number,
+    size: number,
+    created_at: string,
+    rest: Partial<ContractTemplate> = {},
+): ContractTemplate => ({ id, brand_id: OWN_BRAND, partnership_id: null, name, version, size, created_at, ...rest });
+const TEMPLATE = template('agreement-2', 'Partner agreement 2026', 2, 184_000, '2026-02-16T10:00:00');
+const FIRST_TEMPLATE = template('agreement-1', 'Partner agreement 2025', 1, 171_000, '2025-01-20T10:00:00');
+const INES_TEMPLATE = template('agreement-ines', 'Agreement with delivery days', 1, 190_000, '2026-05-18T10:00:00', {
+    partnership_id: 'ines-okafor-vale',
+});
+const LARKFIELD_TEMPLATE = template('creator-terms', 'Creator terms', 1, 96_000, '2026-01-12T10:00:00', {
+    brand_id: 'larkfield',
+});
 const bank = (id: string, holder_name: string, bank_name: string, masked: string): PayoutMethod => ({
     id,
     kind: 'bank',
@@ -485,6 +501,7 @@ const submission = (
     rest: Partial<Submission> = {},
 ): Submission => ({
     id,
+    template_id: TEMPLATE.id,
     name,
     size: 412_000,
     scan: 'clean',
@@ -576,10 +593,12 @@ const SETUPS: Setup[] = [
         ],
     }),
     setup('ines-okafor-vale', {
+        template: INES_TEMPLATE,
         details_shared_at: '2026-05-19T10:00:00',
         details: details('Ines Okafor-Vale', 'ines@okaforvale.example', '40 Station Road, Westmarch'),
         submissions: [
             submission('ines-1', 'scan-0003.pdf', '2026-12-03T10:00:00', 'changes_requested', {
+                template_id: INES_TEMPLATE.id,
                 reason: 'The last page is missing. Please send the whole agreement in one file.',
                 decided_at: '2026-12-04T11:00:00',
                 version: 2,
@@ -595,11 +614,12 @@ const SETUPS: Setup[] = [
         payout_at: '2026-10-06T09:04:00',
     }),
     setup('larkfield-linde-studio', {
-        template: { name: 'Creator terms', version: 1, size: 96_000 },
+        template: LARKFIELD_TEMPLATE,
         details_shared_at: '2026-03-03T10:00:00',
         details: MARA_DETAILS,
         submissions: [
             submission('mara-l1', 'creator-terms-signed.pdf', '2026-03-04T10:00:00', 'accepted', {
+                template_id: LARKFIELD_TEMPLATE.id,
                 decided_at: '2026-03-05T10:00:00',
                 version: 2,
             }),
@@ -615,6 +635,7 @@ const ENDED_SETUP = setup('wystan-corrie', {
     details: details('Wystan Corrie', 'wystan@corrie.example', '17 Lantern Street, Fenwick'),
     submissions: [
         submission('wystan-1', 'corrie-agreement-signed.pdf', '2025-11-05T10:00:00', 'accepted', {
+            template_id: FIRST_TEMPLATE.id,
             decided_at: '2025-11-06T09:30:00',
             version: 2,
         }),
@@ -761,6 +782,7 @@ export function startProgramme(volume: Volume): Programme {
         campaigns: none ? [] : CAMPAIGNS,
         offers: none ? [] : offers(volume === 'busy'),
         claims: none ? [] : claims(volume, leads),
+        templates: none ? [] : [TEMPLATE, INES_TEMPLATE, LARKFIELD_TEMPLATE, FIRST_TEMPLATE],
         setups: none
             ? []
             : [

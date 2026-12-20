@@ -5,15 +5,13 @@ import { Notice } from '@weavdash/ui/notice';
 import { Select, SelectItem } from '@weavdash/ui/select';
 import { Status } from '@weavdash/ui/status';
 import { Field } from '@weavdash/ui/field';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { afterDraw } from '../../app/save';
 import type { Desk } from '../programme/desk';
 import { contractOf, currentSubmission, onDay, payoutText, stepsOf } from '../programme/model';
-import { AskDialog, Facts, focusOn, notDone, Quiet, Section, useSave } from '../programme/parts';
+import { AskDialog, Facts, focusOn, notDone, PickFile, Quiet, Section, useSave } from '../programme/parts';
 import type { CreatorSetup as Own, Partnership, Setup } from '../programme/types';
 import { FileRow } from '../setup/brand-setup';
-
-const MOST = 10 * 1024 * 1024;
 
 /** The three things a Brand needs before it can work with a creator. Each one says what the Brand gets to see. */
 export function CreatorSetup({
@@ -32,11 +30,13 @@ export function CreatorSetup({
 }) {
     const steps = stepsOf(setup);
     const missing = Object.values(steps).filter((done) => !done).length;
+    // Only the Brand can add the agreement that is missing.
+    const waits = !setup.template && !steps.contract;
     return (
         <div className="flex flex-col gap-8">
             <p className="text-foreground-soft">
                 {missing
-                    ? `${missing} of 3 steps ${missing === 1 ? 'is' : 'are'} missing.`
+                    ? `${missing} of 3 steps ${missing === 1 ? 'is' : 'are'} missing.${waits ? ` For the contract, ${brand} has to add its agreement first.` : ''}`
                     : `${brand} has everything it needs from you.`}
             </p>
             <Details {...{ partnership, setup, own, brand, desk }} />
@@ -130,6 +130,21 @@ function Payout({ partnership, setup, own, brand, desk }: PartProps) {
     const [asking, setAsking] = useState(false);
     const method = own.methods.find(({ id }) => id === chosen);
     const changed = chosen !== current;
+    const question = {
+        onOpenChange: setAsking,
+        onConfirm: async () => {
+            const outcome = await desk.act!.choosePayout(partnership.id, method?.id ?? null);
+            if (outcome.ok)
+                desk.say(method ? `${brand} sees ${payoutText(method)} now.` : `${brand} sees no payout method now.`);
+            return notDone(outcome, 'Not changed');
+        },
+        onCloseAutoFocus: (event: Event) => {
+            const button = document.querySelector<HTMLButtonElement>('[data-payout]');
+            if (button && !button.disabled) return;
+            event.preventDefault();
+            focusOn('own-payout');
+        },
+    };
     return (
         <Section
             title="Payout method"
@@ -171,31 +186,22 @@ function Payout({ partnership, setup, own, brand, desk }: PartProps) {
                 </Quiet>
             </Box>
             <AskDialog
-                open={asking}
-                onOpenChange={setAsking}
-                title={method ? `Use ${payoutText(method)} for ${brand}?` : `Share no payout method with ${brand}?`}
+                {...question}
+                open={asking && Boolean(method)}
+                title={`Use ${method ? payoutText(method) : ''} for ${brand}?`}
                 description={
-                    method
-                        ? setup.payout
-                            ? `${brand} no longer sees ${payoutText(setup.payout)}. It is asked to confirm the change with you before it pays.`
-                            : `${brand} sees the covered number and your name, and can pay you there.`
-                        : `${brand} no longer sees ${setup.payout ? payoutText(setup.payout) : 'a method'}, and cannot pay you until you choose one.`
+                    setup.payout
+                        ? `${brand} no longer sees ${payoutText(setup.payout)}. It is asked to confirm the change with you before it pays.`
+                        : `${brand} sees the covered number and your name, and can pay you there.`
                 }
-                action={method ? 'Use this method' : 'Share no method'}
-                onConfirm={async () => {
-                    const outcome = await desk.act!.choosePayout(partnership.id, method?.id ?? null);
-                    if (outcome.ok)
-                        desk.say(
-                            method ? `${brand} sees ${payoutText(method)} now.` : `${brand} sees no payout method now.`,
-                        );
-                    return notDone(outcome, 'Not changed');
-                }}
-                onCloseAutoFocus={(event) => {
-                    const button = document.querySelector<HTMLButtonElement>('[data-payout]');
-                    if (button && !button.disabled) return;
-                    event.preventDefault();
-                    focusOn('own-payout');
-                }}
+                action="Use this method"
+            />
+            <ConfirmDialog
+                {...question}
+                open={asking && !method}
+                title={`Share no payout method with ${brand}?`}
+                description={`${brand} no longer sees ${setup.payout ? payoutText(setup.payout) : 'a method'}, and cannot pay you until you choose one.`}
+                action="Share no method"
             />
         </Section>
     );
@@ -204,9 +210,6 @@ function Payout({ partnership, setup, own, brand, desk }: PartProps) {
 function Contract({ partnership, setup, brand, desk }: Omit<PartProps, 'own'>) {
     const state = contractOf(setup);
     const file = currentSubmission(setup);
-    const input = useRef<HTMLInputElement>(null);
-    const hint = useId();
-    const [error, setError] = useState('');
     const save = useSave();
     const { act, now } = desk;
     const open = state === 'awaiting' || state === 'changes_requested';
@@ -216,15 +219,9 @@ function Contract({ partnership, setup, brand, desk }: Omit<PartProps, 'own'>) {
         changes_requested: 'A new copy is needed',
         accepted: 'Accepted',
     };
-    function upload(picked: File | undefined) {
-        if (!picked) return;
-        if (!/\.pdf$/i.test(picked.name) || picked.size > MOST) {
-            setError('Choose a PDF of at most 10 MB.');
-            return;
-        }
-        setError('');
+    function upload(picked: { name: string; size: number }) {
         void save.run(
-            () => act!.uploadContract(partnership.id, { name: picked.name, size: picked.size }),
+            () => act!.uploadContract(partnership.id, picked),
             () => {
                 desk.say(`${brand} has your signed copy.`, 'You see here when it is accepted.');
                 afterDraw(() => focusOn('own-contract'));
@@ -237,7 +234,7 @@ function Contract({ partnership, setup, brand, desk }: Omit<PartProps, 'own'>) {
             id="own-contract"
             level="h3"
             action={
-                setup.template && (
+                (setup.template ?? file) && (
                     <Badge
                         variant={
                             state === 'accepted' ? 'success' : state === 'changes_requested' ? 'warning' : 'neutral'
@@ -268,35 +265,13 @@ function Contract({ partnership, setup, brand, desk }: Omit<PartProps, 'own'>) {
                         {open && act && (
                             <div>
                                 <SaveProblem save={save} />
-                                {/* The button opens the file field, which browsers draw in their own way. */}
-                                <input
-                                    ref={input}
-                                    type="file"
-                                    accept="application/pdf,.pdf"
-                                    aria-label="Signed contract as a PDF"
-                                    tabIndex={-1}
-                                    className="sr-only"
-                                    onChange={(event) => {
-                                        upload(event.target.files?.[0]);
-                                        event.target.value = '';
-                                    }}
-                                />
-                                <Button
+                                <PickFile
+                                    label="Upload a signed copy"
+                                    field="Signed contract as a PDF"
+                                    hint={`A PDF of at most 10 MB. It goes to ${brand} at once, and you cannot replace it while it is checked.`}
                                     pending={save.pending}
-                                    aria-describedby={hint}
-                                    onClick={() => input.current?.click()}
-                                >
-                                    Upload a signed copy
-                                </Button>
-                                <p id={hint} className="mt-2 text-sm text-foreground-muted">
-                                    A PDF of at most 10 MB. It goes to {brand} at once, and you cannot replace it while
-                                    it is checked.
-                                </p>
-                                {error && (
-                                    <p role="alert" className="mt-1 text-sm text-danger">
-                                        {error}
-                                    </p>
-                                )}
+                                    onPick={upload}
+                                />
                             </div>
                         )}
                         {state === 'accepted' && file?.decided_at && (

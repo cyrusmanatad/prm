@@ -11,6 +11,7 @@ import { useId, useState } from 'react';
 import { AppLink } from '../../app/app-link';
 import { afterDraw } from '../../app/save';
 import { CURRENCIES, fromMinor, toMinor } from '../leads/model';
+import { RadioRow } from '../shared/radio-row';
 import { TextLink } from '../shared/text-link';
 import { count } from '../shared/format';
 import type { Desk } from '../programme/desk';
@@ -37,7 +38,6 @@ import {
     notDone,
     PageHead,
     Quiet,
-    RadioRow,
     Row,
     Rows,
     SaveState,

@@ -10,6 +10,7 @@ import {
     candidatesOf,
     contractOf,
     grantedOf,
+    isComplete,
     lateLink,
     listRoster,
     meets,
@@ -190,6 +191,37 @@ test('setup: a new copy after a refusal, and a payout change that waits for the 
     await desk.confirmPayout(OWN_PARTNERSHIP);
     expect(setup(OWN_PARTNERSHIP).payout_change).toBeNull();
     expect(await desk.confirmPayout(OWN_PARTNERSHIP)).toMatchObject({ problem: 'refused' });
+});
+
+test('without a template no setup is complete, and a new version reaches those who have none of their own', async () => {
+    const setup = (id: string) => desk.get().setups.find((row) => row.partnership_id === id)!;
+    expect(isComplete(setup('tomas-rell'))).toBe(true);
+    expect(isComplete({ ...setup('juniper-hale'), template: null, submissions: [] })).toBe(false);
+    const file = { name: 'agreement-2027.pdf', size: 1000 };
+    await desk.uploadTemplate(null, file);
+    expect(setup(OWN_PARTNERSHIP).template).toMatchObject({ name: 'agreement-2027.pdf', version: 3 });
+    expect(setup('ines-okafor-vale').template, 'has an agreement of its own').toMatchObject({ version: 1 });
+    expect(setup('larkfield-linde-studio').template, 'another Brand').toMatchObject({ name: 'Creator terms' });
+    await desk.uploadTemplate('juniper-hale', file);
+    expect(setup('juniper-hale').template).toMatchObject({ partnership_id: 'juniper-hale', version: 1 });
+    expect(setup('tomas-rell').submissions[0], 'the signed copy keeps its version').toMatchObject({
+        template_id: 'agreement-2',
+    });
+    expect(await desk.uploadTemplate('wystan-corrie', file), 'it has ended').toMatchObject({ problem: 'refused' });
+});
+
+test('a delivery is news from its own day on, not from the approval', async () => {
+    const later = new Date('2026-12-27T10:00:00');
+    const news = () => creatorNews(desk.get(), 'linde-studio', later).map(({ text }) => text);
+    const made = await desk.claim('first-introduction', OWN_PARTNERSHIP, [shared('pellwick-paper').id], '');
+    const id = made.ok ? made.value : '';
+    await desk.approve(id, 1, full(id));
+    expect(news().join()).not.toContain('€60');
+    await desk.deliver(id, 2, '2026-12-17', '');
+    const soon = new Date('2026-12-22T10:00:00');
+    const text = creatorNews(desk.get(), 'linde-studio', soon).map((row) => row.text);
+    expect(text).toContain('Brindlecote Ceramics recorded €60 as delivered.');
+    expect(news().join()).not.toContain('€60');
 });
 
 test('a brief needs its text and date before it is shared, and is fixed afterwards', async () => {

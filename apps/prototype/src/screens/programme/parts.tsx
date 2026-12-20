@@ -204,48 +204,6 @@ export function Choices<Value extends string>({
     );
 }
 
-/** Radio buttons that look like buttons, as in the form that logs an activity. */
-export function RadioRow<Value extends string>({
-    legend,
-    value,
-    options,
-    onChange,
-}: {
-    legend: string;
-    value: Value;
-    options: { value: Value; label: string }[];
-    onChange: (value: Value) => void;
-}) {
-    const name = useId();
-    return (
-        <fieldset className="min-w-0">
-            <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
-            <div className="flex flex-wrap gap-1.5">
-                {options.map((option) => (
-                    <label
-                        key={option.value}
-                        className={cn(
-                            'flex min-h-control cursor-pointer items-center rounded-md border border-border-control px-3 text-sm font-medium text-foreground-soft transition-colors hover:border-border-field',
-                            'has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-                            'forced-colors:has-checked:outline-2',
-                        )}
-                    >
-                        <input
-                            type="radio"
-                            name={name}
-                            value={option.value}
-                            checked={option.value === value}
-                            onChange={() => onChange(option.value)}
-                            className="sr-only"
-                        />
-                        {option.label}
-                    </label>
-                ))}
-            </div>
-        </fieldset>
-    );
-}
-
 // ----- Saving -------------------------------------------------------------------------------
 
 type Failed = Extract<Outcome, { ok: false }>;
@@ -364,6 +322,60 @@ export function SaveState({ id, pending, problem }: Pick<Save, 'id' | 'pending' 
                 </div>
             )}
         </>
+    );
+}
+
+const MOST = 10 * 1024 * 1024;
+/** Chooses a PDF. The button opens the file field, which browsers draw in their own way. */
+export function PickFile({
+    label,
+    field,
+    hint,
+    pending,
+    variant,
+    onPick,
+}: {
+    label: string;
+    /** The name of the file field: "Signed contract as a PDF". */
+    field: string;
+    hint: string;
+    pending?: boolean;
+    variant?: 'primary' | 'secondary';
+    onPick: (file: { name: string; size: number }) => void;
+}) {
+    const input = useRef<HTMLInputElement>(null);
+    const id = useId();
+    const [error, setError] = useState('');
+    return (
+        <div>
+            <input
+                ref={input}
+                type="file"
+                accept="application/pdf,.pdf"
+                aria-label={field}
+                tabIndex={-1}
+                className="sr-only"
+                onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (!file) return;
+                    const fits = /\.pdf$/i.test(file.name) && file.size <= MOST;
+                    setError(fits ? '' : 'Choose a PDF of at most 10 MB.');
+                    if (fits) onPick({ name: file.name, size: file.size });
+                }}
+            />
+            <Button variant={variant} pending={pending} aria-describedby={id} onClick={() => input.current?.click()}>
+                {label}
+            </Button>
+            <p id={id} className="mt-2 text-sm text-foreground-muted">
+                {hint}
+            </p>
+            {error && (
+                <p role="alert" className="mt-1 text-sm text-danger">
+                    {error}
+                </p>
+            )}
+        </div>
     );
 }
 

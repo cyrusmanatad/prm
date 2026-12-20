@@ -17,6 +17,7 @@ import { ClaimRecord } from '../screens/rewards/claim';
 import { OfferForm, OfferRecord } from '../screens/rewards/offer';
 import { Rewards } from '../screens/rewards/rewards';
 import { SetupReview, SetupReviews } from '../screens/setup/brand-setup';
+import { ContractTemplates } from '../screens/setup/templates';
 import { ReadOnlyNote } from '../screens/shared/read-only-note';
 import { wordsFor } from '../screens/shared/words';
 import { AppLink } from './app-link';
@@ -132,6 +133,7 @@ export function ProgrammePage() {
                             onShow={(next) => change({ show: next === 'review' ? '' : next })}
                         />
                     );
+                if (record === 'templates') return <ContractTemplates desk={desk} brand={OWN_BRAND} />;
                 const partner = [...programme.partnerships, ...programme.former].find(
                     (row) => row.id === record && row.brand_id === OWN_BRAND,
                 );

@@ -1,6 +1,7 @@
 import { Badge } from '@weavdash/ui/badge';
 import { Button } from '@weavdash/ui/button';
 import { ConfirmDialog } from '@weavdash/ui/confirm-dialog';
+import { AppLink } from '../../app/app-link';
 import { Check, Download, FileText, Minus } from 'lucide-react';
 import { useState } from 'react';
 import { count, fullDate, opening } from '../shared/format';
@@ -70,7 +71,14 @@ export function SetupReviews({
     const waiting = groups.review.length;
     return (
         <>
-            <PageHead title="Setup reviews">
+            <PageHead
+                title="Setup reviews"
+                action={
+                    <Button asChild variant="secondary">
+                        <AppLink href={href('setup-reviews/templates')}>Contract templates</AppLink>
+                    </Button>
+                }
+            >
                 {waiting
                     ? `${opening(waiting)} ${waiting === 1 ? 'partner waits' : 'partners wait'} for you.`
                     : 'No contract or payout change waits for you.'}{' '}
@@ -310,10 +318,16 @@ function ContractPart({ name, setup, desk, level, ended }: PartProps) {
                 )}
                 {template ? (
                     <FileRow file={template} desk={desk}>
-                        Your template, version {template.version}.
+                        {template.partnership_id ? `Your template for ${name}` : 'Your template'}, version{' '}
+                        {template.version}.
                     </FileRow>
                 ) : (
-                    <Quiet>You have no contract template, so there is nothing to sign.</Quiet>
+                    <div>
+                        <Quiet>You have no contract template, so there is nothing to sign.</Quiet>
+                        <TextLink href={desk.href('setup-reviews/templates')}>
+                            {act ? 'Add a template' : 'Contract templates'}
+                        </TextLink>
+                    </div>
                 )}
                 {!file && template && (
                     <Quiet>

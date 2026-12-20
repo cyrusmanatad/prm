@@ -54,9 +54,9 @@ export function CreatorRewards({ partnership, brand, desk }: { partnership: Part
             )}
             <Section title="Offers" id="offers" level="h3">
                 {offers.length ? (
-                    <ul className="flex flex-col gap-3">
+                    <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
                         {offers.map((offer) => (
-                            <OfferCard key={offer.id} {...{ offer, partnership, brand, desk, now }} />
+                            <OfferRow key={offer.id} {...{ offer, partnership, brand, desk, now }} />
                         ))}
                     </ul>
                 ) : (
@@ -69,7 +69,7 @@ export function CreatorRewards({ partnership, brand, desk }: { partnership: Part
     );
 }
 
-function OfferCard({
+function OfferRow({
     offer,
     partnership,
     brand,
@@ -92,11 +92,7 @@ function OfferCard({
     const campaign = programme.campaigns.find(({ id }) => id === offer.campaign_id);
     const { partner: given } = grantedOf(programme.claims, offer.id, partnership.id);
     return (
-        <li
-            data-offer={offer.id}
-            aria-labelledby={title}
-            className="rounded-lg border border-border bg-surface p-5 sm:p-6"
-        >
+        <li data-offer={offer.id} aria-labelledby={title} className="px-5 py-4 sm:px-6">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 <div className="min-w-0 flex-1 basis-64">
                     <h4 id={title} tabIndex={-1} className="rounded-sm text-base font-semibold wrap-anywhere">

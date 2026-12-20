@@ -435,6 +435,34 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
                 () => changeSetup(id, () => ({ payout_change: null })),
             ),
 
+        uploadTemplate: (partnership_id, file) =>
+            write(() => {
+                if (partnership_id && partnership(partnership_id)?.brand_id !== OWN_BRAND)
+                    return refuse('This partner is not available. The partnership may have ended.');
+                const own = state.templates.filter(
+                    (row) => row.brand_id === OWN_BRAND && row.partnership_id === partnership_id,
+                );
+                const template = {
+                    ...file,
+                    id: newId('template'),
+                    brand_id: OWN_BRAND,
+                    partnership_id,
+                    version: Math.max(0, ...own.map(({ version }) => version)) + 1,
+                    created_at: now(),
+                };
+                // The default reaches every partner without an agreement of its own.
+                const takes = (id: string) =>
+                    partnership_id
+                        ? id === partnership_id
+                        : partnership(id)?.brand_id === OWN_BRAND &&
+                          !state.templates.some((row) => row.partnership_id === id);
+                set({
+                    templates: [template, ...state.templates],
+                    setups: state.setups.map((row) => (takes(row.partnership_id) ? { ...row, template } : row)),
+                });
+                return done;
+            }),
+
         // ----- The creator ----------------------------------------------------------------------
         shareLead: (partnership_id, lead, input) =>
             write(() => {
@@ -628,6 +656,7 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
                     submissions: [
                         {
                             id: newId('submission'),
+                            template_id: setup.template!.id,
                             ...file,
                             scan: 'clean',
                             state: 'submitted',

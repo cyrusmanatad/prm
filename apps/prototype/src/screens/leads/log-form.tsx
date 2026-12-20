@@ -1,5 +1,4 @@
 import { Button } from '@weavdash/ui/button';
-import { cn } from '@weavdash/ui/cn';
 import { ConfirmDialog, type ConfirmResult } from '@weavdash/ui/confirm-dialog';
 import { Field } from '@weavdash/ui/field';
 import { Notice } from '@weavdash/ui/notice';
@@ -8,6 +7,7 @@ import { Textarea } from '@weavdash/ui/textarea';
 import { Mail, MessageCircle, NotebookPen, Phone, Reply } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { CONVERSATIONS, type ConversationKind } from '../shared/events';
+import { RadioRow } from '../shared/radio-row';
 import type { Outcome } from './types';
 
 const KINDS = {
@@ -117,35 +117,13 @@ export function LogForm({
                         <p>{problem.text}</p>
                     </Notice>
                 )}
-                <fieldset className="min-w-0">
-                    <legend className="sr-only">What happened</legend>
-                    <div className="flex flex-wrap gap-1.5">
-                        {CONVERSATIONS.map((value) => {
-                            const { label, Icon } = KINDS[value];
-                            return (
-                                <label
-                                    key={value}
-                                    className={cn(
-                                        'flex min-h-control cursor-pointer items-center gap-2 rounded-md border border-border-control px-3 text-sm font-medium text-foreground-soft transition-colors hover:border-border-field',
-                                        'has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-                                        'forced-colors:has-checked:outline-2',
-                                    )}
-                                >
-                                    <input
-                                        type="radio"
-                                        name={`${field}-kind`}
-                                        value={value}
-                                        checked={kind === value}
-                                        onChange={() => change({ kind: value })}
-                                        className="sr-only"
-                                    />
-                                    <Icon aria-hidden="true" className="size-4" />
-                                    {label}
-                                </label>
-                            );
-                        })}
-                    </div>
-                </fieldset>
+                <RadioRow
+                    legend="What happened"
+                    quiet
+                    value={kind}
+                    options={CONVERSATIONS.map((value) => ({ value, ...KINDS[value] }))}
+                    onChange={(value) => change({ kind: value })}
+                />
                 <Field
                     id={field}
                     label={KINDS[kind].ask}

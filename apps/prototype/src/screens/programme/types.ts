@@ -161,8 +161,22 @@ export interface Claim {
 
 export type ContractState = 'awaiting' | 'submitted' | 'changes_requested' | 'accepted';
 
+/** One version of an agreement: the default of a Brand, or the one for a partner on other terms. */
+export interface ContractTemplate {
+    id: string;
+    brand_id: string;
+    /** Null for the default. */
+    partnership_id: string | null;
+    name: string;
+    version: number;
+    size: number;
+    created_at: string;
+}
+
 export interface Submission {
     id: string;
+    /** The version that was signed. A later one does not change it. */
+    template_id: string;
     name: string;
     size: number;
     scan: 'pending' | 'clean' | 'rejected';
@@ -185,7 +199,8 @@ export interface PayoutMethod {
 /** GET /brand/enablement/{partnership} and GET /partner/enablement. */
 export interface Setup {
     partnership_id: string;
-    template: { name: string; version: number; size: number } | null;
+    /** The one to sign: the newest for this partner, otherwise the newest default. */
+    template: ContractTemplate | null;
     details_shared_at: string | null;
     details: { business_name: string; contact_name: string; phone: string; email: string; address: string } | null;
     /** Newest first. */
@@ -213,6 +228,8 @@ export interface Programme {
     campaigns: Campaign[];
     offers: Offer[];
     claims: Claim[];
+    /** GET /brand/enablement?tab=templates. Newest first. */
+    templates: ContractTemplate[];
     setups: Setup[];
     creators: CreatorSetup[];
 }
@@ -253,6 +270,8 @@ export interface ProgrammeDesk {
         decision: { accept: true } | { accept: false; reason: string },
     ) => Promise<Outcome>;
     confirmPayout: (partnership: string) => Promise<Outcome>;
+    /** A new version of the default, or of the one for a partner. */
+    uploadTemplate: (partnership: string | null, file: { name: string; size: number }) => Promise<Outcome>;
     /* The creator */
     shareLead: (
         partnership: string,
