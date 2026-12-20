@@ -1,6 +1,6 @@
 import { stages, type StageValue } from '@weavdash/ui/stage';
 import { stageName } from '../shared/events';
-import { count, fullDate, money, type Money } from '../shared/format';
+import { count, dayName, fullDate, money, type Money } from '../shared/format';
 import type { Registration } from '../leads/types';
 import type {
     Claim,
@@ -87,6 +87,12 @@ export const CANCELLED = {
     source_deleted: 'A lead behind it was deleted.',
     partnership_ended: 'The partnership ended.',
 };
+
+/** Inside a sentence: "today", "yesterday" or "on Fri 11 Dec". */
+export function onDay(date: string, now: Date) {
+    const day = dayName(new Date(date), now);
+    return ['Today', 'Yesterday'].includes(day) ? day.toLowerCase() : `on ${day}`;
+}
 
 const granted = ({ state }: Claim) => state === 'approved' || state === 'fulfilled';
 /** A claim that still holds its leads: they cannot support a second one for the same offer. */
@@ -307,3 +313,9 @@ export function partSearch({ tab, show, order }: Record<string, unknown>): PartS
             order in ROSTER_SORTS && { order: order as RosterSort }),
     };
 }
+
+/** An address with more in its query. */
+export const withParams = (address: string, params: Record<string, string | undefined>) => {
+    const query = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => !!entry[1]));
+    return query.size ? `${address}${address.includes('?') ? '&' : '?'}${query.toString()}` : address;
+};

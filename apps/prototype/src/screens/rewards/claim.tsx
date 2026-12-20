@@ -1,0 +1,583 @@
+import { Badge } from '@weavdash/ui/badge';
+import { Button } from '@weavdash/ui/button';
+import { Checkbox } from '@weavdash/ui/checkbox';
+import { cn } from '@weavdash/ui/cn';
+import { ConfirmDialog } from '@weavdash/ui/confirm-dialog';
+import { CheckboxField, Field } from '@weavdash/ui/field';
+import { Input } from '@weavdash/ui/input';
+import { Notice } from '@weavdash/ui/notice';
+import { Stage } from '@weavdash/ui/stage';
+import { Textarea } from '@weavdash/ui/textarea';
+import { Check, TriangleAlert } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { afterDraw } from '../../app/save';
+import { fromMinor, toMinor } from '../leads/model';
+import { stageName } from '../shared/events';
+import { count, fullDate, money } from '../shared/format';
+import { TextLink } from '../shared/text-link';
+import type { Desk } from '../programme/desk';
+import {
+    CANCELLED,
+    CLAIM_STATES,
+    dateText,
+    datesText,
+    grantedOf,
+    isoDay,
+    lateLink,
+    meets,
+    onDay,
+    payoutText,
+    rewardText,
+    ruleText,
+} from '../programme/model';
+import { lower } from '../programme/news';
+import { EventThread } from '../programme/event-thread';
+import { Facts, focusOn, notDone, Quiet, SaveState, useSave } from '../programme/parts';
+import type { Claim, Offer, SharedLead } from '../programme/types';
+
+const DECISION = 'claim-decision';
+/** The controls of a decision go away with it, so the focus goes to the title of their part. */
+const toDecision = () => afterDraw(() => focusOn(DECISION));
+
+/** One claim with its evidence beside the decision: what the offer asks, the leads behind it and what was given before. */
+export function ClaimRecord({ claim, offer, desk }: { claim: Claim; offer: Offer; desk: Desk }) {
+    const { programme, now, href } = desk;
+    const partner = programme.partnerships.find(({ id }) => id === claim.partnership_id);
+    const name = partner?.creator_name ?? 'A former partner';
+    const state = CLAIM_STATES[claim.state];
+    return (
+        <>
+            <header className="mb-6 md:mb-8">
+                <h1 tabIndex={-1} className="wrap-anywhere outline-none">
+                    {rewardText(claim)} for {name}
+                </h1>
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <Badge variant={state.variant}>{state.label}</Badge>
+                    <span className="text-foreground-soft">Claimed {onDay(claim.claimed_at, now)}</span>
+                    <TextLink href={href(`rewards/${offer.id}`)}>{offer.title}</TextLink>
+                </div>
+            </header>
+            <div className="grid items-start gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className="min-w-0">
+                    <Evidence {...{ claim, offer, name, desk }} />
+                </div>
+                <div className="flex min-w-0 flex-col gap-8 xl:sticky xl:top-32">
+                    <Decision {...{ claim, offer, name, desk }} />
+                </div>
+                <div className="min-w-0 rounded-lg border border-border bg-surface">
+                    <EventThread title="What happened" events={claimEvents(claim, name)} now={now} href={href} />
+                </div>
+            </div>
+        </>
+    );
+}
+
+/** What speaks for the claim, all of it on one page. */
+function Evidence({ claim, offer, name, desk }: { claim: Claim; offer: Offer; name: string; desk: Desk }) {
+    const { programme, href } = desk;
+    const granted = grantedOf(programme.claims, offer.id, claim.partnership_id);
+    const campaign = programme.campaigns.find(({ id }) => id === offer.campaign_id);
+    const rows = claim.leads.map((cited) => ({
+        ...cited,
+        lead: programme.shared.find(({ id }) => id === cited.registration_id),
+    }));
+    const open = claim.state === 'pending';
+    return (
+        <section aria-labelledby="evidence" className="rounded-lg border border-border bg-surface">
+            <div className="px-5 pt-5 sm:px-6">
+                <h2 id="evidence" className="text-lg">
+                    {count(rows.length, 'lead')} behind this claim
+                </h2>
+                <p className="mt-1 text-sm text-foreground-soft">
+                    The offer asks for {ruleText(offer)}
+                    {campaign && `, from the campaign “${campaign.title}”`}.
+                </p>
+            </div>
+            <ul className="mt-3 divide-y divide-border border-t border-border">
+                {rows.map(({ lead, registration_id, stage_at_claim }) =>
+                    lead ? (
+                        <CitedLead key={registration_id} {...{ lead, stage_at_claim, offer, open, href }} />
+                    ) : (
+                        <li key={registration_id} className="px-5 py-3.5 text-sm text-foreground-muted sm:px-6">
+                            A lead that is no longer shared with you.
+                        </li>
+                    ),
+                )}
+            </ul>
+            {claim.note && (
+                <div className="border-t border-border px-5 py-4 sm:px-6">
+                    <h3 className="font-sans text-sm text-foreground-soft">What {name} writes</h3>
+                    <p className="mt-1 max-w-prose wrap-anywhere whitespace-pre-line">{claim.note}</p>
+                </div>
+            )}
+            <div className="border-t border-border px-5 py-4 sm:px-6">
+                <Facts
+                    rows={[
+                        ['Offered for each claim', rewardText(offer)],
+                        ['Claims accepted', datesText(offer)],
+                        [`Given to ${name} from this offer`, `${granted.partner} of ${offer.cap_per_partner}`],
+                        ['Given to all partners', `${granted.total} of ${offer.cap_total}`],
+                    ]}
+                />
+            </div>
+        </section>
+    );
+}
+
+function CitedLead({
+    lead,
+    stage_at_claim,
+    offer,
+    open,
+    href,
+}: {
+    lead: SharedLead;
+    stage_at_claim: SharedLead['stage'];
+    offer: Offer;
+    open: boolean;
+    href: Desk['href'];
+}) {
+    const visible = lead.state === 'active';
+    const fits = visible && meets(lead.stage, offer.rule_stage);
+    const late = offer.campaign_id ? lateLink(lead) : 0;
+    return (
+        <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-5 py-3.5 sm:px-6">
+            <div className="min-w-0 flex-1 basis-56">
+                {visible ? (
+                    <TextLink href={href(`leads/${lead.id}`)} className="-my-2 text-base">
+                        {lead.display_name}
+                    </TextLink>
+                ) : (
+                    <p className="font-semibold">{lead.display_name}</p>
+                )}
+                {lead.summary && visible && <p className="max-w-prose text-sm wrap-anywhere">{lead.summary}</p>}
+                <p className="mt-0.5 text-sm text-foreground-soft">
+                    Registered {fullDate(new Date(lead.registered_at))}
+                    {lead.campaign && visible && `. Linked to “${lead.campaign.title}”`}
+                    {late > 0 && `, ${count(late, 'day')} after it was registered`}.
+                </p>
+            </div>
+            <div className="basis-full text-sm sm:basis-auto sm:text-right">
+                {visible ? (
+                    <>
+                        <Stage stage={lead.stage} className="font-semibold" />
+                        <p className="text-foreground-soft">
+                            {lead.stage === stage_at_claim
+                                ? 'Since before the claim'
+                                : `${stageName(stage_at_claim)} when it was claimed`}
+                        </p>
+                    </>
+                ) : (
+                    <p className="text-foreground-muted">No longer shared with you</p>
+                )}
+                {open && (
+                    <p
+                        className={cn(
+                            'mt-1 flex items-center gap-1.5 font-medium sm:justify-end',
+                            fits ? 'text-success' : 'text-warning',
+                        )}
+                    >
+                        {fits ? (
+                            <Check aria-hidden="true" className="size-4" />
+                        ) : (
+                            <TriangleAlert aria-hidden="true" className="size-4" />
+                        )}
+                        {fits ? 'Meets the rule' : `No longer at ${stageName(offer.rule_stage)} or later`}
+                    </p>
+                )}
+            </div>
+        </li>
+    );
+}
+
+function Decision({ claim, offer, name, desk }: { claim: Claim; offer: Offer; name: string; desk: Desk }) {
+    const { act, now } = desk;
+    const titles = {
+        pending: act ? 'Your decision' : 'Waiting for a decision',
+        approved: 'Approved, not delivered yet',
+        fulfilled: 'Delivered',
+        rejected: 'Refused',
+        cancelled: 'Cancelled',
+    };
+    const decided = claim.decided_at && fullDate(new Date(claim.decided_at));
+    return (
+        <section
+            aria-labelledby={DECISION}
+            className={cn('rounded-lg border bg-surface p-5 sm:p-6', act ? 'border-border-control' : 'border-border')}
+        >
+            <h2 id={DECISION} tabIndex={-1} className="rounded-sm text-lg">
+                {titles[claim.state]}
+            </h2>
+            <div className="mt-3">
+                {claim.state === 'pending' &&
+                    (act ? (
+                        // Another version is another decision: nothing that was typed for the old one stays.
+                        <Decide key={claim.version} {...{ claim, offer, name, desk }} />
+                    ) : (
+                        <p className="text-sm text-foreground-soft">An owner or admin approves or refuses it.</p>
+                    ))}
+                {claim.state === 'approved' && <Deliver {...{ claim, offer, name, desk }} />}
+                {claim.state === 'fulfilled' && (
+                    <Facts
+                        className="sm:grid-cols-1"
+                        rows={[
+                            ['Reward', rewardText(claim)],
+                            ['Delivered on', claim.fulfilled_on && dateText(claim.fulfilled_on)],
+                            ['Reference', claim.reference],
+                            ['Approved on', decided],
+                            ['Why another amount', claim.decision_reason],
+                        ]}
+                    />
+                )}
+                {claim.state === 'rejected' && (
+                    <>
+                        <Facts
+                            className="sm:grid-cols-1"
+                            rows={[
+                                ['Your reason', claim.decision_reason],
+                                ['Refused on', decided],
+                            ]}
+                        />
+                        <Quiet className="mt-3">
+                            {name} reads this reason. The leads are free again, so a new claim can use them.
+                        </Quiet>
+                    </>
+                )}
+                {claim.state === 'cancelled' && (
+                    <p className="text-sm text-foreground-soft">
+                        {claim.cancel_reason && CANCELLED[claim.cancel_reason]} Nothing is left to decide.
+                        {claim.decided_at && ` It was cancelled ${onDay(claim.decided_at, now)}.`}
+                    </p>
+                )}
+            </div>
+        </section>
+    );
+}
+
+interface Part {
+    claim: Claim;
+    offer: Offer;
+    name: string;
+    desk: Desk;
+}
+
+function Decide({ claim, offer, name, desk }: Part) {
+    const save = useSave();
+    const cash = offer.reward_type === 'cash' && offer.currency;
+    const [amount, setAmount] = useState(() =>
+        cash && claim.amount_minor ? fromMinor(claim.amount_minor, offer.currency!) : '',
+    );
+    const [reason, setReason] = useState('');
+    const [confirmed, setConfirmed] = useState(false);
+    const [errors, setErrors] = useState<{ amount?: string; reason?: string; confirmed?: string }>({});
+    const [refusing, setRefusing] = useState(false);
+    const minor = cash ? toMinor(amount, offer.currency!) : null;
+    const other = Boolean(cash) && minor !== null && minor !== offer.amount_minor;
+    const reward = cash && minor ? money({ currency: offer.currency!, amount_minor: minor }) : null;
+    const latest = (title: string) => () => {
+        desk.warn(title, 'Someone else decided first. You see the latest state now.');
+        toDecision();
+    };
+
+    function approve() {
+        const found = {
+            ...(cash && !Number(minor) && { amount: 'Enter an amount above zero, such as 150.' }),
+            ...(other && Number(minor) && !reason.trim() && { reason: 'Say why the amount is different.' }),
+            ...(offer.campaign_id && !confirmed && { confirmed: 'Confirm this before you approve.' }),
+        };
+        setErrors(found);
+        const first = Object.keys(found)[0];
+        if (first) {
+            afterDraw(() => focusOn(`claim-${first}`));
+            return;
+        }
+        void save.run(
+            () =>
+                desk.act!.approve(claim.id, claim.version, {
+                    amount_minor: cash ? minor : null,
+                    reason,
+                    confirmed: true,
+                }),
+            () => {
+                desk.say(
+                    `Approved: ${reward ?? rewardText(claim)} for ${name}.`,
+                    'They see it now. Deliver it yourself, then record it here.',
+                );
+                toDecision();
+            },
+            latest('Not approved'),
+        );
+    }
+
+    return (
+        <form
+            noValidate
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+                event.preventDefault();
+                approve();
+            }}
+        >
+            {claim.decision_reason && (
+                <div className="rounded-md bg-sunken/70 px-4 py-3 text-sm">
+                    <p className="font-semibold">An approval was taken back</p>
+                    <p className="wrap-anywhere">{claim.decision_reason}</p>
+                </div>
+            )}
+            <SaveState {...save} />
+            {cash ? (
+                <Field
+                    id="claim-amount"
+                    label={`Amount in ${offer.currency}`}
+                    hint={`The offer says ${rewardText(offer)}.`}
+                    error={errors.amount}
+                >
+                    <Input
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={amount}
+                        onChange={(event) => {
+                            setAmount(event.target.value);
+                            setErrors({});
+                        }}
+                    />
+                </Field>
+            ) : (
+                <p className="text-sm">
+                    They get <strong>{lower(rewardText(claim))}</strong>.
+                </p>
+            )}
+            {other && (
+                <Field
+                    id="claim-reason"
+                    label="Why another amount"
+                    hint={`${name} reads this.`}
+                    required
+                    error={errors.reason}
+                >
+                    <Textarea
+                        value={reason}
+                        maxLength={500}
+                        onChange={(event) => {
+                            setReason(event.target.value);
+                            setErrors({});
+                        }}
+                    />
+                </Field>
+            )}
+            {offer.campaign_id && (
+                <CheckboxField
+                    id="claim-confirmed"
+                    label="These leads came from the campaign of this offer"
+                    required
+                    error={errors.confirmed}
+                >
+                    <Checkbox
+                        checked={confirmed}
+                        onCheckedChange={(value) => {
+                            setConfirmed(value === true);
+                            setErrors({});
+                        }}
+                    />
+                </CheckboxField>
+            )}
+            <Quiet>
+                WeavDash moves no money and sends nothing. You deliver the reward yourself, then record it here.
+            </Quiet>
+            <div className="flex flex-wrap gap-2">
+                <Button type="submit" pending={save.pending}>
+                    Approve{reward && ` ${reward}`}
+                </Button>
+                <Button variant="secondary" disabled={save.pending} onClick={() => setRefusing(true)}>
+                    Refuse
+                </Button>
+            </div>
+            <Refuse {...{ claim, offer, name, desk }} open={refusing} onOpenChange={setRefusing} />
+        </form>
+    );
+}
+
+function Refuse({
+    claim,
+    name,
+    desk,
+    open,
+    onOpenChange,
+}: Part & { open: boolean; onOpenChange: (open: boolean) => void }) {
+    return (
+        <ConfirmDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title={`Refuse the claim of ${name}?`}
+            description={`${name} reads your reason. The leads are free again, so a new claim can use them. A refusal cannot be taken back.`}
+            action="Refuse claim"
+            reason={{ label: 'Reason', hint: `${name} reads exactly this text.`, required: true }}
+            onConfirm={async ({ reason }) => {
+                const outcome = await desk.act!.refuse(claim.id, claim.version, reason.slice(0, 500));
+                if (outcome.ok) desk.say(`Refused. ${name} sees your reason now.`);
+                return notDone(outcome, 'Not refused');
+            }}
+            // The button that opened it goes away with the decision.
+            onCloseAutoFocus={(event) => {
+                if (document.querySelector(`[aria-labelledby="${DECISION}"] form`)) return;
+                event.preventDefault();
+                focusOn(DECISION);
+            }}
+        />
+    );
+}
+
+function Deliver({ claim, offer, name, desk }: Part) {
+    const { act, programme, now, href } = desk;
+    const save = useSave();
+    const [on, setOn] = useState(isoDay(now));
+    const [reference, setReference] = useState('');
+    const [error, setError] = useState('');
+    const [reopening, setReopening] = useState(false);
+    const reward = rewardText(claim);
+    const setup = programme.setups.find(({ partnership_id }) => partnership_id === claim.partnership_id);
+    const cash = offer.reward_type === 'cash';
+    const still = programme.partnerships.some(({ id }) => id === claim.partnership_id);
+
+    const facts: [string, ReactNode][] = [
+        ['Approved on', claim.decided_at && fullDate(new Date(claim.decided_at))],
+        ['Why another amount', claim.decision_reason],
+        [
+            cash ? 'Pay to' : 'Send to',
+            cash
+                ? setup?.payout
+                    ? payoutText(setup.payout)
+                    : still && 'No payout method chosen yet'
+                : (setup?.details?.address ?? (still && 'No address shared yet')),
+        ],
+    ];
+    return (
+        <>
+            <Facts className="sm:grid-cols-1" rows={facts} />
+            {cash && setup?.payout_change && (
+                <Notice kind="paused" title="The payout method changed" className="mt-4">
+                    <p>Confirm it with {name} before you pay.</p>
+                    <TextLink href={href(`setup-reviews/${claim.partnership_id}`)}>Check the change</TextLink>
+                </Notice>
+            )}
+            {act ? (
+                <form
+                    noValidate
+                    className="mt-5 flex flex-col gap-4 border-t border-border pt-5"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        if (!on || on > isoDay(now)) {
+                            setError('Choose today or an earlier day.');
+                            focusOn('claim-delivered');
+                            return;
+                        }
+                        void save.run(
+                            () => act.deliver(claim.id, claim.version, on, reference),
+                            () => {
+                                desk.say(`Recorded: ${reward} delivered.`, `${name} sees the day and the reference.`);
+                                toDecision();
+                            },
+                            () => {
+                                desk.warn(
+                                    'Not recorded',
+                                    'Someone else changed it first. You see the latest state now.',
+                                );
+                                toDecision();
+                            },
+                        );
+                    }}
+                >
+                    <SaveState {...save} />
+                    <Field id="claim-delivered" label="Delivered on" required error={error}>
+                        <Input
+                            type="date"
+                            value={on}
+                            max={isoDay(now)}
+                            onChange={(event) => {
+                                setOn(event.target.value);
+                                setError('');
+                            }}
+                        />
+                    </Field>
+                    <Field label="Reference" hint={`Such as the number of a transfer. ${name} sees it.`}>
+                        <Input
+                            value={reference}
+                            maxLength={200}
+                            autoComplete="off"
+                            onChange={(event) => setReference(event.target.value)}
+                        />
+                    </Field>
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="submit" pending={save.pending}>
+                            Record delivery
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            data-take-back=""
+                            disabled={save.pending}
+                            onClick={() => setReopening(true)}
+                        >
+                            Take approval back
+                        </Button>
+                    </div>
+                </form>
+            ) : (
+                <Quiet className="mt-4">An owner or admin records when it is delivered.</Quiet>
+            )}
+            <ConfirmDialog
+                open={reopening}
+                onOpenChange={setReopening}
+                title={`Take back the approval for ${name}?`}
+                description={`The claim waits for a decision again and ${lower(reward)} is no longer promised. ${name} reads your reason.`}
+                action="Take approval back"
+                reason={{ label: 'Reason', hint: `${name} reads exactly this text.`, required: true }}
+                onConfirm={async ({ reason }) => {
+                    const outcome = await act!.reopen(claim.id, claim.version, reason.slice(0, 500));
+                    if (outcome.ok) desk.say('The claim waits for a decision again.');
+                    return notDone(outcome, 'Not taken back');
+                }}
+                onCloseAutoFocus={(event) => {
+                    if (document.querySelector('[data-take-back]')) return;
+                    event.preventDefault();
+                    focusOn(DECISION);
+                }}
+            />
+        </>
+    );
+}
+
+/** Gap: the server keeps the last decision only, not the ones before. */
+function claimEvents(claim: Claim, name: string) {
+    const reward = lower(rewardText(claim));
+    return [
+        ...(claim.fulfilled_on
+            ? [
+                  {
+                      id: 'delivered',
+                      at: `${claim.fulfilled_on}T23:00:00`,
+                      title: `You delivered ${reward}`,
+                      text: claim.reference ? `Reference: ${claim.reference}` : undefined,
+                      big: true,
+                  },
+              ]
+            : []),
+        ...(claim.decided_at
+            ? [
+                  {
+                      id: 'decided',
+                      at: claim.decided_at,
+                      title: {
+                          rejected: 'You refused it',
+                          cancelled: 'It was cancelled',
+                          approved: `You approved ${reward}`,
+                          fulfilled: `You approved ${reward}`,
+                          pending: '',
+                      }[claim.state],
+                      text: claim.decision_reason ?? (claim.cancel_reason ? CANCELLED[claim.cancel_reason] : undefined),
+                      big: true,
+                  },
+              ]
+            : []),
+        { id: 'claimed', at: claim.claimed_at, title: `${name} claimed ${reward}`, big: true },
+    ];
+}
