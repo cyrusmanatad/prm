@@ -1,5 +1,6 @@
 import { Badge } from '@weavdash/ui/badge';
 import { Button } from '@weavdash/ui/button';
+import { Checkbox } from '@weavdash/ui/checkbox';
 import { cn } from '@weavdash/ui/cn';
 import { ConfirmDialog } from '@weavdash/ui/confirm-dialog';
 import {
@@ -12,10 +13,11 @@ import {
     DialogTitle,
 } from '@weavdash/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@weavdash/ui/dropdown-menu';
+import { CheckboxField } from '@weavdash/ui/field';
 import { Notice } from '@weavdash/ui/notice';
 import { Status } from '@weavdash/ui/status';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@weavdash/ui/tabs';
-import { Ellipsis, Eye, Monitor, Smartphone } from 'lucide-react';
+import { Copy, Ellipsis, Eye, Monitor, Smartphone } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { AppLink } from '../../app/app-link';
 import { showMessage } from '../../app/messages';
@@ -25,13 +27,23 @@ import { useWide } from '../leads/use-wide';
 import { count } from '../shared/format';
 import { KitFields } from './fields';
 import { ScaledKit } from './frame';
-import { kitOf, starterLeft, type KitWords } from './model';
+import { kitOf, starterLeft, visibleParts, type KitWords } from './model';
 import { Pictures, type ImageDesk } from './pictures';
-import type { Kit, KitContent, KitImage, Presence } from './types';
+import type { Kit, KitContent, Presence } from './types';
 import { useKitForm } from './use-kit-form';
 
 const focusHeading = () => document.querySelector<HTMLElement>('#main h1')?.focus();
 const list = (parts: string[]) => new Intl.ListFormat('en-GB').format(parts);
+
+async function copyAddress(href: string) {
+    const address = new URL(href, window.location.origin).href;
+    try {
+        await navigator.clipboard.writeText(address);
+        showMessage({ kind: 'done', title: 'Link copied.' });
+    } catch {
+        showMessage({ kind: 'error', title: 'The browser did not copy it', text: `The address is ${address}` });
+    }
+}
 
 /** The name of the page, whether it is public, and what came of it. */
 export function KitHeader({
@@ -71,7 +83,7 @@ export function KitHeader({
                             ? 'Anyone with the address can open it.'
                             : 'One page about your work. Only this workspace sees it until you publish it.'}
                         {views > 0 && ` Opened ${count(views, 'time')}.`}
-                        {received > 0 && ` ${count(received, 'lead')} came in through the page and your links.`}
+                        {received > 0 && ` ${count(received, words.lead)} came in through the page and your links.`}
                     </p>
                     {paused && (
                         <p className="mt-1 text-sm text-warning">
@@ -87,35 +99,16 @@ export function KitHeader({
                                 Open the public page
                             </AppLink>
                         </Button>
+                        <Button variant="secondary" onClick={() => void copyAddress(publicHref)}>
+                            <Copy aria-hidden="true" />
+                            Copy public link
+                        </Button>
                         {children}
                     </div>
                 )}
             </div>
         </header>
     );
-}
-
-/** What the page will say, for the question before it is published. */
-function visibleParts(kit: KitContent, images: KitImage[], words: KitWords) {
-    const { audience, portfolio, rates, partners } = kit.sections;
-    return [
-        'Your title and introduction',
-        kit.website && 'Your website',
-        audience.visible &&
-            audience.rows.length > 0 &&
-            `${words.sections.audience}: ${count(audience.rows.length, 'platform')}`,
-        portfolio.visible && images.length > 0 && `${words.sections.portfolio}: ${count(images.length, 'picture')}`,
-        rates.visible &&
-            (rates.mode === 'on_request'
-                ? `${words.sections.rates}: on request`
-                : rates.packages.length > 0 &&
-                  `${words.sections.rates}: ${count(rates.packages.length, 'package')} with their prices`),
-        partners.visible &&
-            partners.items.length > 0 &&
-            `${words.sections.partners}: ${count(partners.items.length, 'name')}`,
-        kit.social_links.length > 0 && `Elsewhere: ${count(kit.social_links.length, 'link')}`,
-        kit.enquiries && 'A contact form',
-    ].filter((part): part is string => Boolean(part));
 }
 
 /** Writes the page, with the page beside it as a visitor gets it. */
@@ -147,6 +140,8 @@ export function KitEditor({
     const state = useKitForm({ draftKey, kit, start, onSave });
     const { form, trouble, pending, dirty, check, save, takeIn } = state;
     const [publishing, setPublishing] = useState(false);
+    /** The contact form was off when the question came up, so it offers to turn it on (D50). */
+    const [offered, setOffered] = useState(false);
     const [unpublishing, setUnpublishing] = useState(false);
     const [left, setLeft] = useState<string[]>([]);
     const [phone, setPhone] = useState(false);
@@ -183,8 +178,19 @@ export function KitEditor({
         const starter = starterLeft(content, words);
         setLeft(starter);
         if (starter.length) afterDraw(() => document.querySelector<HTMLElement>('[data-kit-trouble]')?.focus());
-        else setPublishing(true);
+        else {
+            setOffered(!published && !form.enquiries);
+            setPublishing(true);
+        }
     };
+    const acceptEnquiries = (enquiries: boolean) => state.change((now) => ({ ...now, enquiries }));
+    const cancel = () => {
+        if (offered) acceptEnquiries(false);
+        setPublishing(false);
+    };
+    const waiting = content.sections.portfolio.visible
+        ? images.filter(({ scan_state }) => scan_state === 'pending').length
+        : 0;
     const stillLeft = left.length > 0 ? starterLeft(content, words) : [];
 
     const fields = (
@@ -305,7 +311,7 @@ export function KitEditor({
                 </Tabs>
             )}
 
-            <Dialog open={publishing} onOpenChange={(open) => !pending && setPublishing(open)}>
+            <Dialog open={publishing} onOpenChange={(open) => !open && !pending && cancel()}>
                 <DialogContent
                     onCloseAutoFocus={(event) => {
                         if (!goTo.current) return;
@@ -329,10 +335,32 @@ export function KitEditor({
                                 </li>
                             ))}
                         </ul>
-                        <p className="mt-4 text-sm text-foreground-muted">You can unpublish it at any time.</p>
+                        {waiting > 0 && (
+                            <p className="mt-3 text-sm text-foreground-soft">
+                                {count(waiting, 'picture')} {waiting === 1 ? 'is' : 'are'} still being checked and not
+                                public yet. {waiting === 1 ? 'It appears' : 'They appear'} on the page after the check.
+                            </p>
+                        )}
+                        {offered && (
+                            <CheckboxField
+                                label="Let visitors write to you"
+                                hint={`Adds a contact form. What arrives becomes a ${words.lead} at once, and your email address stays private.`}
+                                className="mt-5"
+                            >
+                                <Checkbox
+                                    checked={form.enquiries}
+                                    disabled={pending}
+                                    onCheckedChange={(on) => acceptEnquiries(on === true)}
+                                />
+                            </CheckboxField>
+                        )}
+                        <p className="mt-5 border-t border-border pt-4">
+                            By publishing, you agree that anyone with the address can see this. You can unpublish it at
+                            any time.
+                        </p>
                     </DialogBody>
                     <DialogFooter>
-                        <Button variant="secondary" disabled={pending} onClick={() => setPublishing(false)}>
+                        <Button variant="secondary" disabled={pending} onClick={cancel}>
                             Cancel
                         </Button>
                         <Button pending={pending} onClick={() => void run(true)}>

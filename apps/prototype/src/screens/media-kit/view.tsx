@@ -426,7 +426,8 @@ function Rates({
 /** The button of the contact form. In a preview it only looks like one. */
 function Contact({ href, className, children }: { href?: string; className: string; children: ReactNode }) {
     const classes = cn(
-        'inline-flex min-h-12 items-center rounded-md px-6 font-semibold outline-offset-4 outline-current transition-colors',
+        // Without its background, in forced colours, it needs an edge.
+        'inline-flex min-h-12 items-center rounded-md px-6 font-semibold outline-offset-4 outline-current transition-colors forced-colors:border',
         className,
     );
     return href ? (

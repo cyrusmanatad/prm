@@ -10,6 +10,10 @@ import type { Outcome } from '../leads/types';
  *   first line of the private notes that says where the lead came from. A lead link leaves no such line.
  * - GET /pipeline cannot filter by where a lead came from, so the kit can only say how many came in.
  * - An enquiry stores no currency. The lead gets PHP.
+ * - An enquiry of the kit and a lead link meet a full plan with two different answers: "isn't taking new enquiries" and
+ *   "temporarily paused" (KitEnquiries, bootstrap/app.php).
+ * - Laravel also refuses starter sentences of five or more words that only lost their brackets
+ *   (MediaKitTemplates::starterPhrases). The prototype has its own starter text and looks only for the brackets.
  * - The introduction is rich text in the product (bold, lists, a small heading, links). The prototype has paragraphs.
  */
 

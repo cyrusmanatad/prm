@@ -16,6 +16,8 @@ import type { Store } from './store';
 import { clock } from './workspaces';
 
 export const CLOSED = "This creator isn't taking new enquiries right now. Try again tomorrow.";
+/** bootstrap/app.php: a lead link says this when the plan is full. It has no limit by day. */
+export const PAUSED = 'This form is temporarily paused. Please contact the person who shared it.';
 const DAY = 86_400_000;
 const dayIn = (days: number, hour = 10) => {
     const at = new Date(clock.getTime() + days * DAY);
@@ -291,6 +293,7 @@ export function createMediaKit(store: Store, professional: boolean, volume: Volu
                     if (through) {
                         if (!used || linkState(used, clock) !== 'active') return stale;
                     } else if (!kit?.published || !kit.enquiries) return stale;
+                    if (through && isFull()) return refused(PAUSED);
                     if (isFull() || (!through && today >= DAILY_LIMIT)) return refused(CLOSED);
                     const origin = `Sent from the enquiry form on your ${words.one}.`;
                     const id = addLead({

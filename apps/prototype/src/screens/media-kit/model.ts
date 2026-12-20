@@ -1,9 +1,11 @@
 import { fromMinor, toMinor } from '../leads/model';
+import { count } from '../shared/format';
 import {
     IMAGE_LIMIT,
     IMAGE_SIZE,
     type Kit,
     type KitContent,
+    type KitImage,
     type LeadLink,
     type SectionKey,
     type Template,
@@ -35,6 +37,8 @@ export const kitWords = (professional: boolean) =>
               one: 'portfolio',
               One: 'Portfolio',
               page: 'portfolio',
+              /** What an enquiry becomes. */
+              lead: 'client',
               sections: { audience: 'Audience', portfolio: 'Work', rates: 'Services', partners: 'Clients' },
               onRequest: 'Pricing on request. Get in touch to talk about your project.',
           }
@@ -42,6 +46,7 @@ export const kitWords = (professional: boolean) =>
               one: 'media kit',
               One: 'Media kit',
               page: 'media-kit',
+              lead: 'lead',
               sections: { audience: 'Audience', portfolio: 'Work', rates: 'Rates', partners: 'Brand partners' },
               onRequest: 'Rates on request. Get in touch to talk about your campaign.',
           };
@@ -68,7 +73,6 @@ export const starterKit = (professional: boolean): KitContent => ({
     bio: professional
         ? '[What you do and for whom, in one sentence.]\n\n[What working with you is like, and where you work.]'
         : '[What you make and who it is for, in one sentence.]\n\n[What makes your work different, and where you live.]',
-    enquiries: true,
     sections: {
         audience: {
             visible: !professional,
@@ -103,6 +107,38 @@ export function starterLeft(kit: KitContent, words: KitWords): string[] {
             words.sections.rates,
         partners.visible && has(...partners.items.map(({ name }) => name)) && words.sections.partners,
     ].filter((name) => name !== false);
+}
+
+/** Exactly what becomes public, for the question before it is published. */
+export function visibleParts(kit: KitContent, images: KitImage[], words: KitWords): string[] {
+    const { audience, portfolio, rates, partners } = kit.sections;
+    const names = words.sections;
+    const platforms = audience.rows.length && count(audience.rows.length, 'platform');
+    const pictures = images.filter(({ scan_state }) => scan_state === 'clean').length;
+    const priced = rates.packages.filter(({ price_minor }) => price_minor !== null).length;
+    const prices =
+        priced === rates.packages.length
+            ? priced === 1
+                ? 'with a price'
+                : 'with prices'
+            : priced
+              ? `${priced} with a price`
+              : 'with “Price on request”';
+    return [
+        kit.bio ? 'Your title and introduction' : 'Your title',
+        kit.website && 'Your website',
+        audience.visible &&
+            (platforms || audience.note) &&
+            `${names.audience}: ${[platforms, audience.note && 'your note'].filter(Boolean).join(' and ')}`,
+        portfolio.visible && pictures > 0 && `${names.portfolio}: ${count(pictures, 'picture')}`,
+        rates.visible &&
+            (rates.mode === 'on_request'
+                ? `${names.rates}: on request`
+                : rates.packages.length > 0 && `${names.rates}: ${count(rates.packages.length, 'package')}, ${prices}`),
+        partners.visible && partners.items.length > 0 && `${names.partners}: ${count(partners.items.length, 'name')}`,
+        kit.social_links.length > 0 && `Elsewhere: ${count(kit.social_links.length, 'link')}`,
+        kit.enquiries && 'A contact form',
+    ].filter((part): part is string => Boolean(part));
 }
 
 /* What the editor holds: numbers and prices as they are typed. */

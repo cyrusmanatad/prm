@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { startRecords } from '../src/mock/leads';
-import { CLOSED, createMediaKit } from '../src/mock/media-kit';
+import { CLOSED, createMediaKit, PAUSED } from '../src/mock/media-kit';
 import { createStore } from '../src/mock/store';
 import { clock } from '../src/mock/workspaces';
 import type { Volume } from '../src/app/view';
@@ -16,6 +16,7 @@ import {
     mergeKit,
     starterKit,
     starterLeft,
+    visibleParts,
 } from '../src/screens/media-kit/model';
 
 const desk = (volume: Volume = 'normal', professional = false, full = false) => {
@@ -100,9 +101,50 @@ test('a lead link works without a public page until it is revoked, and counts', 
     expect(listLinks(kit.get().links, undefined, clock).counts).toEqual({ active: 1, expired: 1, revoked: 2, all: 4 });
 });
 
-test('a full plan tells the sender nothing about the plan', async () => {
-    const { kit } = desk('normal', true, true);
-    expect(await kit.enquire(ENQUIRY, 'link-1')).toMatchObject({ message: CLOSED });
+test('a full plan tells the sender nothing about the plan, and a lead link does not say "tomorrow"', async () => {
+    const { kit } = desk('busy', true, true);
+    expect(await kit.enquire(ENQUIRY)).toMatchObject({ message: CLOSED });
+    expect(await kit.enquire(ENQUIRY, 'link-1')).toMatchObject({ message: PAUSED });
+    expect(PAUSED).toBe('This form is temporarily paused. Please contact the person who shared it.');
+});
+
+test('a new kit takes no enquiries until someone turns them on', () => {
+    for (const kit of [emptyKit(), starterKit(false), starterKit(true)]) expect(kit.enquiries).toBe(false);
+});
+
+test('the question before publishing names exactly what becomes public', () => {
+    const { kit: saved, images } = desk().kit.get();
+    const kit = contentOf(saved!);
+    const words = kitWords(false);
+    expect(visibleParts(kit, images, words)).toEqual([
+        'Your title and introduction',
+        'Your website',
+        'Audience: 3 platforms and your note',
+        'Work: 5 pictures',
+        'Rates: 3 packages, 2 with a price',
+        'Brand partners: 4 names',
+        'Elsewhere: 2 links',
+        'A contact form',
+    ]);
+    const { audience, rates } = kit.sections;
+    const without = {
+        ...kit,
+        enquiries: false,
+        sections: {
+            ...kit.sections,
+            audience: { ...audience, rows: [] },
+            rates: { ...rates, packages: rates.packages.slice(2) },
+        },
+    };
+    const parts = visibleParts(
+        without,
+        images.map((image, index) => (index ? image : { ...image, scan_state: 'pending' })),
+        words,
+    );
+    expect(parts).toContain('Audience: your note');
+    expect(parts).toContain('Work: 4 pictures');
+    expect(parts).toContain('Rates: 1 package, with “Price on request”');
+    expect(parts).not.toContain('A contact form');
 });
 
 test('pictures keep their order and are refused with a reason', async () => {

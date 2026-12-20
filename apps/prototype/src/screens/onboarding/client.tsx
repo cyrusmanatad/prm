@@ -419,16 +419,23 @@ function StepThread({ step }: { step: number }) {
             {STEPS.map(({ title }, index) => (
                 <span key={title} className={cn('flex items-center', index > 0 && 'flex-1')}>
                     {index > 0 && (
-                        <span className={cn('h-0.5 flex-1', index <= step ? 'bg-progress' : 'bg-border-control')} />
+                        <span
+                            className={cn(
+                                'h-0.5 flex-1',
+                                index <= step
+                                    ? 'bg-progress forced-colors:bg-[Highlight]'
+                                    : 'bg-border-control forced-colors:bg-[GrayText]',
+                            )}
+                        />
                     )}
                     <span
                         className={cn(
                             'size-3.5 rounded-full border-2',
                             index < step
-                                ? 'border-progress bg-progress'
+                                ? 'border-progress bg-progress forced-colors:border-[Highlight] forced-colors:bg-[Highlight]'
                                 : index === step
-                                  ? 'border-primary bg-surface'
-                                  : 'border-border-control bg-surface',
+                                  ? 'border-primary bg-surface forced-colors:border-[Highlight]'
+                                  : 'border-border-control bg-surface forced-colors:border-[GrayText]',
                         )}
                     />
                 </span>

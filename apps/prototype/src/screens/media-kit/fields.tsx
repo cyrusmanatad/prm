@@ -222,7 +222,7 @@ export function KitFields({
                 wrong={has('partners')}
             >
                 <p className="mb-4 text-sm text-foreground-muted">
-                    Ask before you name someone. This list has nothing to do with your leads.
+                    Ask before you name someone. This list has nothing to do with your {words.lead}s.
                 </p>
                 <Rows
                     rows={partners.items}
@@ -297,7 +297,7 @@ export function KitFields({
                     </Field>
                     <CheckboxField
                         label="Let visitors write to you"
-                        hint="Adds a button and a contact form. What arrives becomes a lead at once. Your email address stays private. The form pauses after 20 enquiries in 24 hours."
+                        hint={`Adds a button and a contact form. What arrives becomes a ${words.lead} at once. Your email address stays private. The form pauses after 20 enquiries in 24 hours.`}
                     >
                         <Checkbox
                             checked={form.enquiries}
@@ -380,7 +380,7 @@ export function LookChoice({
                         <span
                             aria-hidden="true"
                             inert
-                            className="block overflow-hidden rounded-md border-2 border-border transition-colors group-has-checked:border-primary"
+                            className="block overflow-hidden rounded-md border-2 border-border transition-colors group-has-checked:border-primary forced-colors:group-has-checked:border-[Highlight]"
                         >
                             <ScaledKit
                                 kit={{ ...kitOf(form), template }}
@@ -390,7 +390,7 @@ export function LookChoice({
                                 height="7.5rem"
                             />
                         </span>
-                        <span className="mt-1.5 block text-center text-sm font-medium group-has-checked:font-semibold group-has-checked:text-primary">
+                        <span className="mt-1.5 block text-center text-sm font-medium group-has-checked:font-semibold group-has-checked:text-primary forced-colors:group-has-checked:underline">
                             {TEMPLATES[template].name}
                         </span>
                     </label>
