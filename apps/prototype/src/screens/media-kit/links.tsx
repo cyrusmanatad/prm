@@ -91,9 +91,9 @@ export function LeadLinks({
                             return (
                                 <li
                                     key={link.id}
-                                    className="flex items-center gap-x-5 border-t border-border-subtle py-3 first:border-t-0"
+                                    className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border-subtle py-3 first:border-t-0"
                                 >
-                                    <div className="min-w-0 flex-1">
+                                    <div className="min-w-0 flex-1 basis-40">
                                         <p className="font-semibold wrap-anywhere">{nameOf(link)}</p>
                                         <p className="text-sm text-foreground-soft">
                                             {link.leads ? count(link.leads, words.one) : `No ${words.many} yet`}

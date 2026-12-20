@@ -74,8 +74,9 @@ export function PrototypePanel({
                 toggle.current?.focus();
             }}
         >
-            <div className="flex h-11 items-center gap-3 px-4 md:h-10">
-                <p className="min-w-0 truncate">
+            {/* With very large text its parts stand below each other. From `md` on the shell counts on one line. */}
+            <div className="flex min-h-11 flex-wrap items-center gap-x-3 px-4 md:h-10 md:flex-nowrap">
+                <p className="min-w-0 flex-1 basis-20 truncate">
                     <strong className="font-semibold">Prototype</strong>
                     <span className="hidden sm:inline">
                         {' '}
@@ -88,7 +89,7 @@ export function PrototypePanel({
                 {outside && (
                     <AppLink
                         href={outside.back.href}
-                        className="ml-auto flex min-h-control shrink-0 items-center rounded-sm px-2 font-semibold whitespace-pre underline underline-offset-4"
+                        className="flex min-h-control shrink-0 items-center rounded-sm px-2 font-semibold whitespace-pre underline underline-offset-4"
                     >
                         Back<span className="max-sm:sr-only"> {outside.back.text}</span>
                     </AppLink>
@@ -99,10 +100,7 @@ export function PrototypePanel({
                     aria-expanded={open}
                     aria-controls={id}
                     onClick={() => setOpen(!open)}
-                    className={cn(
-                        'flex min-h-control shrink-0 items-center gap-1.5 rounded-sm px-2 font-semibold underline-offset-4 hover:underline',
-                        !outside && 'ml-auto',
-                    )}
+                    className="flex min-h-control shrink-0 items-center gap-1.5 rounded-sm px-2 font-semibold underline-offset-4 hover:underline"
                 >
                     Change view
                     <ChevronDown

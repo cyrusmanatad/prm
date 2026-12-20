@@ -262,7 +262,7 @@ function Section({
         <section className="mt-12 @3xl:mt-16">
             <Heading
                 className={cn(
-                    'mb-5 font-display font-bold tracking-tight',
+                    'mb-5 font-display font-bold tracking-tight wrap-anywhere hyphens-auto',
                     look === 'spotlight' ? 'text-2xl @3xl:text-[2rem]' : 'text-2xl',
                 )}
             >

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Page } from '@playwright/test';
+import { doubleText, expectFits } from './fits';
 
 /** Every test also proves that the page is quiet: no console problem, and no request that leaves the app. */
 const test = base.extend<{ quiet: void }>({
@@ -34,11 +35,6 @@ async function expectNoViolations(page: Page) {
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`)).toEqual([]);
 }
 
-async function expectFits(page: Page) {
-    const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-    expect(content).toBe(screen);
-}
-
 const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name });
 const button = (page: Page, name: string | RegExp) =>
     page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -58,6 +54,7 @@ for (const [name, address] of [
     ['invoice drafts', '/professional/money?data=busy'],
     ['payments', '/partner/money?part=payments&data=busy'],
     ['invoice draft', '/partner/money/inv-1'],
+    ['invoice draft with payments', '/professional/money/inv-3'],
     ['new invoice', '/partner/money/new'],
     ['payment', '/partner/money/pay-1'],
     ['media kit', '/partner/media-kit?data=busy'],
@@ -74,14 +71,13 @@ for (const [name, address] of [
         await expectNoViolations(page);
         await expectFits(page);
         if (project.name === 'phone') {
-            await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
-            await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+            await doubleText(page);
+            await expectFits(page);
             return;
         }
         for (const width of [390, 768, 1024]) {
             await page.setViewportSize({ width, height: 900 });
-            // The sidebar and the lists change a moment later.
-            await expect(() => expectFits(page)).toPass({ timeout: 3000 });
+            await expectFits(page);
         }
     });
 }

@@ -97,7 +97,7 @@ export function InvoiceRecord({
                     )}
                 </div>
             </header>
-            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
                 <Panel
                     title="What it asks for"
                     aside={<p className="text-sm text-foreground-muted">A private draft. It was not sent to anyone.</p>}
@@ -108,7 +108,7 @@ export function InvoiceRecord({
                         {draft && (
                             <>
                                 <Sum label="Received" value={amount(invoice.received_minor)} />
-                                <div className="flex items-baseline justify-between gap-6 text-lg font-semibold">
+                                <div className="flex flex-wrap items-baseline justify-between gap-x-6 text-lg font-semibold">
                                     <dt>Still to come</dt>
                                     <dd>{amount(balanceOf(invoice))}</dd>
                                 </div>
@@ -165,7 +165,7 @@ export function InvoiceRecord({
 }
 
 const Sum = ({ label, value }: { label: string; value: string }) => (
-    <div className="flex items-baseline justify-between gap-6">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-6">
         <dt className="text-foreground-soft">{label}</dt>
         <dd>{value}</dd>
     </div>
@@ -178,9 +178,9 @@ function Lines({ invoice, amount }: { invoice: Invoice; amount: (minor: string) 
             {invoice.lines.map(({ description, quantity, unit_price_minor }, index) => (
                 <li
                     key={index}
-                    className="flex items-baseline justify-between gap-x-6 border-t border-border-subtle py-3 first:border-t-0"
+                    className="flex flex-wrap items-baseline justify-between gap-x-6 border-t border-border-subtle py-3 first:border-t-0"
                 >
-                    <div className="min-w-0 wrap-anywhere">
+                    <div className="min-w-0 flex-1 basis-32 wrap-anywhere">
                         {description}
                         {quantity > 1 && (
                             <span className="block text-sm text-foreground-muted">

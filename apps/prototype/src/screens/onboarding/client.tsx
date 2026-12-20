@@ -26,7 +26,7 @@ import { useClientForm, type ClientActions, type ClientState } from './use-clien
 export function ClientFrame({ children }: { children: ReactNode }) {
     return (
         <div className="mx-auto flex max-w-2xl flex-col px-4 pt-5 pb-16 sm:px-6 sm:pt-8">
-            <header className="flex items-center justify-between gap-4">
+            <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <Wordmark className="text-base [&_svg]:size-7" />
                 <p className="flex items-center gap-1.5 text-sm text-foreground-soft">
                     <LockKeyhole aria-hidden="true" className="size-4" />

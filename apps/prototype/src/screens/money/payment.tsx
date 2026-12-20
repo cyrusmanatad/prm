@@ -79,7 +79,7 @@ export function PaymentRecord({
                     </div>
                 )}
             </header>
-            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
                 <Panel title="Where it came from">
                     <Facts
                         rows={[
