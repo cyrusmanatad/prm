@@ -203,16 +203,17 @@ function Decision({ claim, offer, name, desk }: { claim: Claim; offer: Offer; na
         setUnsent(!outcome.ok && outcome.problem === 'conflict' ? reason : '');
         return notDone(outcome, what);
     };
-    const question = {
+    const questionOf = (button: string) => ({
         onOpenChange: (open: boolean) => !open && setAsking(null),
         reason: { label: 'Reason', hint: `${name} reads exactly this text. ${REASON_HINT}`, required: true },
         onCloseAutoFocus: (event: Event) => {
             event.preventDefault();
-            const button = document.querySelector<HTMLElement>('[data-refuse], [data-take-back]');
-            if (button) button.focus();
+            // After a conflict another decision can stand here, with other buttons.
+            const found = document.querySelector<HTMLElement>(button);
+            if (found) found.focus();
             else focusOn(DECISION);
         },
-    };
+    });
     const titles = {
         pending: act ? 'Your decision' : 'Waiting for a decision',
         approved: 'Approved, not delivered yet',
@@ -286,7 +287,7 @@ function Decision({ claim, offer, name, desk }: { claim: Claim; offer: Offer; na
             {act && (
                 <>
                     <ConfirmDialog
-                        {...question}
+                        {...questionOf('[data-refuse]')}
                         open={asking === 'refuse'}
                         title={`Refuse the claim of ${name}?`}
                         description={`${name} reads your reason. The leads are free again, so a new claim can use them. A refusal cannot be taken back.`}
@@ -301,7 +302,7 @@ function Decision({ claim, offer, name, desk }: { claim: Claim; offer: Offer; na
                         }
                     />
                     <ConfirmDialog
-                        {...question}
+                        {...questionOf('[data-take-back]')}
                         open={asking === 'reopen'}
                         title={`Take back the approval for ${name}?`}
                         description={`The claim waits for a decision again and ${lower(rewardText(claim))} is no longer promised. ${name} reads your reason.`}

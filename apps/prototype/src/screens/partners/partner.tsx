@@ -218,7 +218,7 @@ function EndPartnership({ partner, desk, onEnded }: { partner: Partnership; desk
                             pending > 0 &&
                                 `${count(pending, 'claim that waits', 'claims that wait')} for a decision ${pending === 1 ? 'is' : 'are'} cancelled.`,
                             owed &&
-                                `${owed} You can still record the delivery, but their name and payout method are no longer shown with it. Agree with them first.`,
+                                `${owed} You can still record the delivery, but their name ${setup?.payout ? 'and payout method are' : 'is'} no longer shown with it. Agree with them first.`,
                             kept.length > 0 && `You keep ${new Intl.ListFormat('en-GB').format(kept)}.`,
                             desk.programme.joinLink
                                 ? 'To work together again, invite them, or they use your sign-up link, which is on.'

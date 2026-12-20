@@ -228,14 +228,12 @@ function ClaimSheet({
                 if (theirs) drafts.delete(draftKey);
                 // "Claim" can be gone now. The claim stands in the list above.
                 event.preventDefault();
+                const at = (place: string) => document.querySelector<HTMLElement>(place);
                 afterDraw(() =>
-                    document
-                        .querySelector<HTMLElement>(
-                            claim
-                                ? `[data-claim="${claim}"] h4`
-                                : `[data-start="${offer.id}"], [data-offer="${offer.id}"] h4`,
-                        )
-                        ?.focus(),
+                    (claim
+                        ? at(`[data-claim="${claim}"] h4`)
+                        : (at(`[data-start="${offer.id}"]`) ?? at(`[data-offer="${offer.id}"] h4`))
+                    )?.focus(),
                 );
             }}
         >

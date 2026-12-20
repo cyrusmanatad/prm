@@ -390,7 +390,11 @@ function BriefForm({ campaign, desk }: { campaign: Campaign; desk: Desk }) {
                 id="brief-due"
                 label="Due"
                 error={errors.due}
-                hint={theirs && theirs.due !== due ? `Saved by someone else: ${theirs.due || 'no date'}` : undefined}
+                hint={
+                    theirs && theirs.due !== due
+                        ? `Saved by someone else: ${theirs.due ? dateText(theirs.due) : 'no date'}`
+                        : undefined
+                }
                 className="sm:max-w-56"
             >
                 <Input type="date" value={due} onChange={(event) => change({ due: event.target.value })} />

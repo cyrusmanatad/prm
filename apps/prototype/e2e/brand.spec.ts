@@ -75,6 +75,10 @@ for (const [name, address] of [
     ['claim', '/brand/rewards/w1'],
     ['offer form', '/brand/rewards/new'],
     ['setup reviews', '/brand/setup-reviews?show=all'],
+    ['partners that ended', '/brand/setup-reviews?show=ended'],
+    ['partner that ended', '/brand/setup-reviews/wystan-corrie'],
+    ['contract templates', '/brand/setup-reviews/templates'],
+    ['offer draft', '/brand/rewards/spring-tables'],
     ['failed claim', '/brand/rewards/w1?state=error'],
     ['connections', '/partner/brands'],
     ['connection as tabs', '/partner/brands/brindlecote?tab=rewards'],
@@ -86,11 +90,10 @@ for (const [name, address] of [
         await open(page, address);
         await expectNoViolations(page);
         await expectFits(page);
-        if (project.name === 'phone') {
-            await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
-            await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-            return;
-        }
+        await page.evaluate(() => void (document.documentElement.style.fontSize = '200%'));
+        await expect(() => expectFits(page)).toPass({ timeout: 3000 });
+        if (project.name === 'phone') return;
+        await page.evaluate(() => void (document.documentElement.style.fontSize = ''));
         for (const width of [390, 768, 1024]) {
             await page.setViewportSize({ width, height: 900 });
             await expect(() => expectFits(page)).toPass({ timeout: 3000 });
@@ -341,6 +344,202 @@ test('ending a partnership names what is lost, and both sides no longer see each
     await changeSide(page, STUDIO, BRAND);
     await goTo(page, 'Partners');
     await expect(main(page).getByRole('link', { name: 'Mara Linde Studio' })).toHaveCount(0);
+});
+
+test('the Brand keeps contracts and details of a partner that ended, and no payout method', async ({ page }) => {
+    await open(page, '/brand/partners/tomas-rell');
+    await button(page, 'More for Tomas Rell').click();
+    await page.getByRole('menuitem', { name: 'End the partnership' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('1 claim that waits for a decision is cancelled.');
+    await expect(dialog).toContainText('the business details as last shared and the signed contracts');
+    await expect(dialog).toContainText('your sign-up link, which is on');
+    await dialog.getByRole('button', { name: 'End partnership' }).click();
+    await expect(heading(page, 'Partners')).toBeVisible();
+    await goTo(page, 'Setup reviews');
+    await button(page, /^Ended/).click();
+    await main(page).getByRole('link', { name: 'Tomas Rell' }).click();
+    await expect(main(page).getByText('rell-agreement.pdf')).toBeVisible();
+    await expect(main(page).getByText('3 Tanner Lane, Oldbridge')).toBeVisible();
+    await expect(main(page).getByText('No longer available, because the partnership has ended.')).toBeVisible();
+    await expect(main(page).getByText('rell.example', { exact: false })).toHaveText(['tomas@rell.example']);
+});
+
+test('an approved reward is named before the end, and its payout method is gone after it', async ({ page }) => {
+    await open(page, '/partner/brands/brindlecote?tab=rewards');
+    await button(page, 'Claim €60').click();
+    await button(page, 'Send claim').click();
+    await expect(said(page, 'has your claim')).toBeAttached();
+    await changeSide(page, STUDIO, BRAND);
+    await goTo(page, 'Rewards');
+    await main(page).getByRole('link', { name: 'Mara Linde Studio claims €60' }).click();
+    await button(page, 'Approve €60').click();
+    await expect(main(page).getByText('Quayside Bank •••• 1234')).toBeVisible();
+    await changeSide(page, BRAND, STUDIO);
+    await goTo(page, 'Brands');
+    await main(page).getByRole('link', { name: 'Brindlecote Ceramics' }).click();
+    await button(page, 'More for Brindlecote Ceramics').click();
+    await page.getByRole('menuitem', { name: 'End the partnership' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('€60 is approved but not delivered.');
+    await expect(dialog).toContainText('your claims and rewards from it');
+    await dialog.getByRole('button', { name: 'End partnership' }).click();
+    await expect(heading(page, 'Brands')).toBeVisible();
+    await changeSide(page, STUDIO, BRAND);
+    await goTo(page, 'Rewards');
+    await main(page).getByRole('link', { name: 'A former partner claimed €60' }).click();
+    await expect(main(page).getByText('No longer available, because the partnership ended')).toBeVisible();
+    await expect(main(page).getByText('No longer shared with you.')).toBeVisible();
+    await expect(main(page).getByText('•••• 1234')).toHaveCount(0);
+});
+
+test('a deleted lead has no name left in a claim', async ({ page }) => {
+    await open(page, '/partner/brands/brindlecote?tab=rewards');
+    await button(page, 'Claim €60').click();
+    await button(page, 'Send claim').click();
+    await expect(said(page, 'has your claim')).toBeAttached();
+    await main(page)
+        .getByRole('link', { name: /^Shared leads/ })
+        .click();
+    await main(page).getByRole('link', { name: 'Pellwick Paper' }).click();
+    await button(page, 'More for Pellwick Paper').click();
+    await page.getByRole('menuitem', { name: /Delete/ }).click();
+    await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: /Delete/ })
+        .click();
+    await expect(heading(page, 'Leads')).toBeVisible();
+    await changeSide(page, STUDIO, BRAND);
+    await goTo(page, 'Rewards');
+    await button(page, /^Closed/).click();
+    await main(page).getByRole('link', { name: 'Mara Linde Studio claimed €60' }).click();
+    await expect(main(page).getByText('Deleted lead')).toBeVisible();
+    await expect(main(page).getByText('A lead behind it was deleted.')).toBeVisible();
+    await expect(main(page).getByText('Pellwick')).toHaveCount(0);
+});
+
+for (const [what, address, share, ask] of [
+    ['a brief', '/brand/campaigns/spring-glazes?save=conflict', 'Share the brief', 'Share brief'],
+    ['an offer', '/brand/rewards/spring-tables?save=conflict', 'Share with partners', 'Share offer'],
+] as const) {
+    test(`a conflict while sharing ${what} shows the other version, and sharing again works`, async ({ page }) => {
+        await open(page, address);
+        if (what === 'a brief') {
+            await main(page).getByLabel('The brief').fill('Show the glaze in daylight.');
+            await main(page).getByLabel('Due').fill('2027-03-01');
+            await main(page).getByRole('combobox', { name: 'Partner' }).click();
+            await page.getByRole('option', { name: 'Tomas Rell' }).click();
+        } else {
+            await button(page, share).click();
+            await expect(main(page).getByLabel('Claims from')).toBeFocused();
+            await main(page).getByLabel('Claims from').fill('2026-12-01');
+            await main(page).getByLabel('Claims until').fill('2026-12-16');
+            await main(page).getByLabel('Terms', { exact: true }).fill('For the first order.');
+            await button(page, share).click();
+            await expect(main(page).getByLabel('Claims until'), 'it must not be over').toBeFocused();
+            await main(page).getByLabel('Claims until').fill('2027-03-31');
+        }
+        await button(page, share).click();
+        await page.getByRole('dialog').getByRole('button', { name: ask }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(warned(page, 'Not shared. Someone else changed it first')).toBeVisible();
+        await expect(page.locator('#main :focus')).toContainText('Not shared.');
+        await expect(main(page).getByText(what === 'a brief' ? /maker’s mark/ : '5 at most')).toBeVisible();
+        await expectNoViolations(page);
+        await button(page, share).click();
+        await page.getByRole('dialog').getByRole('button', { name: ask }).click();
+        await expect(
+            said(page, what === 'a brief' ? 'The brief is shared with Tomas Rell.' : 'is shared.'),
+        ).toBeAttached();
+        await expect(button(page, share)).toHaveCount(0);
+        await expect(page.locator('#main h1')).toBeFocused();
+    });
+}
+
+for (const [what, address, start, ask] of [
+    ['refusing', '/brand/rewards/w1?save=conflict', 'Refuse', 'Refuse claim'],
+    ['taking an approval back', '/brand/rewards/w3?save=conflict', 'Take approval back', 'Take approval back'],
+] as const) {
+    test(`a conflict while ${what} says so, and keeps the reason and the focus`, async ({ page }) => {
+        await open(page, address);
+        await button(page, start).click();
+        const dialog = page.getByRole('alertdialog');
+        await dialog.getByRole('textbox').fill('x'.repeat(501));
+        await dialog.getByRole('button', { name: ask }).click();
+        await expect(dialog.getByText('This has 501 characters. Use at most 500.')).toBeVisible();
+        await dialog.getByRole('textbox').fill('We knew them before.');
+        await dialog.getByRole('button', { name: ask }).click();
+        await expect(dialog.getByRole('alert')).toContainText('Someone else changed it first.');
+        await expect(dialog.getByRole('textbox')).toHaveValue('We knew them before.');
+        await dialog.getByRole('button', { name: 'Close' }).click();
+        await expect(main(page).getByText('Your reason was not sent')).toBeVisible();
+        await expect(main(page).getByText('We knew them before.')).toBeVisible();
+        await expect(page.locator('#claim-decision')).toBeFocused();
+    });
+}
+
+test('a colleague who claims first is named, and the focus goes to that claim', async ({ page }) => {
+    await open(page, '/partner/brands/brindlecote?tab=rewards&save=conflict');
+    await button(page, 'Claim €60').click();
+    await button(page, 'Send claim').click();
+    await expect(warned(page, 'Someone else in your workspace has claimed this already')).toBeVisible();
+    await expect(button(page, 'Send claim')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('[data-claim] h4').first()).toBeFocused();
+});
+
+test('unsent text stays after a look at another page, in a brief and in a claim', async ({ page }) => {
+    await open(page, '/brand/campaigns/spring-glazes');
+    await main(page).getByLabel('The brief').fill('Show the glaze in daylight.');
+    await goTo(page, 'Rewards');
+    await goTo(page, 'Campaigns');
+    await main(page).getByRole('link', { name: 'Spring glazes' }).click();
+    await expect(main(page).getByLabel('The brief')).toHaveValue('Show the glaze in daylight.');
+    await button(page, 'Use the saved brief').click();
+    await expect(main(page).getByLabel('The brief')).toBeFocused();
+    await expect(main(page).getByLabel('The brief')).not.toHaveValue('Show the glaze in daylight.');
+
+    await open(page, '/partner/brands/brindlecote?tab=rewards');
+    await button(page, 'Claim €60').click();
+    await page.getByLabel('Note for Brindlecote Ceramics').fill('We met at the fair.');
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Claim €60')).toBeFocused();
+    await button(page, 'Claim €60').click();
+    await expect(page.getByLabel('Note for Brindlecote Ceramics')).toHaveValue('We met at the fair.');
+});
+
+test('with an ended subscription sharing stops, but nothing new is shared', async ({ page }) => {
+    await open(page, '/professional/brands/larkfield?tab=leads&state=paused');
+    await expect(main(page).getByText('You can still stop sharing clients and end a partnership here.')).toBeVisible();
+    await expect(main(page).getByRole('button', { name: /^(Share|Change)/ })).toHaveCount(0);
+    await button(page, 'Stop sharing Wrenfield Dental with Larkfield Audio').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Stop sharing' }).click();
+    await expect(said(page, 'Larkfield Audio no longer sees Wrenfield Dental.')).toBeAttached();
+    await button(page, 'More for Larkfield Audio').click();
+    await page.getByRole('menuitem', { name: 'End the partnership' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'End partnership' }).click();
+    await expect(said(page, 'The partnership with Larkfield Audio has ended.')).toBeAttached();
+    await open(page, '/professional/brands/larkfield?tab=leads&state=paused&role=manager');
+    await expect(main(page).getByRole('button', { name: /^(Stop sharing|More for)/ })).toHaveCount(0);
+});
+
+test('a new contract template reaches the partner who still has to sign', async ({ page }) => {
+    await open(page, '/brand/setup-reviews');
+    await main(page).getByRole('link', { name: 'Contract templates' }).click();
+    await page
+        .getByLabel('Template for every partner as a PDF')
+        .setInputFiles({ name: 'agreement-2027.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') });
+    await page.getByRole('dialog').getByRole('button', { name: 'Use this template' }).click();
+    await expect(main(page).getByText(/^Version 3, added on/)).toBeVisible();
+    await expect(main(page).getByRole('heading', { name: 'For every partner' })).toBeFocused();
+    await changeSide(page, BRAND, STUDIO);
+    await goTo(page, 'Brands');
+    await main(page).getByRole('link', { name: 'Brindlecote Ceramics' }).click();
+    await main(page)
+        .getByRole('link', { name: /^Setup/ })
+        .click();
+    await expect(main(page).getByText('agreement-2027.pdf')).toBeVisible();
 });
 
 test('only owners and admins decide, share and set up, and a suspended workspace shows nothing', async ({ page }) => {

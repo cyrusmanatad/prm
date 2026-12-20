@@ -2,10 +2,9 @@ import { Field } from '@weavdash/ui/field';
 import { Select, SelectItem } from '@weavdash/ui/select';
 import { useState } from 'react';
 import type { Desk } from '../programme/desk';
-import { onDay } from '../programme/model';
 import { AskDialog, EmptyRow, focusOn, notDone, PageHead, PickFile, Quiet, Section } from '../programme/parts';
 import type { ContractTemplate, Partnership } from '../programme/types';
-import { count } from '../shared/format';
+import { count, fullDate } from '../shared/format';
 import { FileRow } from './brand-setup';
 
 interface Upload {
@@ -15,7 +14,7 @@ interface Upload {
 
 /** The agreements that partners sign: one for everyone, and others for partners on different terms. */
 export function ContractTemplates({ desk, brand }: { desk: Desk; brand: string }) {
-    const { programme, act, now } = desk;
+    const { programme, act } = desk;
     const [upload, setUpload] = useState<Upload | null>(null);
     const [asking, setAsking] = useState(false);
     const [chosen, setChosen] = useState('');
@@ -37,7 +36,7 @@ export function ContractTemplates({ desk, brand }: { desk: Desk; brand: string }
         programme.setups.flatMap(({ submissions }) => submissions).filter(({ template_id }) => template_id === id)
             .length;
     const about = (row: ContractTemplate) =>
-        `Version ${row.version}, added ${onDay(row.created_at, now)}. ${count(signed(row), 'signed copy', 'signed copies')}.`;
+        `Version ${row.version}, added on ${fullDate(new Date(row.created_at))}. ${count(signed(row), 'signed copy', 'signed copies')}.`;
     const ask = (next: Upload) => {
         setUpload(next);
         setAsking(true);
