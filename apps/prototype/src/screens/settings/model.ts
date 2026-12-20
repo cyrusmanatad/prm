@@ -39,6 +39,15 @@ export const isLastOwner = ({ members }: Team, id: string) =>
     members.filter(({ role }) => role === 'owner').length === 1 &&
     members.some((member) => member.id === id && member.role === 'owner');
 
+/** How much a role may do, for a comparison. A Brand lets the last three only read, so they are the same there. */
+const rank = (experience: Experience, role: Role) =>
+    experience === 'brand' && ROLES.indexOf(role) > 1
+        ? 0
+        : { owner: 4, admin: 3, manager: 2, member: 2, viewer: 1 }[role];
+/** Whether a person can do less in the new role than before. */
+export const losesRights = (experience: Experience, from: Role, to: Role) =>
+    rank(experience, to) < rank(experience, from);
+
 export function inviteError({ members, invitations }: Team, value: string): string | undefined {
     const email = value.trim().toLowerCase();
     if (members.some((member) => member.email === email)) return 'This person is in the workspace already.';

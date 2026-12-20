@@ -16,12 +16,15 @@ import { Select, SelectItem } from '@weavdash/ui/select';
 import { UserPlus } from 'lucide-react';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { showMessage } from '../../app/messages';
+import { afterDraw } from '../../app/save';
 import type { Experience, Role } from '../../app/view';
 import { Panel } from '../shared/panel';
-import { inviteError, isLastOwner, ROLE_NAMES, ROLES, roleText } from './model';
+import { inviteError, isLastOwner, losesRights, ROLE_NAMES, ROLES, roleText } from './model';
 import type { Invitation, Member, Team, TeamDesk } from './types';
 
 const CONCEPT = 'Only in this concept. Nothing was sent or saved.';
+/** A change of role that is asked about first. */
+type Change = { of: Member; to: Role };
 type Ending = { kind: 'member'; of: Member } | { kind: 'invitation'; of: Invitation };
 
 /** Who works in the workspace. A concept: the first thing it says is what does not exist. */
@@ -42,7 +45,13 @@ export function TeamConcept({
     const [inviting, setInviting] = useState(false);
     const [ending, setEnding] = useState<Ending | null>(null);
     const ended = useRef(false);
+    const [changing, setChanging] = useState<Change | null>(null);
+    const asked = useRef('');
     const texts = roleText(experience);
+    const change = ({ of, to }: Change) => {
+        desk.change(of.id, to);
+        showMessage({ kind: 'done', title: `${of.name} is now ${ROLE_NAMES[to].toLowerCase()}.`, text: CONCEPT });
+    };
     return (
         <>
             <header className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -99,15 +108,16 @@ export function TeamConcept({
                                         <>
                                             <div className="w-36">
                                                 <Select
+                                                    id={`role-${id}`}
                                                     aria-label={`Role of ${name}`}
                                                     value={role}
                                                     onValueChange={(next) => {
-                                                        desk.change(id, next as Role);
-                                                        showMessage({
-                                                            kind: 'done',
-                                                            title: `${name} is now ${ROLE_NAMES[next as Role].toLowerCase()}.`,
-                                                            text: CONCEPT,
-                                                        });
+                                                        const wanted = { of: member, to: next as Role };
+                                                        if (you || losesRights(experience, role, wanted.to)) {
+                                                            asked.current = id;
+                                                            // The list closes first.
+                                                            afterDraw(() => setChanging(wanted));
+                                                        } else change(wanted);
                                                     }}
                                                 >
                                                     {ROLES.map((value) => (
@@ -200,6 +210,32 @@ export function TeamConcept({
                     />
                 </DialogContent>
             </Dialog>
+            <ConfirmDialog
+                open={changing !== null}
+                onOpenChange={(open) => !open && setChanging(null)}
+                title={
+                    changing?.of.you
+                        ? `Change your own role to ${ROLE_NAMES[changing.to].toLowerCase()}?`
+                        : `Change ${changing?.of.name ?? ''} to ${changing ? ROLE_NAMES[changing.to].toLowerCase() : ''}?`
+                }
+                description={
+                    changing &&
+                    `${changing.of.you ? 'You can' : `${changing.of.name} can`} do only this from then on: ${texts[changing.to]}${changing.of.you ? ' Only an owner can give you your role back.' : ''} This is a concept: nothing is saved.`
+                }
+                action="Change role"
+                onConfirm={() => {
+                    if (changing) change(changing);
+                    return Promise.resolve();
+                }}
+                onCloseAutoFocus={(event) => {
+                    // The dialog does not know the list that led here: it was still closing.
+                    event.preventDefault();
+                    (
+                        document.getElementById(`role-${asked.current}`) ??
+                        document.querySelector<HTMLElement>('#main h1')
+                    )?.focus();
+                }}
+            />
             <ConfirmDialog
                 open={ending !== null}
                 onOpenChange={(open) => !open && setEnding(null)}

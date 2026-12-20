@@ -292,6 +292,19 @@ test('money: from a draft to a recorded payment, and back', async ({ page }) => 
     await expect(page.locator('#main h1')).toBeFocused();
 });
 
+test('money: a full plan says so, and a reference that is used is named at its field', async ({ page }) => {
+    await open(page, '/professional/money?part=payments&plan=full');
+    await button(page, 'Record a payment').click();
+    await field(page, 'Amount').fill('10');
+    await field(page, 'Reference').fill('Statement 12, line 4');
+    await inDialog(page, 'Record payment').click();
+    await expect(page.getByText(/This reference is already used/)).toBeVisible();
+    await field(page, 'Reference').fill('Statement 15, line 1');
+    await inDialog(page, 'Record payment').click();
+    await expect(alert(page, 'its record quota has been reached')).toBeVisible();
+    await expect(page.getByText(/This reference is already used/)).toHaveCount(0);
+});
+
 test('money: a conflict on a draft shows the saved one and keeps what was typed', async ({ page }) => {
     await open(page, '/partner/money/inv-2?part=edit&save=conflict');
     await field(page, 'For').fill('Lumenfold');
@@ -345,6 +358,53 @@ test('media kit: write, publish, receive an enquiry, and unpublish', async ({ pa
     await inDialog(page, 'Unpublish').click();
     await expect(said(page, 'Your media kit is no longer public.')).toBeAttached();
     await expect(page.locator('#main').getByText('Not public', { exact: true })).toBeVisible();
+});
+
+test('media kit: a first one starts without a contact form, and publishing offers it and asks for agreement', async ({
+    page,
+}) => {
+    await open(page, '/partner/media-kit?data=empty');
+    await button(page, 'Start writing').click();
+    await expect(page.getByRole('checkbox', { name: 'Let visitors write to you' })).not.toBeChecked();
+    await field(page, 'Title').fill('Mara Linde');
+    await field(page, 'Introduction').fill('Slow films.');
+    for (const part of ['Audience', 'Rates'])
+        await page.getByRole('checkbox', { name: `Show ${part} on the page` }).click();
+
+    const dialog = page.getByRole('dialog');
+    const offer = dialog.getByRole('checkbox', { name: 'Let visitors write to you' });
+    await button(page, 'Publish').click();
+    await expect(dialog).toContainText('By publishing, you agree that anyone with the address can see this.');
+    await expect(dialog.getByRole('listitem')).toHaveText(['Your title and introduction']);
+    await expectNoViolations(page);
+    await offer.click();
+    await expect(dialog.getByRole('listitem')).toHaveText(['Your title and introduction', 'A contact form']);
+    await inDialog(page, 'Cancel').click();
+    await expect(page.getByRole('checkbox', { name: 'Let visitors write to you' }), 'as before').not.toBeChecked();
+
+    await button(page, 'Publish').click();
+    await offer.click();
+    await inDialog(page, 'Publish').click();
+    await expect(said(page, 'Your media kit is public.')).toBeAttached();
+    await expect(page.getByRole('checkbox', { name: 'Let visitors write to you' })).toBeChecked();
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await button(page, 'Copy public link').click();
+    await expect(said(page, 'Link copied.')).toBeAttached();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^http.*\/kit\/partner/);
+});
+
+test('in forced colours the chosen look, the contact button and the steps can be told apart', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+    await open(page, '/partner/media-kit');
+    const names = page.getByRole('radio').locator('xpath=ancestor::label/span[last()]');
+    const lines = await names.evaluateAll((all) => all.map((name) => getComputedStyle(name).textDecorationLine));
+    expect(lines.filter((line) => line === 'underline')).toHaveLength(1);
+    await open(page, '/kit/partner?data=busy');
+    await expect(link(page, 'Get in touch')).toHaveCSS('border-top-width', '1px');
+    await open(page, '/client/partner/o5?form=steps');
+    const marks = page.locator('#main [aria-hidden] .size-3\\.5');
+    const edges = await marks.evaluateAll((all) => all.map((mark) => getComputedStyle(mark).borderTopColor));
+    expect(edges[0]).not.toBe(edges[1]);
 });
 
 test('media kit: starter text cannot be published', async ({ page }) => {
@@ -436,6 +496,13 @@ test('a full plan and a closed page say nothing about the workspace', async ({ p
     await page.getByRole('checkbox').click();
     await button(page, 'Send').click();
     await expect(alert(page, "isn't taking new enquiries right now")).toBeVisible();
+    await open(page, '/lead-link/professional/link-1?plan=full');
+    await field(page, 'Company or name').fill('Larkmead Tiles');
+    await field(page, 'Your name').fill('Ines Corr');
+    await field(page, 'Email').fill('ines@larkmead.example');
+    await page.getByRole('checkbox').click();
+    await button(page, 'Send').click();
+    await expect(alert(page, 'This form is temporarily paused.')).toBeVisible();
     await open(page, '/kit/partner');
     await expect(heading(page, 'This page is not public')).toBeVisible();
 });
@@ -472,6 +539,24 @@ test('the team is marked as a concept, and says so after every step', async ({ p
     await field(page, 'Email').fill('noor@linde.example');
     await inDialog(page, 'Invite').click();
     await expect(said(page, 'Nothing was sent or saved.')).toBeAttached();
+    const role = page.getByRole('combobox', { name: 'Role of Tobin Ashe' });
+    await role.click();
+    await page.getByRole('option', { name: 'Viewer' }).click();
+    await expect(page.getByRole('alertdialog', { name: 'Change Tobin Ashe to viewer?' })).toBeVisible();
+    await expect(inDialog(page, 'Cancel')).toBeFocused();
+    await inDialog(page, 'Cancel').click();
+    await expect(role).toBeFocused();
+    await expect(role).toHaveText('Manager');
+    await role.click();
+    await page.getByRole('option', { name: 'Owner' }).click();
+    await expect(said(page, 'Tobin Ashe is now owner.')).toBeAttached();
+    // Now that there are two, the first can step back, and is asked.
+    await page.getByRole('combobox', { name: 'Role of Mara Linde' }).click();
+    await page.getByRole('option', { name: 'Admin' }).click();
+    await expect(page.getByRole('alertdialog', { name: 'Change your own role to admin?' })).toBeVisible();
+    await inDialog(page, 'Change role').click();
+    await expect(said(page, 'Mara Linde is now admin.')).toBeAttached();
+    await expect(page.getByRole('combobox', { name: 'Role of Mara Linde' })).toBeFocused();
     await button(page, 'Remove Ines Corr').click();
     await expect(page.getByRole('alertdialog')).toContainText('loses access to Mara Linde Studio');
     await inDialog(page, 'Remove member').click();
