@@ -1,12 +1,12 @@
 import type { LeadDetail, Outcome } from '../screens/leads/types';
+import { REFERENCE_USED } from '../screens/money/model';
 import type { Allocation, Invoice, InvoiceLine, MoneyDesk, Payment } from '../screens/money/types';
 import { holder, once } from './holder';
 import { stamp } from './leads';
-import type { Store } from './store';
+import { FULL, type Store } from './store';
 import { clock } from './workspaces';
 
 const KEPT = 'Reverse payment allocations before changing or voiding this draft.';
-const USED = 'Evidence reference already recorded, including voided history.';
 const ALLOCATED = 'Reverse allocations before voiding this payment.';
 
 const DAY = 86_400_000;
@@ -154,7 +154,7 @@ export interface MoneyStore extends MoneyDesk {
 
 /** Plays App\Services\InvoiceDrafts and ManualPayments. */
 export function createMoney(store: Store): MoneyStore {
-    const { write, newId } = store.kernel;
+    const { write, newId, isFull } = store.kernel;
     const state = holder(startBooks(store.get().leads));
     const done: Outcome = { ok: true, value: undefined };
     const stale = { ok: false, problem: 'conflict' } as const;
@@ -192,6 +192,7 @@ export function createMoney(store: Store): MoneyStore {
         createInvoice: (input) =>
             write(
                 () => {
+                    if (isFull()) return refused(FULL);
                     const id = newId('inv-new');
                     const row: Invoice = {
                         ...input,
@@ -221,7 +222,10 @@ export function createMoney(store: Store): MoneyStore {
                 () => {
                     const same = (a: string) =>
                         a.trim().toLowerCase() === input.evidence_reference.trim().toLowerCase();
-                    if (state.get().payments.some((row) => same(row.evidence_reference))) return refused(USED);
+                    if (state.get().payments.some((row) => same(row.evidence_reference)))
+                        return refused(REFERENCE_USED);
+                    // Each kind of record has its own quota, but the prototype has one switch for a full plan.
+                    if (isFull()) return refused(FULL);
                     const id = newId('pay-new');
                     const row: Payment = {
                         ...input,

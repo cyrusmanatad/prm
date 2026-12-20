@@ -30,7 +30,8 @@ export interface Kernel {
 
 const REFUSED_DELETE =
     'This lead has onboarding history. Retain the lead and revoke invitation access from Onboarding requests.';
-const FULL =
+/** bootstrap/app.php: what a member reads when a quota is reached or the access has ended (P0004). */
+export const FULL =
     'Workspace access is inactive or its record quota has been reached. Existing records remain available. Contact your administrator.';
 
 const NEXT_STAGE: Partial<Record<StageValue, StageValue>> = {

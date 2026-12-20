@@ -17,7 +17,7 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { CURRENCIES, fromMinor, toMinor } from '../leads/model';
 import type { Outcome } from '../leads/types';
 import { money } from '../shared/format';
-import { amountError, balanceOf } from './model';
+import { amountError, balanceOf, REFERENCE_USED } from './model';
 import type { Invoice, Payment, PaymentInput } from './types';
 
 export interface PaymentStart {
@@ -111,12 +111,17 @@ function Form({
         busy.current = false;
         setPending(false);
         if (outcome.ok) onClose();
-        else if (outcome.problem === 'refused') {
+        else if (outcome.problem === 'refused' && outcome.message === REFERENCE_USED) {
             setErrors({
                 reference: 'This reference is already used, perhaps by a voided payment. Make it more exact.',
             });
             document.getElementById(`${id}-reference`)?.focus();
-        } else setProblem('WeavDash did not answer. What you typed is still here; try again.');
+        } else
+            setProblem(
+                outcome.problem === 'refused'
+                    ? outcome.message
+                    : 'WeavDash did not answer. What you typed is still here; try again.',
+            );
     }
 
     return (

@@ -16,6 +16,7 @@ import {
     leftOf,
     listInvoices,
     listPayments,
+    notMatched,
     paymentsFor,
     receivedOn,
     smaller,
@@ -83,9 +84,9 @@ function useMoney() {
             });
         } else {
             showMessage({
-                kind: 'conflict',
+                kind: matched.problem === 'conflict' ? 'conflict' : 'error',
                 title: `${text} is recorded, but not matched`,
-                text: 'The draft was changed first. Check it, then match the payment.',
+                text: notMatched(matched),
                 action: { label: 'Open the payment', run: () => void navigate({ href: href(payment.id) }) },
             });
         }
@@ -209,7 +210,7 @@ function InvoicePage() {
     const [matching, setMatching] = useState(false);
     const invoice = books.invoices.find(({ id }) => id === record);
     const unmatched = invoice ? paymentsFor(invoice, books.payments) : [];
-    // Gap: an invoice does not list its payments. Here they are found in the list of payments.
+    // Gap: a draft returns its matches without the id of the payment. Here they come from the list of payments.
     const matches = books.payments.flatMap((payment) =>
         payment.allocations
             .filter(({ invoice_id }) => invoice_id === record)

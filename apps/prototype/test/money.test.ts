@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { startRecords } from '../src/mock/leads';
 import { createMoney } from '../src/mock/money';
-import { createStore } from '../src/mock/store';
+import { createStore, FULL } from '../src/mock/store';
 import { clock } from '../src/mock/workspaces';
 import type { Volume } from '../src/app/view';
 import {
@@ -19,11 +19,13 @@ import {
     leftOf,
     listInvoices,
     listPayments,
+    notMatched,
     paymentSummary,
+    REFERENCE_USED,
 } from '../src/screens/money/model';
 
-const desk = (volume: Volume = 'normal') => {
-    const money = createMoney(createStore(startRecords('professional', volume), { delay: 0 }));
+const desk = (volume: Volume = 'normal', full = false) => {
+    const money = createMoney(createStore(startRecords('professional', volume), { delay: 0, isFull: () => full }));
     return {
         money,
         invoice: (id: string) => money.get().invoices.find((row) => row.id === id)!,
@@ -66,6 +68,35 @@ test('a draft says where it stands', () => {
         'Voided',
     ]);
     expect(dueOf(invoice('inv-2'), clock)).toBe('Thu 10 Dec, 7 days ago');
+});
+
+test('a draft of nothing has not received anything', () => {
+    const { invoice } = desk();
+    const nothing = { ...invoice('inv-2'), total_minor: '0' };
+    expect(invoiceState(nothing, clock).label).toBe('Draft');
+    expect(invoiceSummary(listInvoices([nothing], undefined, clock))).toBe('Nothing is to come in.');
+});
+
+test('a full plan refuses new drafts and payments, after the rule about the reference', async () => {
+    const { money } = desk('normal', true);
+    const payment = {
+        currency: 'EUR',
+        amount_minor: '100',
+        received_on: '2026-12-16',
+        evidence_reference: 'Statement 12, line 4',
+        correction_of: null,
+    };
+    expect(await money.recordPayment(payment)).toMatchObject({ message: REFERENCE_USED });
+    expect(await money.recordPayment({ ...payment, evidence_reference: 'New' })).toMatchObject({ message: FULL });
+    expect(
+        await money.createInvoice({ recipient_name: 'A', currency: 'EUR', due_date: null, lines: [] }),
+    ).toMatchObject({ message: FULL });
+});
+
+test('a payment that was not matched says why, and blames nobody without a reason', () => {
+    expect(notMatched({ ok: false, problem: 'conflict' })).toContain('changed first');
+    expect(notMatched({ ok: false, problem: 'refused', message: 'Too much.' })).toBe('Too much.');
+    expect(notMatched({ ok: false, problem: 'failed' })).toContain('did not answer');
 });
 
 test('a payment is recorded, matched, undone and voided, with the rules of the product', async () => {

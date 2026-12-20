@@ -9,13 +9,11 @@ import {
 } from '../screens/onboarding/types';
 import { holder, once } from './holder';
 import { stamp } from './leads';
-import type { Store } from './store';
+import { FULL, type Store } from './store';
 import { clock } from './workspaces';
 
 const DAY = 86_400_000;
 const later = (from: string, days: number) => stamp(new Date(new Date(from).getTime() + days * DAY));
-const QUOTA =
-    'Workspace access is inactive or its record quota has been reached. Existing records remain available. Contact your administrator.';
 const EXPIRED = 'This invitation expired. Replace it before requesting an outcome email.';
 const UNSAFE = 'Remove unsafe files or wait for a clean scan before submitting.';
 
@@ -184,7 +182,7 @@ export function createOnboarding(store: Store, workspace: string, { scan = 1200 
             write(
                 () => {
                     // The quota of onboarding requests is its own, but the prototype has one switch for a full plan.
-                    if (isFull()) return refused(QUOTA);
+                    if (isFull()) return refused(FULL);
                     const lead = store.get().leads.find((row) => row.id === pipeline_entry_id);
                     if (!lead) return refused('The selected lead is not available.');
                     const at = now();

@@ -10,7 +10,12 @@ import type { Outcome } from '../leads/types';
  * Gaps to close before production:
  * - Both lists have one order, newest first, and cannot be searched, or filtered by what is due or past due.
  * - Home gets the number of drafts that are due this week, but not which ones.
- * - An invoice does not list the payments matched to it. Only a payment lists its matches.
+ * - The list of drafts says how many lines each has, and not what they are for. The prototype shows the first line.
+ * - A draft returns its matches with the amount, the day and the reference, but without the id of the payment, so it
+ *   cannot lead there. The prototype finds the payment in the list of payments.
+ * - A single payment has no endpoint: it can only be found on the pages of the list.
+ * - Every refusal about money comes back under `version` with 409, also a reference that is already used, so only its
+ *   text says which field it belongs to.
  * - Neither an invoice nor a payment names its lead or client.
  * - An invoice has no number and no date of its own.
  * - Only a Professional can download a CSV file.

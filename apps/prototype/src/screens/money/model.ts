@@ -1,5 +1,6 @@
 import { fromMinor, toMinor, totalsOf } from '../leads/model';
 import { count, daysAgo, money, moneyList, shortDay, type Money } from '../shared/format';
+import type { Outcome } from '../leads/types';
 import type { Invoice, InvoiceInput, Payment } from './types';
 
 /** A day without a time, at noon, so that no time zone moves it. */
@@ -23,6 +24,8 @@ export interface State {
 /** Where a draft stands. Only `voided` is a state of the server; the rest follows from the date and the receipts. */
 export function invoiceState(invoice: Invoice, now: Date): State {
     if (invoice.status === 'voided') return { label: 'Voided', variant: 'neutral' };
+    // It asks for nothing, so nothing has come in or is late.
+    if (invoice.total_minor === '0') return { label: 'Draft', variant: 'neutral' };
     if (balanceOf(invoice) === '0') return { label: 'Received in full', variant: 'success' };
     if (invoice.due_date && daysAgo(dayOf(invoice.due_date), now) > 0) return { label: 'Past due', variant: 'danger' };
     return invoice.received_minor === '0'
@@ -51,6 +54,9 @@ export const receivedOn = ({ received_on }: Payment, now: Date) => dayText(recei
 
 export const INVOICE_FILTERS = { open: 'Drafts', voided: 'Voided', all: 'All' } as const;
 export const PAYMENT_FILTERS = { all: 'All', unallocated: 'Not matched', voided: 'Voided' } as const;
+
+/** The one refusal that belongs to a field. Laravel sends every refusal about money under `version`, so its text tells. */
+export const REFERENCE_USED = 'Evidence reference already recorded, including voided history.';
 
 /** GET /finance/invoices. Newest first, without a search. */
 export function listInvoices(all: Invoice[], show: string | undefined, now: Date) {
@@ -81,9 +87,13 @@ export function listPayments(all: Payment[], show: string | undefined) {
     };
 }
 
-export function invoiceSummary({ counts, open, pastDue }: ReturnType<typeof listInvoices>): string {
+export function invoiceSummary({ counts, open, received, pastDue }: ReturnType<typeof listInvoices>): string {
     if (!counts.open) return 'No open draft.';
-    const left = open.length ? `${moneyList(open)} still to come in` : 'Everything has come in';
+    const left = open.length
+        ? `${moneyList(open)} still to come in`
+        : received.length
+          ? 'Everything has come in'
+          : 'Nothing is to come in';
     return `${left}.${pastDue ? ` ${count(pastDue, 'draft')} ${pastDue === 1 ? 'is' : 'are'} past due.` : ''}`;
 }
 export function paymentSummary({ counts, left }: ReturnType<typeof listPayments>): string {
@@ -100,6 +110,13 @@ export const dueThisWeek = (all: Invoice[], now: Date) =>
         const ahead = due_date ? -daysAgo(dayOf(due_date), now) : -1;
         return status === 'draft' && ahead >= 0 && ahead <= 6;
     }).length;
+
+/** Why the second step was not done. The payment stays, so it is matched from its own page. */
+export function notMatched(outcome: Extract<Outcome, { ok: false }>) {
+    if (outcome.problem === 'conflict') return 'The draft was changed first. Check it, then match the payment.';
+    if (outcome.problem === 'refused') return outcome.message;
+    return 'WeavDash did not answer the second step. Check the draft, and match the payment if it is not there.';
+}
 
 /** Open drafts that a payment can be matched to, and payments with something left for a draft. */
 export const draftsFor = (payment: Payment, invoices: Invoice[]) =>
