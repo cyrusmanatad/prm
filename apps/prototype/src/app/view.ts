@@ -10,6 +10,8 @@ export const CHOICES = {
     accent: ['purple', 'burgundy'],
     nav: ['sidebar', 'rail'],
     home: ['queue', 'balanced'],
+    /** A partner of a Brand, or a Brand of a partner: its parts behind tabs, or below each other. */
+    record: ['tabs', 'page'],
     /** What happens to the next write. The address loses it again when that has happened. */
     save: ['works', 'fails', 'conflict'],
     /** Only a Professional has a plan with limits. */
@@ -31,6 +33,7 @@ const DEFAULTS: View = {
     accent: 'purple',
     nav: 'sidebar',
     home: 'queue',
+    record: 'tabs',
     save: 'works',
     plan: 'room',
 };

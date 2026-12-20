@@ -4,8 +4,12 @@ import { Suspended } from '../screens/suspended';
 import { HomePage } from './home-page';
 import { BrandLeadsPage, LeadsPage } from './leads-page';
 import { SETTINGS } from './navigation';
+import { ProgrammePage } from './programme-page';
 import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
+
+/** What a Brand and a creator share. */
+const SHARED_AREAS = ['partners', 'campaigns', 'rewards', 'setup-reviews', 'brands'];
 
 export function Page() {
     const { experience, area, record, title, href, allowed, suspended, mayAdd } = usePlace();
@@ -47,5 +51,6 @@ export function Page() {
     if (area.id === 'clients' || area.id === 'leads') {
         return experience === 'brand' ? <BrandLeadsPage /> : <LeadsPage />;
     }
+    if (SHARED_AREAS.includes(area.id)) return <ProgrammePage key={record ?? area.id} />;
     return <NotDesigned key={`${area.id}/${record}`} title={title} holds={holds} back={back} />;
 }

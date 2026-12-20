@@ -10,6 +10,7 @@ const LABELS: Record<ViewKey, { title: string; names: Record<string, string> }> 
         names: { owner: 'Owner', admin: 'Admin', manager: 'Manager', member: 'Member', viewer: 'Viewer' },
     },
     home: { title: 'Home', names: { queue: '1 Queue first', balanced: '2 Balanced' } },
+    record: { title: 'Partner record', names: { tabs: '1 Tabs', page: '2 One page' } },
     nav: { title: 'Navigation', names: { sidebar: 'A Sidebar', rail: 'B Rail' } },
     data: { title: 'Data', names: { normal: 'Normal', empty: 'Empty', busy: 'Busy' } },
     state: { title: 'Page', names: { normal: 'Normal', loading: 'Loading', error: 'Error', paused: 'Access ended' } },
@@ -17,10 +18,10 @@ const LABELS: Record<ViewKey, { title: string; names: Record<string, string> }> 
     plan: { title: 'Plan', names: { room: 'Has room', full: 'Is full' } },
     accent: { title: 'Accent', names: { purple: 'Purple', burgundy: 'Burgundy' } },
 };
-const ORDER: ViewKey[] = ['role', 'nav', 'home', 'data', 'state', 'save', 'plan', 'accent'];
-/** A Brand saves nothing yet, and only a Professional has a plan. */
+const ORDER: ViewKey[] = ['role', 'nav', 'home', 'record', 'data', 'state', 'save', 'plan', 'accent'];
+/** A Professional has a plan, and shares only leads, so its Brands have no parts. */
 const offered = (key: ViewKey, experience: Experience) =>
-    key === 'save' ? experience !== 'brand' : key === 'plan' ? experience === 'professional' : true;
+    key === 'record' ? experience !== 'professional' : key === 'plan' ? experience === 'professional' : true;
 const EXPERIENCE_NAMES = { partner: 'Partner', brand: 'Brand', professional: 'Professional' };
 
 /**
