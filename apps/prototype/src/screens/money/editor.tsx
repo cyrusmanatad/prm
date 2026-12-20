@@ -10,9 +10,10 @@ import { flushSync } from 'react-dom';
 import { AppLink } from '../../app/app-link';
 import { CURRENCIES } from '../leads/model';
 import type { Outcome } from '../leads/types';
-import { count, money } from '../shared/format';
+import { count, money, shortDay } from '../shared/format';
 import {
     checkInvoice,
+    dayOf,
     emptyInvoice,
     emptyLine,
     formOfInvoice,
@@ -151,8 +152,8 @@ export function InvoiceEditor({
                             <p>
                                 Saved now: {invoice.recipient_name}, {count(invoice.lines.length, 'line')},{' '}
                                 {money({ currency: invoice.currency, amount_minor: invoice.total_minor })},{' '}
-                                {invoice.due_date ? `due ${invoice.due_date}` : 'no due date'}. What you typed is still
-                                here. Saving again replaces the saved one.
+                                {invoice.due_date ? `due ${shortDay(dayOf(invoice.due_date))}` : 'no due date'}. What
+                                you typed is still here. Saving again replaces the saved one.
                             </p>
                         </Notice>
                     ) : (
