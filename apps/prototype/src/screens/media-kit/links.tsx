@@ -91,19 +91,20 @@ export function LeadLinks({
                             return (
                                 <li
                                     key={link.id}
-                                    className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border-subtle py-3 first:border-t-0"
+                                    className="flex items-center gap-x-5 border-t border-border-subtle py-3 first:border-t-0"
                                 >
-                                    <div className="min-w-0 flex-1 basis-56">
+                                    <div className="min-w-0 flex-1">
                                         <p className="font-semibold wrap-anywhere">{nameOf(link)}</p>
-                                        <p className="text-sm text-foreground-muted">
-                                            {state === 'revoked'
-                                                ? `Revoked ${shortDay(new Date(link.revoked_at!))}`
-                                                : `${state === 'active' ? 'Works until' : 'Ended'} ${shortDay(new Date(link.expires_at))}`}
+                                        <p className="text-sm text-foreground-soft">
+                                            {link.leads ? count(link.leads, words.one) : `No ${words.many} yet`}
+                                            <span className="text-foreground-muted">
+                                                {'. '}
+                                                {state === 'revoked'
+                                                    ? `Revoked ${shortDay(new Date(link.revoked_at!))}`
+                                                    : `${state === 'active' ? 'Works until' : 'Ended'} ${shortDay(new Date(link.expires_at))}`}
+                                            </span>
                                         </p>
                                     </div>
-                                    <p className="text-sm tabular-nums">
-                                        {link.leads ? count(link.leads, words.one) : `No ${words.many} yet`}
-                                    </p>
                                     {filter === 'all' && (
                                         <Badge variant={STATES[state].variant}>{STATES[state].label}</Badge>
                                     )}

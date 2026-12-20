@@ -9,7 +9,7 @@ import { listLeads, listRegistrations, listSearch, parseFilters } from '../scree
 import { stageName } from '../screens/shared/events';
 import { clock, workspaces } from '../mock/workspaces';
 import { AppLink } from './app-link';
-import { areaSearch } from './area-search';
+import { aboutLead, areaSearch } from './area-search';
 import { MessageHost } from './message-host';
 import { arriveAt } from './messages';
 import { areasFor, createActions, phoneTabs, SETTINGS } from './navigation';
@@ -46,7 +46,8 @@ export function ExperienceFrame() {
             to: '.',
             search: {
                 ...parseSearch({ ...search, ...next }),
-                ...(record ? {} : { ...listSearch(filters), ...areaSearch(filters) }),
+                ...areaSearch(filters),
+                ...(record ? aboutLead(filters) : listSearch(filters)),
             },
             replace: true,
             resetScroll: false,
