@@ -19,9 +19,9 @@ import {
     stepsOf,
 } from '../programme/model';
 import { AskDialog, Choices, EmptyRow, Facts, notDone, PageHead, Quiet, Row, Rows, Section } from '../programme/parts';
-import type { Partnership, Setup, Submission } from '../programme/types';
+import type { FormerPartner, Setup, Submission } from '../programme/types';
 
-type Show = 'review' | 'progress' | 'done' | 'all';
+type Show = 'review' | 'progress' | 'done' | 'all' | 'ended';
 
 /** Partners whose contract or payout change waits for the Brand, then everyone else with how far they are. */
 export function SetupReviews({
@@ -36,18 +36,22 @@ export function SetupReviews({
     onShow: (show: Show) => void;
 }) {
     const { programme, now, href } = desk;
-    const all = programme.partnerships
-        .filter((row) => row.brand_id === brand && !row.professional)
-        .flatMap((partner) => {
-            const setup = programme.setups.find(({ partnership_id }) => partnership_id === partner.id);
-            return setup ? [{ partner, setup }] : [];
-        })
-        .sort((a, b) => a.partner.creator_name.localeCompare(b.partner.creator_name));
+    const setupsOf = (partners: FormerPartner[]) =>
+        partners
+            .filter((row) => row.brand_id === brand)
+            .flatMap((partner) => {
+                const setup = programme.setups.find(({ partnership_id }) => partnership_id === partner.id);
+                return setup ? [{ partner, setup }] : [];
+            })
+            .sort((a, b) => a.partner.creator_name.localeCompare(b.partner.creator_name));
+    const all = setupsOf(programme.partnerships);
     const groups = {
         review: all.filter(({ setup }) => needsReview(setup)),
         progress: all.filter(({ setup }) => !needsReview(setup) && !isComplete(setup)),
         done: all.filter(({ setup }) => isComplete(setup)),
         all,
+        // Only those who left something: the details as last shared, or a signed contract.
+        ended: setupsOf(programme.former).filter(({ setup }) => setup.details || setup.submissions.length),
     };
     const rows = groups[show];
     const waiting = groups.review.length;
@@ -59,7 +63,7 @@ export function SetupReviews({
                     : 'No contract or payout change waits for you.'}{' '}
                 {groups.done.length} of {count(all.length, 'partner')} {groups.done.length === 1 ? 'is' : 'are'} set up.
             </PageHead>
-            {all.length > 0 && (
+            {all.length + groups.ended.length > 0 && (
                 <Choices
                     label="Which partners"
                     value={show}
@@ -69,6 +73,7 @@ export function SetupReviews({
                         { value: 'progress', label: 'Not finished', count: groups.progress.length },
                         { value: 'done', label: 'Set up', count: groups.done.length },
                         { value: 'all', label: 'All', count: all.length },
+                        { value: 'ended', label: 'Ended', count: groups.ended.length },
                     ]}
                 />
             )}
@@ -80,9 +85,13 @@ export function SetupReviews({
                             id={partner.id}
                             href={href(`setup-reviews/${partner.id}`)}
                             name={partner.creator_name}
-                            detail={reviewText(setup, now) ?? <Steps setup={setup} />}
+                            detail={
+                                show === 'ended' ? keptText(setup) : (reviewText(setup, now) ?? <Steps setup={setup} />)
+                            }
                             state={
-                                needsReview(setup) ? (
+                                show === 'ended' ? (
+                                    <Badge>Ended</Badge>
+                                ) : needsReview(setup) ? (
                                     <Badge variant="warning">To check</Badge>
                                 ) : (
                                     isComplete(setup) && <Badge variant="success">Set up</Badge>
@@ -93,11 +102,13 @@ export function SetupReviews({
                 </Rows>
             ) : (
                 <EmptyRow>
-                    {!all.length
-                        ? 'Partners appear here as soon as they join.'
-                        : show === 'review'
-                          ? 'Nothing to check now. Signed contracts and payout changes appear here.'
-                          : 'No partner is in this state.'}
+                    {show === 'ended'
+                        ? 'When a partnership ends, the signed contracts and details that you keep appear here.'
+                        : !all.length
+                          ? 'Partners appear here as soon as they join.'
+                          : show === 'review'
+                            ? 'Nothing to check now. Signed contracts and payout changes appear here.'
+                            : 'No partner is in this state.'}
                 </EmptyRow>
             )}
         </>
@@ -112,14 +123,17 @@ function reviewText(setup: Setup, now: Date) {
     return [contract, payout].filter(Boolean).join('. ') || null;
 }
 
+const keptText = ({ details, submissions }: Setup) =>
+    `You keep ${[details && 'the details as last shared', submissions.length && 'the signed contracts'].filter(Boolean).join(' and ')}`;
+
 /** The three steps in words, each with a sign. */
 export function Steps({ setup }: { setup: Setup }) {
     const steps = stepsOf(setup);
-    const names = [
+    const names: [boolean, string][] = [
         [steps.details, 'Details'],
         [steps.payout, 'Payout method'],
-        ...(setup.template ? [[steps.contract, 'Contract']] : []),
-    ] as [boolean, string][];
+        [steps.contract, 'Contract'],
+    ];
     return (
         <span className="flex flex-wrap gap-x-4">
             {names.map(([done, name]) => (
@@ -137,16 +151,21 @@ export function Steps({ setup }: { setup: Setup }) {
     );
 }
 
-export function SetupReview({ partner, setup, desk }: { partner: Partnership; setup: Setup; desk: Desk }) {
+export function SetupReview({ partner, setup, desk }: { partner: FormerPartner; setup: Setup; desk: Desk }) {
+    const ended = !desk.programme.partnerships.some(({ id }) => id === partner.id);
     return (
         <>
             <PageHead title={partner.creator_name}>
-                <span className="flex flex-wrap items-center gap-x-4">
-                    <span>Setup of this partner</span>
-                    <TextLink href={desk.href(`partners/${partner.id}`)}>Open the partner record</TextLink>
-                </span>
+                {ended ? (
+                    'This partnership has ended. You keep the signed contracts and the details as last shared.'
+                ) : (
+                    <span className="flex flex-wrap items-center gap-x-4">
+                        <span>Setup of this partner</span>
+                        <TextLink href={desk.href(`partners/${partner.id}`)}>Open the partner record</TextLink>
+                    </span>
+                )}
             </PageHead>
-            <SetupParts {...{ partner, setup, desk }} />
+            <SetupParts {...{ partner, setup, desk, ended }} />
         </>
     );
 }
@@ -157,19 +176,22 @@ export function SetupParts({
     setup,
     desk,
     level = 'h2',
+    ended = false,
 }: {
-    partner: Partnership;
+    partner: FormerPartner;
     setup: Setup;
     desk: Desk;
     level?: 'h2' | 'h3';
+    /** The partnership is over: what is here can only be read. */
+    ended?: boolean;
 }) {
     const { now } = desk;
     const name = partner.creator_name;
     const { details } = setup;
     return (
         <div className="flex flex-col gap-8">
-            <ContractPart {...{ name, setup, desk, level }} />
-            <PayoutPart {...{ name, setup, desk, level }} />
+            <ContractPart {...{ name, setup, desk, level, ended }} />
+            <PayoutPart {...{ name, setup, desk, level, ended }} />
             <Section title="Contact details" level={level}>
                 <div className="rounded-lg border border-border bg-surface p-5 sm:p-6">
                     {details ? (
@@ -186,7 +208,9 @@ export function SetupParts({
                             <Quiet className="mt-4">Shared {onDay(setup.details_shared_at!, now)}.</Quiet>
                         </>
                     ) : (
-                        <Quiet>{name} has not shared them yet.</Quiet>
+                        <Quiet>
+                            {name} {ended ? 'had not shared them.' : 'has not shared them yet.'}
+                        </Quiet>
                     )}
                 </div>
             </Section>
@@ -199,6 +223,7 @@ interface PartProps {
     setup: Setup;
     desk: Desk;
     level: 'h2' | 'h3';
+    ended: boolean;
 }
 
 /** The prototype has no files, and says so. */
@@ -238,7 +263,7 @@ export function FileRow({
     );
 }
 
-function ContractPart({ name, setup, desk, level }: PartProps) {
+function ContractPart({ name, setup, desk, level, ended }: PartProps) {
     const { act, now } = desk;
     const [asking, setAsking] = useState<'accept' | 'return' | null>(null);
     const file = currentSubmission(setup);
@@ -277,7 +302,11 @@ function ContractPart({ name, setup, desk, level }: PartProps) {
                 ) : (
                     <Quiet>You have no contract template, so there is nothing to sign.</Quiet>
                 )}
-                {!file && template && <Quiet>{name} has not sent a signed copy yet.</Quiet>}
+                {!file && template && (
+                    <Quiet>
+                        {name} {ended ? 'had not sent a signed copy.' : 'has not sent a signed copy yet.'}
+                    </Quiet>
+                )}
                 {state === 'changes_requested' && file?.reason && (
                     <div className="text-sm">
                         <p className="text-foreground-muted">You asked for a new copy, with this reason</p>
@@ -287,7 +316,7 @@ function ContractPart({ name, setup, desk, level }: PartProps) {
                 {state === 'accepted' && file?.decided_at && (
                     <Quiet>You accepted it on {fullDate(new Date(file.decided_at))}.</Quiet>
                 )}
-                {state === 'submitted' && file && (
+                {state === 'submitted' && file && !ended && (
                     <div className="border-t border-border pt-5">
                         {act ? (
                             <>
@@ -340,7 +369,7 @@ function ContractPart({ name, setup, desk, level }: PartProps) {
     );
 }
 
-function PayoutPart({ name, setup, desk, level }: PartProps) {
+function PayoutPart({ name, setup, desk, level, ended }: PartProps) {
     const { act, now } = desk;
     const [asking, setAsking] = useState(false);
     const { payout, payout_change: change } = setup;
@@ -386,7 +415,11 @@ function PayoutPart({ name, setup, desk, level }: PartProps) {
                         )}
                     </>
                 ) : (
-                    <Quiet>{name} has not chosen one for you yet.</Quiet>
+                    <Quiet>
+                        {ended
+                            ? 'No longer available, because the partnership has ended.'
+                            : `${name} has not chosen one for you yet.`}
+                    </Quiet>
                 )}
             </div>
             {payout && (

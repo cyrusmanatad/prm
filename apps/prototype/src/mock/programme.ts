@@ -20,6 +20,7 @@ const UNAVAILABLE = 'This Brand is not available. The relationship may have ende
 const refuse = (message: string) => ({ ok: false, problem: 'refused', message }) as const;
 const stale = { ok: false, problem: 'conflict' } as const;
 const done: Outcome = { ok: true, value: undefined };
+export const DELETED = 'Deleted lead';
 const GONE = refuse('It is no longer there. Go back to the list for the latest state.');
 
 export function createProgramme(start: Programme, { delay = 400 }: { delay?: number } = {}): ProgrammeStore {
@@ -97,12 +98,35 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
         set({
             claims: state.claims.map((claim) =>
                 claim.state === 'pending' && claim.leads.some(({ registration_id }) => leads.includes(registration_id))
-                    ? { ...claim, state: 'cancelled', cancel_reason, decided_at: now(), version: claim.version + 1 }
+                    ? { ...claim, state: 'cancelled', cancel_reason, version: claim.version + 1 }
                     : claim,
             ),
         });
     }
-    function takeBack(ids: string[], withdrawn_reason: NonNullable<SharedLead['withdrawn_reason']>) {
+    /** What the owner deletes leaves no name, text or contact at the Brand, also where it was taken back before. */
+    function forget(leads: string[]) {
+        leads.forEach((id) =>
+            change('shared', id, {
+                display_name: DELETED,
+                summary: '',
+                share_contact: false,
+                contact_name: null,
+                contact_email: null,
+                state: 'withdrawn',
+                withdrawn_reason: 'source_deleted',
+            }),
+        );
+        cancelClaims(leads, 'source_deleted');
+        set({
+            claims: state.claims.map((claim) => ({
+                ...claim,
+                leads: claim.leads.map((lead) =>
+                    leads.includes(lead.registration_id) ? { ...lead, lead_name: DELETED } : lead,
+                ),
+            })),
+        });
+    }
+    function takeBack(ids: string[], withdrawn_reason: 'partner' | 'partnership_ended') {
         ids.forEach((id) => change('shared', id, { state: 'withdrawn', withdrawn_reason }));
         cancelClaims(ids, withdrawn_reason === 'partner' ? 'withdrawn' : withdrawn_reason);
     }
@@ -493,6 +517,7 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
                             state: 'pending',
                             leads: leads.map((registration_id) => ({
                                 registration_id,
+                                lead_name: find('shared', registration_id)!.display_name,
                                 stage_at_claim: find('shared', registration_id)!.stage,
                             })),
                             note: text,
@@ -600,7 +625,9 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
         // ----- Either side ----------------------------------------------------------------------
         endPartnership: (id) =>
             write(() => {
-                if (!partnership(id)) return GONE;
+                const row = partnership(id);
+                if (!row) return GONE;
+                const { brand_id, workspace, creator_name } = row;
                 takeBack(
                     state.shared
                         .filter((row) => row.partnership_id === id && row.state === 'active')
@@ -609,26 +636,35 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
                 );
                 set({
                     partnerships: state.partnerships.filter((row) => row.id !== id),
+                    former: [...state.former, { id, brand_id, workspace, creator_name }],
                     campaigns: state.campaigns.map((row) =>
                         row.partnership_id === id && row.status === 'shared' ? { ...row, status: 'ended' } : row,
                     ),
                     claims: state.claims.map((row) =>
                         row.partnership_id === id && row.state === 'pending'
-                            ? { ...row, state: 'cancelled', cancel_reason: 'partnership_ended', decided_at: now() }
+                            ? {
+                                  ...row,
+                                  state: 'cancelled',
+                                  cancel_reason: 'partnership_ended',
+                                  version: row.version + 1,
+                              }
                             : row,
                     ),
                 });
+                // The details and the signed contracts stay with the Brand. Where to pay does not.
+                changeSetup(id, () => ({ payout: null, payout_at: null, payout_change: null }));
                 return done;
             }),
 
         follow(workspace, leads) {
             const own = state.partnerships.filter((row) => row.workspace === workspace);
-            const of = (id: string) => own.find((row) => row.id === id);
+            const all = [...own, ...state.former.filter((row) => row.workspace === workspace)].map(({ id }) => id);
             const gone: string[] = [];
             for (const row of state.shared) {
-                if (row.state !== 'active' || !of(row.partnership_id)) continue;
+                if (!all.includes(row.partnership_id) || row.withdrawn_reason === 'source_deleted') continue;
                 const lead = leads.find(({ id }) => id === row.source_id);
                 if (!lead) gone.push(row.id);
+                else if (row.state !== 'active') continue;
                 else if (
                     lead.stage !== row.stage ||
                     (row.share_contact &&
@@ -645,7 +681,7 @@ export function createProgramme(start: Programme, { delay = 400 }: { delay?: num
                     });
                 }
             }
-            if (gone.length) takeBack(gone, 'source_deleted');
+            if (gone.length) forget(gone);
             // "Add a lead" can share it at once, with its name only.
             for (const lead of leads) {
                 for (const { brand_name, registered_at } of lead.sharing) {

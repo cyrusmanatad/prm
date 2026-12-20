@@ -13,8 +13,8 @@ import { Profile } from '../partners/partner';
 import { EventThread } from '../programme/event-thread';
 import type { Desk } from '../programme/desk';
 import { dateText, isOpen, onDay, type Tab } from '../programme/model';
-import { eventsOf, tasksOf } from '../programme/news';
-import { EmptyRow, Facts, notDone, Quiet, Row, Rows, Section } from '../programme/parts';
+import { eventsOf, owedSentence, tasksOf } from '../programme/news';
+import { Consequences, EmptyRow, Facts, notDone, Quiet, Row, Rows, Section } from '../programme/parts';
 import { RecordParts, Waiting, type Part } from '../programme/record';
 import type { Partnership, Programme } from '../programme/types';
 import { count, fullDate } from '../shared/format';
@@ -306,9 +306,15 @@ function Leave({
 }) {
     const [asking, setAsking] = useState(false);
     const ended = useRef(false);
-    const { claims, shared } = desk.programme;
-    const pending = claims.some((row) => row.partnership_id === partnership.id && row.state === 'pending');
-    const owed = claims.some((row) => row.partnership_id === partnership.id && row.state === 'approved');
+    const { shared, setups } = desk.programme;
+    const claims = desk.programme.claims.filter((row) => row.partnership_id === partnership.id);
+    const pending = claims.filter((row) => row.state === 'pending').length;
+    const owed = owedSentence(claims);
+    const setup = setups.find((row) => row.partnership_id === partnership.id);
+    const kept = [
+        setup?.details && 'your business details as you last shared them',
+        setup?.submissions.length && 'your signed contracts',
+    ].filter((item) => typeof item === 'string');
     const seen = shared.filter((row) => row.partnership_id === partnership.id && row.state === 'active').length;
     return (
         <>
@@ -328,17 +334,21 @@ function Leave({
                 open={asking}
                 onOpenChange={setAsking}
                 title={`End the partnership with ${brand}?`}
-                description={[
-                    seen
-                        ? `${brand} can no longer see ${count(seen, `shared ${words.one}`)}.`
-                        : `${brand} loses access to what you share.`,
-                    !partnership.professional && 'You can no longer read its briefs and offers.',
-                    pending && 'Your claims that wait for a decision are cancelled.',
-                    owed && 'A reward that is approved is not delivered yet; agree on it first.',
-                    'Your own records stay. To connect again, you need a new invitation.',
-                ]
-                    .filter(Boolean)
-                    .join(' ')}
+                description={
+                    <Consequences
+                        of={[
+                            seen > 0 && `${brand} can no longer see ${count(seen, `shared ${words.one}`)}.`,
+                            setup?.payout && `${brand} can no longer see your payout method.`,
+                            !partnership.professional &&
+                                `You can no longer read its briefs and offers${claims.length ? ', or your claims and rewards from it' : ''}.`,
+                            pending > 0 &&
+                                `${count(pending, 'claim that waits', 'claims that wait')} for a decision ${pending === 1 ? 'is' : 'are'} cancelled.`,
+                            owed && `${owed} Agree on the delivery with ${brand} first.`,
+                            kept.length > 0 && `${brand} keeps ${new Intl.ListFormat('en-GB').format(kept)}.`,
+                            `Your own records stay. To connect again, you need an invitation or the sign-up link of ${brand}.`,
+                        ]}
+                    />
+                }
                 action="End partnership"
                 onConfirm={async () => {
                     const outcome = await desk.act!.endPartnership(partnership.id);

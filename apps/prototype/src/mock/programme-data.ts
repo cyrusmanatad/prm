@@ -347,7 +347,8 @@ const claim = (
     offer_id,
     partnership_id,
     state: 'pending',
-    leads: leads.map(([registration_id, stage_at_claim]) => ({ registration_id, stage_at_claim })),
+    // The names are filled in by `startProgramme`.
+    leads: leads.map(([registration_id, stage_at_claim]) => ({ registration_id, stage_at_claim, lead_name: '' })),
     note: '',
     claimed_at,
     amount_minor: null,
@@ -606,6 +607,18 @@ const SETUPS: Setup[] = [
     }),
 ];
 
+/** What the Brand keeps of a partner whose partnership ended in the summer. */
+const ENDED_SETUP = setup('wystan-corrie', {
+    details_shared_at: '2025-11-03T10:00:00',
+    details: details('Wystan Corrie', 'wystan@corrie.example', '17 Lantern Street, Fenwick'),
+    submissions: [
+        submission('wystan-1', 'corrie-agreement-signed.pdf', '2025-11-05T10:00:00', 'accepted', {
+            decided_at: '2025-11-06T09:30:00',
+            version: 2,
+        }),
+    ],
+});
+
 /** The connections of the three creator workspaces. Only Mara Linde Studio is a partner of Brindlecote. */
 function connections(volume: Volume): Partnership[] {
     const of = (workspace: string, creator_name: string, brands: [string, string][], professional = false) =>
@@ -669,9 +682,12 @@ export function startProgramme(volume: Volume): Programme {
         email_state: 'sent' as const,
         ...rest,
     });
-    return {
+    const programme: Programme = {
         brands: [...BRANDS, ...(volume === 'busy' ? MORE_BRANDS.map((name) => ({ id: slug(name), name })) : [])],
         partnerships,
+        former: none
+            ? []
+            : [{ id: 'wystan-corrie', brand_id: OWN_BRAND, workspace: null, creator_name: 'Wystan Corrie' }],
         invitations: none
             ? []
             : [
@@ -745,18 +761,27 @@ export function startProgramme(volume: Volume): Programme {
         claims: none ? [] : claims(volume, leads),
         setups: none
             ? []
-            : partnerships
-                  .filter(({ professional }) => !professional)
-                  .map(
+            : [
+                  ...partnerships.map(
                       ({ id, brand_id }) =>
                           SETUPS.find((row) => row.partnership_id === id) ??
                           setup(id, brand_id === OWN_BRAND ? {} : { template: null }),
                   ),
+                  ENDED_SETUP,
+              ],
         creators: ['linde-studio', 'slow-table'].map((workspace) => ({
             workspace,
             methods: MARA_METHODS,
             details:
                 workspace === 'linde-studio' ? MARA_DETAILS : { ...MARA_DETAILS, business_name: 'Slow Table Letters' },
+        })),
+    };
+    const nameOf = (id: string) => programme.shared.find((row) => row.id === id)?.display_name ?? '';
+    return {
+        ...programme,
+        claims: programme.claims.map((row) => ({
+            ...row,
+            leads: row.leads.map((lead) => ({ ...lead, lead_name: nameOf(lead.registration_id) })),
         })),
     };
 }

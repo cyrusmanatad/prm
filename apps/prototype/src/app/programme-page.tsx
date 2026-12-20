@@ -122,11 +122,17 @@ export function ProgrammePage() {
                         <SetupReviews
                             desk={desk}
                             brand={OWN_BRAND}
-                            show={show === 'progress' || show === 'done' || show === 'all' ? show : 'review'}
+                            show={
+                                show === 'progress' || show === 'done' || show === 'all' || show === 'ended'
+                                    ? show
+                                    : 'review'
+                            }
                             onShow={(next) => change({ show: next === 'review' ? '' : next })}
                         />
                     );
-                const partner = programme.partnerships.find((row) => row.id === record && row.brand_id === OWN_BRAND);
+                const partner = [...programme.partnerships, ...programme.former].find(
+                    (row) => row.id === record && row.brand_id === OWN_BRAND,
+                );
                 const setup = programme.setups.find((row) => row.partnership_id === record);
                 return partner && setup && <SetupReview {...{ partner, setup, desk }} />;
             }

@@ -13,7 +13,18 @@ import { TextLink } from '../shared/text-link';
 import type { Words } from '../shared/words';
 import type { Desk } from '../programme/desk';
 import { holds, onDay } from '../programme/model';
-import { EmptyRow, focusOn, FormSheet, notDone, PageHead, Row, Rows, useRound, useSave } from '../programme/parts';
+import {
+    Consequences,
+    EmptyRow,
+    focusOn,
+    FormSheet,
+    notDone,
+    PageHead,
+    Row,
+    Rows,
+    useRound,
+    useSave,
+} from '../programme/parts';
 import type { Campaign, Partnership, Programme, SharedLead, ShareInput } from '../programme/types';
 
 const brandOf = ({ brands }: Programme, { brand_id }: Partnership) =>
@@ -173,15 +184,24 @@ export function StopSharing({
         claim.leads.some(({ registration_id }) => registration_id === row.id),
     );
     const waiting = claims.some(({ state }) => state === 'pending');
+    const granted = claims.some(({ state }) => state === 'approved' || state === 'fulfilled');
     const name = row.display_name;
     return (
         <ConfirmDialog
             open={open}
             onOpenChange={onOpenChange}
             title={`Stop sharing ${name} with ${brand}?`}
-            description={`${brand} can no longer see it or its changes. ${
-                waiting ? 'Your claim that rests on it is cancelled. ' : ''
-            }Your own ${words.one} stays as it is, and you can share it again later.`}
+            description={
+                <Consequences
+                    of={[
+                        `${brand} can no longer see it or its changes.`,
+                        waiting && 'Your claim that rests on it is cancelled.',
+                        granted &&
+                            `${brand} keeps the name and the stage it had in the claim that it approved. The reward stays.`,
+                        `Your own ${words.one} stays as it is, and you can share it again later.`,
+                    ]}
+                />
+            }
             action="Stop sharing"
             onConfirm={async () => {
                 const outcome = await desk.act!.withdraw(row.id, row.version);

@@ -252,7 +252,9 @@ function ClaimProgress({ claim, brand, desk }: { claim: Claim; brand: string; de
     const state = CLAIM_STATES[claim.state];
     const title = useId();
     const names = claim.leads.map(
-        ({ registration_id }) => programme.shared.find(({ id }) => id === registration_id)?.display_name ?? 'A lead',
+        ({ registration_id, lead_name }) =>
+            programme.shared.find(({ id, state: shared }) => id === registration_id && shared === 'active')
+                ?.display_name ?? lead_name,
     );
     const steps: [string, string | null][] = [
         ['Claimed', fullDate(new Date(claim.claimed_at))],

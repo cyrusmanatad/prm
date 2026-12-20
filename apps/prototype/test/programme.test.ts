@@ -122,6 +122,42 @@ test('a partnership that ends takes its leads and open claims with it', async ()
     expect(brandHome('normal', 'owner', desk.get()).metrics.leadsRegistered).toBe(11);
 });
 
+test('after the end the Brand keeps details and contracts, but not where to pay', async () => {
+    const setup = (id: string) => desk.get().setups.find((row) => row.partnership_id === id)!;
+    const before = setup('priya-dunmore');
+    expect(before.payout_change).not.toBeNull();
+    await desk.endPartnership('priya-dunmore');
+    expect(setup('priya-dunmore')).toEqual({ ...before, payout: null, payout_at: null, payout_change: null });
+    expect(desk.get().former.map(({ creator_name }) => creator_name)).toContain('Priya Dunmore');
+    await desk.endPartnership('tomas-rell');
+    expect(claim('w1'), 'a cancelled claim has no date').toMatchObject({ state: 'cancelled', decided_at: null });
+});
+
+test('a deleted lead leaves no name, text or contact at the Brand, also after it was taken back', async () => {
+    const leads = createStore(startRecords('partner', 'normal'), { delay: 0 });
+    leads.subscribe(() => desk.follow('linde-studio', leads.get().leads));
+    const { id, version } = shared('pellwick-paper');
+    const made = await desk.claim('first-introduction', OWN_PARTNERSHIP, [id], '');
+    const key = made.ok ? made.value : '';
+    await desk.approve(key, 1, full(key));
+    await desk.withdraw(id, version);
+    expect(claim(key), 'the name of the claim stays').toMatchObject({
+        state: 'approved',
+        leads: [{ lead_name: 'Pellwick Paper', stage_at_claim: 'negotiating' }],
+    });
+    await leads.remove('pellwick-paper', leads.get().leads.find((row) => row.id === 'pellwick-paper')!.version);
+    expect(shared('pellwick-paper')).toMatchObject({ display_name: 'Deleted lead', summary: '', contact_name: null });
+    expect(claim(key)).toMatchObject({ state: 'approved', leads: [{ lead_name: 'Deleted lead' }] });
+
+    const other = desk.get().shared.find((row) => row.source_id === 'quillon-outdoor')!;
+    await desk.endPartnership(other.partnership_id);
+    desk.follow(
+        'linde-studio',
+        leads.get().leads.filter((row) => row.id !== 'quillon-outdoor'),
+    );
+    expect(claim('l1').leads[0]!.lead_name, 'also after the end of the partnership').toBe('Deleted lead');
+});
+
 test('the shared lead follows the private one, and goes with it', async () => {
     const leads = createStore(startRecords('partner', 'normal'), { delay: 0 });
     leads.subscribe(() => desk.follow('linde-studio', leads.get().leads));
@@ -167,17 +203,19 @@ test('a brief needs its text and date before it is shared, and is fixed afterwar
 
 test('the invented records fit together, and every open claim follows the rule of its offer', () => {
     for (const volume of CHOICES.data) {
-        const { partnerships, shared: leads, claims, offers, campaigns, setups } = startProgramme(volume);
+        const { partnerships, former, shared: leads, claims, offers, campaigns, setups } = startProgramme(volume);
+        const all = new Set([...partnerships, ...former].map(({ id }) => id));
         const ids = new Set(partnerships.map(({ id }) => id));
         expect(ids.size).toBe(partnerships.length);
         expect(leads.every(({ partnership_id }) => ids.has(partnership_id))).toBe(true);
-        expect(setups.every(({ partnership_id }) => ids.has(partnership_id))).toBe(true);
+        expect(setups.every(({ partnership_id }) => all.has(partnership_id))).toBe(true);
         for (const row of claims) {
             const terms = offers.find(({ id }) => id === row.offer_id)!;
             expect(terms.audience, row.id).toContain(row.partnership_id);
             expect(row.leads, row.id).toHaveLength(terms.leads_per_award);
-            for (const { registration_id, stage_at_claim } of row.leads) {
+            for (const { registration_id, stage_at_claim, lead_name } of row.leads) {
                 const lead = leads.find(({ id }) => id === registration_id)!;
+                expect(lead_name, row.id).toBe(lead.display_name);
                 expect(lead.partnership_id, row.id).toBe(row.partnership_id);
                 expect(lead.registered_at < row.claimed_at, `${row.id} ${lead.id}`).toBe(true);
                 expect(meets(stage_at_claim, terms.rule_stage), row.id).toBe(true);

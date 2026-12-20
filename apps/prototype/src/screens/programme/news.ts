@@ -3,6 +3,7 @@ import {
     currentSubmission,
     dateText,
     contractOf,
+    dayOf,
     isOpen,
     payoutText,
     readinessOf,
@@ -34,13 +35,11 @@ export function creatorNews(programme: Programme, workspace: string, now: Date):
             const brand = brandName(programme, at.brand_id);
             const place = { brand: at.brand_id };
             const decided = programme.claims
-                .filter(
-                    (claim) =>
-                        claim.partnership_id === at.id &&
-                        claim.decided_at &&
-                        claim.state !== 'cancelled' &&
-                        now.getTime() - new Date(claim.decided_at).getTime() < FRESH,
-                )
+                .filter((claim) => {
+                    // A delivery is news from its own day on, however long ago the approval was.
+                    const day = claim.fulfilled_on ? dayOf(claim.fulfilled_on) : new Date(claim.decided_at ?? 0);
+                    return claim.partnership_id === at.id && now.getTime() - day.getTime() < FRESH;
+                })
                 .map((claim) => ({
                     ...place,
                     id: claim.id,
@@ -85,6 +84,14 @@ const waitsFor = (setup: Setup, name: string, brand: string): News[] =>
 /** "A set of six plates" inside a sentence. */
 export const lower = (text: string) => text.replace(/^(A|An|The) /, (word) => word.toLowerCase());
 
+/** "€75 and a set of six plates are approved but not delivered.", or nothing. */
+export function owedSentence(claims: Claim[]) {
+    const owed = claims.filter(({ state }) => state === 'approved').map((claim) => lower(rewardText(claim)));
+    if (!owed.length) return '';
+    const text = new Intl.ListFormat('en-GB').format(owed);
+    return `${text.charAt(0).toUpperCase()}${text.slice(1)} ${owed.length === 1 ? 'is' : 'are'} approved but not delivered.`;
+}
+
 export interface Task {
     id: string;
     title: string;
@@ -98,7 +105,7 @@ export interface Task {
 
 /** What waits in one partnership, for the side that looks at it. */
 export function tasksOf(programme: Programme, at: Partnership, side: 'brand' | 'creator', now: Date): Task[] {
-    if (at.paused || at.professional) return [];
+    if (at.paused) return [];
     const offerOf = (claim: Claim) => programme.offers.find(({ id }) => id === claim.offer_id);
     const claims = programme.claims.filter((row) => row.partnership_id === at.id);
     const setup = programme.setups.find((row) => row.partnership_id === at.id);
@@ -145,6 +152,7 @@ export function tasksOf(programme: Programme, at: Partnership, side: 'brand' | '
             })),
         ];
     }
+    if (at.professional) return [];
     const ready = programme.offers.filter(
         (offer) => offer.audience.includes(at.id) && isOpen(offer, now) && readinessOf(offer, at.id, programme, now).ok,
     );
@@ -238,7 +246,7 @@ export function eventsOf(programme: Programme, at: Partnership, side: 'brand' | 
             link: lead.display_name,
         });
     }
-    if (at.professional) return sorted(events);
+    if (at.professional && !brand) return sorted(events);
     for (const campaign of programme.campaigns) {
         if (campaign.partnership_id !== at.id || !campaign.shared_at) continue;
         events.push({
@@ -258,19 +266,14 @@ export function eventsOf(programme: Programme, at: Partnership, side: 'brand' | 
             id: `claim-${claim.id}`,
             at: claim.claimed_at,
             title: `${partner} claimed ${reward}`,
+            // Gap: nothing says when a claim was cancelled, so it stands here and has no place of its own.
+            text: claim.cancel_reason ? `Cancelled since then. ${CANCELLED[claim.cancel_reason]}` : undefined,
             page,
             link: 'Open the claim',
             big: true,
         });
         const decided = claim.decided_at;
-        if (decided && claim.state === 'cancelled')
-            events.push({
-                id: `decided-${claim.id}`,
-                at: decided,
-                title: `The claim for ${reward} was cancelled`,
-                text: claim.cancel_reason ? CANCELLED[claim.cancel_reason] : undefined,
-            });
-        else if (decided)
+        if (decided)
             events.push({
                 id: `decided-${claim.id}`,
                 at: decided,

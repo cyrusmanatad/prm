@@ -13,13 +13,13 @@ import { PAGE_SIZE } from '../leads/types';
 import { EventThread } from '../programme/event-thread';
 import type { Desk } from '../programme/desk';
 import { isOpen, offerState, onDay, rewardText, ruleText, type Tab } from '../programme/model';
-import { eventsOf, tasksOf } from '../programme/news';
-import { EmptyRow, notDone, Quiet, Row, Rows, Section } from '../programme/parts';
+import { eventsOf, owedSentence, tasksOf } from '../programme/news';
+import { Consequences, EmptyRow, notDone, Quiet, Row, Rows, Section } from '../programme/parts';
 import { RecordParts, Waiting, type Part } from '../programme/record';
 import type { Partnership, SharedLead, SharedProfile } from '../programme/types';
 import { ClaimRow } from '../rewards/rewards';
 import { SetupParts } from '../setup/brand-setup';
-import { fullDate } from '../shared/format';
+import { count, fullDate } from '../shared/format';
 
 /** Everything that a Brand and one partner share. */
 export function PartnerRecord({
@@ -51,19 +51,15 @@ export function PartnerRecord({
     const overview = (
         <div className="grid items-start gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_17rem]">
             <div className="min-w-0 rounded-lg border border-border bg-surface">
-                {!partner.professional && (
-                    <Waiting
-                        title="What waits for you"
-                        nothing="Nothing waits here now."
-                        tasks={tasks}
-                        acts={act !== null}
-                        hrefOf={(task) =>
-                            task.claim
-                                ? href(`rewards/${task.claim}`)
-                                : href(`partners/${partner.id}`, { tab: task.tab })
-                        }
-                    />
-                )}
+                <Waiting
+                    title="What waits for you"
+                    nothing="Nothing waits here now."
+                    tasks={tasks}
+                    acts={act !== null}
+                    hrefOf={(task) =>
+                        task.claim ? href(`rewards/${task.claim}`) : href(`partners/${partner.id}`, { tab: task.tab })
+                    }
+                />
                 <EventThread
                     title={`${name} and you`}
                     events={eventsOf(programme, partner, 'brand')}
@@ -82,7 +78,7 @@ export function PartnerRecord({
     const parts: Part[] = [
         { id: 'overview', label: 'Overview', content: overview },
         { id: 'leads', label: 'Leads', count: leads.length, content: <PartnerLeads {...{ leads, desk, name }} /> },
-        ...(partner.professional || !setup
+        ...(!setup
             ? []
             : [
                   {
@@ -163,10 +159,7 @@ export function PartnerRecord({
                     <h1 tabIndex={-1} className="wrap-anywhere outline-none md:text-2xl">
                         {name}
                     </h1>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-3 text-foreground-soft">
-                        Partner since {fullDate(new Date(partner.accepted_at))}
-                        {partner.professional && <Badge>Professional, shares leads only</Badge>}
-                    </p>
+                    <p className="mt-1 text-foreground-soft">Partner since {fullDate(new Date(partner.accepted_at))}</p>
                 </div>
                 {act && <EndPartnership partner={partner} desk={desk} onEnded={onEnded} />}
             </header>
@@ -191,9 +184,15 @@ function EndPartnership({ partner, desk, onEnded }: { partner: Partnership; desk
     const [asking, setAsking] = useState(false);
     const ended = useRef(false);
     const name = partner.creator_name;
-    const open = desk.programme.claims.filter(
-        (row) => row.partnership_id === partner.id && row.state === 'pending',
-    ).length;
+    const claims = desk.programme.claims.filter((row) => row.partnership_id === partner.id);
+    const pending = claims.filter((row) => row.state === 'pending').length;
+    const owed = owedSentence(claims);
+    const setup = desk.programme.setups.find((row) => row.partnership_id === partner.id);
+    const kept = [
+        claims.length > pending && 'the decided claims',
+        setup?.details && 'the business details as last shared',
+        setup?.submissions.length && 'the signed contracts',
+    ].filter((item) => typeof item === 'string');
     return (
         <>
             <DropdownMenu>
@@ -212,9 +211,21 @@ function EndPartnership({ partner, desk, onEnded }: { partner: Partnership; desk
                 open={asking}
                 onOpenChange={setAsking}
                 title={`End the partnership with ${name}?`}
-                description={`You can no longer see their leads, and they can no longer read your briefs and offers. ${
-                    open ? 'Claims that wait for a decision are cancelled. ' : ''
-                }Both of you keep your own records. To work together again, you need a new invitation.`}
+                description={
+                    <Consequences
+                        of={[
+                            `You can no longer see their leads${setup?.payout ? ' and payout method' : ''}, and they can no longer read your briefs and offers.`,
+                            pending > 0 &&
+                                `${count(pending, 'claim that waits', 'claims that wait')} for a decision ${pending === 1 ? 'is' : 'are'} cancelled.`,
+                            owed &&
+                                `${owed} You can still record the delivery, but their name and payout method are no longer shown with it. Agree with them first.`,
+                            kept.length > 0 && `You keep ${new Intl.ListFormat('en-GB').format(kept)}.`,
+                            desk.programme.joinLink
+                                ? 'To work together again, invite them, or they use your sign-up link, which is on.'
+                                : 'To work together again, you need to invite them.',
+                        ]}
+                    />
+                }
                 action="End partnership"
                 onConfirm={async () => {
                     const outcome = await desk.act!.endPartnership(partner.id);

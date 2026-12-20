@@ -82,6 +82,16 @@ export const Quiet = ({ className, children }: { className?: string; children: R
     <p className={cn('text-sm text-foreground-muted', className)}>{children}</p>
 );
 
+/** The consequences in a question, one below the other. What does not apply is left out. */
+export const Consequences = ({ of }: { of: (string | false | null | undefined)[] }) =>
+    of
+        .filter((text) => Boolean(text))
+        .map((text, index) => (
+            <span key={index} className="mt-2 block first:mt-0">
+                {text}
+            </span>
+        ));
+
 /** A calm surface that holds rows. */
 export function Rows({ label, children }: { label?: string; children: ReactNode }) {
     return (

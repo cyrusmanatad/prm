@@ -36,7 +36,6 @@ const COLUMNS: ColumnDef<Line, unknown>[] = [
                     {original.creator_name}
                 </AppLink>
                 {original.paused && <Badge variant="warning">Suspended</Badge>}
-                {original.professional && <Badge>Professional</Badge>}
             </span>
         ),
     },

@@ -210,14 +210,14 @@ export const CONTRACT_STATES: Record<
     accepted: { label: 'Accepted', variant: 'success' },
 };
 
-/** The three steps of a setup. A Brand without a template has no contract to sign. */
+/** The three steps of a setup. Without a template nothing can be signed, so the setup stays open, as in Laravel. */
 export const stepsOf = (setup: Setup) => ({
     details: Boolean(setup.details_shared_at),
     payout: Boolean(setup.payout),
-    contract: !setup.template || contractOf(setup) === 'accepted',
+    contract: contractOf(setup) === 'accepted',
 });
 export const needsReview = (setup: Setup) => contractOf(setup) === 'submitted' || setup.payout_change !== null;
-export const isComplete = (setup: Setup) => Object.values(stepsOf(setup)).every(Boolean) && !setup.payout_change;
+export const isComplete = (setup: Setup) => Object.values(stepsOf(setup)).every(Boolean);
 
 export const fileSize = (bytes: number) =>
     bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`;

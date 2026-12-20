@@ -12,7 +12,9 @@ const partnerName = ({ partnerships }: Programme, id: string) =>
 /** The name of a record that a Brand and a creator share, for the title of its page. */
 export function programmeName(programme: Programme, area: string, record: string): string | undefined {
     if (area === 'partners' || area === 'setup-reviews')
-        return programme.partnerships.find(({ id }) => id === record)?.creator_name;
+        return [...programme.partnerships, ...(area === 'partners' ? [] : programme.former)].find(
+            ({ id }) => id === record,
+        )?.creator_name;
     if (area === 'brands') return programme.brands.find(({ id }) => id === record)?.name;
     if (area === 'campaigns') return programme.campaigns.find(({ id }) => id === record)?.title;
     if (area !== 'rewards') return undefined;

@@ -78,8 +78,9 @@ function Evidence({ claim, offer, name, desk }: { claim: Claim; offer: Offer; na
     const granted = grantedOf(programme.claims, offer.id, claim.partnership_id);
     const campaign = programme.campaigns.find(({ id }) => id === offer.campaign_id);
     const rows = claim.leads.map((cited) => ({
-        ...cited,
-        lead: programme.shared.find(({ id }) => id === cited.registration_id),
+        cited,
+        // Once it is no longer shared, only the name and stage of the claim are left.
+        lead: programme.shared.find(({ id, state }) => id === cited.registration_id && state === 'active'),
     }));
     const open = claim.state === 'pending';
     return (
@@ -94,12 +95,22 @@ function Evidence({ claim, offer, name, desk }: { claim: Claim; offer: Offer; na
                 </p>
             </div>
             <ul className="mt-3 divide-y divide-border border-t border-border">
-                {rows.map(({ lead, registration_id, stage_at_claim }) =>
+                {rows.map(({ lead, cited }) =>
                     lead ? (
-                        <CitedLead key={registration_id} {...{ lead, stage_at_claim, offer, open, href }} />
+                        <VisibleLead key={lead.id} {...{ lead, offer, open, href }} before={cited.stage_at_claim} />
                     ) : (
-                        <li key={registration_id} className="px-5 py-3.5 text-sm text-foreground-muted sm:px-6">
-                            A lead that is no longer shared with you.
+                        <li
+                            key={cited.registration_id}
+                            className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-5 py-3.5 sm:px-6"
+                        >
+                            <div className="min-w-0 flex-1 basis-56">
+                                <p className="font-semibold wrap-anywhere">{cited.lead_name}</p>
+                                <p className="text-sm text-foreground-muted">No longer shared with you.</p>
+                            </div>
+                            <div className="basis-full text-sm sm:basis-auto sm:text-right">
+                                <Stage stage={cited.stage_at_claim} className="font-semibold" />
+                                <p className="text-foreground-soft">When it was claimed</p>
+                            </div>
                         </li>
                     ),
                 )}
@@ -124,52 +135,40 @@ function Evidence({ claim, offer, name, desk }: { claim: Claim; offer: Offer; na
     );
 }
 
-function CitedLead({
+function VisibleLead({
     lead,
-    stage_at_claim,
+    before,
     offer,
     open,
     href,
 }: {
     lead: SharedLead;
-    stage_at_claim: SharedLead['stage'];
+    /** The stage at the claim. */
+    before: SharedLead['stage'];
     offer: Offer;
     open: boolean;
     href: Desk['href'];
 }) {
-    const visible = lead.state === 'active';
-    const fits = visible && meets(lead.stage, offer.rule_stage);
+    const fits = meets(lead.stage, offer.rule_stage);
     const late = offer.campaign_id ? lateLink(lead) : 0;
     return (
         <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-5 py-3.5 sm:px-6">
             <div className="min-w-0 flex-1 basis-56">
-                {visible ? (
-                    <TextLink href={href(`leads/${lead.id}`)} className="-my-2 text-base">
-                        {lead.display_name}
-                    </TextLink>
-                ) : (
-                    <p className="font-semibold">{lead.display_name}</p>
-                )}
-                {lead.summary && visible && <p className="max-w-prose text-sm wrap-anywhere">{lead.summary}</p>}
+                <TextLink href={href(`leads/${lead.id}`)} className="-my-2 text-base">
+                    {lead.display_name}
+                </TextLink>
+                {lead.summary && <p className="max-w-prose text-sm wrap-anywhere">{lead.summary}</p>}
                 <p className="mt-0.5 text-sm text-foreground-soft">
                     Registered {fullDate(new Date(lead.registered_at))}
-                    {lead.campaign && visible && `. Linked to “${lead.campaign.title}”`}
+                    {lead.campaign && `. Linked to “${lead.campaign.title}”`}
                     {late > 0 && `, ${count(late, 'day')} after it was registered`}.
                 </p>
             </div>
             <div className="basis-full text-sm sm:basis-auto sm:text-right">
-                {visible ? (
-                    <>
-                        <Stage stage={lead.stage} className="font-semibold" />
-                        <p className="text-foreground-soft">
-                            {lead.stage === stage_at_claim
-                                ? 'Since before the claim'
-                                : `${stageName(stage_at_claim)} when it was claimed`}
-                        </p>
-                    </>
-                ) : (
-                    <p className="text-foreground-muted">No longer shared with you</p>
-                )}
+                <Stage stage={lead.stage} className="font-semibold" />
+                <p className="text-foreground-soft">
+                    {lead.stage === before ? 'Since before the claim' : `${stageName(before)} when it was claimed`}
+                </p>
                 {open && (
                     <p
                         className={cn(
@@ -191,7 +190,7 @@ function CitedLead({
 }
 
 function Decision({ claim, offer, name, desk }: { claim: Claim; offer: Offer; name: string; desk: Desk }) {
-    const { act, now } = desk;
+    const { act } = desk;
     const titles = {
         pending: act ? 'Your decision' : 'Waiting for a decision',
         approved: 'Approved, not delivered yet',
@@ -246,7 +245,6 @@ function Decision({ claim, offer, name, desk }: { claim: Claim; offer: Offer; na
                 {claim.state === 'cancelled' && (
                     <p className="text-sm text-foreground-soft">
                         {claim.cancel_reason && CANCELLED[claim.cancel_reason]} Nothing is left to decide.
-                        {claim.decided_at && ` It was cancelled ${onDay(claim.decided_at, now)}.`}
                     </p>
                 )}
             </div>
@@ -447,8 +445,10 @@ function Deliver({ claim, offer, name, desk }: Part) {
             cash
                 ? setup?.payout
                     ? payoutText(setup.payout)
-                    : still && 'No payout method chosen yet'
-                : (setup?.details?.address ?? (still && 'No address shared yet')),
+                    : still
+                      ? 'No payout method chosen yet'
+                      : 'No longer available, because the partnership ended'
+                : (setup?.details?.address ?? (still ? 'No address shared yet' : 'None, the partnership ended')),
         ],
     ];
     return (
@@ -568,12 +568,12 @@ function claimEvents(claim: Claim, name: string) {
                       at: claim.decided_at,
                       title: {
                           rejected: 'You refused it',
-                          cancelled: 'It was cancelled',
+                          cancelled: '',
                           approved: `You approved ${reward}`,
                           fulfilled: `You approved ${reward}`,
                           pending: '',
                       }[claim.state],
-                      text: claim.decision_reason ?? (claim.cancel_reason ? CANCELLED[claim.cancel_reason] : undefined),
+                      text: claim.decision_reason ?? undefined,
                       big: true,
                   },
               ]

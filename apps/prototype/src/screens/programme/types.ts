@@ -14,6 +14,9 @@ import type { Money } from '../shared/format';
  * - Nothing says who made a claim, who decided on it, or who ended an offer.
  * - Home gets no reward, setup or campaign of a creator, so it cannot say that a claim was decided.
  * - An offer ends without a date of its own in the answer for the partner.
+ * - A cancelled claim has no date: Laravel fills `decided_at` only for a decision.
+ * - The partner is not told that its Brand still has to confirm a changed payout method. Only the Brand gets that flag.
+ * - No answer tells a Brand that a creator is a Professional, who can only share leads.
  */
 
 export interface Brand {
@@ -43,6 +46,14 @@ export interface SharedProfile {
     contact_email: string;
     website_url: string;
     description: string;
+}
+
+/** A partnership that ended. The Brand keeps the details as last shared and the signed contracts. */
+export interface FormerPartner {
+    id: string;
+    brand_id: string;
+    workspace: string | null;
+    creator_name: string;
 }
 
 export interface Invitation {
@@ -117,13 +128,20 @@ export interface Offer extends OfferTerms {
 
 export type ClaimState = 'pending' | 'approved' | 'fulfilled' | 'rejected' | 'cancelled';
 
+export interface CitedLead {
+    registration_id: string;
+    /** Stays when the lead is no longer shared, and becomes "Deleted lead" when its owner deletes it. */
+    lead_name: string;
+    stage_at_claim: StageValue;
+}
+
 export interface Claim {
     id: string;
     offer_id: string;
     partnership_id: string;
     state: ClaimState;
-    /** The leads that support it, with the stage each one had when the claim was made. */
-    leads: { registration_id: string; stage_at_claim: StageValue }[];
+    /** The leads that support it, with the name and stage each one had when the claim was made. */
+    leads: CitedLead[];
     note: string;
     claimed_at: string;
     /** What was offered at first, and later what was approved. */
@@ -186,6 +204,7 @@ export interface CreatorSetup {
 export interface Programme {
     brands: Brand[];
     partnerships: Partnership[];
+    former: FormerPartner[];
     invitations: Invitation[];
     joinLink: JoinLink | null;
     shared: SharedLead[];
