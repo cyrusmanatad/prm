@@ -6,6 +6,7 @@ Root [AGENTS.md](../../AGENTS.md) rules still apply. Purpose and rules: [design 
 - **Synthetic data only**, in memory. Invented people, brands and amounts; addresses on `.example`. No network access, no environment files, nothing copied from a real workspace.
 - **Show only what current endpoints can supply.** Note the source in a comment, and report a gap instead of inventing a figure.
 - **Every choice lives in the address** (`src/app/view.ts`), so that a view can be shared and tested. The control panel is not part of the product and never covers content on a phone.
+- **One store plays Laravel** (`src/mock/store.ts`): every screen reads the same records, writes check versions, and a reload starts again. `save=fails` or `save=conflict` in the address makes the next write go wrong.
 - **Vue is the reference for functions, not for looks.** Check behaviour and wording in `src/resources/js` and the controllers.
 - **`packages/ui` and `src/components-page` have another owner.** Build around a missing control here and report it.
 
