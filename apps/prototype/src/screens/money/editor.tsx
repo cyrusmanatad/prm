@@ -1,4 +1,5 @@
 import { Button } from '@weavdash/ui/button';
+import { DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@weavdash/ui/dialog';
 import { Field } from '@weavdash/ui/field';
 import { Input } from '@weavdash/ui/input';
 import { Notice } from '@weavdash/ui/notice';
@@ -40,6 +41,7 @@ export function InvoiceEditor({
     back,
     onSave,
     onSaved,
+    onClose,
 }: {
     draftKey: string;
     /** The draft that is changed. Without it a new one is written. */
@@ -48,9 +50,12 @@ export function InvoiceEditor({
     currency: string;
     /** A name to start with. It is only text: a draft does not belong to a lead. */
     recipient?: string;
-    back: { text: string; href: string };
+    /** On a page: where Cancel leads. */
+    back?: { text: string; href: string };
     onSave: (version: number, input: InvoiceInput) => Promise<Outcome<string | void>>;
     onSaved: (id: string | void) => void;
+    /** In a dialog: closes it. Escape keeps what was typed; Cancel forgets it. */
+    onClose?: () => void;
 }) {
     const id = useId();
     const [start] = useState(() => (invoice ? formOfInvoice(invoice) : emptyInvoice(currency, recipient)));
@@ -128,14 +133,135 @@ export function InvoiceEditor({
     // Saving again then means: over the version that is shown in the notice.
     if (problem === 'conflict' && invoice && version !== invoice.version) setState({ form, version: invoice.version });
 
+    const title = invoice ? 'Edit the draft' : 'Draft an invoice';
+    const about = 'It stays private. WeavDash does not number it, send it or collect the money.';
+    const totalText = (
+        <p className="text-lg font-semibold tabular-nums">
+            <span className="mr-3 text-sm font-normal text-foreground-soft">Total</span>
+            {money(total)}
+        </p>
+    );
+    const saveText = invoice ? 'Save changes' : 'Save draft';
+
+    if (onClose)
+        return (
+            <form noValidate onSubmit={(event) => void submit(event)} className="flex min-h-0 flex-col gap-6">
+                <DialogHeader>
+                    <DialogTitle>{title}</DialogTitle>
+                    <DialogDescription>{about}</DialogDescription>
+                </DialogHeader>
+                <DialogBody className="-my-6 px-0 py-0 [&>*]:px-6">
+                    <div className="flex flex-col gap-5 p-5 sm:p-6">
+                        {problem === 'conflict' && invoice ? (
+                            <Notice
+                                kind="conflict"
+                                title="Someone else changed this draft first"
+                                actions={
+                                    <Button variant="secondary" onClick={takeLatest}>
+                                        Use the saved one
+                                    </Button>
+                                }
+                            >
+                                <p>
+                                    Saved now: {invoice.recipient_name}, {count(invoice.lines.length, 'line')},{' '}
+                                    {money({ currency: invoice.currency, amount_minor: invoice.total_minor })},{' '}
+                                    {invoice.due_date ? `due ${shortDay(dayOf(invoice.due_date))}` : 'no due date'}.
+                                    What you typed is still here. Saving again replaces the saved one.
+                                </p>
+                            </Notice>
+                        ) : (
+                            problem && (
+                                <Notice kind="error" title="Not saved">
+                                    <p>
+                                        {typeof problem === 'object' && 'refused' in problem
+                                            ? problem.refused
+                                            : 'WeavDash did not answer. What you typed is still here; try again.'}
+                                    </p>
+                                </Notice>
+                            )
+                        )}
+                        <Field id={fieldId('recipient_name')} label="For" required error={errors.recipient_name}>
+                            <Input
+                                autoComplete="off"
+                                value={form.recipient_name}
+                                onChange={(event) => {
+                                    change({ recipient_name: event.target.value });
+                                    setErrors(({ recipient_name: _, ...rest }) => rest);
+                                }}
+                            />
+                        </Field>
+                        <div className="grid gap-5 sm:grid-cols-2 sm:gap-x-4">
+                            <Field label="Currency">
+                                <Select value={form.currency} onValueChange={(currency) => change({ currency })}>
+                                    {CURRENCIES.map((value) => (
+                                        <SelectItem key={value} value={value}>
+                                            {value}
+                                        </SelectItem>
+                                    ))}
+                                </Select>
+                            </Field>
+                            <Field label="Due on">
+                                <Input
+                                    type="date"
+                                    value={form.due_date}
+                                    onChange={(event) => change({ due_date: event.target.value })}
+                                />
+                            </Field>
+                        </div>
+                    </div>
+                    <section aria-labelledby={fieldId('lines')} className="border-t border-border p-5 sm:p-6">
+                        <h2 id={fieldId('lines')} className="mb-3">
+                            Lines
+                        </h2>
+                        <ul className="flex flex-col">
+                            {form.lines.map((line, index) => (
+                                <Line
+                                    key={line.key}
+                                    {...{ line, index, errors, fieldId }}
+                                    currency={form.currency}
+                                    onChange={(next) => changeLine(index, next)}
+                                    onRemove={form.lines.length > 1 ? () => removeLine(index) : undefined}
+                                />
+                            ))}
+                        </ul>
+                        {form.lines.length < LINE_LIMIT ? (
+                            <Button variant="ghost" className="mt-2 -ml-4" onClick={addLine}>
+                                <Plus aria-hidden="true" />
+                                Add a line
+                            </Button>
+                        ) : (
+                            <p className="mt-2 text-sm text-foreground-muted">A draft can have {LINE_LIMIT} lines.</p>
+                        )}
+                    </section>
+                </DialogBody>
+                <DialogFooter className="-mx-6 flex-row flex-wrap items-center justify-between border-t border-border px-6 pt-5 sm:justify-between">
+                    {totalText}
+                    <Status>{pending ? 'Saving…' : ''}</Status>
+                    <div className="flex flex-wrap justify-end gap-2">
+                        <Button
+                            variant="secondary"
+                            disabled={pending}
+                            onClick={() => {
+                                drafts.delete(draftKey);
+                                onClose();
+                            }}
+                        >
+                            Cancel
+                        </Button>
+                        <Button type="submit" pending={pending}>
+                            {saveText}
+                        </Button>
+                    </div>
+                </DialogFooter>
+            </form>
+        );
+
     return (
         <div className="max-w-3xl">
             <h1 tabIndex={-1} className="outline-none">
-                {invoice ? 'Edit the draft' : 'Draft an invoice'}
+                {title}
             </h1>
-            <p className="mt-1 text-foreground-soft">
-                It stays private. WeavDash does not number it, send it or collect the money.
-            </p>
+            <p className="mt-1 text-foreground-soft">{about}</p>
             <form
                 noValidate
                 onSubmit={(event) => void submit(event)}
@@ -224,19 +350,18 @@ export function InvoiceEditor({
                     )}
                 </section>
                 <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border px-5 py-4 sm:px-6">
-                    <p className="text-lg font-semibold tabular-nums">
-                        <span className="mr-3 text-sm font-normal text-foreground-soft">Total</span>
-                        {money(total)}
-                    </p>
+                    {totalText}
                     <Status>{pending ? 'Saving…' : ''}</Status>
                     <div className="flex flex-wrap gap-2">
-                        <Button asChild variant="secondary">
-                            <AppLink back href={back.href} onClick={() => drafts.delete(draftKey)}>
-                                {back.text}
-                            </AppLink>
-                        </Button>
+                        {back && (
+                            <Button asChild variant="secondary">
+                                <AppLink back href={back.href} onClick={() => drafts.delete(draftKey)}>
+                                    {back.text}
+                                </AppLink>
+                            </Button>
+                        )}
                         <Button type="submit" pending={pending}>
-                            {invoice ? 'Save changes' : 'Save draft'}
+                            {saveText}
                         </Button>
                     </div>
                 </div>

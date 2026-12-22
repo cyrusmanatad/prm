@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Adding a lead and starting onboarding are dialogs over the page that is open, not pages of their own. Every link to
+ * Adding a lead, starting onboarding and drafting an invoice are dialogs over the page that is open, not pages of their own. Every link to
  * such a form opens its dialog instead of leading away. Their addresses still work: they show the list with the dialog.
  */
-export type Creating = { kind: 'lead' } | { kind: 'onboarding'; lead?: string };
+export type Creating = { kind: 'lead' } | { kind: 'onboarding' | 'invoice'; lead?: string };
 
 let open: Creating | null = null;
 const listeners = new Set<() => void>();
@@ -17,9 +17,11 @@ const set = (next: Creating | null) => {
 export function creatingFor(href: string): Creating | null {
     const { pathname, searchParams } = new URL(href, window.location.origin);
     if (/^\/(partner\/leads|professional\/clients)\/new$/.test(pathname)) return { kind: 'lead' };
-    if (/^\/(partner|professional)\/onboarding\/new$/.test(pathname)) {
+    const form = /^\/(?:partner|professional)\/(onboarding|money)\/new$/.exec(pathname);
+    if (form) {
+        const kind = form[1] === 'money' ? 'invoice' : 'onboarding';
         const lead = searchParams.get('lead');
-        return lead ? { kind: 'onboarding', lead } : { kind: 'onboarding' };
+        return lead ? { kind, lead } : { kind };
     }
     return null;
 }

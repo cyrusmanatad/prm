@@ -205,10 +205,10 @@ test('onboarding: a new file with the name of one that was sent can be removed',
     await expect(button(page, /^Remove /)).toHaveCount(0);
 });
 
-for (const [name, address, label] of [
-    ['client form', '/client/partner/o5', 'Contact person'],
-    ['invoice draft', '/partner/money/new', 'For'],
-    ['media kit', '/partner/media-kit', 'Title'],
+for (const [name, address, label, opener] of [
+    ['client form', '/client/partner/o5', 'Contact person', undefined],
+    ['invoice draft', '/partner/money', 'For', 'Draft an invoice'],
+    ['media kit', '/partner/media-kit', 'Title', undefined],
 ] as const) {
     test(`${name}: the browser asks before typed text is lost, and not without it`, async ({ page }) => {
         const asked: string[] = [];
@@ -217,9 +217,11 @@ for (const [name, address, label] of [
             void dialog.accept();
         });
         await open(page, address);
+        if (opener) await link(page, opener).click();
         await field(page, label).click();
         await page.reload();
         expect(asked).toEqual([]);
+        if (opener) await link(page, opener).click();
         await field(page, label).fill('Something new');
         await page.reload();
         expect(asked).toEqual(['beforeunload']);
@@ -262,7 +264,20 @@ test('onboarding: a failed save keeps the text, and a conflict keeps both', asyn
 
 test('money: from a draft to a recorded payment, and back', async ({ page }) => {
     await open(page, '/professional/money');
-    await link(page, 'Draft an invoice').click();
+    const opener = link(page, 'Draft an invoice');
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'Draft an invoice' });
+    await expect(page, 'the draft is written over the list').toHaveURL('/professional/money');
+    await field(page, 'For').fill('Kept');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await expect(field(page, 'For'), 'Escape keeps what was typed').toHaveValue('Kept');
+    await button(page, 'Cancel').click();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await expect(field(page, 'For'), 'Cancel forgets it').toHaveValue('');
     await button(page, 'Save draft').click();
     await expect(field(page, 'For')).toBeFocused();
     await field(page, 'For').fill('Ostler & Vane Architects');

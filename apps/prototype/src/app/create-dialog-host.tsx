@@ -2,9 +2,10 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { Dialog, DialogContent } from '@weavdash/ui/dialog';
 import { useEffect, useRef, type RefObject } from 'react';
 import { AddLead } from '../screens/leads/form';
+import { InvoiceEditor } from '../screens/money/editor';
 import { StartOnboarding } from '../screens/onboarding/start';
 import { wordsFor } from '../screens/shared/words';
-import { closeCreating, useCreating, type Creating } from './create-dialog';
+import { closeCreating, useCreating } from './create-dialog';
 import { keepFreshLink } from './fresh-link';
 import { createActions } from './navigation';
 import { showMessage } from './messages';
@@ -23,7 +24,7 @@ export function CreateDialogHost() {
     const allowed =
         creating?.kind === 'lead'
             ? areas.includes('leads') || areas.includes('clients')
-            : creating?.kind === 'onboarding' && areas.includes('onboarding');
+            : !!creating && areas.includes(creating.kind === 'invoice' ? 'money' : 'onboarding');
     /** Set when the dialog leads to what it created, which then takes the focus with its page. */
     const createdRef = useRef(false);
 
@@ -39,7 +40,7 @@ export function CreateDialogHost() {
             {open && (
                 <DialogContent
                     aria-describedby={undefined}
-                    className="max-w-xl"
+                    className={creating.kind === 'invoice' ? 'max-w-3xl' : 'max-w-xl'}
                     onOpenAutoFocus={() => {
                         createdRef.current = false;
                     }}
@@ -49,8 +50,10 @@ export function CreateDialogHost() {
                 >
                     {creating.kind === 'lead' ? (
                         <NewLead createdRef={createdRef} />
+                    ) : creating.kind === 'invoice' ? (
+                        <NewInvoice createdRef={createdRef} lead={creating.lead} />
                     ) : (
-                        <NewOnboarding createdRef={createdRef} creating={creating} />
+                        <NewOnboarding createdRef={createdRef} lead={creating.lead} />
                     )}
                 </DialogContent>
             )}
@@ -90,7 +93,31 @@ function NewLead({ createdRef }: Created) {
     );
 }
 
-function NewOnboarding({ createdRef, creating }: Created & { creating: Extract<Creating, { kind: 'onboarding' }> }) {
+function NewInvoice({ createdRef, lead }: Created & { lead?: string }) {
+    const { workspace, view, href } = usePlace();
+    const { money: desk, books } = useAreas();
+    const { records } = useDesk();
+    const navigate = useNavigate();
+    // A name to start with, if it was opened for a lead. It is only text: a draft does not belong to a lead.
+    const name = records.leads.find(({ id }) => id === lead)?.brand_name;
+    return (
+        <InvoiceEditor
+            draftKey={`${workspace.id}/${view.data}/${name ?? ''}`}
+            currency={books.invoices[0]?.currency ?? books.payments[0]?.currency ?? 'EUR'}
+            recipient={name}
+            onSave={(_, input) => desk!.createInvoice(input)}
+            onSaved={(id) => {
+                createdRef.current = true;
+                closeCreating();
+                showMessage({ kind: 'done', title: 'The draft is saved.' }, { stays: true });
+                void navigate({ href: href(`money/${id as string}`) });
+            }}
+            onClose={closeCreating}
+        />
+    );
+}
+
+function NewOnboarding({ createdRef, lead }: Created & { lead?: string }) {
     const { workspace, experience, href } = usePlace();
     const { onboarding } = useAreas();
     const { records } = useDesk();
@@ -100,7 +127,7 @@ function NewOnboarding({ createdRef, creating }: Created & { creating: Extract<C
     return (
         <StartOnboarding
             leads={records.leads}
-            chosen={records.leads.some(({ id }) => id === creating.lead) ? creating.lead : undefined}
+            chosen={records.leads.some(({ id }) => id === lead) ? lead : undefined}
             workspace={workspace.name}
             words={words}
             requestHref={recordHref}

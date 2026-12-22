@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { clock } from '../mock/workspaces';
 import { stamp } from '../mock/leads';
 import { BackToList } from '../screens/leads/record';
@@ -27,9 +27,9 @@ import { MONEY_PAGE, type Invoice, type Payment, type PaymentInput } from '../sc
 import { money, shortDay } from '../screens/shared/format';
 import { AreaFrame, AreaState } from './area-frame';
 import { areaSearch } from './area-search';
+import { openCreating } from './create-dialog';
 import { showMessage } from './messages';
 import { useAreaList, useAreas } from './use-areas';
-import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
 
 const TODAY = stamp(clock).slice(0, 10);
@@ -138,29 +138,16 @@ function ListPage() {
     );
 }
 
+/** An old link to the form: the list, with the dialog over it. The address becomes the list's. */
 function NewInvoice() {
-    const { workspace, view, href, listHref } = usePlace();
-    const { desk, books, navigate } = useMoney();
+    const { listHref } = usePlace();
     const { lead }: { lead?: string } = useSearch({ strict: false });
-    const { records } = useDesk();
-    const name = records.leads.find(({ id }) => id === lead)?.brand_name;
-    return (
-        <AreaFrame>
-            <AreaState heading="Draft an invoice" many="draft">
-                <InvoiceEditor
-                    draftKey={`${workspace.id}/${view.data}/${name ?? ''}`}
-                    currency={usualCurrency(books)}
-                    recipient={name}
-                    back={{ text: 'Cancel', href: listHref }}
-                    onSave={(_, input) => desk.createInvoice(input)}
-                    onSaved={(id) => {
-                        showMessage({ kind: 'done', title: 'The draft is saved.' }, { stays: true });
-                        void navigate({ href: href(`money/${id as string}`), replace: true });
-                    }}
-                />
-            </AreaState>
-        </AreaFrame>
-    );
+    const navigate = useNavigate();
+    useEffect(() => {
+        void navigate({ href: listHref, replace: true });
+        openCreating(lead ? { kind: 'invoice', lead } : { kind: 'invoice' });
+    }, [lead, listHref, navigate]);
+    return null;
 }
 
 const MISSING = { title: 'This draft is not here', back: 'Back to Money' };
