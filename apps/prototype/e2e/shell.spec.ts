@@ -185,11 +185,19 @@ test('a menu that leads to the current page gives the focus back', async ({ page
     await page.getByRole('option', { name: 'Home' }).click();
     await expect(opener).toBeFocused();
 
-    await open(page, '/partner/leads/new');
+    await open(page, '/partner/settings');
     const create = page.getByRole('button', { name: 'New' });
     await create.click();
     await page.getByRole('menuitem', { name: 'Add a lead' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a lead' });
+    await expect(dialog, 'adding a lead stays on the page that is open').toBeVisible();
+    await expect(page).toHaveURL('/partner/settings');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(create).toBeFocused();
+
+    await open(page, '/partner/leads/new');
+    await expect(page.getByRole('dialog', { name: 'Add a lead' }), 'an old link opens the dialog').toBeVisible();
+    await expect(page).toHaveURL('/partner/leads');
 
     await open(page, '/partner/settings');
     const workspace = page.getByRole('button', { name: 'Workspace: Mara Linde Studio Partner' });

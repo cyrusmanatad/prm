@@ -1,16 +1,16 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Button } from '@weavdash/ui/button';
 import { LoadingRows, PageState } from '@weavdash/ui/page-state';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { clock } from '../mock/workspaces';
 import { BrandLeads, BrandRecord } from '../screens/leads/brand';
-import { AddLead } from '../screens/leads/form';
 import { LeadList, type ListProps } from '../screens/leads/list';
 import { listLeads, listRegistrations, listSearch, parseFilters, type Filters } from '../screens/leads/model';
 import { BackToList, LeadRecord } from '../screens/leads/record';
 import type { LeadDetail } from '../screens/leads/types';
 import { ReadOnlyNote } from '../screens/shared/read-only-note';
 import { wordsFor, type Words } from '../screens/shared/words';
+import { openAddLead } from './add-lead';
 import { AppLink } from './app-link';
 import { showMessage } from './messages';
 import { afterDraw } from './save';
@@ -237,33 +237,15 @@ function RecordState({
     return children;
 }
 
+/** An old link to the form: the list, with the dialog over it. The address becomes the list's. */
 function AddPage() {
-    const { words, leads, records, plan, view, workspace, href, listHref, actions } = useLeads();
+    const { listHref } = useLeads();
     const navigate = useNavigate();
-    const recordHref = (id: string) => href(`${words.page}/${id}`);
-    return (
-        <Frame>
-            <BackToList href={listHref} label={words.Many} />
-            <AddLead
-                draftKey={`${workspace.id}/${view.data}`}
-                words={words}
-                leads={leads}
-                // Laravel lets only owners and admins register a lead with a Brand.
-                brands={view.role === 'owner' || view.role === 'admin' ? records.brands : []}
-                plan={plan}
-                cancelHref={listHref}
-                recordHref={recordHref}
-                onSave={actions.create}
-                onAdded={(id, name) => {
-                    showMessage(
-                        { kind: 'done', title: `${name} is added.`, text: 'Plan what comes next.' },
-                        { stays: true },
-                    );
-                    void navigate({ href: recordHref(id), replace: true });
-                }}
-            />
-        </Frame>
-    );
+    useEffect(() => {
+        void navigate({ href: listHref, replace: true });
+        openAddLead();
+    }, [listHref, navigate]);
+    return null;
 }
 
 /** The leads that partners registered with a Brand. */

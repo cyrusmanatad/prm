@@ -1,4 +1,5 @@
 import { Button } from '@weavdash/ui/button';
+import { DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@weavdash/ui/dialog';
 import { Field } from '@weavdash/ui/field';
 import { Input } from '@weavdash/ui/input';
 import { Notice } from '@weavdash/ui/notice';
@@ -16,7 +17,6 @@ import { Status } from '@weavdash/ui/status';
 import { Textarea } from '@weavdash/ui/textarea';
 import { ChevronDown } from 'lucide-react';
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { AppLink } from '../../app/app-link';
 import { TextLink } from '../shared/text-link';
 import type { Words } from '../shared/words';
 import {
@@ -314,17 +314,17 @@ const NO_BRAND = 'none';
 /** A lead that was started and not added, by workspace. */
 const started = new Map<string, LeadForm>();
 
-/** Adds a lead. The name is enough; the rest is folded away until it is wanted. */
+/** Adds a lead in a dialog over the page that is open. The name is enough; the rest is folded away until it is wanted. */
 export function AddLead({
     draftKey,
     words,
     leads,
     brands,
     plan,
-    cancelHref,
     recordHref,
     onSave,
     onAdded,
+    onClose,
 }: {
     draftKey: string;
     words: Words;
@@ -332,14 +332,16 @@ export function AddLead({
     /** Connected Brands, for owners and admins only. */
     brands: { id: string; brand_name: string; paused: boolean }[];
     plan: { used: number; limit: number; full: boolean } | null;
-    cancelHref: string;
     recordHref: (id: string) => string;
     onSave: (input: LeadInput, shareWith: string | null) => Promise<Outcome<string>>;
     onAdded: (id: string, name: string) => void;
+    /** Escape, the scrim and Close keep what was typed for the next time. Cancel throws it away. */
+    onClose: () => void;
 }) {
     // Most leads of one person are in one currency, so the latest one is the best guess.
     const blank = emptyForm(leads.find(({ value_minor }) => value_minor !== '0')?.currency ?? 'EUR');
-    const { ids, form, setForm, errors, pending, submit, change } = useLeadForm(started.get(draftKey) ?? blank, words);
+    const [kept] = useState(() => started.get(draftKey));
+    const { ids, form, errors, pending, submit, change } = useLeadForm(kept ?? blank, words);
     const [problem, setProblem] = useState<Problem | null>(null);
     const [brand, setBrand] = useState(NO_BRAND);
     const [open, setOpen] = useState(() => !sameForm({ ...form, brand_name: '' }, blank));
@@ -353,43 +355,46 @@ export function AddLead({
     const fields = { ids, form, errors, words, onChange: update };
 
     return (
-        <div className="max-w-xl">
-            <h1 tabIndex={-1} className="outline-none">
-                Add a {words.one}
-            </h1>
-            <p className="mt-1 text-foreground-soft">
-                A name is enough.{' '}
-                {plan && !plan.full && `${plan.used} of ${plan.limit} ${words.many} in your plan are used.`}
-            </p>
-            {plan?.full && (
-                <div className="mt-5">
+        <form
+            noValidate
+            className="flex min-h-0 flex-col gap-6"
+            onSubmit={(event) => {
+                if (Object.keys(checkForm(form, words)).some((name) => name !== 'brand_name')) setOpen(true);
+                void submit(event, async () => {
+                    setProblem(null);
+                    const outcome = await onSave(inputOf(form), brand === NO_BRAND ? null : brand);
+                    if (outcome.ok) {
+                        started.delete(draftKey);
+                        onAdded(outcome.value, form.brand_name.trim());
+                    } else if (outcome.problem === 'refused') {
+                        setProblem({ kind: 'error', title: 'Not added', text: outcome.message });
+                    } else {
+                        setProblem({ ...FAILED, title: 'Not added' });
+                    }
+                });
+            }}
+        >
+            <DialogHeader>
+                <DialogTitle>Add a {words.one}</DialogTitle>
+                <DialogDescription>
+                    A name is enough.{' '}
+                    {plan && !plan.full && `${plan.used} of ${plan.limit} ${words.many} in your plan are used.`}
+                </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="flex flex-col gap-5">
+                {kept && !problem && (
+                    <p className="text-sm text-foreground-soft">
+                        This is what you typed last time. It is not added yet.
+                    </p>
+                )}
+                {plan?.full && (
                     <Notice kind="paused" title={`Your plan is full: ${plan.used} of ${plan.limit} ${words.many}`}>
                         <p>
                             You cannot add another one now. Everything that is here stays available. Contact your
                             administrator about a larger plan.
                         </p>
                     </Notice>
-                </div>
-            )}
-            <form
-                noValidate
-                className="mt-6 flex flex-col gap-5 rounded-lg border border-border bg-surface p-5 sm:p-6"
-                onSubmit={(event) => {
-                    if (Object.keys(checkForm(form, words)).some((name) => name !== 'brand_name')) setOpen(true);
-                    void submit(event, async () => {
-                        setProblem(null);
-                        const outcome = await onSave(inputOf(form), brand === NO_BRAND ? null : brand);
-                        if (outcome.ok) {
-                            started.delete(draftKey);
-                            onAdded(outcome.value, form.brand_name.trim());
-                        } else if (outcome.problem === 'refused') {
-                            setProblem({ kind: 'error', title: 'Not added', text: outcome.message });
-                        } else {
-                            setProblem({ ...FAILED, title: 'Not added' });
-                        }
-                    });
-                }}
-            >
+                )}
                 {problem && (
                     <Notice kind={problem.kind} title={problem.title}>
                         <p>{problem.text}</p>
@@ -401,7 +406,9 @@ export function AddLead({
                     {same && (
                         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-foreground-soft">
                             There is already a {words.one} with this name. You can add another.
-                            <TextLink href={recordHref(same.id)}>Open {same.brand_name}</TextLink>
+                            <TextLink href={recordHref(same.id)} onClick={onClose}>
+                                Open {same.brand_name}
+                            </TextLink>
                         </p>
                     )}
                 </div>
@@ -436,24 +443,22 @@ export function AddLead({
                     </Field>
                 )}
                 <Status>{pending ? 'Adding…' : ''}</Status>
-                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
-                    <Button asChild variant="secondary">
-                        <AppLink
-                            back
-                            href={cancelHref}
-                            onClick={() => {
-                                started.delete(draftKey);
-                                setForm(blank);
-                            }}
-                        >
-                            Cancel
-                        </AppLink>
-                    </Button>
-                    <Button type="submit" pending={pending} disabled={plan?.full}>
-                        Add {words.one}
-                    </Button>
-                </div>
-            </form>
-        </div>
+            </DialogBody>
+            <DialogFooter>
+                <Button
+                    variant="secondary"
+                    disabled={pending}
+                    onClick={() => {
+                        started.delete(draftKey);
+                        onClose();
+                    }}
+                >
+                    Cancel
+                </Button>
+                <Button type="submit" pending={pending} disabled={plan?.full}>
+                    Add {words.one}
+                </Button>
+            </DialogFooter>
+        </form>
     );
 }

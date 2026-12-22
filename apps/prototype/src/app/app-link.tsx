@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
 import type { ComponentProps } from 'react';
+import { isAddLead, openAddLead } from './add-lead';
 import { backTo } from './trail';
 
 /**
@@ -17,6 +18,10 @@ export function AppLink({ href, back, onClick, ...props }: ComponentProps<'a'> &
                     event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
                 if (event.defaultPrevented || opensElsewhere) return;
                 event.preventDefault();
+                if (isAddLead(href)) {
+                    openAddLead();
+                    return;
+                }
                 const earlier = back ? backTo(history.location.state.__TSR_index, (visited) => visited === href) : null;
                 if (earlier) history.go(-earlier.steps);
                 else history.push(href);

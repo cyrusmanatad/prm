@@ -411,8 +411,21 @@ test('a long history opens in parts and says that it has more than it can show',
 
 test('a lead is added with its name alone, and is then on the board and in the menu', async ({ page }) => {
     await open(page, '/partner/leads');
-    await page.locator('#main').getByRole('link', { name: 'Add a lead' }).click();
-    const name = page.getByRole('textbox', { name: 'Brand name' });
+    const opener = page.locator('#main').getByRole('link', { name: 'Add a lead' });
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'Add a lead' });
+    await expect(dialog, 'the form opens over the list, which stays where it is').toBeVisible();
+    await expect(page).toHaveURL('/partner/leads');
+    const name = dialog.getByRole('textbox', { name: 'Brand name' });
+    await expect(name).toBeFocused();
+    await name.fill('Nettle');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await expect(name, 'what was typed is still there after Escape').toHaveValue('Nettle');
+    await expect(dialog).toContainText('This is what you typed last time.');
+    await name.fill('');
     await page.getByRole('button', { name: 'Add lead' }).click();
     await expect(name).toBeFocused();
     await name.fill('fernhollow');
