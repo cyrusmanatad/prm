@@ -70,9 +70,11 @@ export function ExperienceFrame() {
     }, [view.accent]);
 
     const page = `/${experience}/${area.id}`;
-    // To edit a record is a page of its own, and the parts of a list are not.
+    // To edit a record is a page of its own, and the parts of a list are not. Lists in the navigation, as Payments of
+    // Money, are pages.
     const { part } = areaSearch(filters);
-    const path = `${page}/${record ?? ''}/${workspace.id}${record && part ? `/${part}` : ''}`;
+    const listPart = !record && place.part ? `/${place.part.id}` : '';
+    const path = `${page}/${record ?? ''}/${workspace.id}${record && part ? `/${part}` : ''}${listPart}`;
     const lastPath = useRef<string>(undefined);
     const lastRecord = useRef<string>(undefined);
     const { href: address, state: entry } = history.location;
@@ -114,19 +116,25 @@ export function ExperienceFrame() {
     const data: ShellData = {
         workspace: shellWorkspace(workspace),
         workspaces: workspaces.map(shellWorkspace),
-        destinations: areasFor(experience, view.role).map(({ id, label, icon }) => ({
+        destinations: areasFor(experience, view.role).map(({ id, label, icon, parts }) => ({
             id,
             label,
             icon,
             href: href(id),
+            parts: parts?.map((part) => ({
+                id: part.id,
+                label: part.label,
+                href: withPart(href(id), part.part),
+            })),
         })),
         tabs: phoneTabs(experience),
-        settings: { ...SETTINGS, href: href(SETTINGS.id) },
+        settings: { id: SETTINGS.id, label: SETTINGS.label, icon: SETTINGS.icon, href: href(SETTINGS.id) },
         current: area.id,
+        currentPart: place.part?.id,
         page: record
             ? {
                   title,
-                  parent: { label: area.label, href: place.listHref },
+                  parent: { label: place.listLabel, href: place.listHref },
               }
             : { title },
         create: (place.canWrite ? createActions(experience, view.role) : []).map((action) => ({
@@ -177,6 +185,9 @@ export function ExperienceFrame() {
         </div>
     );
 }
+
+const withPart = (address: string, part?: string) =>
+    part ? `${address}${address.includes('?') ? '&' : '?'}part=${part}` : address;
 
 /** The way from a record to its list goes back to the list as it was left. Every other link goes on. */
 function ShellLink(props: ComponentProps<typeof AppLink>) {

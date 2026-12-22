@@ -108,11 +108,11 @@ function usualCurrency({ invoices, payments }: { invoices: Invoice[]; payments: 
 function ListPage() {
     const { experience, canWrite, href: pageHref } = usePlace();
     const { books, setRecording, sheet, href } = useMoney();
-    const { filters, hrefWith, onChange, shown, onShow } = useAreaList(MONEY_PAGE);
+    const { filters, onChange, shown, onShow } = useAreaList(MONEY_PAGE);
     const part = filters.part === 'payments' ? 'payments' : 'invoices';
     return (
         <AreaFrame wide>
-            <AreaState heading="Money" many={part}>
+            <AreaState heading={part === 'payments' ? 'Payments' : 'Invoices'} many={part}>
                 <MoneyList
                     part={part}
                     invoices={listInvoices(books.invoices, part === 'invoices' ? filters.show : undefined, clock)}
@@ -122,8 +122,6 @@ function ListPage() {
                     canWrite={canWrite}
                     exports={experience === 'professional'}
                     hrefs={{
-                        invoices: hrefWith({ part: undefined, show: undefined }),
-                        payments: hrefWith({ part: 'payments', show: undefined }),
                         draft: pageHref('money/new'),
                         record: href,
                     }}
@@ -149,7 +147,7 @@ function NewInvoice() {
     return null;
 }
 
-const MISSING = { title: 'This draft is not here', back: 'Back to Money' };
+const MISSING = { title: 'This draft is not here', back: 'Back to Invoices' };
 
 function InvoicePage({ editing: asked }: { editing: boolean }) {
     const { record, listHref, canWrite, href, desk, books, setRecording, sheet, navigate } = useMoney();
@@ -180,7 +178,7 @@ function InvoicePage({ editing: asked }: { editing: boolean }) {
     );
     return (
         <AreaFrame>
-            <BackToList href={listHref} label="Money" />
+            <BackToList href={listHref} label="Invoices" />
             <AreaState
                 heading="Invoice draft"
                 many="draft"
@@ -253,12 +251,15 @@ function PaymentPage() {
         row && { text: `${money(row)}, received ${shortDay(dayOf(row.received_on))}`, href: href(row.id) };
     return (
         <AreaFrame>
-            <BackToList href={listHref} label="Money" />
+            <BackToList href={listHref} label="Payments" />
             <AreaState
                 heading="Payment"
                 many="payment"
                 missing={
-                    !payment && { title: 'This payment is not here', back: { text: MISSING.back, href: listHref } }
+                    !payment && {
+                        title: 'This payment is not here',
+                        back: { text: 'Back to Payments', href: listHref },
+                    }
                 }
             >
                 {payment && (

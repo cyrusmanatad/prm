@@ -27,6 +27,17 @@ export interface Area {
     /** What the screen will hold. Shown while it has no design. */
     holds: string;
     ownerOnly?: boolean;
+    /** Lists of their own under the destination, each with its own page. The first one is where the destination leads. */
+    parts?: AreaPart[];
+}
+
+export interface AreaPart {
+    id: string;
+    label: string;
+    /** In the address: `?part=`. The first part has none. */
+    part?: string;
+    /** The records of this part, by the start of their id. */
+    prefix?: string;
 }
 
 export interface CreateAction {
@@ -42,6 +53,10 @@ const MONEY: Area = {
     label: 'Money',
     icon: Wallet,
     ownerOnly: true,
+    parts: [
+        { id: 'invoices', label: 'Invoices' },
+        { id: 'payments', label: 'Payments', part: 'payments', prefix: 'pay-' },
+    ],
     holds: 'Private invoice drafts and the payments you record by hand. Only the owner of the workspace opens it.',
 };
 export const SETTINGS: Area = {
@@ -182,6 +197,16 @@ export const phoneTabs = (experience: Experience) => PHONE_TABS[experience];
 
 export function findArea(experience: Experience, id: string): Area | undefined {
     return [...AREAS[experience], SETTINGS].find((area) => area.id === id);
+}
+
+/** The part of an area that a list or a record belongs to. */
+export function partOf(area: Area, record: string | undefined, part: string | undefined): AreaPart | undefined {
+    const parts = area.parts;
+    if (!parts) return undefined;
+    const found = record
+        ? parts.find(({ prefix }) => prefix && record.startsWith(prefix))
+        : parts.find((candidate) => candidate.part === part);
+    return found ?? parts[0];
 }
 
 /** A Brand workspace is managed by its owner and admins; a creator workspace by everyone except viewers. */

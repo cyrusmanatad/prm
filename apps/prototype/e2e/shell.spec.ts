@@ -135,13 +135,25 @@ for (const nav of ['sidebar', 'rail']) {
         await expectNoViolations(page);
 
         if (project.name === 'desktop') {
-            for (const name of ['Contacts', 'Follow-ups', 'Onboarding', 'Brands', 'Media kit', 'Money', 'Settings']) {
-                await main(page).getByRole('link', { name }).click();
-                await expect(heading(page, name)).toBeVisible();
+            for (const [name, shows] of [
+                ['Contacts', 'Contacts'],
+                ['Follow-ups', 'Follow-ups'],
+                ['Onboarding', 'Onboarding'],
+                ['Brands', 'Brands'],
+                ['Media kit', 'Media kit'],
+                ['Money', 'Invoices'],
+                ['Payments', 'Payments'],
+            ] as const) {
+                await main(page).getByRole('link', { name, exact: true }).click();
+                await expect(heading(page, shows)).toBeVisible();
             }
+            await expect(main(page).getByRole('link', { name: 'Payments' })).toHaveAttribute('aria-current', 'page');
+            await expect(main(page).getByRole('link', { name: 'Invoices' })).not.toHaveAttribute('aria-current');
+            await main(page).getByRole('link', { name: 'Settings' }).click();
+            await expect(heading(page, 'Settings')).toBeVisible();
         }
         await page.goBack();
-        await expect(heading(page, project.name === 'desktop' ? 'Money' : 'Seven things need you')).toBeVisible();
+        await expect(heading(page, project.name === 'desktop' ? 'Payments' : 'Seven things need you')).toBeVisible();
     });
 
     test(`${nav}: the workspace switcher opens another workspace`, async ({ page }) => {
@@ -268,8 +280,39 @@ test('on a phone the sheet holds what the bar does not', async ({ page }, { proj
     await more.tap();
     await sheet.getByRole('link', { name: 'Money' }).tap();
     await expect(sheet).toBeHidden();
-    await expect(heading(page, 'Money')).toBeFocused();
+    await expect(heading(page, 'Invoices')).toBeFocused();
+    await more.tap();
+    await sheet.getByRole('link', { name: 'Payments' }).tap();
+    await expect(heading(page, 'Payments')).toBeFocused();
     await expectFits(page);
+});
+
+test('the lists of Money fold open and closed, and open by themselves where they are shown', async ({ page }, {
+    project,
+}) => {
+    test.skip(project.name !== 'desktop', 'The phone has them in the sheet.');
+    await open(page, '/partner/leads');
+    const payments = main(page).getByRole('link', { name: 'Payments' });
+    const fold = page.getByRole('button', { name: /the lists of Money$/ });
+    await expect(payments).toHaveCount(0);
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await fold.click();
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await expect(fold).toBeFocused();
+    await payments.click();
+    await expect(heading(page, 'Payments')).toBeVisible();
+    await expect(payments).toHaveAttribute('aria-current', 'page');
+    await fold.click();
+    await expect(payments).toHaveCount(0);
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('#main').getByRole('link', { name: /^€/ }).first().click();
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Payments');
+    await main(page).getByRole('link', { name: 'Leads' }).click();
+    await expect(fold, 'closed again outside Money').toHaveAttribute('aria-expanded', 'false');
+    await main(page).getByRole('link', { name: 'Money' }).click();
+    await expect(heading(page, 'Invoices')).toBeVisible();
+    await expect(fold, 'open again inside Money').toHaveAttribute('aria-expanded', 'true');
+    await expectNoViolations(page);
 });
 
 test('finishing a reminder moves the focus on, and can be undone', async ({ page }) => {

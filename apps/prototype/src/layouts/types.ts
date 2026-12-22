@@ -9,6 +9,8 @@ export interface ShellItem {
     label: string;
     href: string;
     icon: LucideIcon;
+    /** Lists of their own under this destination. Its own link leads to the first one. */
+    parts?: { id: string; label: string; href: string }[];
 }
 
 export interface ShellWorkspace {
@@ -34,6 +36,8 @@ export interface ShellData {
     settings: ShellItem;
     /** The id of the destination that holds the current page. */
     current: string;
+    /** The id of the part of that destination that holds the current page, if it has parts. */
+    currentPart?: string;
     page: ShellPage;
     create: ShellItem[];
     account: { name: string; email: string };

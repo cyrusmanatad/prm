@@ -12,7 +12,6 @@ import { useWide } from '../leads/use-wide';
 import { DataTable } from '../shared/data-table';
 import { FilterBar } from '../shared/filter-bar';
 import { money } from '../shared/format';
-import { PartNav } from '../shared/part-nav';
 import {
     balanceOf,
     dueOf,
@@ -170,7 +169,7 @@ export function MoneyList({
     canWrite: boolean;
     /** Only a Professional can download a file. */
     exports: boolean;
-    hrefs: { invoices: string; payments: string; draft: string; record: (id: string) => string };
+    hrefs: { draft: string; record: (id: string) => string };
     onFilter: (show: string) => void;
     onShow: (count: number) => void;
     onRecord: () => void;
@@ -203,7 +202,7 @@ export function MoneyList({
             <header className="mb-5">
                 <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
                     <h1 tabIndex={-1} className="outline-none">
-                        Money
+                        {onInvoices ? 'Invoices' : 'Payments'}
                     </h1>
                     <div className="flex flex-wrap gap-2">
                         {exports && <ExportMenu />}
@@ -211,22 +210,11 @@ export function MoneyList({
                     </div>
                 </div>
                 <p className="mt-1 max-w-prose text-foreground-soft">
-                    Private invoice drafts, and payments you type in after they arrive. WeavDash sends no invoice and
-                    moves no money.
+                    {onInvoices
+                        ? 'Private drafts of what you will ask for. WeavDash does not number or send them.'
+                        : 'Money that reached your account, as you write it down. WeavDash moves no money.'}
                 </p>
             </header>
-            <PartNav
-                label="Parts of Money"
-                parts={[
-                    { text: 'Invoices', href: hrefs.invoices, current: onInvoices, count: invoices.counts.open },
-                    {
-                        text: 'Payments',
-                        href: hrefs.payments,
-                        current: !onInvoices,
-                        count: payments.counts.all - payments.counts.voided,
-                    },
-                ]}
-            />
             {list.counts.all === 0 ? (
                 <Surface>
                     {onInvoices ? (
