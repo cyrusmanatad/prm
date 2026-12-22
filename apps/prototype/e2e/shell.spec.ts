@@ -144,7 +144,11 @@ for (const nav of ['sidebar', 'rail']) {
                 ['Money', 'Invoices'],
                 ['Payments', 'Payments'],
             ] as const) {
-                await main(page).getByRole('link', { name, exact: true }).click();
+                // In the wide sidebar Money only folds its lists open; in the rail it leads to the first one.
+                if (name === 'Money' && nav === 'sidebar') {
+                    await main(page).getByRole('button', { name: 'Money' }).click();
+                    await main(page).getByRole('link', { name: 'Invoices' }).click();
+                } else await main(page).getByRole('link', { name, exact: true }).click();
                 await expect(heading(page, shows)).toBeVisible();
             }
             await expect(main(page).getByRole('link', { name: 'Payments' })).toHaveAttribute('aria-current', 'page');
@@ -266,19 +270,14 @@ test('on a phone the sheet holds what the bar does not', async ({ page }, { proj
     await expect(main(page).getByRole('link')).toHaveText(['Home', 'Leads', 'Contacts', 'Follow-ups']);
     await more.tap();
     const sheet = page.getByRole('dialog', { name: 'More' });
-    await expect(sheet.getByRole('link')).toHaveText([
-        'Onboarding',
-        'Brands',
-        'Media kit',
-        'Money',
-        'Settings',
-        'Sign out',
-    ]);
+    await expect(sheet.getByRole('link')).toHaveText(['Onboarding', 'Brands', 'Media kit', 'Settings', 'Sign out']);
+    await expect(sheet.getByRole('button', { name: 'Money' })).toHaveAttribute('aria-expanded', 'false');
     await expectNoViolations(page);
     await page.keyboard.press('Escape');
     await expect(more).toBeFocused();
     await more.tap();
-    await sheet.getByRole('link', { name: 'Money' }).tap();
+    await sheet.getByRole('button', { name: 'Money' }).tap();
+    await sheet.getByRole('link', { name: 'Invoices' }).tap();
     await expect(sheet).toBeHidden();
     await expect(heading(page, 'Invoices')).toBeFocused();
     await more.tap();
@@ -287,17 +286,18 @@ test('on a phone the sheet holds what the bar does not', async ({ page }, { proj
     await expectFits(page);
 });
 
-test('the lists of Money fold open and closed, and open by themselves where they are shown', async ({ page }, {
-    project,
-}) => {
+test('the row of Money folds its lists open and closed, and they open by themselves where they are shown', async ({
+    page,
+}, { project }) => {
     test.skip(project.name !== 'desktop', 'The phone has them in the sheet.');
     await open(page, '/partner/leads');
     const payments = main(page).getByRole('link', { name: 'Payments' });
-    const fold = page.getByRole('button', { name: /the lists of Money$/ });
+    const fold = main(page).getByRole('button', { name: 'Money' });
     await expect(payments).toHaveCount(0);
     await expect(fold).toHaveAttribute('aria-expanded', 'false');
     await fold.click();
     await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await expect(page, 'the row leads nowhere itself').toHaveURL('/partner/leads');
     await expect(fold).toBeFocused();
     await payments.click();
     await expect(heading(page, 'Payments')).toBeVisible();
@@ -308,10 +308,11 @@ test('the lists of Money fold open and closed, and open by themselves where they
     await page.locator('#main').getByRole('link', { name: /^€/ }).first().click();
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Payments');
     await main(page).getByRole('link', { name: 'Leads' }).click();
-    await expect(fold, 'closed again outside Money').toHaveAttribute('aria-expanded', 'false');
-    await main(page).getByRole('link', { name: 'Money' }).click();
+    await expect(fold, 'closed outside Money').toHaveAttribute('aria-expanded', 'false');
+    await fold.press('Enter');
+    await main(page).getByRole('link', { name: 'Invoices' }).click();
     await expect(heading(page, 'Invoices')).toBeVisible();
-    await expect(fold, 'open again inside Money').toHaveAttribute('aria-expanded', 'true');
+    await expect(fold, 'open inside Money').toHaveAttribute('aria-expanded', 'true');
     await expectNoViolations(page);
 });
 

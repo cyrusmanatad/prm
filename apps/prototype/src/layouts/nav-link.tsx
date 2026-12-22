@@ -1,5 +1,5 @@
 import { cn } from '@weavdash/ui/cn';
-import { ChevronDown } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useId, useState, type ComponentProps } from 'react';
 import type { LinkComponent, ShellData, ShellItem } from './types';
 
@@ -10,7 +10,7 @@ export function currentState({ current, currentPart, page }: ShellData, id: stri
 }
 
 /**
- * A destination with the lists under it. In the wide sidebar and the sheet a button folds them open or closed: open
+ * A destination with the lists under it. In the wide sidebar and the sheet its row folds them open or closed: open
  * while one of them is shown, closed elsewhere, until the person chooses. Where only icons fit, they appear under the
  * destination that is open.
  */
@@ -50,70 +50,81 @@ export function NavItem({
             />
         );
     const open = stacked ? inside : (choice ?? inside);
-    const toggle = `${open ? 'Hide' : 'Show'} the lists of ${item.label}`;
-    return (
-        <>
-            <div className="relative">
+    const Icon = item.icon;
+    const parts = (
+        <ul
+            id={listId}
+            aria-label={item.label}
+            className={cn(
+                'flex flex-col gap-0.5',
+                // The lists hang from a thread under the icon.
+                stacked ? 'mt-0.5' : 'my-0.5 ml-5 border-l border-border pl-2',
+            )}
+        >
+            {item.parts.map((part) => (
+                <li key={part.id}>
+                    <Link
+                        href={part.href}
+                        onClick={onClick}
+                        aria-current={currentState(data, item.id, part.id)}
+                        className={cn(
+                            'group relative flex min-h-control items-center rounded-md font-medium text-foreground-soft transition-colors hover:bg-primary-wash hover:text-primary aria-[current]:bg-primary-soft aria-[current]:font-semibold aria-[current]:text-primary',
+                            stacked ? 'justify-center px-1 text-center text-xs wrap-anywhere' : 'gap-3 px-3 text-sm',
+                            className,
+                        )}
+                    >
+                        {part.label}
+                        {!stacked && (
+                            <span
+                                aria-hidden="true"
+                                className="ml-auto hidden h-3.5 w-0.75 rotate-[23deg] rounded-full bg-primary group-aria-[current]:block forced-colors:bg-[Highlight]"
+                            />
+                        )}
+                    </Link>
+                </li>
+            ))}
+        </ul>
+    );
+    // Where only icons fit, the destination stays a link and its lists follow it.
+    if (stacked)
+        return (
+            <>
                 <NavLink
                     item={item}
                     Link={Link}
-                    stacked={stacked}
+                    stacked
                     onClick={onClick}
                     data-inside={inside || undefined}
-                    className={cn('data-inside:text-primary', !stacked && 'pr-12', className)}
+                    className={cn('data-inside:text-primary', className)}
                 />
-                {!stacked && (
-                    <button
-                        type="button"
-                        aria-label={toggle}
-                        title={toggle}
-                        aria-expanded={open}
-                        aria-controls={listId}
-                        onClick={() => setChoice(!open)}
-                        className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-md text-foreground-muted transition-colors hover:bg-primary-wash hover:text-primary"
-                    >
-                        <ChevronDown
-                            aria-hidden="true"
-                            className={cn(
-                                'size-4 transition-transform motion-reduce:transition-none',
-                                open && 'rotate-180',
-                            )}
-                        />
-                    </button>
+                {open && parts}
+            </>
+        );
+    // The whole row folds the lists open or closed; it leads nowhere itself.
+    return (
+        <>
+            <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={listId}
+                data-inside={inside || undefined}
+                onClick={() => setChoice(!open)}
+                className={cn(
+                    'flex min-h-control w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-foreground-soft transition-colors hover:bg-primary-wash hover:text-primary data-inside:text-primary',
+                    className,
                 )}
-            </div>
-            {open && (
-                <ul
-                    id={listId}
-                    aria-label={item.label}
-                    className={cn('flex flex-col', stacked ? 'mt-0.5 gap-0.5' : 'gap-0.5')}
-                >
-                    {item.parts.map((part) => (
-                        <li key={part.id}>
-                            <Link
-                                href={part.href}
-                                onClick={onClick}
-                                aria-current={currentState(data, item.id, part.id)}
-                                className={cn(
-                                    'group relative flex min-h-control items-center rounded-md font-medium text-foreground-soft transition-colors hover:bg-primary-wash hover:text-primary aria-[current]:bg-primary-soft aria-[current]:font-semibold aria-[current]:text-primary',
-                                    stacked
-                                        ? 'justify-center px-1 text-center text-xs wrap-anywhere'
-                                        : 'gap-3 pr-3 pl-10.5 text-sm',
-                                    className,
-                                )}
-                            >
-                                {part.label}
-                                {!stacked && (
-                                    <span
-                                        aria-hidden="true"
-                                        className="ml-auto hidden h-3.5 w-0.75 rotate-[23deg] rounded-full bg-primary group-aria-[current]:block forced-colors:bg-[Highlight]"
-                                    />
-                                )}
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
-            )}
+            >
+                <Icon aria-hidden="true" className="size-4.5" />
+                {item.label}
+                <ChevronRight
+                    aria-hidden="true"
+                    className={cn(
+                        'ml-auto size-4 text-foreground-muted transition-transform motion-reduce:transition-none',
+                        open && 'rotate-90',
+                    )}
+                />
+            </button>
+            {open && parts}
         </>
     );
 }
