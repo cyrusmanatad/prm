@@ -4,7 +4,6 @@ import { ConfirmDialog } from '@weavdash/ui/confirm-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@weavdash/ui/dropdown-menu';
 import { Ellipsis, Pencil, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { AppLink } from '../../app/app-link';
 import { showMessage } from '../../app/messages';
 import { notDone } from '../../app/use-areas';
 import type { Outcome } from '../leads/types';
@@ -21,7 +20,7 @@ export function InvoiceRecord({
     unmatched,
     now,
     canWrite,
-    editHref,
+    onEdit,
     onRecord,
     onMatch,
     onUndo,
@@ -33,7 +32,7 @@ export function InvoiceRecord({
     unmatched: number;
     now: Date;
     canWrite: boolean;
-    editHref: string;
+    onEdit: () => void;
     onRecord: () => void;
     onMatch: () => void;
     onUndo: (match: Match, reason: string) => Promise<Outcome>;
@@ -69,11 +68,9 @@ export function InvoiceRecord({
                             )}
                             {!locked && (
                                 <>
-                                    <Button asChild variant="secondary">
-                                        <AppLink href={editHref}>
-                                            <Pencil aria-hidden="true" />
-                                            Edit
-                                        </AppLink>
+                                    <Button variant="secondary" onClick={onEdit}>
+                                        <Pencil aria-hidden="true" />
+                                        Edit
                                     </Button>
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>

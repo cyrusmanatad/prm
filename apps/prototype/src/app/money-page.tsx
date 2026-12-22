@@ -1,4 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Dialog, DialogContent } from '@weavdash/ui/dialog';
 import { useEffect, useState } from 'react';
 import { clock } from '../mock/workspaces';
 import { stamp } from '../mock/leads';
@@ -41,10 +42,8 @@ export function MoneyPage() {
     if (record === 'new') return <NewInvoice />;
     if (!record) return <ListPage />;
     if (record.startsWith('pay-')) return <PaymentPage key={record} />;
-    return part === 'edit' ? <EditInvoice key={record} /> : <InvoicePage key={record} />;
+    return <InvoicePage key={record} editing={part === 'edit'} />;
 }
-
-const withPart = (address: string, part: string) => `${address}${address.includes('?') ? '&' : '?'}part=${part}`;
 
 /** Both stores, the currency that is used most, and the sheet to record a payment. */
 function useMoney() {
@@ -152,50 +151,19 @@ function NewInvoice() {
 
 const MISSING = { title: 'This draft is not here', back: 'Back to Money' };
 
-function EditInvoice() {
-    const { record, listHref, canWrite, href, desk, books, navigate } = useMoney();
-    const invoice = books.invoices.find(({ id }) => id === record);
-    const editable = invoice && invoice.status === 'draft' && invoice.received_minor === '0' && canWrite;
-    return (
-        <AreaFrame>
-            <AreaState
-                heading="Edit the draft"
-                many="draft"
-                missing={
-                    !editable && {
-                        title: invoice ? 'This draft cannot be edited' : MISSING.title,
-                        text: invoice
-                            ? 'It is voided, or a payment is matched to it, or your access does not allow it.'
-                            : undefined,
-                        back: {
-                            text: invoice ? 'Open the draft' : MISSING.back,
-                            href: invoice ? href(invoice.id) : listHref,
-                        },
-                    }
-                }
-            >
-                {invoice && (
-                    <InvoiceEditor
-                        draftKey={invoice.id}
-                        invoice={invoice}
-                        currency={invoice.currency}
-                        back={{ text: 'Cancel', href: href(invoice.id) }}
-                        onSave={(version, input) => desk.updateInvoice(invoice.id, version, input)}
-                        onSaved={() => {
-                            showMessage({ kind: 'done', title: 'Changes saved.' }, { stays: true });
-                            void navigate({ href: href(invoice.id), replace: true });
-                        }}
-                    />
-                )}
-            </AreaState>
-        </AreaFrame>
-    );
-}
-
-function InvoicePage() {
-    const { record, listHref, canWrite, href, desk, books, setRecording, sheet } = useMoney();
+function InvoicePage({ editing: asked }: { editing: boolean }) {
+    const { record, listHref, canWrite, href, desk, books, setRecording, sheet, navigate } = useMoney();
     const [matching, setMatching] = useState(false);
     const invoice = books.invoices.find(({ id }) => id === record);
+    const editable = !!invoice && invoice.status === 'draft' && invoice.received_minor === '0' && canWrite;
+    const [editing, setEditing] = useState(asked);
+    // An old link to the edit page: the draft, with the dialog over it. The address becomes the draft's.
+    useEffect(() => {
+        if (!asked) return;
+        const address = new URL(window.location.href);
+        address.searchParams.delete('part');
+        void navigate({ href: address.pathname + address.search, replace: true });
+    }, [asked, navigate]);
     const unmatched = invoice ? paymentsFor(invoice, books.payments) : [];
     // Gap: a draft returns its matches without the id of the payment. Here they come from the list of payments.
     const matches = books.payments.flatMap((payment) =>
@@ -225,7 +193,7 @@ function InvoicePage() {
                         unmatched={unmatched.length}
                         now={clock}
                         canWrite={canWrite}
-                        editHref={withPart(href(invoice.id), 'edit')}
+                        onEdit={() => setEditing(true)}
                         onRecord={() => setRecording({ invoice, currency: invoice.currency, today: TODAY })}
                         onMatch={() => setMatching(true)}
                         onUndo={({ payment, id }, reason) => desk.undoMatch(payment, id, reason)}
@@ -236,6 +204,25 @@ function InvoicePage() {
                             )
                         }
                     />
+                )}
+                {invoice && (
+                    <Dialog open={editing && editable} onOpenChange={setEditing}>
+                        {editing && editable && (
+                            <DialogContent aria-describedby={undefined} className="max-w-3xl">
+                                <InvoiceEditor
+                                    draftKey={invoice.id}
+                                    invoice={invoice}
+                                    currency={invoice.currency}
+                                    onSave={(version, input) => desk.updateInvoice(invoice.id, version, input)}
+                                    onSaved={() => {
+                                        setEditing(false);
+                                        showMessage({ kind: 'done', title: 'Changes saved.' });
+                                    }}
+                                    onClose={() => setEditing(false)}
+                                />
+                            </DialogContent>
+                        )}
+                    </Dialog>
                 )}
                 {invoice && (
                     <MatchDialog

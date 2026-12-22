@@ -331,12 +331,29 @@ test('money: a full plan says so, and a reference that is used is named at its f
 
 test('money: a conflict on a draft shows the saved one and keeps what was typed', async ({ page }) => {
     await open(page, '/partner/money/inv-2?part=edit&save=conflict');
+    const dialog = page.getByRole('dialog', { name: 'Edit the draft' });
+    await expect(dialog, 'an old link opens the dialog over the draft').toBeVisible();
+    await expect(page).toHaveURL('/partner/money/inv-2?save=conflict');
     await field(page, 'For').fill('Lumenfold');
     await button(page, 'Save changes').click();
     await expect(alert(page, 'Someone else changed this draft first')).toBeVisible();
     await expect(field(page, 'For')).toHaveValue('Lumenfold');
     await button(page, 'Save changes').click();
+    await expect(dialog).toBeHidden();
     await expect(heading(page, 'Lumenfold')).toBeVisible();
+    await expect(said(page, 'Changes saved.')).toBeAttached();
+
+    const edit = button(page, 'Edit');
+    await edit.click();
+    await field(page, 'For').fill('Kept');
+    await page.keyboard.press('Escape');
+    await expect(edit).toBeFocused();
+    await edit.click();
+    await expect(field(page, 'For'), 'Escape keeps what was typed').toHaveValue('Kept');
+    await button(page, 'Cancel').click();
+    await expect(edit).toBeFocused();
+    await edit.click();
+    await expect(field(page, 'For'), 'Cancel forgets it').toHaveValue('Lumenfold');
 });
 
 test('media kit: write, publish, receive an enquiry, and unpublish', async ({ page }, { project }) => {

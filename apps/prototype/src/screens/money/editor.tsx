@@ -104,7 +104,10 @@ export function InvoiceEditor({
         setState({ form: formOfInvoice(invoice), version: invoice.version });
         setProblem(null);
         setErrors({});
-        document.querySelector<HTMLElement>('#main h1')?.focus();
+        (onClose
+            ? document.getElementById(fieldId('recipient_name'))
+            : document.querySelector<HTMLElement>('#main h1')
+        )?.focus();
     };
 
     async function submit(event: FormEvent) {
