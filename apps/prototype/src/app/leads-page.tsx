@@ -10,7 +10,7 @@ import { BackToList, LeadRecord } from '../screens/leads/record';
 import type { LeadDetail } from '../screens/leads/types';
 import { ReadOnlyNote } from '../screens/shared/read-only-note';
 import { wordsFor, type Words } from '../screens/shared/words';
-import { openAddLead } from './add-lead';
+import { openCreating } from './create-dialog';
 import { AppLink } from './app-link';
 import { showMessage } from './messages';
 import { afterDraw } from './save';
@@ -243,7 +243,7 @@ function AddPage() {
     const navigate = useNavigate();
     useEffect(() => {
         void navigate({ href: listHref, replace: true });
-        openAddLead();
+        openCreating({ kind: 'lead' });
     }, [listHref, navigate]);
     return null;
 }

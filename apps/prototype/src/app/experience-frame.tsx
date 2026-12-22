@@ -9,8 +9,8 @@ import { programmeName, findProgramme } from './programme-names';
 import { partSearch } from '../screens/programme/model';
 import { stageName } from '../screens/shared/events';
 import { clock, workspaces } from '../mock/workspaces';
-import { AddLeadHost } from './add-lead-host';
-import { isAddLead, openAddLead } from './add-lead';
+import { CreateDialogHost } from './create-dialog-host';
+import { creatingFor, openCreating } from './create-dialog';
 import { AppLink } from './app-link';
 import { aboutLead, areaSearch } from './area-search';
 import { MessageHost } from './message-host';
@@ -41,7 +41,11 @@ export function ExperienceFrame() {
     const { history } = useRouter();
     const filters: Record<string, unknown> = useSearch({ strict: false });
     const navigate = useNavigate();
-    const go = (address: string) => (isAddLead(address) ? openAddLead() : history.push(address));
+    const go = (address: string) => {
+        const creating = creatingFor(address);
+        if (creating) openCreating(creating);
+        else history.push(address);
+    };
     /** Changes the view and leaves the filters of a list as they are. */
     const change = (next: ViewSearch) => {
         void navigate({
@@ -161,7 +165,7 @@ export function ExperienceFrame() {
                 <AppShell data={data} navigation={view.nav} Link={ShellLink} onNavigate={go}>
                     <MessageHost />
                     <Outlet />
-                    {!brand && <AddLeadHost />}
+                    {!brand && <CreateDialogHost />}
                 </AppShell>
             </div>
             <PrototypePanel

@@ -575,9 +575,13 @@ test('the same result twice is shown and read out twice', async ({ page }) => {
 
 test('sharing and onboarding open for the lead they were opened from', async ({ page }) => {
     await open(page, '/partner/leads/fernhollow');
-    await page.getByRole('link', { name: 'Start onboarding' }).click();
-    await expect(page).toHaveURL('/partner/onboarding/new?lead=fernhollow');
-    await page.getByRole('link', { name: 'Back to Fernhollow' }).click();
+    const start = page.getByRole('link', { name: 'Start onboarding' });
+    await start.click();
+    const dialog = page.getByRole('dialog', { name: 'Start onboarding' });
+    await expect(dialog.getByRole('combobox', { name: 'Lead' })).toHaveText('Fernhollow');
+    await expect(page).toHaveURL('/partner/leads/fernhollow');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(start).toBeFocused();
     await page.getByRole('link', { name: 'Share with a Brand' }).click();
     await expect(page).toHaveURL('/partner/brands?lead=fernhollow');
     await open(page, '/partner/leads/pellwick-paper?role=member');

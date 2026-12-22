@@ -240,8 +240,8 @@ test('the command menu finds, runs and gives the focus back', async ({ page }) =
     await expect(page.getByRole('option')).toHaveText(['Onboarding', 'Start onboarding']);
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL('/partner/onboarding/new');
-    await expect(heading(page, 'Start onboarding')).toBeFocused();
+    await expect(page.getByRole('dialog', { name: 'Start onboarding' })).toBeVisible();
+    await expect(page, 'starting onboarding stays on the page that is open').not.toHaveURL(/onboarding/);
 });
 
 test('on a phone the sheet holds what the bar does not', async ({ page }, { project }) => {

@@ -1,13 +1,13 @@
 import { Badge } from '@weavdash/ui/badge';
 import { Button } from '@weavdash/ui/button';
 import { Checkbox } from '@weavdash/ui/checkbox';
+import { DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@weavdash/ui/dialog';
 import { CheckboxField, Field } from '@weavdash/ui/field';
 import { Input } from '@weavdash/ui/input';
 import { Notice } from '@weavdash/ui/notice';
 import { Select, SelectItem } from '@weavdash/ui/select';
 import { Status } from '@weavdash/ui/status';
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { AppLink } from '../../app/app-link';
 import { ONBOARDING } from '../leads/model';
 import type { LeadDetail, Outcome } from '../leads/types';
 import { TextLink } from '../shared/text-link';
@@ -25,20 +25,20 @@ export function StartOnboarding({
     chosen,
     workspace,
     words,
-    back,
     requestHref,
     onSave,
     onCreated,
+    onClose,
 }: {
     leads: LeadDetail[];
     /** The lead that the page was opened for. */
     chosen?: string;
     workspace: string;
     words: Words;
-    back: { text: string; href: string };
     requestHref: (id: string) => string;
     onSave: (input: NewRequest) => Promise<Outcome<string>>;
     onCreated: (id: string, name: string, emailed: boolean) => void;
+    onClose: () => void;
 }) {
     const prefix = useId();
     const offered = leads.filter(({ stage, id }) => stage !== 'lost' || id === chosen).slice(0, OFFERED);
@@ -94,19 +94,15 @@ export function StartOnboarding({
     }
 
     return (
-        <div className="max-w-xl">
-            <h1 tabIndex={-1} className="outline-none">
-                Start onboarding
-            </h1>
-            <p className="mt-1 text-foreground-soft">
-                Your client gets a private form for their details, what the work is about and reference files. You check
-                the answers before you accept them.
-            </p>
-            <form
-                noValidate
-                onSubmit={(event) => void submit(event)}
-                className="mt-6 flex flex-col gap-5 rounded-lg border border-border bg-surface p-5 sm:p-6"
-            >
+        <form noValidate onSubmit={(event) => void submit(event)} className="flex min-h-0 flex-col gap-6">
+            <DialogHeader>
+                <DialogTitle>Start onboarding</DialogTitle>
+                <DialogDescription>
+                    Your client gets a private form for their details, what the work is about and reference files. You
+                    check the answers before you accept them.
+                </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="flex flex-col gap-5">
                 {problem && (
                     <Notice kind="error" title="Not started">
                         <p>{problem}</p>
@@ -176,17 +172,15 @@ export function StartOnboarding({
                     {words.one}.
                 </p>
                 <Status>{pending ? 'Starting…' : ''}</Status>
-                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-5">
-                    <Button asChild variant="secondary">
-                        <AppLink back href={back.href}>
-                            {back.text}
-                        </AppLink>
-                    </Button>
-                    <Button type="submit" pending={pending}>
-                        Create the link
-                    </Button>
-                </div>
-            </form>
-        </div>
+            </DialogBody>
+            <DialogFooter>
+                <Button variant="secondary" disabled={pending} onClick={onClose}>
+                    Cancel
+                </Button>
+                <Button type="submit" pending={pending}>
+                    Create the link
+                </Button>
+            </DialogFooter>
+        </form>
     );
 }

@@ -83,7 +83,16 @@ for (const [name, address] of [
 }
 
 test('onboarding: from the request, through the client’s side, to acceptance', async ({ page }) => {
+    await open(page, '/partner/onboarding');
+    await link(page, 'Start onboarding').click();
+    const dialog = page.getByRole('dialog', { name: 'Start onboarding' });
+    await expect(page, 'the form opens over the list').toHaveURL('/partner/onboarding');
+    await button(page, 'Create the link').click();
+    await expect(dialog.getByText('Choose the lead this is for.')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(link(page, 'Start onboarding')).toBeFocused();
     await open(page, '/partner/onboarding/new?lead=fernhollow');
+    await expect(page, 'an old link opens the dialog over the list').toHaveURL('/partner/onboarding');
     await button(page, 'Create the link').click();
     await expect(heading(page, 'Fernhollow')).toBeFocused();
     await expect(page.getByRole('textbox', { name: 'The link' })).toHaveValue(/#token=/);
