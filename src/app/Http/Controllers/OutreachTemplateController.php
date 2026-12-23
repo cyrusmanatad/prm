@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\ApiPath;
 use App\Services\OutreachTemplates;
 use App\Services\Pipeline;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +16,7 @@ class OutreachTemplateController extends Controller
 {
     public function index(Request $request, OutreachTemplates $templates, Pipeline $pipeline): JsonResponse|Response|RedirectResponse
     {
-        if ($request->is('outreach-templates') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
+        if (ApiPath::is($request, 'outreach-templates') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
             return redirect('/partner/outreach-templates'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
         }
 

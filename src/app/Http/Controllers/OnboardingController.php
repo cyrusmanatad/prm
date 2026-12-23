@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\ApiPath;
 use App\Services\Onboarding;
 use App\Services\OnboardingDocuments;
 use App\Services\Pipeline;
@@ -24,7 +25,7 @@ class OnboardingController extends Controller
 
     public function index(Request $request, Onboarding $service, Pipeline $pipeline): mixed
     {
-        if ($request->is('onboarding-requests') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
+        if (ApiPath::is($request, 'onboarding-requests') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
             return redirect('/partner/onboarding'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
         }
 

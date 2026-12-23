@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\ApiPath;
 use App\Services\LeadRegistrations;
 use App\Services\PortalHome;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class HomeController extends Controller
         $workspace = DB::table('organizations')->where('id', $org)->first(['id', 'name', 'kind', 'experience']);
         abort_unless($workspace, 404);
         $experience = $workspace->kind === 'brand' ? 'brand' : ($workspace->experience === 'professional' ? 'professional' : 'partner');
-        $requested = $request->segment(1);
+        $requested = ApiPath::segment($request, 1);
         if ($requested !== $experience) {
             // Professional workspaces open Partner addresses at their Professional equivalents, as the other tools do.
             abort_unless($requested === 'partner' && $experience === 'professional', 404);

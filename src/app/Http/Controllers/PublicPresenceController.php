@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\ApiPath;
 use App\Services\KitEnquiries;
 use App\Services\MediaKitImages;
 use App\Services\Pipeline;
@@ -18,7 +19,7 @@ class PublicPresenceController extends Controller
 {
     public function index(Request $request, Pipeline $pipeline, PublicPresence $presence, MediaKitImages $images, KitEnquiries $enquiries): mixed
     {
-        if ($request->is('public-presence') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
+        if (ApiPath::is($request, 'public-presence') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
             return redirect('/partner/media-kit'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
         }
 

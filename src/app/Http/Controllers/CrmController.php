@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\ApiPath;
 use App\Services\Audit;
 use App\Services\Crm;
 use App\Services\Pipeline;
@@ -17,7 +18,7 @@ class CrmController extends Controller
 
     public function index(Request $request, Crm $crm, Pipeline $pipeline): mixed
     {
-        if ($request->is('crm') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
+        if (ApiPath::is($request, 'crm') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
             return redirect('/partner/contacts'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
         }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PipelineStage;
+use App\Http\ApiPath;
 use App\Services\LeadRegistrations;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,7 @@ class LeadRegistrationController extends Controller
             return redirect('/workspaces');
         }
         $browser = ! $request->expectsJson() || $request->header('X-Inertia');
-        if ($workspace->experience === 'professional' && ! $request->is('professional/*') && $browser) {
+        if ($workspace->experience === 'professional' && ! ApiPath::is($request, 'professional/*') && $browser) {
             return redirect('/professional/brand-sharing'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
         }
         $query = $request->validate(['lead' => ['nullable', 'uuid'], 'campaign' => ['nullable', 'uuid'], 'page' => ['nullable', 'integer', 'min:1', 'max:100000'],

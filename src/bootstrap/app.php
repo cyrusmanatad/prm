@@ -2,6 +2,7 @@
 
 use App\Exceptions\MailBudgetExceeded;
 use App\Exceptions\ReportSanitizedException;
+use App\Http\ApiPath;
 use App\Http\Middleware\EnforceAccountAccess;
 use App\Http\Middleware\EnforceOwnerMfa;
 use App\Http\Middleware\EnforcePrivacyClosure;
@@ -45,7 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
             $message = 'Workspace access is inactive or its record quota has been reached. Existing records remain available. Contact your administrator.';
 
-            if ($request->is('lead', 'onboarding/*')) {
+            if (ApiPath::is($request, 'lead', 'onboarding/*')) {
                 $message = 'This form is temporarily paused. Please contact the person who shared it.';
             }
 
@@ -64,14 +65,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 500 => 'Something went wrong. Please try again.',
                 503 => 'WeavDash is temporarily unavailable. Please try again later.',
             ];
-            if ($request->is('onboarding/*')) {
+            if (ApiPath::is($request, 'onboarding/*')) {
                 $messages[403] = 'This form is paused or its access has changed. Please contact the person who shared it.';
                 $messages[409] = 'This form changed or is no longer editable. Reload it to see its latest status.';
             }
-            if ($request->is('partner-invitations*')) {
+            if (ApiPath::is($request, 'partner-invitations*')) {
                 $messages[409] = 'Invitation unavailable. Check your role and outstanding invitations.';
             }
-            if ($request->is('lead')) {
+            if (ApiPath::is($request, 'lead')) {
                 $messages[409] = 'This submission changed. Reload the form before trying again.';
             }
             $status = $response->getStatusCode();
@@ -81,7 +82,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
             if ((! $request->expectsJson() || $request->header('X-Inertia')) && isset($messages[$status])) {
                 // Administration denials stay generic: no module names or records are enumerated.
-                return Inertia::render($status === 403 && $request->is('admin', 'admin/*') ? 'PlatformDenied' : 'Error', ['statusCode' => $status, 'message' => $messages[$status]])
+                return Inertia::render($status === 403 && ApiPath::is($request, 'admin', 'admin/*') ? 'PlatformDenied' : 'Error', ['statusCode' => $status, 'message' => $messages[$status]])
                     ->toResponse($request)->setStatusCode($status)
                     ->withHeaders(array_filter([
                         'Cache-Control' => 'no-store, private',

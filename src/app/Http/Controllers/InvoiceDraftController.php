@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\ApiPath;
 use App\Services\InvoiceDrafts;
 use App\Services\PilotEntitlements;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class InvoiceDraftController extends Controller
     {
         $org = $request->session()->get('active_org_id');
         $drafts->authorize((int) $request->user()->id, $org);
-        $action = $request->is('*/void') ? 'void' : ($invoice ? 'update' : 'create');
+        $action = ApiPath::is($request, '*/void') ? 'void' : ($invoice ? 'update' : 'create');
         $key = validator(['key' => $request->header('Idempotency-Key') ?? $request->input('command_id')], ['key' => ['required', 'uuid']])->validate()['key'];
         $rules = $invoice ? ['version' => ['required', 'integer', 'min:1', 'max:2147483646']] : [];
         if ($action !== 'void') {

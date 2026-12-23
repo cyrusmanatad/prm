@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\ApiPath;
 use App\Services\PilotEntitlements;
 use App\Tenancy\TenantContext;
 use Closure;
@@ -34,7 +35,7 @@ class WorkspaceContext
             $professional = DB::table('organizations')->where('id', $request->session()->get('active_org_id'))->value('experience') === 'professional';
             Inertia::share('workspaceExperience', $professional ? 'professional' : 'partner');
             Inertia::share('professionalSubscription', $professional ? app(PilotEntitlements::class)->state($request->session()->get('active_org_id')) : null);
-            if ($request->is('professional/*') && ! $professional) {
+            if (ApiPath::is($request, 'professional/*') && ! $professional) {
                 abort(404);
             }
             // This middleware runs after the account-suspension, verification and owner-MFA checks, so only a
