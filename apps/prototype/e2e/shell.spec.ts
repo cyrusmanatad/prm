@@ -289,7 +289,8 @@ test('on a phone the sheet holds what the bar does not', async ({ page }, { proj
 test('the row of Money folds its lists open and closed, and they open by themselves where they are shown', async ({
     page,
 }, { project }) => {
-    test.skip(project.name !== 'desktop', 'The phone has them in the sheet.');
+    // The phone has them in the sheet.
+    if (project.name === 'phone') return;
     await open(page, '/partner/leads');
     const payments = main(page).getByRole('link', { name: 'Payments' });
     const fold = main(page).getByRole('button', { name: 'Money' });
@@ -319,7 +320,8 @@ test('the row of Money folds its lists open and closed, and they open by themsel
 test('the command menu offers the pages visited lately first, and forgets them once something is typed', async ({
     page,
 }, { project }) => {
-    test.skip(project.name !== 'desktop', 'The same menu, reached the same way.');
+    // The same menu, reached the same way.
+    if (project.name === 'phone') return;
     await open(page, '/partner/leads');
     await page.locator('#main').getByRole('link', { name: 'Fernhollow' }).first().click();
     await expect(heading(page, 'Fernhollow')).toBeVisible();
