@@ -3,9 +3,11 @@
 use App\Exceptions\MailBudgetExceeded;
 use App\Exceptions\ReportSanitizedException;
 use App\Http\ApiPath;
+use App\Http\ErrorCode;
 use App\Http\Middleware\EnforceAccountAccess;
 use App\Http\Middleware\EnforceOwnerMfa;
 use App\Http\Middleware\EnforcePrivacyClosure;
+use App\Http\Middleware\EnsureVerified;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequestTelemetry;
 use App\Http\Middleware\UploadRestrictions;
@@ -13,6 +15,7 @@ use App\Http\Middleware\WorkspaceContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(RequestTelemetry::class);
         $middleware->web(append: [UploadRestrictions::class, HandleInertiaRequests::class, EnforceAccountAccess::class, EnforcePrivacyClosure::class, EnforceOwnerMfa::class]);
+        $middleware->alias(['verified' => EnsureVerified::class]);
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()->hasVerifiedEmail() ? '/workspaces' : '/verify-email');
     })
@@ -56,6 +60,9 @@ return Application::configure(basePath: dirname(__DIR__))
         });
         $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'token', 'code', 'recovery_code', 'value']);
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
+            if (ApiPath::matched($request)) {
+                return $response instanceof JsonResponse ? ErrorCode::for($exception, $response->getStatusCode())->attach($response) : $response;
+            }
             $messages = [
                 403 => 'This page is not available to your account.',
                 404 => 'We could not find this page.',

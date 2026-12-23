@@ -4,11 +4,12 @@ namespace App\Services;
 
 use App\Enums\PipelineStage;
 use App\Enums\WorkspaceRole;
+use App\Exceptions\CodedValidationException;
+use App\Http\ErrorCode;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 /** All methods require the route's locked, transaction-local workspace context. */
 class Pipeline
@@ -139,7 +140,7 @@ class Pipeline
     private function checkVersion(int $actual, int $expected): void
     {
         if ($actual !== $expected) {
-            throw ValidationException::withMessages(['version' => 'This lead changed in another session. Reload the latest lead before saving again.'])->status(409);
+            throw CodedValidationException::conflict('version', 'This lead changed in another session. Reload the latest lead before saving again.');
         }
     }
 
@@ -151,7 +152,7 @@ class Pipeline
         abort_unless($entry, 404);
         $this->checkVersion($entry->version, $version);
         if (DB::table('onboarding_requests')->where('org_id', $orgId)->where('pipeline_entry_id', $id)->exists()) {
-            throw ValidationException::withMessages(['entry' => 'This lead has onboarding history. Retain the lead and revoke invitation access from Onboarding requests.'])->status(409);
+            throw CodedValidationException::conflict('entry', 'This lead has onboarding history. Retain the lead and revoke invitation access from Onboarding requests.', ErrorCode::Conflict);
         }
         $this->entries($orgId)->where('id', $id)->delete();
         $this->audit->record($actorId, $orgId, 'pipeline.deleted', $id);

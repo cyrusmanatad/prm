@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\ApiPath;
+use App\Http\ErrorCode;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ class EnforcePrivacyClosure
         }
 
         return $request->expectsJson() && ! $request->header('X-Inertia')
-            ? response()->json(['message' => 'This account has a closure request. Review or cancel it from Account closure.'], 403)
+            ? ErrorCode::AccountClosing->response($request, 'This account has a closure request. Review or cancel it from Account closure.', 403)
             : redirect('/account/closure');
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Tenancy;
 
+use App\Exceptions\CodedHttpException;
+use App\Http\ErrorCode;
 use Closure;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +41,7 @@ class TenantContext
             }
             if ($requireMembership && $orgId !== null) {
                 $member = $connection->selectOne('SELECT app_lock_membership(?::uuid) AS allowed', [$orgId]);
-                abort_unless($member?->allowed, 403, 'Workspace access is no longer available.');
+                throw_unless($member?->allowed, new CodedHttpException(403, ErrorCode::MembershipRevoked, 'Workspace access is no longer available.'));
             }
 
             return $callback();

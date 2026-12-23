@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\ApiPath;
+use App\Http\ErrorCode;
 use App\Services\Authenticator;
 use Closure;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class EnforceOwnerMfa
             return $next($request);
         }
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {
-            return response()->json(['message' => self::MESSAGE], 403);
+            return ErrorCode::OwnerMfaRequired->response($request, self::MESSAGE, 403);
         }
         if ($request->isMethod('GET')) {
             $request->session()->put('account_mfa_intended', '/'.ltrim($request->getRequestUri(), '/'));
