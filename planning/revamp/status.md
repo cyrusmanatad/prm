@@ -1,6 +1,6 @@
 # Frontend rebuild: status
 
-Updated: 2026-12-19. This is the starting point for the rebuild. Plan and decisions: [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
+Updated: 2026-12-24. This is the starting point for the rebuild. Plan and decisions: [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
 
 ## Current state
 
@@ -53,20 +53,22 @@ Found while building it, for the contract work before production:
 - **Product consequences to confirm:** a Professional counts as not finished in setup for good. After a partnership ends, the Brand sees an approved reward under "A former partner".
 - **Assumption / Open:** whether managers may share leads or decide on claims (today they only read), and whether the title of a draft brief may change.
 
-**Task 4.5, onboarding, money, media kit and Team (2026-12-20):** done in `apps/prototype`, merged in cyrusmanatad/prm#226 (`929c3f6`): onboarding for the creator and the client, invoice drafts and payments, the media kit with its public page and lead links, and Team as a marked concept, all on the store of Leads and Home. The UI review found five items to fix before merging; all are fixed, with tests. The building agent and the reviewer both recommend one page for the client's form. Only gate G2 (task 4.6) is left in Phase 4.
+**Task 4.5, onboarding, money, media kit and Team (2026-12-20):** done in `apps/prototype`, merged in cyrusmanatad/prm#226 (`929c3f6`): onboarding for the creator and the client, invoice drafts and payments, the media kit with its public page and lead links, and Team as a marked concept, all on the store of Leads and Home. The UI review found five items to fix before merging; all are fixed, with tests. The building agent and the reviewer both recommend one page for the client's form.
 
 Found while building it, for the contract work before production:
 
 - **Endpoints:** the client link returns neither the sender nor its expiry, and a used, expired or revoked link gives the same answer. The list of invoice drafts returns no line text, a draft's matched payments have no id, and a single payment has no endpoint. There is no list of enquiries, and no currency is stored with one.
 - **Product consequence to confirm:** a client's access ends at most 24 hours after the link was opened. After a request for changes, only the email or a new link leads back.
-- **Workflow change to decide at G2:** a confirmation with an exact list replaces the consent tick on each save of a published kit.
+- **Workflow change, approved at G2:** a confirmation with an exact list replaces the consent tick on each save of a published kit.
 - **Assumption / Open:** whether the creator may read a client's saved answers before consent (as today); whether an enquiry becomes a lead at once (as today); who may invite, remove and change roles in Team.
 
-**G2 review round (2026-12-22 to 2026-12-23):** changes from the owner's review of the prototype, on `revamp/4-g2-review`: adding a lead, starting onboarding, drafting an invoice and editing a draft open as dialogs instead of pages; Invoices and Payments became lists under a folding Money group in the sidebar; the account menu shows the avatar; the command menu offers recent pages first, with a full-width search line and an Esc key. Gate G2 itself still needs the owner's written approval.
+**G2 review round (2026-12-22 to 2026-12-23):** changes from the owner's review of the prototype, merged in cyrusmanatad/prm#227 (`b55752a`): adding a lead, starting onboarding, drafting an invoice and editing a draft open as dialogs instead of pages; Invoices and Payments became lists under a folding Money group in the sidebar; the account menu shows the avatar; the command menu offers recent pages first, with a full-width search line and an Esc key.
+
+**Task 4.6, gate G2: approved 2026-12-24** ([decision](../shared/decisions.md#gate-g2-decision-2026-12-24)). Phase 4 is complete. The next step is the written Level 3 plan for task 5.1.
 
 **Also authorized:** a written Level 3 plan for task 5.1, without code.
 
-**Not authorized:** Laravel, Vue or database changes, task 5.1 code (needs G2 and its own approval), gate G2 (task 4.6), Phase 5, production screens, merging spike code, and staging, production or deployment changes. Each merge needs approval, and so does each push or pull request outside the branches named here and in the execution plan.
+**Not authorized:** Laravel, Vue or database changes, task 5.1 code (needs an approved Level 3 plan), the rest of Phase 5, production screens, merging spike code, and staging, production or deployment changes. Each merge needs approval, and so does each push or pull request outside the branches named here and in the execution plan.
 
 **`main` (2026-12-19):** `5d1ab9c`, the merge of cyrusmanatad/prm#218. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
 
@@ -86,7 +88,6 @@ Found while building it, for the contract work before production:
 
 | Decision | Decided at |
 |---|---|
-| R9 Home and Hub merge | Gate G2 |
 | R7 contract method (final), R12 pilot timing | Gate G3 |
 | R11 contact endpoint | Separate approval; mail link until then |
 

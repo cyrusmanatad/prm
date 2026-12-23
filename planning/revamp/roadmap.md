@@ -19,7 +19,7 @@ Priority: **M** must, **S** should. No dates are given, because staffing and rev
 | Gate | You decide | Evidence |
 |---|---|---|
 | **G1 Feasibility** (approved 2026-12-19) | R3, R13, the pinned dependency set | Baseline and spike reports |
-| **G2 Experience** | R9, navigation, record layout, thread | Prototype tasks at desktop and 390 px |
+| **G2 Experience** (approved 2026-12-24) | R9, navigation, record layout, thread | Prototype tasks at desktop and 390 px |
 | **G3 Architecture** | Continue, adjust or stop; R7 final; R12 | The Lead Management slice |
 | **G4 Readiness** | Start the portal cutover | Parity, security, accessibility, acceptance |
 

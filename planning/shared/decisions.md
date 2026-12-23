@@ -331,7 +331,7 @@ A conditional, provisional, deferred or proposed row below is **not** approved. 
 | R6 | Marketing as a static export, no Node in production | **Approved** | – |
 | R7 | Recorded fixtures checked by Zod; no OpenAPI or generated client | **Approved in principle** | Contract lifecycle in C6 working in CI at gate G3 |
 | R8 | Short neutral app URLs with redirects from old and emailed ones | **Approved** | Every row of the redirect table tested (C8) |
-| R9 | Merge Professional Hub into Home; group follow-up work | **Provisional** | Prototype review, gate G2 |
+| R9 | Merge Professional Hub into Home; group follow-up work | **Approved at G2 (2026-12-24)** | – |
 | R10 | Remove "Soon" and "Unavailable" placeholders | **Approved** | – |
 | R11 | Laravel contact endpoint for marketing | **Deferred** | Architecture defined in Part E. Mail link until you approve it separately |
 | R12 | M6 pilot acceptance runs on React | **Provisional** | Revisit at gate G3 with the facts below |
@@ -348,6 +348,26 @@ A conditional, provisional, deferred or proposed row below is **not** approved. 
 - **Not authorized:** Laravel, Vue or database changes; task 5.1 code (needs gate G2 and its own approval); Phases 3–5; staging, production or deployment changes; merging spike code.
 - **Still deferred:** R7 and R12 (G3), R9 (G2), R11 (separate approval).
 - **Extended 2026-12-19, Confirmed:** Phase 3 and the prototype tasks 4.1 to 4.3 are authorized in the order of the [execution plan](../revamp/phase-3-execution-plan.md), with its packages. The WebKit timeouts are a temporary baseline limit for starting Phase 3, not a permanent exception. Gate G2 stays mandatory before any production screen.
+
+### Gate G2 decision (2026-12-24)
+
+**Confirmed:** the user approved gate G2 in writing, on the prototype in `main` at `b55752a` (cyrusmanatad/prm#227). The approval covers the experience. It does **not** certify any screen as production-ready, and it starts no production work.
+
+| Subject | Approved |
+|---|---|
+| R9 | The Professional Hub merges into Home, which opens with the attention queue. Follow-up work is one area |
+| Navigation | The collapsible sidebar of [design D2](../revamp/design.md#d2-information-architecture), with Invoices and Payments under a folding Money group, and a bottom bar on phones |
+| Lead record | A full page with its own address, instead of the drawer |
+| Relationship thread | One timeline on each lead that joins its stage changes, messages and other history |
+| Client onboarding form | One page, not steps |
+| Partner record of a Brand | Tabs, not one long page |
+| Saving a published media kit | A confirmation that lists exactly what becomes public replaces the consent tick on each save |
+| Creating and editing | Adding a lead, starting onboarding, drafting an invoice and editing a draft open as dialogs, as the user asked in the review |
+
+- **Evidence limits.** The user reviewed the prototype in the local preview. Completion of the scripted tasks at desktop and 390 px was not reported separately. WebKit, Firefox, real devices and screen readers were not tested.
+- **Not decided at G2:** the points marked "Assumption / Open" and "to confirm" in the [status](../revamp/status.md). Each needs an answer before the production screen that depends on it.
+- **Still not authorized:** task 5.1 code, which needs an approved Level 3 plan; Laravel, Vue or database changes; production screens; staging, production or deployment changes.
+- **Still deferred:** R7 and R12 (G3), R11 (separate approval).
 
 **R12: what decides pilot timing.** The pilot needs Waves 1–4, Phase 8 and cutover 10a if it runs on React. These M6 items do not depend on the frontend and can proceed now: recovery, hosting choice, monitoring, security fixes, staging migrations and privacy policy. These would be repeated if done on Vue first: pilot acceptance (M6-07), screen-reader, zoom and Safari reviews (M1-01 to M1-03) and final candidate checks (M6-08). At G3 the slice gives real effort data for an informed choice. A Vue pilot stays technically possible until then.
 
