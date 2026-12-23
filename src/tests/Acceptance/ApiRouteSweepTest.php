@@ -106,7 +106,7 @@ class ApiRouteSweepTest extends AcceptanceCase
                     if ($signedIn) {
                         $this->actingAs($user->refresh())->withSession(['active_org_id' => $org]);
                     }
-                    $response = $this->assertApi($this->visit($key, $route), $key);
+                    $response = $this->assertApi($this->visit($key, $route, $signedIn ? $org : null), $key);
                     if ($response->getStatusCode() === 500) {
                         $broken[] = $key;
                     } elseif ($signedIn && $response->isOk()) {
@@ -135,7 +135,7 @@ class ApiRouteSweepTest extends AcceptanceCase
         return array_map(fn (string $method) => $method.' '.($uri === ApiPath::PREFIX ? '/' : $uri), array_values(array_diff($route->methods(), ['HEAD'])));
     }
 
-    private function visit(string $key, Route $route): TestResponse
+    private function visit(string $key, Route $route, ?string $workspace = null): TestResponse
     {
         [$method, $path] = explode(' ', $key, 2);
         $path = preg_replace_callback('/\{(\w+)\??\}/', function (array $match) use ($route) {
@@ -148,7 +148,7 @@ class ApiRouteSweepTest extends AcceptanceCase
             };
         }, $path);
 
-        return $this->call($method, '/'.ApiPath::PREFIX.'/'.ltrim($path, '/'), server: ['HTTP_ACCEPT' => 'text/html']);
+        return $this->call($method, '/'.ApiPath::PREFIX.'/'.ltrim($path, '/'), server: ['HTTP_ACCEPT' => 'text/html', ...($workspace ? ['HTTP_X_WORKSPACE_ID' => $workspace] : [])]);
     }
 
     private function assertApi(TestResponse $response, string $key): TestResponse

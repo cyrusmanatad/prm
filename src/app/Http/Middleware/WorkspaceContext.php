@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Exceptions\CodedHttpException;
+use App\Exceptions\RefusedResponse;
 use App\Http\ApiPath;
 use App\Http\ErrorCode;
 use App\Services\PilotEntitlements;
@@ -29,10 +30,26 @@ class WorkspaceContext
 
     public function handle(Request $request, Closure $next): Response
     {
-        $orgId = ActiveWorkspace::id($request);
+        $api = ApiPath::matched($request);
+        $orgId = $api ? ActiveWorkspace::resolve($request, $this->context) : ActiveWorkspace::id($request);
         throw_unless(is_string($orgId), new CodedHttpException(409, ErrorCode::WorkspaceRequired, 'Select a workspace first.'));
         throw_if(preg_match('/^[0-9a-f-]{36}$/', $orgId) && DB::selectOne('SELECT app_workspace_suspended(?::uuid) AS suspended', [$orgId])->suspended, new CodedHttpException(403, ErrorCode::WorkspaceSuspended, self::SUSPENDED));
 
+        if (! $api) {
+            return $this->run($request, $orgId, $next);
+        }
+        try {
+            $response = $this->run($request, $orgId, $next);
+        } catch (RefusedResponse $refused) {
+            $response = $refused->response;
+        }
+        $response->headers->set(ActiveWorkspace::HEADER, $orgId);
+
+        return $response;
+    }
+
+    private function run(Request $request, string $orgId, Closure $next): Response
+    {
         return $this->context->run((int) $request->user()->id, $orgId, function () use ($request, $next) {
 
             $professional = DB::table('organizations')->where('id', ActiveWorkspace::id($request))->value('experience') === 'professional';
@@ -40,6 +57,15 @@ class WorkspaceContext
             Inertia::share('professionalSubscription', $professional ? app(PilotEntitlements::class)->state(ActiveWorkspace::id($request)) : null);
             if (ApiPath::is($request, 'professional/*') && ! $professional) {
                 abort(404);
+            }
+            if (ApiPath::matched($request)) {
+                $response = $next($request);
+                abort_if($response instanceof StreamedResponse, 500);
+                // Laravel turns an error of the action into a response here, inside the transaction. Without this, what
+                // the action wrote before it failed would be saved. Sign-ins are credited by the enter step instead.
+                throw_if(($response->exception ?? null) !== null, new RefusedResponse($response));
+
+                return $response;
             }
             // This middleware runs after the account-suspension, verification and owner-MFA checks, so only a
             // completed sign-in reaches it. The database records nothing for Brand workspaces.
