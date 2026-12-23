@@ -2,7 +2,7 @@
 
 Source: the plan approved on 2026-12-15. Section codes (B4, C6 and so on) are kept so references work across files; [status](status.md) maps them.
 
-**Provisional:** R9 and the workflow changes here need approval at gate G2.
+**Approved at gate G2 (2026-12-24):** R9, the navigation, the lead record, the relationship thread and the workflow changes listed in the [decision](../shared/decisions.md#gate-g2-decision-2026-12-24). It takes precedence where this page differs.
 
 ## D1. Direction
 

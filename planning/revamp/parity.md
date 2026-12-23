@@ -82,7 +82,7 @@ Size is rebuild complexity. Audience: P Partner, Pro Professional, B Brand, Op o
 | ID | Capability | Must keep | Status |
 |---|---|---|---|
 | F03a | Home per experience: attention queue, figures, stages, recent activity | Role and experience limits; no invented figures; currencies never added together | Not started |
-| F03b | Professional Hub and plan access | Plan state controls access; merging into Home is R9, provisional | Not started |
+| F03b | Professional Hub and plan access | Plan state controls access; merging into Home is R9, approved at G2 | Not started |
 | F03c | CSV exports: leads, contacts, reminders, invoices, payments | Finance files for owners; exports audited | Not started |
 
 ### F04 Leads and pipeline
