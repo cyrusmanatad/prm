@@ -45,7 +45,7 @@ class PublicPresenceController extends Controller
             'summary' => ['views' => (int) ($kit->views ?? 0), 'activeLinks' => $links['counts']['active'], 'leads' => $presence->receivedLeads($org) + $enquiry['received'],
                 'enquiryLimitReached' => $enquiry['limitReached']],
             'filters' => ['status' => $status],
-            'issuedLink' => $request->session()->has('issued_link') ? Crypt::decryptString($request->session()->get('issued_link')) : null];
+            'issuedLink' => ! ApiPath::matched($request) && $request->session()->has('issued_link') ? Crypt::decryptString($request->session()->get('issued_link')) : null];
 
         return $request->expectsJson() && ! $request->header('X-Inertia') ? response()->json($props) : Inertia::render('PublicPresence', $props);
     }

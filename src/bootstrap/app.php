@@ -10,6 +10,7 @@ use App\Http\Middleware\EnforceOwnerMfa;
 use App\Http\Middleware\EnforcePrivacyClosure;
 use App\Http\Middleware\EnsureVerified;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\KeepWebFlash;
 use App\Http\Middleware\RefuseApiPrefixVariants;
 use App\Http\Middleware\RequestTelemetry;
 use App\Http\Middleware\UploadRestrictions;
@@ -19,6 +20,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Inertia\Inertia;
@@ -49,7 +51,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(RequestTelemetry::class);
         $middleware->web(append: [UploadRestrictions::class, HandleInertiaRequests::class, EnforceAccountAccess::class, EnforcePrivacyClosure::class, EnforceOwnerMfa::class]);
         // Derived from the web group, so a check added there also protects the API surface.
-        $middleware->group('app-api', array_values(array_diff($middleware->getMiddlewareGroups()['web'], [HandleInertiaRequests::class, ShareErrorsFromSession::class])));
+        $middleware->group('app-api', array_merge(...array_map(fn (string $name) => match ($name) {
+            HandleInertiaRequests::class, ShareErrorsFromSession::class => [],
+            StartSession::class => [$name, KeepWebFlash::class],
+            default => [$name],
+        }, $middleware->getMiddlewareGroups()['web'])));
         $middleware->alias(['verified' => EnsureVerified::class]);
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()->hasVerifiedEmail() ? '/workspaces' : '/verify-email');

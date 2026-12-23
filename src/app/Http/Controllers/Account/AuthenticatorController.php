@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Account;
 
+use App\Http\ApiPath;
 use App\Http\Controllers\Controller;
 use App\Services\Authenticator;
 use App\Tenancy\TenantContext;
@@ -164,7 +165,7 @@ class AuthenticatorController extends Controller
         $verified = $state['enrolled'] && $this->authenticator->proven($request);
         $intended = $request->session()->get('account_mfa_intended');
         $pending = $request->session()->get('account_enrollment');
-        $flashed = $request->session()->get('account_recovery_codes');
+        $flashed = ApiPath::matched($request) ? null : $request->session()->get('account_recovery_codes');
         $props = [
             'enrolled' => $state['enrolled'], 'verified' => $verified, 'required' => $state['owner'] || $state['enrolled'], 'operator' => $state['operator'],
             'recoveryRemaining' => $verified && ! $state['operator'] ? $state['recovery_remaining'] : null,

@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
  */
 final class ActiveWorkspace
 {
+    public const HEADER = 'X-Workspace-Id';
+
     public static function id(Request $request): ?string
     {
         $id = $request->hasSession() ? $request->session()->get('active_org_id') : null;

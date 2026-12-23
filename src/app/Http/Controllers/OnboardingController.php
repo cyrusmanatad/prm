@@ -64,7 +64,7 @@ class OnboardingController extends Controller
             'filters' => ['status' => $status, 'q' => $q],
             'leads' => $canWrite ? DB::table('pipeline_entries')->where('org_id', $org)->where('stage', '<>', 'lost')
                 ->orderByDesc('updated_at')->orderBy('id')->limit(100)->get(['id', 'brand_name'])->all() : [],
-            'issuedLink' => $request->session()->has('issued_link') ? Crypt::decryptString($request->session()->get('issued_link')) : null];
+            'issuedLink' => ! ApiPath::matched($request) && $request->session()->has('issued_link') ? Crypt::decryptString($request->session()->get('issued_link')) : null];
         $payload['selected'] = null;
         if ($id) {
             $detail = $service->detail($org, $id);

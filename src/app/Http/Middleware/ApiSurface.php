@@ -23,6 +23,8 @@ class ApiSurface
             return self::notFound();
         }
         $request->headers->set('Accept', 'application/json');
+        // The session remembers the address of the last page. This is not a page, so it is never remembered.
+        $request->headers->set('X-Requested-With', 'XMLHttpRequest');
         foreach ($request->headers->keys() as $name) {
             if (str_starts_with($name, 'x-inertia')) {
                 $request->headers->remove($name);
