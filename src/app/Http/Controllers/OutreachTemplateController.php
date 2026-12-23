@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\ApiPath;
 use App\Services\OutreachTemplates;
 use App\Services\Pipeline;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class OutreachTemplateController extends Controller
             return redirect('/partner/outreach-templates'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
         }
 
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $payload = ['templates' => $templates->listing($org), 'leads' => $templates->draftLeads($org), 'canWrite' => $pipeline->canWrite((int) $request->user()->id, $org),
             'workspace' => ['id' => $org, 'name' => DB::table('organizations')->where('id', $org)->value('name')]];
 
@@ -30,21 +31,21 @@ class OutreachTemplateController extends Controller
 
     public function store(Request $request, OutreachTemplates $templates): JsonResponse|RedirectResponse
     {
-        $id = $templates->save((int) $request->user()->id, $request->session()->get('active_org_id'), $this->details($request));
+        $id = $templates->save((int) $request->user()->id, ActiveWorkspace::id($request), $this->details($request));
 
         return $this->completed($request, ['id' => $id, 'message' => 'Template created'], '/partner/outreach-templates', 201);
     }
 
     public function update(Request $request, OutreachTemplates $templates, string $template): JsonResponse|RedirectResponse
     {
-        $templates->save((int) $request->user()->id, $request->session()->get('active_org_id'), $this->details($request), $template, $this->version($request));
+        $templates->save((int) $request->user()->id, ActiveWorkspace::id($request), $this->details($request), $template, $this->version($request));
 
         return $this->completed($request, ['message' => 'Template saved'], '/partner/outreach-templates');
     }
 
     public function destroy(Request $request, OutreachTemplates $templates, string $template): JsonResponse|RedirectResponse
     {
-        $templates->delete((int) $request->user()->id, $request->session()->get('active_org_id'), $template, $this->version($request));
+        $templates->delete((int) $request->user()->id, ActiveWorkspace::id($request), $template, $this->version($request));
 
         return $this->completed($request, ['message' => 'Template deleted'], '/partner/outreach-templates');
     }

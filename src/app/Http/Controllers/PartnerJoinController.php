@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\PartnershipInvitation;
 use App\Services\Workspaces;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -18,7 +19,7 @@ class PartnerJoinController extends Controller
             $request->session()->forget('partnership_join');
         }
 
-        $workspace = $request->user()?->hasVerifiedEmail() ? collect(app(Workspaces::class)->listing((int) $request->user()->id))->first(fn ($row) => $row->id === $request->session()->get('active_org_id') && $row->kind === 'creator' && in_array($row->role, ['owner', 'admin'], true)) : null;
+        $workspace = $request->user()?->hasVerifiedEmail() ? collect(app(Workspaces::class)->listing((int) $request->user()->id))->first(fn ($row) => $row->id === ActiveWorkspace::id($request) && $row->kind === 'creator' && in_array($row->role, ['owner', 'admin'], true)) : null;
 
         return Inertia::render('JoinBrand', ['brand' => $join['brand'] ?? null, 'workspace' => $workspace ? ['name' => $workspace->name, 'experience' => $workspace->experience] : null, 'verified' => $request->user()?->hasVerifiedEmail() ?? false]);
     }
@@ -29,7 +30,7 @@ class PartnerJoinController extends Controller
             return redirect('/join')->withErrors(['code' => 'Your sign-up session expired. Open the brand link or enter its code again.']);
         }
         $eligible = collect($workspaces->listing((int) $request->user()->id))->filter(fn ($row) => $row->kind === 'creator' && in_array($row->role, ['owner', 'admin'], true));
-        $selected = $eligible->firstWhere('id', $request->session()->get('active_org_id'));
+        $selected = $eligible->firstWhere('id', ActiveWorkspace::id($request));
         $selected ??= $eligible->count() === 1 ? $eligible->first() : null;
         if (! $selected) {
             return redirect('/workspaces')->with('status', 'Select or create a Partner or Professional workspace you own or administer, then continue joining the brand.');
@@ -73,7 +74,7 @@ class PartnerJoinController extends Controller
         }
         $request->session()->forget('partnership_join');
 
-        return $this->completed($request, ['message' => 'Partnership with '.$join['brand'].' started'], DB::table('organizations')->where('id', $request->session()->get('active_org_id'))->value('experience') === 'professional' ? '/professional' : '/partner/leads');
+        return $this->completed($request, ['message' => 'Partnership with '.$join['brand'].' started'], DB::table('organizations')->where('id', ActiveWorkspace::id($request))->value('experience') === 'professional' ? '/professional' : '/partner/leads');
     }
 
     public function issue(Request $request)

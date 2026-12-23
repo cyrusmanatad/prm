@@ -9,6 +9,7 @@ use App\Services\Pipeline;
 use App\Services\PublicPresence;
 use App\Support\MediaKitTemplates;
 use App\Support\RichText;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,7 @@ class PublicPresenceController extends Controller
 
         $filters = $request->validate(['status' => ['nullable', 'in:'.implode(',', PublicPresence::LINK_STATUSES)], 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
         $status = $filters['status'] ?? 'active';
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $kit = DB::table('media_kits')->where('org_id', $org)->first(['id', 'title', 'bio', 'website', 'published', 'version', 'views', 'social_links', 'template', 'sections', 'enquiries']);
         if ($kit) {
             $kit->bio = RichText::fromStored($kit->bio);
@@ -60,7 +61,7 @@ class PublicPresenceController extends Controller
         if (mb_strlen(RichText::text($bio)) > RichText::MAX_TEXT || strlen($bio) > RichText::MAX_HTML) {
             throw ValidationException::withMessages(['bio' => 'The public introduction may not be longer than 5,000 characters.']);
         }
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $sections = MediaKitTemplates::normalize($d['sections'] ?? null);
         // Starter text is never published by accident: every [bracketed] placeholder, or starter sentence left without its brackets, must be replaced first.
         if ($d['published']) {
@@ -80,7 +81,7 @@ class PublicPresenceController extends Controller
     public function createLink(Request $request, PublicPresence $presence): mixed
     {
         $label = $request->validate(['label' => ['nullable', 'string', 'max:80']])['label'] ?? '';
-        $link = $presence->leadLink((int) $request->user()->id, $request->session()->get('active_org_id'), trim($label));
+        $link = $presence->leadLink((int) $request->user()->id, ActiveWorkspace::id($request), trim($label));
 
         return $request->expectsJson() && ! $request->header('X-Inertia') ? response()->json($link, 201) : redirect('/partner/media-kit')->with('issued_link', Crypt::encryptString($link['url']))->with('status', 'Lead link created');
     }
@@ -88,7 +89,7 @@ class PublicPresenceController extends Controller
     public function revoke(Request $request, PublicPresence $presence, string $record): mixed
     {
         $back = $request->validate(['status' => ['nullable', 'in:'.implode(',', PublicPresence::LINK_STATUSES)], 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
-        $presence->revoke((int) $request->user()->id, $request->session()->get('active_org_id'), $record);
+        $presence->revoke((int) $request->user()->id, ActiveWorkspace::id($request), $record);
         $query = array_filter(['status' => $back['status'] ?? null, 'page' => ($back['page'] ?? 1) > 1 ? $back['page'] : null]);
 
         return $this->completed($request, ['message' => 'Lead link revoked'], '/partner/media-kit'.($query ? '?'.http_build_query($query) : ''));

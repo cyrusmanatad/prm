@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\MediaKitImages;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -13,7 +14,7 @@ class MediaKitImageController extends Controller
     {
         $d = $request->validate(['file' => ['required', 'file', 'max:'.MediaKitImages::MAX_UPLOAD_KILOBYTES, 'mimetypes:image/jpeg,image/png'],
             'alt' => ['required', 'string', 'max:160'], 'caption' => ['nullable', 'string', 'max:200']]);
-        $id = $images->upload((int) $request->user()->id, $request->session()->get('active_org_id'), $request->file('file'), trim($d['alt']), trim($d['caption'] ?? ''));
+        $id = $images->upload((int) $request->user()->id, ActiveWorkspace::id($request), $request->file('file'), trim($d['alt']), trim($d['caption'] ?? ''));
 
         return $request->expectsJson() && ! $request->header('X-Inertia') ? response()->json(['id' => $id], 201) : $this->completed($request, ['message' => 'Image added'], '/partner/media-kit');
     }
@@ -22,7 +23,7 @@ class MediaKitImageController extends Controller
     {
         $d = $request->validate(['alt' => ['required', 'string', 'max:160'], 'caption' => ['nullable', 'string', 'max:200'],
             'position' => ['nullable', 'integer', 'min:0', 'max:'.(MediaKitImages::MAX_IMAGES - 1)], 'version' => ['required', 'integer', 'min:1', 'max:2147483646']]);
-        $images->update((int) $request->user()->id, $request->session()->get('active_org_id'), $record, (int) $d['version'], trim($d['alt']), trim($d['caption'] ?? ''),
+        $images->update((int) $request->user()->id, ActiveWorkspace::id($request), $record, (int) $d['version'], trim($d['alt']), trim($d['caption'] ?? ''),
             isset($d['position']) ? (int) $d['position'] : null);
 
         return $this->completed($request, ['message' => 'Image saved'], '/partner/media-kit');
@@ -31,14 +32,14 @@ class MediaKitImageController extends Controller
     public function destroy(Request $request, MediaKitImages $images, string $record): mixed
     {
         $d = $request->validate(['version' => ['required', 'integer', 'min:1', 'max:2147483646']]);
-        $images->remove((int) $request->user()->id, $request->session()->get('active_org_id'), $record, (int) $d['version']);
+        $images->remove((int) $request->user()->id, ActiveWorkspace::id($request), $record, (int) $d['version']);
 
         return $this->completed($request, ['message' => 'Image removed'], '/partner/media-kit');
     }
 
     public function show(Request $request, MediaKitImages $images, string $record): mixed
     {
-        return $this->image($images->owner($request->session()->get('active_org_id'), $record), 'private, max-age=300');
+        return $this->image($images->owner(ActiveWorkspace::id($request), $record), 'private, max-age=300');
     }
 
     public function public(MediaKitImages $images, string $record, string $image): mixed

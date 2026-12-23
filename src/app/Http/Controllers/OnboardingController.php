@@ -7,6 +7,7 @@ use App\Services\Onboarding;
 use App\Services\OnboardingDocuments;
 use App\Services\Pipeline;
 use App\Session\SessionRotation;
+use App\Tenancy\ActiveWorkspace;
 use Closure;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ class OnboardingController extends Controller
 
         $filters = $request->validate(['request' => ['nullable', 'uuid'], 'status' => ['nullable', 'in:'.implode(',', self::LIST_STATUSES)],
             'q' => ['nullable', 'string', 'max:160'], 'page' => ['nullable', 'integer', 'min:1', 'max:100000']]);
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $id = $filters['request'] ?? null;
         $canWrite = $pipeline->canWrite((int) $request->user()->id, $org);
         $q = trim($filters['q'] ?? '');
@@ -85,7 +86,7 @@ class OnboardingController extends Controller
         $data = $request->validate(['pipeline_entry_id' => ['required', 'uuid'], 'label' => ['required', 'string', 'max:160']]);
         $recipient = $this->recipient($request);
         $notify = $this->notifySubmission($request);
-        $result = $service->create((int) $request->user()->id, $request->session()->get('active_org_id'), $data['pipeline_entry_id'], $data['label'], $recipient, $notify);
+        $result = $service->create((int) $request->user()->id, ActiveWorkspace::id($request), $data['pipeline_entry_id'], $data['label'], $recipient, $notify);
         $message = $recipient ? 'Onboarding invitation email queued for '.$recipient : 'Invitation link created';
 
         return $request->expectsJson() && ! $request->header('X-Inertia') ? response()->json($result, 201) : redirect('/partner/onboarding?request='.$result['id'])->with('issued_link', Crypt::encryptString($result['url']))->with('status', $message);
@@ -97,13 +98,13 @@ class OnboardingController extends Controller
         if ($action === 'renew') {
             $recipient = $this->recipient($request);
             $notify = $this->notifySubmission($request);
-            $result = $service->renew((int) $request->user()->id, $request->session()->get('active_org_id'), $record, (int) $d['version'], $recipient, $notify);
+            $result = $service->renew((int) $request->user()->id, ActiveWorkspace::id($request), $record, (int) $d['version'], $recipient, $notify);
             $message = 'Invitation replaced. Previous sessions are closed'.($recipient ? '. Replacement invitation email queued for '.$recipient : '');
 
             return $request->expectsJson() && ! $request->header('X-Inertia') ? response()->json($result) : redirect('/partner/onboarding?request='.$record)->with('issued_link', Crypt::encryptString($result['url']))->with('status', $message);
         }
         $recipient = in_array($action, ['correct', 'accept'], true) ? $this->recipient($request) : null;
-        $service->review((int) $request->user()->id, $request->session()->get('active_org_id'), $record, (int) $d['version'], $action, $d['note'] ?? '', $recipient);
+        $service->review((int) $request->user()->id, ActiveWorkspace::id($request), $record, (int) $d['version'], $action, $d['note'] ?? '', $recipient);
         $message = match ($action) {
             'correct' => 'Correction requested',
             'accept' => 'Onboarding accepted',
@@ -188,7 +189,7 @@ class OnboardingController extends Controller
 
     public function ownerDocument(Request $request, OnboardingDocuments $docs, Pipeline $pipeline, string $record, string $document): mixed
     {
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         if ($request->isMethod('post')) {
             abort_unless($pipeline->canWrite((int) $request->user()->id, $org), 403);
             $docs->scan($org, $record, $document);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\ApiPath;
 use App\Services\LeadRegistrations;
 use App\Services\PortalHome;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -17,7 +18,7 @@ class HomeController extends Controller
 {
     public function index(Request $request, PortalHome $home, LeadRegistrations $leads): mixed
     {
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $workspace = DB::table('organizations')->where('id', $org)->first(['id', 'name', 'kind', 'experience']);
         abort_unless($workspace, 404);
         $experience = $workspace->kind === 'brand' ? 'brand' : ($workspace->experience === 'professional' ? 'professional' : 'partner');

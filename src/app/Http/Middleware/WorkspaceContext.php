@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\ApiPath;
 use App\Services\PilotEntitlements;
+use App\Tenancy\ActiveWorkspace;
 use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -26,15 +27,15 @@ class WorkspaceContext
 
     public function handle(Request $request, Closure $next): Response
     {
-        $orgId = $request->session()->get('active_org_id');
+        $orgId = ActiveWorkspace::id($request);
         abort_unless(is_string($orgId), 409, 'Select a workspace first.');
         abort_if(preg_match('/^[0-9a-f-]{36}$/', $orgId) && DB::selectOne('SELECT app_workspace_suspended(?::uuid) AS suspended', [$orgId])->suspended, 403, self::SUSPENDED);
 
         return $this->context->run((int) $request->user()->id, $orgId, function () use ($request, $next) {
 
-            $professional = DB::table('organizations')->where('id', $request->session()->get('active_org_id'))->value('experience') === 'professional';
+            $professional = DB::table('organizations')->where('id', ActiveWorkspace::id($request))->value('experience') === 'professional';
             Inertia::share('workspaceExperience', $professional ? 'professional' : 'partner');
-            Inertia::share('professionalSubscription', $professional ? app(PilotEntitlements::class)->state($request->session()->get('active_org_id')) : null);
+            Inertia::share('professionalSubscription', $professional ? app(PilotEntitlements::class)->state(ActiveWorkspace::id($request)) : null);
             if (ApiPath::is($request, 'professional/*') && ! $professional) {
                 abort(404);
             }

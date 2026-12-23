@@ -6,6 +6,7 @@ use App\Enums\PipelineStage;
 use App\Http\Queries\PipelinePage;
 use App\Services\LeadRegistrations;
 use App\Services\Pipeline;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class PipelineController extends Controller
     {
         $context = $this->listingContext($request);
         $data = $this->details($request);
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         // Optional (D38): naming a connected Brand registers the new lead with it. Left empty, the lead stays private.
         $brand = $request->validate(['register_with' => ['nullable', 'uuid']])['register_with'] ?? null;
         if ($brand !== null && ! $registrations->canManage($org)) {
@@ -57,7 +58,7 @@ class PipelineController extends Controller
         $context = $this->listingContext($request);
         $data = $this->details($request);
         $version = $request->validate(['version' => ['required', 'integer', 'min:1', 'max:2147483646']])['version'];
-        $pipeline->change((int) $request->user()->id, $request->session()->get('active_org_id'), $entry, (int) $version, 'updated', $data);
+        $pipeline->change((int) $request->user()->id, ActiveWorkspace::id($request), $entry, (int) $version, 'updated', $data);
 
         return $this->completed($request, ['message' => 'Lead saved'], $this->destination($context, $entry));
     }
@@ -69,7 +70,7 @@ class PipelineController extends Controller
             'board' => ['sometimes', 'boolean'],
             'version' => ['required', 'integer', 'min:1', 'max:2147483646'], 'stage' => ['required', Rule::enum(PipelineStage::class)],
         ]);
-        $pipeline->change((int) $request->user()->id, $request->session()->get('active_org_id'), $entry, (int) $data['version'], 'stage', ['stage' => $data['stage']]);
+        $pipeline->change((int) $request->user()->id, ActiveWorkspace::id($request), $entry, (int) $data['version'], 'stage', ['stage' => $data['stage']]);
         $stage = $data['stage'] instanceof PipelineStage ? $data['stage']->value : (string) $data['stage'];
         $match = collect(PipelineStage::options())->firstWhere('value', $stage);
         $label = is_array($match) ? $match['label'] : ucfirst($stage);
@@ -84,7 +85,7 @@ class PipelineController extends Controller
             'version' => ['required', 'integer', 'min:1', 'max:2147483646'],
             'next_action_due' => ['required', 'date', 'after:now', 'regex:/T.*(?:Z|[+-]\d{2}:\d{2})$/'],
         ]);
-        $pipeline->change((int) $request->user()->id, $request->session()->get('active_org_id'), $entry, (int) $data['version'], 'snoozed', [
+        $pipeline->change((int) $request->user()->id, ActiveWorkspace::id($request), $entry, (int) $data['version'], 'snoozed', [
             'next_action_due' => Carbon::parse($data['next_action_due'])->utc()->toIso8601String(),
         ]);
 
@@ -98,7 +99,7 @@ class PipelineController extends Controller
             'version' => ['required', 'integer', 'min:1', 'max:2147483646'],
             'kind' => ['required', Rule::in(['note', 'email', 'chat', 'call', 'reply'])], 'body' => ['required', 'string', 'max:5000'],
         ]);
-        $pipeline->addActivity((int) $request->user()->id, $request->session()->get('active_org_id'), $entry, (int) $data['version'], $data['kind'], $data['body']);
+        $pipeline->addActivity((int) $request->user()->id, ActiveWorkspace::id($request), $entry, (int) $data['version'], $data['kind'], $data['body']);
 
         return $this->completed($request, ['message' => $data['kind'] === 'reply' ? 'Reply recorded; existing follow-ups cancelled and next action cleared' : 'Activity recorded'], $this->destination($context, $entry), 201);
     }
@@ -107,7 +108,7 @@ class PipelineController extends Controller
     {
         $context = $this->listingContext($request);
         $data = $request->validate(['version' => ['required', 'integer', 'min:1', 'max:2147483646']]);
-        $pipeline->delete((int) $request->user()->id, $request->session()->get('active_org_id'), $entry, (int) $data['version']);
+        $pipeline->delete((int) $request->user()->id, ActiveWorkspace::id($request), $entry, (int) $data['version']);
 
         return $this->completed($request, ['message' => 'Lead deleted'], $this->destination($context));
     }

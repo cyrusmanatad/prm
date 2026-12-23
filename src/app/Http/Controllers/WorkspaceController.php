@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Workspaces;
+use App\Tenancy\ActiveWorkspace;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,7 @@ class WorkspaceController extends Controller
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {
             return response()->json(['workspaces' => $listing]);
         }
-        $selected = $request->session()->get('active_org_id');
+        $selected = ActiveWorkspace::id($request);
         $revoked = $selected !== null && ! in_array($selected, array_column($listing, 'id'), true);
         if ($revoked) {
             $request->session()->forget('active_org_id');
@@ -62,7 +63,7 @@ class WorkspaceController extends Controller
     public function update(Request $request, Workspaces $workspaces): JsonResponse|RedirectResponse
     {
         $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
-        $workspaces->rename((int) $request->user()->id, $request->session()->get('active_org_id'), $data['name']);
+        $workspaces->rename((int) $request->user()->id, ActiveWorkspace::id($request), $data['name']);
 
         return $this->completed($request, ['message' => 'Workspace updated'], '/workspaces');
     }

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\Appearance;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Services\UploadSafety;
+use App\Tenancy\ActiveWorkspace;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +60,7 @@ class HandleInertiaRequests extends Middleware
     private function activeWorkspace(Request $request): ?array
     {
         $user = $request->user();
-        $orgId = $request->hasSession() ? $request->session()->get('active_org_id') : null;
+        $orgId = ActiveWorkspace::id($request);
         if (! $user || ! is_string($orgId) || ! preg_match('/^[0-9a-f-]{36}$/', $orgId) || DB::getDriverName() !== 'pgsql') {
             return null;
         }

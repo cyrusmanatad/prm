@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\ApiPath;
 use App\Services\InvoiceDrafts;
 use App\Services\PilotEntitlements;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -13,7 +14,7 @@ class InvoiceDraftController extends Controller
 {
     public function index(Request $request, InvoiceDrafts $drafts, ?string $invoice = null): mixed
     {
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $drafts->authorize((int) $request->user()->id, $org);
         $filters = $request->validate(['cursor' => ['nullable', 'uuid'], 'status' => ['nullable', 'in:'.implode(',', InvoiceDrafts::STATUSES)]]);
         $status = $filters['status'] ?? 'open';
@@ -28,7 +29,7 @@ class InvoiceDraftController extends Controller
 
     public function entitlements(Request $request, InvoiceDrafts $drafts, PilotEntitlements $entitlements): mixed
     {
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $drafts->authorize((int) $request->user()->id, $org);
         $payload = ['entitlements' => $entitlements->state($org)];
 
@@ -37,7 +38,7 @@ class InvoiceDraftController extends Controller
 
     public function mutate(Request $request, InvoiceDrafts $drafts, ?string $invoice = null): mixed
     {
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $drafts->authorize((int) $request->user()->id, $org);
         $action = ApiPath::is($request, '*/void') ? 'void' : ($invoice ? 'update' : 'create');
         $key = validator(['key' => $request->header('Idempotency-Key') ?? $request->input('command_id')], ['key' => ['required', 'uuid']])->validate()['key'];

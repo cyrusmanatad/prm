@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\PlatformAdministration;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -114,7 +115,7 @@ class PlatformGovernanceController extends PlatformConsoleController
             abort_if(($error->errorInfo[0] ?? '') === '42501', 403);
             throw $error;
         }
-        $payload = ['requests' => $requests, 'workspace' => DB::table('organizations')->where('id', $request->session()->get('active_org_id'))->value('name')];
+        $payload = ['requests' => $requests, 'workspace' => DB::table('organizations')->where('id', ActiveWorkspace::id($request))->value('name')];
 
         return $request->expectsJson() && ! $request->header('X-Inertia') ? response()->json($payload) : Inertia::render('WorkspaceSupport', $payload);
     }

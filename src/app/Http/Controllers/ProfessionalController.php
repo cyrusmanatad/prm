@@ -7,6 +7,7 @@ use App\Services\PilotEntitlements;
 use App\Services\Pipeline;
 use App\Services\ProfessionalHub;
 use App\Support\CsvDownload;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -15,7 +16,7 @@ class ProfessionalController extends Controller
 {
     public function index(Request $request, PilotEntitlements $entitlements, ProfessionalHub $hub, Pipeline $pipeline): mixed
     {
-        $workspace = DB::table('organizations')->where('id', $request->session()->get('active_org_id'))->first(['id', 'name', 'kind', 'experience']);
+        $workspace = DB::table('organizations')->where('id', ActiveWorkspace::id($request))->first(['id', 'name', 'kind', 'experience']);
         abort_unless($workspace?->experience === 'professional', 404);
         $actor = (int) $request->user()->id;
         $owner = (bool) DB::selectOne("SELECT app_has_membership(?::uuid, ARRAY['owner']) AS allowed", [$workspace->id])->allowed;
@@ -29,7 +30,7 @@ class ProfessionalController extends Controller
 
     public function export(Request $request, string $resource, InvoiceDrafts $finance): mixed
     {
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         abort_unless(DB::table('organizations')->where('id', $org)->value('experience') === 'professional', 404);
         $columns = match ($resource) {
             'leads' => ['pipeline_entries', ['id', 'brand_name', 'contact_name', 'contact_email', 'stage', 'currency', 'value_minor', 'next_action_due', 'notes']],

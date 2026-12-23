@@ -28,6 +28,23 @@ class SurfaceUsageTest extends TestCase
         $this->assertSame([], $offenders, 'Use App\Http\ApiPath instead of reading the request path.');
     }
 
+    /** Everything else asks App\Tenancy\ActiveWorkspace, so one place decides which workspace a request is for. */
+    public function test_the_selected_workspace_is_read_only_through_its_accessor(): void
+    {
+        $writers = array_map(fn (string $name) => "app/Http/Controllers/{$name}Controller.php", ['Workspace', 'Portal', 'PartnerJoin']);
+        $offenders = [];
+        foreach (self::lines() as [$file, $number, $line]) {
+            if (! str_contains($line, 'active_org_id') || $file === 'app/Tenancy/ActiveWorkspace.php') {
+                continue;
+            }
+            $rest = preg_replace("/->(put|forget)\('active_org_id'/", '', $line);
+            if (! in_array($file, $writers, true) || str_contains($rest, 'active_org_id')) {
+                $offenders[] = "$file:$number";
+            }
+        }
+        $this->assertSame([], $offenders, 'Use App\Tenancy\ActiveWorkspace instead of reading the session.');
+    }
+
     /** @return iterable<array{string, int, string}> */
     private static function lines(): iterable
     {
