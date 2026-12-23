@@ -48,16 +48,27 @@ final class ActiveWorkspace
             }
             $named = $address;
         }
-        if (! is_string($named) || ! preg_match('/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/D', $named) || count($request->headers->all(self::HEADER)) > 1) {
+        self::choose($request, is_string($named) && count($request->headers->all(self::HEADER)) < 2 ? $named : '', $context);
+
+        return $named;
+    }
+
+    /** Sets the workspace of this request, after checking that the account belongs to it. */
+    public static function choose(Request $request, string $id, TenantContext $context): void
+    {
+        if (! preg_match('/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/D', $id)) {
             throw new CodedHttpException(422, ErrorCode::WorkspaceRequired, 'Name the workspace of this request.');
         }
         // Before anything else is read or locked for this workspace, so an outsider learns nothing and holds nothing up.
-        if (! self::isMember((int) $request->user()->id, $named, $context)) {
+        if (! self::isMember((int) $request->user()->id, $id, $context)) {
             throw new CodedHttpException(403, ErrorCode::MembershipRevoked, 'Workspace access is no longer available.');
         }
-        $request->attributes->set(self::RESOLVED, $named);
+        $request->attributes->set(self::RESOLVED, $id);
+    }
 
-        return $named;
+    public static function leave(Request $request): void
+    {
+        $request->attributes->remove(self::RESOLVED);
     }
 
     /** Also true for a suspended workspace, whose members are told why it is closed. */

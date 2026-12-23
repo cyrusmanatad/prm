@@ -33,7 +33,9 @@ class WorkspaceContext
         $api = ApiPath::matched($request);
         $orgId = $api ? ActiveWorkspace::resolve($request, $this->context) : ActiveWorkspace::id($request);
         throw_unless(is_string($orgId), new CodedHttpException(409, ErrorCode::WorkspaceRequired, 'Select a workspace first.'));
-        throw_if(preg_match('/^[0-9a-f-]{36}$/', $orgId) && DB::selectOne('SELECT app_workspace_suspended(?::uuid) AS suspended', [$orgId])->suspended, new CodedHttpException(403, ErrorCode::WorkspaceSuspended, self::SUSPENDED));
+        if (preg_match('/^[0-9a-f-]{36}$/', $orgId)) {
+            self::refuseSuspended($orgId);
+        }
 
         if (! $api) {
             return $this->run($request, $orgId, $next);
@@ -46,6 +48,20 @@ class WorkspaceContext
         $response->headers->set(ActiveWorkspace::HEADER, $orgId);
 
         return $response;
+    }
+
+    public static function refuseSuspended(string $orgId): void
+    {
+        throw_if(DB::selectOne('SELECT app_workspace_suspended(?::uuid) AS suspended', [$orgId])->suspended, new CodedHttpException(403, ErrorCode::WorkspaceSuspended, self::SUSPENDED));
+    }
+
+    /** Credits a recent sign-in to the workspace of the open tenant context. The caller forgets the marker afterwards. */
+    public static function creditSignIn(Request $request): void
+    {
+        $signIn = $request->session()->get(self::SIGN_IN);
+        if (is_array($signIn) && (int) ($signIn['user'] ?? 0) === (int) $request->user()->id && time() - (int) ($signIn['at'] ?? 0) <= self::SIGN_IN_WINDOW) {
+            DB::selectOne('SELECT app_record_workspace_sign_in() AS recorded');
+        }
     }
 
     private function run(Request $request, string $orgId, Closure $next): Response
@@ -69,10 +85,7 @@ class WorkspaceContext
             }
             // This middleware runs after the account-suspension, verification and owner-MFA checks, so only a
             // completed sign-in reaches it. The database records nothing for Brand workspaces.
-            $signIn = $request->session()->get(self::SIGN_IN);
-            if (is_array($signIn) && (int) ($signIn['user'] ?? 0) === (int) $request->user()->id && time() - (int) ($signIn['at'] ?? 0) <= self::SIGN_IN_WINDOW) {
-                DB::selectOne('SELECT app_record_workspace_sign_in() AS recorded');
-            }
+            self::creditSignIn($request);
             // Materialize responses before leaving the transaction; no streamed
             // or deferred tenant queries may run after this middleware returns.
             $response = $next($request);

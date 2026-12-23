@@ -16,6 +16,8 @@ final readonly class ApiRoutes
         'POST logout',
         'POST account/authenticator/verify',
         'POST account/authenticator/recover',
+        'GET session/context',
+        'POST workspace/enter',
         'POST workspace/select',
         'GET pipeline',
         'POST pipeline',

@@ -28,10 +28,8 @@ class PortalController extends Controller
             // Provisioned before review existed and never cleared: the workspace is already theirs.
             $user->forceFill(['registration_workspace_id' => null, 'registration_workspace_kind' => null, 'registration_workspace_experience' => null])->save();
         }
-        if ($user->registration_workspace_id) {
-            $id = $workspaces->create((int) $user->id, $user->name, $user->registration_workspace_kind, $user->registration_workspace_id, $user->registration_workspace_experience ?? 'partner');
-            $request->session()->put('active_org_id', $id);
-            $user->forceFill(['registration_workspace_id' => null, 'registration_workspace_kind' => null, 'registration_workspace_experience' => null])->save();
+        if ($created = $workspaces->createRegistered($user)) {
+            $request->session()->put('active_org_id', $created);
         }
         if ($request->session()->has('partnership_join')) {
             return redirect('/join/select');

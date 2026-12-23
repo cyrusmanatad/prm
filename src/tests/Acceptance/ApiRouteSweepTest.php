@@ -22,14 +22,14 @@ class ApiRouteSweepTest extends AcceptanceCase
 {
     private const OPEN = [
         'POST login', 'POST logout', 'POST account/authenticator/verify', 'POST account/authenticator/recover', 'POST workspace/select',
-        'GET pipeline', 'POST pipeline', 'PATCH pipeline/{entry}', 'POST pipeline/{entry}/stage',
+        'GET session/context', 'POST workspace/enter', 'GET pipeline', 'POST pipeline', 'PATCH pipeline/{entry}', 'POST pipeline/{entry}/stage',
     ];
 
     /** State-changing routes without a limit of their own, as on the web surface. Logout is exempt on purpose (D52). */
     private const UNLIMITED = ['POST logout', 'POST workspace/select', 'POST pipeline', 'PATCH pipeline/{entry}', 'POST pipeline/{entry}/stage'];
 
     /** Defined for the API surface only, in routes/api-app.php. */
-    private const API_ONLY = [];
+    private const API_ONLY = ['GET session/context', 'POST workspace/enter'];
 
     public function test_exactly_the_approved_routes_are_open(): void
     {

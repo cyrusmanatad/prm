@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Account;
 use App\Http\ApiPath;
 use App\Http\Controllers\Controller;
 use App\Services\Authenticator;
+use App\Services\SessionSteps;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -51,14 +52,16 @@ class AuthenticatorController extends Controller
         $data = $request->validate(['code' => ['required', 'regex:/^[0-9]{6}$/D']]);
         $id = (int) $request->user()->id;
         $this->authenticator->guard($id, 'code');
-        $pending = $request->session()->get('account_enrollment');
+        $api = ApiPath::matched($request);
+        // Setup stays on the Vue page: its recovery codes are shown once. The API only checks an existing authenticator.
+        $pending = $api ? null : $request->session()->get('account_enrollment');
         $proven = $this->authenticator->proven($request);
-        $codes = $this->context->run($id, null, function () use ($id, $data, $pending, $proven) {
+        $codes = $this->context->run($id, null, function () use ($id, $data, $api, $pending, $proven) {
             $user = DB::table('users')->where('id', $id)->lockForUpdate()->first();
             $enrolled = $user->admin_totp_confirmed_at !== null;
             $setup = is_array($pending) && ($pending['until'] ?? 0) > time() && (! $enrolled || $proven);
             if (! $setup && ! $enrolled) {
-                throw ValidationException::withMessages(['code' => 'Your setup key expired. Generate a new one.']);
+                throw ValidationException::withMessages(['code' => $api ? 'Set up your authenticator first.' : 'Your setup key expired. Generate a new one.']);
             }
             $counter = $this->authenticator->match(decrypt($setup ? $pending['secret'] : $user->admin_totp_secret), $setup ? null : $user->admin_totp_counter, $data['code']);
             if ($counter === null) {
@@ -82,10 +85,12 @@ class AuthenticatorController extends Controller
             throw ValidationException::withMessages(['code' => 'Enter a fresh authenticator code.']);
         }
         $this->authenticator->passed($id);
-        $request->session()->forget('account_enrollment');
+        if (! $api) {
+            $request->session()->forget('account_enrollment');
+        }
         $this->authenticator->prove($request);
         if (! ($codes['setup'] ?? false)) {
-            return $this->completed($request, ['message' => 'Authenticator verified'], $this->intended($request));
+            return $this->completed($request, ['message' => 'Authenticator verified', ...SessionSteps::answer($request)], $api ? '/workspaces' : $this->intended($request));
         }
         // A new authenticator ends every other session of the account.
         DB::table('sessions')->where('user_id', $id)->where('id', '<>', $request->session()->getId())->delete();
@@ -106,7 +111,7 @@ class AuthenticatorController extends Controller
         $this->authenticator->passed($id);
         $this->authenticator->prove($request);
 
-        return $this->completed($request, ['message' => 'Recovery code accepted. Replace your authenticator if you no longer have it.'], '/account/authenticator');
+        return $this->completed($request, ['message' => 'Recovery code accepted. Replace your authenticator if you no longer have it.', ...SessionSteps::answer($request)], '/account/authenticator');
     }
 
     /** Replaces every recovery code. Needs a verified session, the password and a fresh code. */

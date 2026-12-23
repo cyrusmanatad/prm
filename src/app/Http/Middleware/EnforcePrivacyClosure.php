@@ -16,7 +16,7 @@ class EnforcePrivacyClosure
     {
         if (! $request->user() || DB::getDriverName() !== 'pgsql'
             || ! DB::selectOne('SELECT app_account_closing(?) AS closing', [$request->user()->id])->closing
-            || ApiPath::is($request, 'logout', 'account/closure', 'account/closure/*', 'account/authenticator', 'account/authenticator/*', 'login', 'brand/login', 'partner/login', 'professional/login')) {
+            || ApiPath::is($request, 'logout', 'session/context', 'account/closure', 'account/closure/*', 'account/authenticator', 'account/authenticator/*', 'login', 'brand/login', 'partner/login', 'professional/login')) {
             return $next($request);
         }
 
