@@ -81,8 +81,8 @@ class ErrorCodeTest extends TestCase
     {
         $user = new User(['name' => 'A', 'email' => 'a@example.test']);
         $user->id = 1;
-        Route::middleware('verified')->get('/probe', fn () => 'open');
-        Route::group(['prefix' => 'api/app', 'api_surface' => true, 'middleware' => 'verified'], fn () => Route::get('/probe', fn () => 'open'));
+        Route::middleware('verified')->get('/probe', fn () => ['open' => true]);
+        Route::group(['prefix' => 'api/app', 'api_surface' => true, 'middleware' => 'verified'], fn () => Route::get('/probe', fn () => ['open' => true]));
 
         $this->actingAs($user)->getJson('/api/app/probe')->assertForbidden()->assertJsonPath('code', 'email_unverified');
         $this->getJson('/probe')->assertForbidden()->assertExactJson(['message' => 'Your email address is not verified.']);

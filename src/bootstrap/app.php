@@ -4,11 +4,13 @@ use App\Exceptions\MailBudgetExceeded;
 use App\Exceptions\ReportSanitizedException;
 use App\Http\ApiPath;
 use App\Http\ErrorCode;
+use App\Http\Middleware\ApiSurface;
 use App\Http\Middleware\EnforceAccountAccess;
 use App\Http\Middleware\EnforceOwnerMfa;
 use App\Http\Middleware\EnforcePrivacyClosure;
 use App\Http\Middleware\EnsureVerified;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RefuseApiPrefixVariants;
 use App\Http\Middleware\RequestTelemetry;
 use App\Http\Middleware\UploadRestrictions;
 use App\Http\Middleware\WorkspaceContext;
@@ -17,6 +19,8 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,10 +29,27 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // The same route definitions a second time, for the React application (D51, R3). ApiRoutes decides which answer.
+        then: function (): void {
+            Route::group(['prefix' => ApiPath::PREFIX, 'as' => 'api.', 'middleware' => [ApiSurface::class, 'app-api'], ApiPath::ACTION => true], function (): void {
+                require __DIR__.'/../routes/web.php';
+                require __DIR__.'/../routes/api-app.php';
+                Route::any('/{unmatched?}', [ApiSurface::class, 'notFound'])->where('unmatched', '.*')->fallback();
+            });
+            // The name prefix alone would name every unnamed route `api.`, which route:cache refuses as a duplicate.
+            foreach (Route::getRoutes()->getRoutes() as $route) {
+                if ($route->getName() === 'api.') {
+                    unset($route->action['as']);
+                }
+            }
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(RefuseApiPrefixVariants::class);
         $middleware->append(RequestTelemetry::class);
         $middleware->web(append: [UploadRestrictions::class, HandleInertiaRequests::class, EnforceAccountAccess::class, EnforcePrivacyClosure::class, EnforceOwnerMfa::class]);
+        // Derived from the web group, so a check added there also protects the API surface.
+        $middleware->group('app-api', array_values(array_diff($middleware->getMiddlewareGroups()['web'], [HandleInertiaRequests::class, ShareErrorsFromSession::class])));
         $middleware->alias(['verified' => EnsureVerified::class]);
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()->hasVerifiedEmail() ? '/workspaces' : '/verify-email');
