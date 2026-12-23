@@ -20,6 +20,7 @@ final readonly class ApiRoutes
         'POST workspace/enter',
         'POST workspace/select',
         'GET pipeline',
+        'GET pipeline/{entry}',
         'POST pipeline',
         'PATCH pipeline/{entry}',
         'POST pipeline/{entry}/stage',

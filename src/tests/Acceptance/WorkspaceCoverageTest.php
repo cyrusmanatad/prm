@@ -205,7 +205,7 @@ class WorkspaceCoverageTest extends AcceptanceCase
         yield ['partner', 'POST', "/workspace/support-access/$grant", ['expected_version' => 1, 'decision' => 'approve']];
 
         // Every page and export, now that both sets hold data.
-        foreach (['/workspace/support-access', '/partner/home', '/partner', '/partner/leads', "/partner/leads?entry=$entry", '/pipeline', "/pipeline?entry=$entry", '/partner/contacts', '/crm', '/crm/exports/contacts',
+        foreach (['/workspace/support-access', '/partner/home', '/partner', '/partner/leads', "/partner/leads?entry=$entry", '/pipeline', "/pipeline?entry=$entry", "/pipeline/$entry", '/partner/contacts', '/crm', '/crm/exports/contacts',
             '/partner/outreach-templates', '/outreach-templates', '/partner/onboarding', '/onboarding-requests', '/partner/media-kit', '/public-presence', "/media-kit/images/$image", '/automation',
             '/partner/brand-sharing', '/partner/campaigns', "/partner/campaigns/$campaign", '/partner/incentives', "/partner/incentives/$incentive", '/partner/enablement',
             "/partner/enablement/brands/$partnership", "/enablement/files/submission/$submission"] as $page) {
@@ -302,7 +302,8 @@ class WorkspaceCoverageTest extends AcceptanceCase
 
     private function web(string $workspace, array $step): TestResponse
     {
-        return $this->perform($workspace, $step, '', []);
+        // One lead on its own exists on the API only: there, the session on the same workspace is the comparison.
+        return $step[1] === 'GET' && str_starts_with($step[2], '/pipeline/') ? $this->api($workspace, $workspace, $step) : $this->perform($workspace, $step, '', []);
     }
 
     private function api(string $session, string $header, array $step): TestResponse

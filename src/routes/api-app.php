@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\SessionContextController;
+use App\Http\Middleware\WorkspaceContext;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -11,4 +13,5 @@ Route::middleware('auth')->group(function (): void {
     // Answers before the email, authenticator and closure steps are done, and then shows no workspace.
     Route::get('/session/context', [SessionContextController::class, 'show']);
     Route::post('/workspace/enter', [SessionContextController::class, 'enter'])->middleware(['verified', 'throttle:30,1,workspace-enter:']);
+    Route::get('/pipeline/{entry}', [PipelineController::class, 'show'])->whereUuid('entry')->middleware(['verified', WorkspaceContext::class]);
 });

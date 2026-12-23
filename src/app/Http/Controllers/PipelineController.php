@@ -26,6 +26,15 @@ class PipelineController extends Controller
         return response()->json(app(PipelinePage::class)->data($request, $pipeline));
     }
 
+    /** API surface only: one lead for its own address, without the list. */
+    public function show(Request $request, Pipeline $pipeline, string $entry): JsonResponse
+    {
+        $org = ActiveWorkspace::id($request);
+
+        return response()->json(['workspace' => ['id' => $org, 'name' => DB::table('organizations')->where('id', $org)->value('name')],
+            'canWrite' => $pipeline->canWrite((int) $request->user()->id, $org), 'entry' => $pipeline->detail($org, $entry)]);
+    }
+
     public function store(Request $request, Pipeline $pipeline, LeadRegistrations $registrations): JsonResponse|RedirectResponse
     {
         $context = $this->listingContext($request);
