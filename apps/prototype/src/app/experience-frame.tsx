@@ -15,7 +15,8 @@ import { AppLink } from './app-link';
 import { aboutLead, areaSearch } from './area-search';
 import { MessageHost } from './message-host';
 import { arriveAt } from './messages';
-import { areasFor, createActions, phoneTabs, SETTINGS } from './navigation';
+import { recentVisits, rememberVisit } from './recent';
+import { areasFor, createActions, findArea, phoneTabs, SETTINGS } from './navigation';
 import { arriveInTrail } from './trail';
 import { useDesk } from './use-desk';
 import { useRecordName } from './use-areas';
@@ -93,6 +94,18 @@ export function ExperienceFrame() {
         lastRecord.current = record;
         arriveAt(path);
     }, [path, page, record, title, workspace.id, workspace.name]);
+    const { listLabel, part: areaPart, allowed } = place;
+    useEffect(() => {
+        if (record === 'new' || !allowed) return;
+        rememberVisit(workspace.id, {
+            key: path,
+            href: address,
+            label: title,
+            // Where it belongs, as the menu shows it beside the name.
+            note: record ? listLabel : areaPart ? area.label : undefined,
+            area: area.id,
+        });
+    }, [path, address, title, record, allowed, listLabel, areaPart, area.id, area.label, workspace.id]);
 
     const full = plan?.full ?? false;
     useEffect(() => setPlanFull(full), [full]);
@@ -131,6 +144,13 @@ export function ExperienceFrame() {
         settings: { id: SETTINGS.id, label: SETTINGS.label, icon: SETTINGS.icon, href: href(SETTINGS.id) },
         current: area.id,
         currentPart: place.part?.id,
+        recent: recentVisits(workspace.id, path).map((visit) => ({
+            id: `recent-${visit.key}`,
+            label: visit.label,
+            note: visit.note,
+            href: visit.href,
+            icon: findArea(experience, visit.area)?.icon,
+        })),
         page: record
             ? {
                   title,

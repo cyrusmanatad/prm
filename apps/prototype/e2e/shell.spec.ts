@@ -316,6 +316,31 @@ test('the row of Money folds its lists open and closed, and they open by themsel
     await expectNoViolations(page);
 });
 
+test('the command menu offers the pages visited lately first, and forgets them once something is typed', async ({
+    page,
+}, { project }) => {
+    test.skip(project.name !== 'desktop', 'The same menu, reached the same way.');
+    await open(page, '/partner/leads');
+    await page.locator('#main').getByRole('link', { name: 'Fernhollow' }).first().click();
+    await expect(heading(page, 'Fernhollow')).toBeVisible();
+    await main(page).getByRole('button', { name: 'Money' }).click();
+    await main(page).getByRole('link', { name: 'Payments' }).click();
+    await expect(heading(page, 'Payments')).toBeVisible();
+    await main(page).getByRole('link', { name: 'Contacts' }).click();
+    await page.keyboard.press('Control+k');
+    const recent = page.getByRole('group', { name: 'Recent' }).getByRole('option');
+    await expect(recent, 'newest first, without the page that is open').toHaveText([
+        'Payments — Money',
+        'Fernhollow — Leads',
+        'Leads',
+    ]);
+    await expect(page.getByRole('option', { selected: true })).toHaveText('Payments — Money');
+    await page.getByRole('combobox', { name: 'Go to or create' }).fill('fern');
+    await expect(page.getByRole('group', { name: 'Recent' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Esc: close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('finishing a reminder moves the focus on, and can be undone', async ({ page }) => {
     await open(page, '/partner/home');
     await page.getByRole('button', { name: 'Mark done: Ask for the studio address' }).click();

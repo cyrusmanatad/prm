@@ -102,15 +102,23 @@ export function AppShell({ data, navigation, Link, onNavigate, children }: AppSh
     );
 }
 
-function commandGroups({ create, destinations, settings, workspaces, workspace }: ShellData): CommandGroup[] {
+function commandGroups({ create, destinations, settings, workspaces, workspace, recent }: ShellData): CommandGroup[] {
     return [
+        { label: 'Recent', commands: recent ?? [], whileEmpty: true },
         {
             label: 'Go to',
             commands: [
-                ...destinations.flatMap((item) => [
-                    item,
-                    ...(item.parts ?? []).map((part) => ({ ...part, id: `${item.id}-${part.id}`, icon: item.icon })),
-                ]),
+                // A destination with lists offers the lists, each with its name: "Payments — Money".
+                ...destinations.flatMap((item) =>
+                    item.parts
+                        ? item.parts.map((part) => ({
+                              ...part,
+                              id: `${item.id}-${part.id}`,
+                              icon: item.icon,
+                              note: item.label,
+                          }))
+                        : [item],
+                ),
                 settings,
             ],
         },
