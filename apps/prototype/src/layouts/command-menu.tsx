@@ -1,8 +1,7 @@
 import { cn } from '@weavdash/ui/cn';
 import { Dialog, DialogContent, DialogTitle } from '@weavdash/ui/dialog';
-import { Input } from '@weavdash/ui/input';
 import type { LucideIcon } from 'lucide-react';
-import { CornerDownLeft, Search } from 'lucide-react';
+import { ArrowRight, Search, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { ShellData } from './types';
 import { useLeavingLayer } from './use-leaving-layer';
@@ -17,12 +16,15 @@ export interface Command {
 export interface CommandGroup {
     label: string;
     commands: Command[];
+    /** Shown only before anything is typed, as the pages visited lately. */
+    whileEmpty?: boolean;
 }
 
 /** Every word of the query must be somewhere in the name or the note. */
 export function filterCommands(groups: CommandGroup[], query: string): CommandGroup[] {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     return groups
+        .filter(({ whileEmpty }) => !whileEmpty || !words.length)
         .map((group) => ({
             ...group,
             commands: group.commands.filter(({ label, note = '' }) => {
@@ -75,6 +77,7 @@ export function CommandMenu({
             <DialogContent
                 aria-describedby={undefined}
                 className="mt-4 mb-auto max-w-xl gap-0 overflow-hidden p-0 sm:mt-[12dvh]"
+                closeButton={false}
                 onCloseAutoFocus={onCloseAutoFocus}
             >
                 <DialogTitle className="sr-only">Go to a page or start something new</DialogTitle>
@@ -87,6 +90,7 @@ export function CommandMenu({
                         onOpenChange(false);
                         onRun(href);
                     }}
+                    onClose={() => onOpenChange(false)}
                 />
             </DialogContent>
         </Dialog>
@@ -98,11 +102,13 @@ function CommandList({
     find,
     alsoFinds,
     onRun,
+    onClose,
 }: {
     groups: CommandGroup[];
     find?: ShellData['find'];
     alsoFinds?: ShellData['alsoFinds'];
     onRun: (href: string) => void;
+    onClose: () => void;
 }) {
     const id = useId();
     const [query, setQuery] = useState('');
@@ -137,12 +143,9 @@ function CommandList({
 
     return (
         <>
-            <div className="relative border-b border-border py-4 pr-16 pl-4">
-                <Search
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-7 size-4 -translate-y-1/2 text-foreground-muted"
-                />
-                <Input
+            <div className="flex items-center gap-3 border-b border-border pr-3 pl-5">
+                <Search aria-hidden="true" className="size-4.5 shrink-0 text-foreground-muted" />
+                <input
                     role="combobox"
                     aria-label="Go to or create"
                     aria-expanded="true"
@@ -152,7 +155,8 @@ function CommandList({
                     autoComplete="off"
                     spellCheck={false}
                     placeholder={find ? `Find ${find.label.toLowerCase()}, pages and actions` : 'Go to or create'}
-                    className="pl-10"
+                    // The whole dialog is the field: the caret shows where the focus is.
+                    className="h-14 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-foreground-muted"
                     value={query}
                     onChange={(event) => {
                         setQuery(event.target.value);
@@ -160,6 +164,19 @@ function CommandList({
                     }}
                     onKeyDown={onKeyDown}
                 />
+                <button
+                    type="button"
+                    // The name holds what the key shows, for those who speak to their computer.
+                    aria-label="Esc: close"
+                    onClick={onClose}
+                    className="grid min-h-control min-w-control place-items-center rounded-md hover:bg-primary-wash"
+                >
+                    <kbd className="hidden rounded-sm border border-border-control px-1.5 py-0.5 font-sans text-xs font-medium text-foreground-soft sm:inline">
+                        Esc
+                    </kbd>
+                    {/* A phone has no Escape key. */}
+                    <X aria-hidden="true" className="size-4.5 text-foreground-soft sm:hidden" />
+                </button>
             </div>
             <div
                 ref={list}
@@ -190,16 +207,23 @@ function CommandList({
                                     onPointerMove={() => setActive(commands.indexOf(command))}
                                     onClick={() => onRun(href)}
                                     className={cn(
-                                        'flex min-h-control cursor-pointer items-center gap-3 rounded-sm px-3 text-sm font-medium',
-                                        selected && 'bg-primary-wash text-primary',
+                                        'flex min-h-control cursor-pointer items-center gap-3 rounded-md px-3 text-sm font-medium',
+                                        selected && 'bg-primary-wash',
                                     )}
                                 >
-                                    {Icon && <Icon aria-hidden="true" className="size-4 shrink-0" />}
-                                    <span className="truncate">{label}</span>
-                                    {note && <span className="text-xs text-foreground-muted">{note}</span>}
-                                    {selected && (
-                                        <CornerDownLeft aria-hidden="true" className="ml-auto size-3.5 shrink-0" />
+                                    {Icon && (
+                                        <Icon aria-hidden="true" className="size-4 shrink-0 text-foreground-soft" />
                                     )}
+                                    <span className="min-w-0 truncate">
+                                        {label}
+                                        {note && (
+                                            <span className="font-normal text-foreground-muted">
+                                                <span aria-hidden="true"> — </span>
+                                                {note}
+                                            </span>
+                                        )}
+                                    </span>
+                                    {selected && <ArrowRight aria-hidden="true" className="ml-auto size-4 shrink-0" />}
                                 </div>
                             );
                         })}
@@ -212,6 +236,24 @@ function CommandList({
                         ? `No page, action or ${find.label.toLowerCase().slice(0, -1)} matches “${query}”.`
                         : `No page or action matches “${query}”. This menu does not search your records.`)}
             </p>
+            <p
+                aria-hidden="true"
+                className="hidden items-center gap-4 border-t border-border px-5 py-2.5 text-xs text-foreground-muted sm:flex"
+            >
+                <span>
+                    <Key>↑</Key> <Key>↓</Key> to move
+                </span>
+                <span>
+                    <Key>Enter</Key> to open
+                </span>
+                {find && <span>Two letters find {find.label.toLowerCase()}</span>}
+            </p>
         </>
     );
 }
+
+const Key = ({ children }: { children: string }) => (
+    <kbd className="rounded-sm border border-border-control px-1 font-sans font-medium text-foreground-soft">
+        {children}
+    </kbd>
+);

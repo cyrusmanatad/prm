@@ -53,7 +53,7 @@ Found while building it, for the contract work before production:
 - **Product consequences to confirm:** a Professional counts as not finished in setup for good. After a partnership ends, the Brand sees an approved reward under "A former partner".
 - **Assumption / Open:** whether managers may share leads or decide on claims (today they only read), and whether the title of a draft brief may change.
 
-**Task 4.5, onboarding, money, media kit and Team (2026-12-20):** built in `apps/prototype`, in review: onboarding for the creator and the client, invoice drafts and payments, the media kit with its public page and lead links, and Team as a marked concept, all on the store of Leads and Home. The UI review found five items to fix before merging; all are fixed, with tests. The building agent and the reviewer both recommend one page for the client's form. Only gate G2 (task 4.6) is left in Phase 4.
+**Task 4.5, onboarding, money, media kit and Team (2026-12-20):** done in `apps/prototype`, merged in cyrusmanatad/prm#226 (`929c3f6`): onboarding for the creator and the client, invoice drafts and payments, the media kit with its public page and lead links, and Team as a marked concept, all on the store of Leads and Home. The UI review found five items to fix before merging; all are fixed, with tests. The building agent and the reviewer both recommend one page for the client's form. Only gate G2 (task 4.6) is left in Phase 4.
 
 Found while building it, for the contract work before production:
 
@@ -61,6 +61,8 @@ Found while building it, for the contract work before production:
 - **Product consequence to confirm:** a client's access ends at most 24 hours after the link was opened. After a request for changes, only the email or a new link leads back.
 - **Workflow change to decide at G2:** a confirmation with an exact list replaces the consent tick on each save of a published kit.
 - **Assumption / Open:** whether the creator may read a client's saved answers before consent (as today); whether an enquiry becomes a lead at once (as today); who may invite, remove and change roles in Team.
+
+**G2 review round (2026-12-22 to 2026-12-23):** changes from the owner's review of the prototype, on `revamp/4-g2-review`: adding a lead, starting onboarding, drafting an invoice and editing a draft open as dialogs instead of pages; Invoices and Payments became lists under a folding Money group in the sidebar; the account menu shows the avatar; the command menu offers recent pages first, with a full-width search line and an Esc key. Gate G2 itself still needs the owner's written approval.
 
 **Also authorized:** a written Level 3 plan for task 5.1, without code.
 

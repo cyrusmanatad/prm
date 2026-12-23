@@ -3,7 +3,7 @@ import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger }
 import { Ellipsis, LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { Initials } from './account-menu';
-import { currentState, NavLink } from './nav-link';
+import { currentState, NavItem } from './nav-link';
 import type { LinkComponent, ShellData } from './types';
 import { useLeavingLayer } from './use-leaving-layer';
 
@@ -62,10 +62,10 @@ export function PhoneNav({ data, Link }: { data: ShellData; Link: LinkComponent 
                                     <ul>
                                         {rest.map((item) => (
                                             <li key={item.id}>
-                                                <NavLink
+                                                <NavItem
                                                     item={item}
+                                                    data={data}
                                                     Link={Link}
-                                                    aria-current={currentState(data, item.id)}
                                                     onClick={() => leave()}
                                                     className="text-base"
                                                 />

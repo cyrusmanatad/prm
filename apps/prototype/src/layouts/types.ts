@@ -9,6 +9,8 @@ export interface ShellItem {
     label: string;
     href: string;
     icon: LucideIcon;
+    /** Lists of their own under this destination. Its own link leads to the first one. */
+    parts?: { id: string; label: string; href: string }[];
 }
 
 export interface ShellWorkspace {
@@ -34,12 +36,16 @@ export interface ShellData {
     settings: ShellItem;
     /** The id of the destination that holds the current page. */
     current: string;
+    /** The id of the part of that destination that holds the current page, if it has parts. */
+    currentPart?: string;
     page: ShellPage;
     create: ShellItem[];
     account: { name: string; email: string };
     signOutHref: string;
     /** Finds records by name for the command menu. Without it the menu finds only pages and actions. */
     find?: { label: string; search: (query: string) => { id: string; label: string; href: string; note?: string }[] };
+    /** Pages and records visited lately, newest first, without the one that is open. The menu offers them first. */
+    recent?: { id: string; label: string; href: string; note?: string; icon?: LucideIcon }[];
     /** Other kinds of records that the menu finds, each under its own name. */
     alsoFinds?: NonNullable<ShellData['find']>[];
 }

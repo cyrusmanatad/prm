@@ -13,7 +13,7 @@ import {
 import { AccountMenu } from './account-menu';
 import { CommandMenu, type CommandGroup } from './command-menu';
 import { CreateMenu } from './create-menu';
-import { currentState, NavLink } from './nav-link';
+import { currentState, NavItem, NavLink } from './nav-link';
 import { PhoneNav } from './phone-nav';
 import type { LinkComponent, ShellData } from './types';
 import { WorkspaceSwitcher } from './workspace-switcher';
@@ -102,9 +102,26 @@ export function AppShell({ data, navigation, Link, onNavigate, children }: AppSh
     );
 }
 
-function commandGroups({ create, destinations, settings, workspaces, workspace }: ShellData): CommandGroup[] {
+function commandGroups({ create, destinations, settings, workspaces, workspace, recent }: ShellData): CommandGroup[] {
     return [
-        { label: 'Go to', commands: [...destinations, settings] },
+        { label: 'Recent', commands: recent ?? [], whileEmpty: true },
+        {
+            label: 'Go to',
+            commands: [
+                // A destination with lists offers the lists, each with its name: "Payments — Money".
+                ...destinations.flatMap((item) =>
+                    item.parts
+                        ? item.parts.map((part) => ({
+                              ...part,
+                              id: `${item.id}-${part.id}`,
+                              icon: item.icon,
+                              note: item.label,
+                          }))
+                        : [item],
+                ),
+                settings,
+            ],
+        },
         { label: 'Create', commands: create.map((action) => ({ ...action, id: `new-${action.id}` })) },
         {
             label: 'Switch workspace',
@@ -146,12 +163,7 @@ function SidebarFrame({ data, Link, onNavigate, openCommands, children }: FrameP
                 <ul className="flex flex-col gap-0.5">
                     {data.destinations.map((item) => (
                         <li key={item.id}>
-                            <NavLink
-                                item={item}
-                                Link={Link}
-                                stacked={!expanded}
-                                aria-current={currentState(data, item.id)}
-                            />
+                            <NavItem item={item} data={data} Link={Link} stacked={!expanded} />
                         </li>
                     ))}
                 </ul>
@@ -217,7 +229,7 @@ function RailFrame({ data, Link, onNavigate, openCommands, children }: FrameProp
                     <ul className="flex flex-col gap-1">
                         {data.destinations.map((item) => (
                             <li key={item.id}>
-                                <NavLink item={item} Link={Link} stacked aria-current={currentState(data, item.id)} />
+                                <NavItem item={item} data={data} Link={Link} stacked />
                             </li>
                         ))}
                     </ul>

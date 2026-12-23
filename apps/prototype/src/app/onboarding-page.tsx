@@ -1,18 +1,17 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { clock } from '../mock/workspaces';
 import { BackToList } from '../screens/leads/record';
 import { RequestList } from '../screens/onboarding/list';
 import { linkWorks, listRequests } from '../screens/onboarding/model';
 import { RequestRecord } from '../screens/onboarding/record';
-import { StartOnboarding } from '../screens/onboarding/start';
 import { REQUEST_PAGE } from '../screens/onboarding/types';
 import { wordsFor } from '../screens/shared/words';
 import { AreaFrame, AreaState } from './area-frame';
+import { openCreating } from './create-dialog';
 import { freshLinkOf, keepFreshLink, useForgetFreshLink } from './fresh-link';
 import { showMessage } from './messages';
 import { useAreaList, useAreas } from './use-areas';
-import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
 import { viewHref } from './view';
 
@@ -48,45 +47,16 @@ function ListPage() {
     );
 }
 
+/** An old link to the form: the list, with the dialog over it. The address becomes the list's. */
 function StartPage() {
-    const { workspace, experience, href, listHref } = usePlace();
-    const { lead: about }: { lead?: string } = useSearch({ strict: false });
-    const { onboarding } = useAreas();
-    const { records } = useDesk();
+    const { listHref } = usePlace();
+    const { lead }: { lead?: string } = useSearch({ strict: false });
     const navigate = useNavigate();
-    const words = wordsFor(experience === 'professional');
-    const lead = records.leads.find(({ id }) => id === about);
-    const recordHref = (id: string) => href(`onboarding/${id}`);
-    const back = lead
-        ? { text: `Back to ${lead.brand_name}`, href: href(`${words.page}/${lead.id}`) }
-        : { text: 'Cancel', href: listHref };
-    return (
-        <AreaFrame>
-            <AreaState heading="Start onboarding" many={words.many}>
-                <StartOnboarding
-                    leads={records.leads}
-                    chosen={lead?.id}
-                    workspace={workspace.name}
-                    words={words}
-                    back={back}
-                    requestHref={recordHref}
-                    onSave={onboarding!.create}
-                    onCreated={(id, name, emailed) => {
-                        keepFreshLink(id);
-                        showMessage(
-                            {
-                                kind: 'done',
-                                title: `Onboarding for ${name} is started.`,
-                                text: emailed ? 'The email is on its way to the mail server.' : 'Copy the link now.',
-                            },
-                            { stays: true },
-                        );
-                        void navigate({ href: recordHref(id), replace: true });
-                    }}
-                />
-            </AreaState>
-        </AreaFrame>
-    );
+    useEffect(() => {
+        void navigate({ href: listHref, replace: true });
+        openCreating(lead ? { kind: 'onboarding', lead } : { kind: 'onboarding' });
+    }, [lead, listHref, navigate]);
+    return null;
 }
 
 function RecordPage() {

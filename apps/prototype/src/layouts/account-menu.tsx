@@ -54,9 +54,12 @@ export function AccountMenu({
                 {!iconOnly && <span className="truncate">{account.name}</span>}
             </DropdownMenuTrigger>
             <DropdownMenuContent align={iconOnly ? 'end' : 'start'} onCloseAutoFocus={onCloseAutoFocus}>
-                <div className="px-3 py-2 text-sm">
-                    <p className="font-semibold">{account.name}</p>
-                    <p className="text-foreground-muted">{account.email}</p>
+                <div className="flex items-center gap-3 px-3 py-2 text-sm">
+                    <Initials name={account.name} className="size-9 text-sm" />
+                    <p className="min-w-0">
+                        <span className="block truncate font-semibold">{account.name}</span>
+                        <span className="block truncate text-foreground-muted">{account.email}</span>
+                    </p>
                 </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild onSelect={onLeave}>

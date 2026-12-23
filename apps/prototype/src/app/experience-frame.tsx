@@ -9,11 +9,14 @@ import { programmeName, findProgramme } from './programme-names';
 import { partSearch } from '../screens/programme/model';
 import { stageName } from '../screens/shared/events';
 import { clock, workspaces } from '../mock/workspaces';
+import { CreateDialogHost } from './create-dialog-host';
+import { creatingFor, openCreating } from './create-dialog';
 import { AppLink } from './app-link';
 import { aboutLead, areaSearch } from './area-search';
 import { MessageHost } from './message-host';
 import { arriveAt } from './messages';
-import { areasFor, createActions, phoneTabs, SETTINGS } from './navigation';
+import { recentVisits, rememberVisit } from './recent';
+import { areasFor, createActions, findArea, phoneTabs, SETTINGS } from './navigation';
 import { arriveInTrail } from './trail';
 import { useDesk } from './use-desk';
 import { useRecordName } from './use-areas';
@@ -39,7 +42,11 @@ export function ExperienceFrame() {
     const { history } = useRouter();
     const filters: Record<string, unknown> = useSearch({ strict: false });
     const navigate = useNavigate();
-    const go = (address: string) => history.push(address);
+    const go = (address: string) => {
+        const creating = creatingFor(address);
+        if (creating) openCreating(creating);
+        else history.push(address);
+    };
     /** Changes the view and leaves the filters of a list as they are. */
     const change = (next: ViewSearch) => {
         void navigate({
@@ -64,9 +71,11 @@ export function ExperienceFrame() {
     }, [view.accent]);
 
     const page = `/${experience}/${area.id}`;
-    // To edit a record is a page of its own, and the parts of a list are not.
+    // To edit a record is a page of its own, and the parts of a list are not. Lists in the navigation, as Payments of
+    // Money, are pages.
     const { part } = areaSearch(filters);
-    const path = `${page}/${record ?? ''}/${workspace.id}${record && part ? `/${part}` : ''}`;
+    const listPart = !record && place.part ? `/${place.part.id}` : '';
+    const path = `${page}/${record ?? ''}/${workspace.id}${record && part ? `/${part}` : ''}${listPart}`;
     const lastPath = useRef<string>(undefined);
     const lastRecord = useRef<string>(undefined);
     const { href: address, state: entry } = history.location;
@@ -85,6 +94,18 @@ export function ExperienceFrame() {
         lastRecord.current = record;
         arriveAt(path);
     }, [path, page, record, title, workspace.id, workspace.name]);
+    const { listLabel, part: areaPart, allowed } = place;
+    useEffect(() => {
+        if (record === 'new' || !allowed) return;
+        rememberVisit(workspace.id, {
+            key: path,
+            href: address,
+            label: title,
+            // Where it belongs, as the menu shows it beside the name.
+            note: record ? listLabel : areaPart ? area.label : undefined,
+            area: area.id,
+        });
+    }, [path, address, title, record, allowed, listLabel, areaPart, area.id, area.label, workspace.id]);
 
     const full = plan?.full ?? false;
     useEffect(() => setPlanFull(full), [full]);
@@ -108,19 +129,32 @@ export function ExperienceFrame() {
     const data: ShellData = {
         workspace: shellWorkspace(workspace),
         workspaces: workspaces.map(shellWorkspace),
-        destinations: areasFor(experience, view.role).map(({ id, label, icon }) => ({
+        destinations: areasFor(experience, view.role).map(({ id, label, icon, parts }) => ({
             id,
             label,
             icon,
             href: href(id),
+            parts: parts?.map((part) => ({
+                id: part.id,
+                label: part.label,
+                href: withPart(href(id), part.part),
+            })),
         })),
         tabs: phoneTabs(experience),
-        settings: { ...SETTINGS, href: href(SETTINGS.id) },
+        settings: { id: SETTINGS.id, label: SETTINGS.label, icon: SETTINGS.icon, href: href(SETTINGS.id) },
         current: area.id,
+        currentPart: place.part?.id,
+        recent: recentVisits(workspace.id, path).map((visit) => ({
+            id: `recent-${visit.key}`,
+            label: visit.label,
+            note: visit.note,
+            href: visit.href,
+            icon: findArea(experience, visit.area)?.icon,
+        })),
         page: record
             ? {
                   title,
-                  parent: { label: area.label, href: place.listHref },
+                  parent: { label: place.listLabel, href: place.listHref },
               }
             : { title },
         create: (place.canWrite ? createActions(experience, view.role) : []).map((action) => ({
@@ -159,6 +193,7 @@ export function ExperienceFrame() {
                 <AppShell data={data} navigation={view.nav} Link={ShellLink} onNavigate={go}>
                     <MessageHost />
                     <Outlet />
+                    {!brand && <CreateDialogHost />}
                 </AppShell>
             </div>
             <PrototypePanel
@@ -170,6 +205,9 @@ export function ExperienceFrame() {
         </div>
     );
 }
+
+const withPart = (address: string, part?: string) =>
+    part ? `${address}${address.includes('?') ? '&' : '?'}part=${part}` : address;
 
 /** The way from a record to its list goes back to the list as it was left. Every other link goes on. */
 function ShellLink(props: ComponentProps<typeof AppLink>) {

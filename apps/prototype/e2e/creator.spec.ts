@@ -83,7 +83,16 @@ for (const [name, address] of [
 }
 
 test('onboarding: from the request, through the client’s side, to acceptance', async ({ page }) => {
+    await open(page, '/partner/onboarding');
+    await link(page, 'Start onboarding').click();
+    const dialog = page.getByRole('dialog', { name: 'Start onboarding' });
+    await expect(page, 'the form opens over the list').toHaveURL('/partner/onboarding');
+    await button(page, 'Create the link').click();
+    await expect(dialog.getByText('Choose the lead this is for.')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(link(page, 'Start onboarding')).toBeFocused();
     await open(page, '/partner/onboarding/new?lead=fernhollow');
+    await expect(page, 'an old link opens the dialog over the list').toHaveURL('/partner/onboarding');
     await button(page, 'Create the link').click();
     await expect(heading(page, 'Fernhollow')).toBeFocused();
     await expect(page.getByRole('textbox', { name: 'The link' })).toHaveValue(/#token=/);
@@ -196,10 +205,10 @@ test('onboarding: a new file with the name of one that was sent can be removed',
     await expect(button(page, /^Remove /)).toHaveCount(0);
 });
 
-for (const [name, address, label] of [
-    ['client form', '/client/partner/o5', 'Contact person'],
-    ['invoice draft', '/partner/money/new', 'For'],
-    ['media kit', '/partner/media-kit', 'Title'],
+for (const [name, address, label, opener] of [
+    ['client form', '/client/partner/o5', 'Contact person', undefined],
+    ['invoice draft', '/partner/money', 'For', 'Draft an invoice'],
+    ['media kit', '/partner/media-kit', 'Title', undefined],
 ] as const) {
     test(`${name}: the browser asks before typed text is lost, and not without it`, async ({ page }) => {
         const asked: string[] = [];
@@ -208,9 +217,11 @@ for (const [name, address, label] of [
             void dialog.accept();
         });
         await open(page, address);
+        if (opener) await link(page, opener).click();
         await field(page, label).click();
         await page.reload();
         expect(asked).toEqual([]);
+        if (opener) await link(page, opener).click();
         await field(page, label).fill('Something new');
         await page.reload();
         expect(asked).toEqual(['beforeunload']);
@@ -253,7 +264,20 @@ test('onboarding: a failed save keeps the text, and a conflict keeps both', asyn
 
 test('money: from a draft to a recorded payment, and back', async ({ page }) => {
     await open(page, '/professional/money');
-    await link(page, 'Draft an invoice').click();
+    const opener = link(page, 'Draft an invoice');
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'Draft an invoice' });
+    await expect(page, 'the draft is written over the list').toHaveURL('/professional/money');
+    await field(page, 'For').fill('Kept');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await expect(field(page, 'For'), 'Escape keeps what was typed').toHaveValue('Kept');
+    await button(page, 'Cancel').click();
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await expect(field(page, 'For'), 'Cancel forgets it').toHaveValue('');
     await button(page, 'Save draft').click();
     await expect(field(page, 'For')).toBeFocused();
     await field(page, 'For').fill('Ostler & Vane Architects');
@@ -307,12 +331,29 @@ test('money: a full plan says so, and a reference that is used is named at its f
 
 test('money: a conflict on a draft shows the saved one and keeps what was typed', async ({ page }) => {
     await open(page, '/partner/money/inv-2?part=edit&save=conflict');
+    const dialog = page.getByRole('dialog', { name: 'Edit the draft' });
+    await expect(dialog, 'an old link opens the dialog over the draft').toBeVisible();
+    await expect(page).toHaveURL('/partner/money/inv-2?save=conflict');
     await field(page, 'For').fill('Lumenfold');
     await button(page, 'Save changes').click();
     await expect(alert(page, 'Someone else changed this draft first')).toBeVisible();
     await expect(field(page, 'For')).toHaveValue('Lumenfold');
     await button(page, 'Save changes').click();
+    await expect(dialog).toBeHidden();
     await expect(heading(page, 'Lumenfold')).toBeVisible();
+    await expect(said(page, 'Changes saved.')).toBeAttached();
+
+    const edit = button(page, 'Edit');
+    await edit.click();
+    await field(page, 'For').fill('Kept');
+    await page.keyboard.press('Escape');
+    await expect(edit).toBeFocused();
+    await edit.click();
+    await expect(field(page, 'For'), 'Escape keeps what was typed').toHaveValue('Kept');
+    await button(page, 'Cancel').click();
+    await expect(edit).toBeFocused();
+    await edit.click();
+    await expect(field(page, 'For'), 'Cancel forgets it').toHaveValue('Lumenfold');
 });
 
 test('media kit: write, publish, receive an enquiry, and unpublish', async ({ page }, { project }) => {

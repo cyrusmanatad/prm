@@ -1,5 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { Dialog, DialogContent } from '@weavdash/ui/dialog';
+import { useEffect, useState } from 'react';
 import { clock } from '../mock/workspaces';
 import { stamp } from '../mock/leads';
 import { BackToList } from '../screens/leads/record';
@@ -27,9 +28,9 @@ import { MONEY_PAGE, type Invoice, type Payment, type PaymentInput } from '../sc
 import { money, shortDay } from '../screens/shared/format';
 import { AreaFrame, AreaState } from './area-frame';
 import { areaSearch } from './area-search';
+import { openCreating } from './create-dialog';
 import { showMessage } from './messages';
 import { useAreaList, useAreas } from './use-areas';
-import { useDesk } from './use-desk';
 import { usePlace } from './use-place';
 
 const TODAY = stamp(clock).slice(0, 10);
@@ -41,10 +42,8 @@ export function MoneyPage() {
     if (record === 'new') return <NewInvoice />;
     if (!record) return <ListPage />;
     if (record.startsWith('pay-')) return <PaymentPage key={record} />;
-    return part === 'edit' ? <EditInvoice key={record} /> : <InvoicePage key={record} />;
+    return <InvoicePage key={record} editing={part === 'edit'} />;
 }
-
-const withPart = (address: string, part: string) => `${address}${address.includes('?') ? '&' : '?'}part=${part}`;
 
 /** Both stores, the currency that is used most, and the sheet to record a payment. */
 function useMoney() {
@@ -109,11 +108,11 @@ function usualCurrency({ invoices, payments }: { invoices: Invoice[]; payments: 
 function ListPage() {
     const { experience, canWrite, href: pageHref } = usePlace();
     const { books, setRecording, sheet, href } = useMoney();
-    const { filters, hrefWith, onChange, shown, onShow } = useAreaList(MONEY_PAGE);
+    const { filters, onChange, shown, onShow } = useAreaList(MONEY_PAGE);
     const part = filters.part === 'payments' ? 'payments' : 'invoices';
     return (
         <AreaFrame wide>
-            <AreaState heading="Money" many={part}>
+            <AreaState heading={part === 'payments' ? 'Payments' : 'Invoices'} many={part}>
                 <MoneyList
                     part={part}
                     invoices={listInvoices(books.invoices, part === 'invoices' ? filters.show : undefined, clock)}
@@ -123,8 +122,6 @@ function ListPage() {
                     canWrite={canWrite}
                     exports={experience === 'professional'}
                     hrefs={{
-                        invoices: hrefWith({ part: undefined, show: undefined }),
-                        payments: hrefWith({ part: 'payments', show: undefined }),
                         draft: pageHref('money/new'),
                         record: href,
                     }}
@@ -138,77 +135,33 @@ function ListPage() {
     );
 }
 
+/** An old link to the form: the list, with the dialog over it. The address becomes the list's. */
 function NewInvoice() {
-    const { workspace, view, href, listHref } = usePlace();
-    const { desk, books, navigate } = useMoney();
+    const { listHref } = usePlace();
     const { lead }: { lead?: string } = useSearch({ strict: false });
-    const { records } = useDesk();
-    const name = records.leads.find(({ id }) => id === lead)?.brand_name;
-    return (
-        <AreaFrame>
-            <AreaState heading="Draft an invoice" many="draft">
-                <InvoiceEditor
-                    draftKey={`${workspace.id}/${view.data}/${name ?? ''}`}
-                    currency={usualCurrency(books)}
-                    recipient={name}
-                    back={{ text: 'Cancel', href: listHref }}
-                    onSave={(_, input) => desk.createInvoice(input)}
-                    onSaved={(id) => {
-                        showMessage({ kind: 'done', title: 'The draft is saved.' }, { stays: true });
-                        void navigate({ href: href(`money/${id as string}`), replace: true });
-                    }}
-                />
-            </AreaState>
-        </AreaFrame>
-    );
+    const navigate = useNavigate();
+    useEffect(() => {
+        void navigate({ href: listHref, replace: true });
+        openCreating(lead ? { kind: 'invoice', lead } : { kind: 'invoice' });
+    }, [lead, listHref, navigate]);
+    return null;
 }
 
-const MISSING = { title: 'This draft is not here', back: 'Back to Money' };
+const MISSING = { title: 'This draft is not here', back: 'Back to Invoices' };
 
-function EditInvoice() {
-    const { record, listHref, canWrite, href, desk, books, navigate } = useMoney();
-    const invoice = books.invoices.find(({ id }) => id === record);
-    const editable = invoice && invoice.status === 'draft' && invoice.received_minor === '0' && canWrite;
-    return (
-        <AreaFrame>
-            <AreaState
-                heading="Edit the draft"
-                many="draft"
-                missing={
-                    !editable && {
-                        title: invoice ? 'This draft cannot be edited' : MISSING.title,
-                        text: invoice
-                            ? 'It is voided, or a payment is matched to it, or your access does not allow it.'
-                            : undefined,
-                        back: {
-                            text: invoice ? 'Open the draft' : MISSING.back,
-                            href: invoice ? href(invoice.id) : listHref,
-                        },
-                    }
-                }
-            >
-                {invoice && (
-                    <InvoiceEditor
-                        draftKey={invoice.id}
-                        invoice={invoice}
-                        currency={invoice.currency}
-                        back={{ text: 'Cancel', href: href(invoice.id) }}
-                        onSave={(version, input) => desk.updateInvoice(invoice.id, version, input)}
-                        onSaved={() => {
-                            showMessage({ kind: 'done', title: 'Changes saved.' }, { stays: true });
-                            void navigate({ href: href(invoice.id), replace: true });
-                        }}
-                    />
-                )}
-            </AreaState>
-        </AreaFrame>
-    );
-}
-
-function InvoicePage() {
-    const { record, listHref, canWrite, href, desk, books, setRecording, sheet } = useMoney();
+function InvoicePage({ editing: asked }: { editing: boolean }) {
+    const { record, listHref, canWrite, href, desk, books, setRecording, sheet, navigate } = useMoney();
     const [matching, setMatching] = useState(false);
     const invoice = books.invoices.find(({ id }) => id === record);
+    const editable = !!invoice && invoice.status === 'draft' && invoice.received_minor === '0' && canWrite;
+    const [editing, setEditing] = useState(asked);
+    // An old link to the edit page: the draft, with the dialog over it. The address becomes the draft's.
+    useEffect(() => {
+        if (!asked) return;
+        const address = new URL(window.location.href);
+        address.searchParams.delete('part');
+        void navigate({ href: address.pathname + address.search, replace: true });
+    }, [asked, navigate]);
     const unmatched = invoice ? paymentsFor(invoice, books.payments) : [];
     // Gap: a draft returns its matches without the id of the payment. Here they come from the list of payments.
     const matches = books.payments.flatMap((payment) =>
@@ -225,7 +178,7 @@ function InvoicePage() {
     );
     return (
         <AreaFrame>
-            <BackToList href={listHref} label="Money" />
+            <BackToList href={listHref} label="Invoices" />
             <AreaState
                 heading="Invoice draft"
                 many="draft"
@@ -238,7 +191,7 @@ function InvoicePage() {
                         unmatched={unmatched.length}
                         now={clock}
                         canWrite={canWrite}
-                        editHref={withPart(href(invoice.id), 'edit')}
+                        onEdit={() => setEditing(true)}
                         onRecord={() => setRecording({ invoice, currency: invoice.currency, today: TODAY })}
                         onMatch={() => setMatching(true)}
                         onUndo={({ payment, id }, reason) => desk.undoMatch(payment, id, reason)}
@@ -249,6 +202,25 @@ function InvoicePage() {
                             )
                         }
                     />
+                )}
+                {invoice && (
+                    <Dialog open={editing && editable} onOpenChange={setEditing}>
+                        {editing && editable && (
+                            <DialogContent aria-describedby={undefined} className="max-w-3xl">
+                                <InvoiceEditor
+                                    draftKey={invoice.id}
+                                    invoice={invoice}
+                                    currency={invoice.currency}
+                                    onSave={(version, input) => desk.updateInvoice(invoice.id, version, input)}
+                                    onSaved={() => {
+                                        setEditing(false);
+                                        showMessage({ kind: 'done', title: 'Changes saved.' });
+                                    }}
+                                    onClose={() => setEditing(false)}
+                                />
+                            </DialogContent>
+                        )}
+                    </Dialog>
                 )}
                 {invoice && (
                     <MatchDialog
@@ -279,12 +251,15 @@ function PaymentPage() {
         row && { text: `${money(row)}, received ${shortDay(dayOf(row.received_on))}`, href: href(row.id) };
     return (
         <AreaFrame>
-            <BackToList href={listHref} label="Money" />
+            <BackToList href={listHref} label="Payments" />
             <AreaState
                 heading="Payment"
                 many="payment"
                 missing={
-                    !payment && { title: 'This payment is not here', back: { text: MISSING.back, href: listHref } }
+                    !payment && {
+                        title: 'This payment is not here',
+                        back: { text: 'Back to Payments', href: listHref },
+                    }
                 }
             >
                 {payment && (

@@ -135,13 +135,29 @@ for (const nav of ['sidebar', 'rail']) {
         await expectNoViolations(page);
 
         if (project.name === 'desktop') {
-            for (const name of ['Contacts', 'Follow-ups', 'Onboarding', 'Brands', 'Media kit', 'Money', 'Settings']) {
-                await main(page).getByRole('link', { name }).click();
-                await expect(heading(page, name)).toBeVisible();
+            for (const [name, shows] of [
+                ['Contacts', 'Contacts'],
+                ['Follow-ups', 'Follow-ups'],
+                ['Onboarding', 'Onboarding'],
+                ['Brands', 'Brands'],
+                ['Media kit', 'Media kit'],
+                ['Money', 'Invoices'],
+                ['Payments', 'Payments'],
+            ] as const) {
+                // In the wide sidebar Money only folds its lists open; in the rail it leads to the first one.
+                if (name === 'Money' && nav === 'sidebar') {
+                    await main(page).getByRole('button', { name: 'Money' }).click();
+                    await main(page).getByRole('link', { name: 'Invoices' }).click();
+                } else await main(page).getByRole('link', { name, exact: true }).click();
+                await expect(heading(page, shows)).toBeVisible();
             }
+            await expect(main(page).getByRole('link', { name: 'Payments' })).toHaveAttribute('aria-current', 'page');
+            await expect(main(page).getByRole('link', { name: 'Invoices' })).not.toHaveAttribute('aria-current');
+            await main(page).getByRole('link', { name: 'Settings' }).click();
+            await expect(heading(page, 'Settings')).toBeVisible();
         }
         await page.goBack();
-        await expect(heading(page, project.name === 'desktop' ? 'Money' : 'Seven things need you')).toBeVisible();
+        await expect(heading(page, project.name === 'desktop' ? 'Payments' : 'Seven things need you')).toBeVisible();
     });
 
     test(`${nav}: the workspace switcher opens another workspace`, async ({ page }) => {
@@ -185,11 +201,19 @@ test('a menu that leads to the current page gives the focus back', async ({ page
     await page.getByRole('option', { name: 'Home' }).click();
     await expect(opener).toBeFocused();
 
-    await open(page, '/partner/leads/new');
+    await open(page, '/partner/settings');
     const create = page.getByRole('button', { name: 'New' });
     await create.click();
     await page.getByRole('menuitem', { name: 'Add a lead' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a lead' });
+    await expect(dialog, 'adding a lead stays on the page that is open').toBeVisible();
+    await expect(page).toHaveURL('/partner/settings');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(create).toBeFocused();
+
+    await open(page, '/partner/leads/new');
+    await expect(page.getByRole('dialog', { name: 'Add a lead' }), 'an old link opens the dialog').toBeVisible();
+    await expect(page).toHaveURL('/partner/leads');
 
     await open(page, '/partner/settings');
     const workspace = page.getByRole('button', { name: 'Workspace: Mara Linde Studio Partner' });
@@ -232,8 +256,8 @@ test('the command menu finds, runs and gives the focus back', async ({ page }) =
     await expect(page.getByRole('option')).toHaveText(['Onboarding', 'Start onboarding']);
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL('/partner/onboarding/new');
-    await expect(heading(page, 'Start onboarding')).toBeFocused();
+    await expect(page.getByRole('dialog', { name: 'Start onboarding' })).toBeVisible();
+    await expect(page, 'starting onboarding stays on the page that is open').not.toHaveURL(/onboarding/);
 });
 
 test('on a phone the sheet holds what the bar does not', async ({ page }, { project }) => {
@@ -246,22 +270,77 @@ test('on a phone the sheet holds what the bar does not', async ({ page }, { proj
     await expect(main(page).getByRole('link')).toHaveText(['Home', 'Leads', 'Contacts', 'Follow-ups']);
     await more.tap();
     const sheet = page.getByRole('dialog', { name: 'More' });
-    await expect(sheet.getByRole('link')).toHaveText([
-        'Onboarding',
-        'Brands',
-        'Media kit',
-        'Money',
-        'Settings',
-        'Sign out',
-    ]);
+    await expect(sheet.getByRole('link')).toHaveText(['Onboarding', 'Brands', 'Media kit', 'Settings', 'Sign out']);
+    await expect(sheet.getByRole('button', { name: 'Money' })).toHaveAttribute('aria-expanded', 'false');
     await expectNoViolations(page);
     await page.keyboard.press('Escape');
     await expect(more).toBeFocused();
     await more.tap();
-    await sheet.getByRole('link', { name: 'Money' }).tap();
+    await sheet.getByRole('button', { name: 'Money' }).tap();
+    await sheet.getByRole('link', { name: 'Invoices' }).tap();
     await expect(sheet).toBeHidden();
-    await expect(heading(page, 'Money')).toBeFocused();
+    await expect(heading(page, 'Invoices')).toBeFocused();
+    await more.tap();
+    await sheet.getByRole('link', { name: 'Payments' }).tap();
+    await expect(heading(page, 'Payments')).toBeFocused();
     await expectFits(page);
+});
+
+test('the row of Money folds its lists open and closed, and they open by themselves where they are shown', async ({
+    page,
+}, { project }) => {
+    // The phone has them in the sheet.
+    if (project.name === 'phone') return;
+    await open(page, '/partner/leads');
+    const payments = main(page).getByRole('link', { name: 'Payments' });
+    const fold = main(page).getByRole('button', { name: 'Money' });
+    await expect(payments).toHaveCount(0);
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await fold.click();
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await expect(page, 'the row leads nowhere itself').toHaveURL('/partner/leads');
+    await expect(fold).toBeFocused();
+    await payments.click();
+    await expect(heading(page, 'Payments')).toBeVisible();
+    await expect(payments).toHaveAttribute('aria-current', 'page');
+    await fold.click();
+    await expect(payments).toHaveCount(0);
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('#main').getByRole('link', { name: /^€/ }).first().click();
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Payments');
+    await main(page).getByRole('link', { name: 'Leads' }).click();
+    await expect(fold, 'closed outside Money').toHaveAttribute('aria-expanded', 'false');
+    await fold.press('Enter');
+    await main(page).getByRole('link', { name: 'Invoices' }).click();
+    await expect(heading(page, 'Invoices')).toBeVisible();
+    await expect(fold, 'open inside Money').toHaveAttribute('aria-expanded', 'true');
+    await expectNoViolations(page);
+});
+
+test('the command menu offers the pages visited lately first, and forgets them once something is typed', async ({
+    page,
+}, { project }) => {
+    // The same menu, reached the same way.
+    if (project.name === 'phone') return;
+    await open(page, '/partner/leads');
+    await page.locator('#main').getByRole('link', { name: 'Fernhollow' }).first().click();
+    await expect(heading(page, 'Fernhollow')).toBeVisible();
+    await main(page).getByRole('button', { name: 'Money' }).click();
+    await main(page).getByRole('link', { name: 'Payments' }).click();
+    await expect(heading(page, 'Payments')).toBeVisible();
+    await main(page).getByRole('link', { name: 'Contacts' }).click();
+    await page.keyboard.press('Control+k');
+    const recent = page.getByRole('group', { name: 'Recent' }).getByRole('option');
+    await expect(recent, 'newest first, without the page that is open').toHaveText([
+        'Payments — Money',
+        'Fernhollow — Leads',
+        'Leads',
+    ]);
+    await expect(page.getByRole('option', { selected: true })).toHaveText('Payments — Money');
+    await page.getByRole('combobox', { name: 'Go to or create' }).fill('fern');
+    await expect(page.getByRole('group', { name: 'Recent' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Esc: close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('finishing a reminder moves the focus on, and can be undone', async ({ page }) => {
