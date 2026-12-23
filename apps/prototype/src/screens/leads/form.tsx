@@ -418,7 +418,7 @@ export function AddLead({
                         aria-expanded={open}
                         aria-controls={details}
                         onClick={() => setOpen(!open)}
-                        className="-ml-4"
+                        className="-ml-4 justify-start text-left"
                     >
                         <ChevronDown aria-hidden="true" className={open ? 'rotate-180' : ''} />
                         Value, next action, contact and notes
