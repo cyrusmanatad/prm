@@ -6,6 +6,7 @@ use App\Enums\PipelineStage;
 use App\Services\Incentives;
 use App\Services\LeadRegistrations;
 use App\Services\Pipeline;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,7 @@ class PipelinePage
             'q' => ['nullable', 'string', 'max:160'], 'stage' => ['nullable', Rule::enum(PipelineStage::class)],
             'due' => ['nullable', 'boolean'], 'cursor' => ['nullable', 'uuid'], 'entry' => ['nullable', 'uuid'],
         ]);
-        $orgId = $request->session()->get('active_org_id');
+        $orgId = ActiveWorkspace::id($request);
         $payload = [...$pipeline->listing($orgId, $filters),
             'workspace' => ['id' => $orgId, 'name' => DB::table('organizations')->where('id', $orgId)->value('name')],
             'canWrite' => $pipeline->canWrite((int) $request->user()->id, $orgId),

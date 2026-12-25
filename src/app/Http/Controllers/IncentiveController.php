@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\PipelineStage;
 use App\Services\Incentives;
 use App\Services\LeadRegistrations;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -150,7 +151,7 @@ class IncentiveController extends Controller
 
     private function workspace(Request $request, string $experience): object
     {
-        $workspace = DB::table('organizations')->where('id', $request->session()->get('active_org_id'))
+        $workspace = DB::table('organizations')->where('id', ActiveWorkspace::id($request))
             ->first(['id', 'name', 'kind', 'experience']);
         abort_unless($workspace && ($experience === 'brand' ? $workspace->kind === 'brand'
             : $workspace->kind === 'creator' && $workspace->experience === 'partner'), 404);

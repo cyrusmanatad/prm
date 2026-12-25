@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\ApiPath;
 use App\Services\Audit;
 use App\Services\Crm;
 use App\Services\Pipeline;
 use App\Support\CsvDownload;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -17,12 +19,12 @@ class CrmController extends Controller
 
     public function index(Request $request, Crm $crm, Pipeline $pipeline): mixed
     {
-        if ($request->is('crm') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
+        if (ApiPath::is($request, 'crm') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
             return redirect('/partner/contacts'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
         }
 
         $filters = $request->validate([...$this->filterRules(), 'entry' => ['nullable', 'uuid']]);
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $entry = empty($filters['entry']) ? null : $pipeline->detail($org, $filters['entry']);
         $payload = ['contacts' => $crm->listing($org, 'contacts', $filters), 'reminders' => $crm->listing($org, 'reminders', $filters),
             'summary' => $crm->summary($org),
@@ -39,7 +41,7 @@ class CrmController extends Controller
     public function store(Request $request, Crm $crm, string $kind): mixed
     {
         $destination = $this->destination($request);
-        $id = $crm->save((int) $request->user()->id, $request->session()->get('active_org_id'), $kind, $this->details($request, $kind));
+        $id = $crm->save((int) $request->user()->id, ActiveWorkspace::id($request), $kind, $this->details($request, $kind));
 
         return $this->completed($request, ['id' => $id, 'message' => $this->recordLabel($kind).' created'], $destination, 201);
     }
@@ -47,7 +49,7 @@ class CrmController extends Controller
     public function update(Request $request, Crm $crm, string $kind, string $record): mixed
     {
         $destination = $this->destination($request);
-        $crm->save((int) $request->user()->id, $request->session()->get('active_org_id'), $kind, $this->details($request, $kind), $record, $this->version($request));
+        $crm->save((int) $request->user()->id, ActiveWorkspace::id($request), $kind, $this->details($request, $kind), $record, $this->version($request));
 
         return $this->completed($request, ['message' => $this->recordLabel($kind).' saved'], $destination);
     }
@@ -55,7 +57,7 @@ class CrmController extends Controller
     public function destroy(Request $request, Crm $crm, string $kind, string $record): mixed
     {
         $destination = $this->destination($request);
-        $crm->delete((int) $request->user()->id, $request->session()->get('active_org_id'), $kind, $record, $this->version($request));
+        $crm->delete((int) $request->user()->id, ActiveWorkspace::id($request), $kind, $record, $this->version($request));
 
         return $this->completed($request, ['message' => $this->recordLabel($kind).' deleted'], $destination);
     }
@@ -68,7 +70,7 @@ class CrmController extends Controller
             $d = $request->validate(['due_at' => ['required', 'date', 'after:now', 'regex:/T.*(?:Z|[+-]\d{2}:\d{2})$/']]);
             $due = Carbon::parse($d['due_at'])->utc()->toIso8601String();
         }
-        $crm->command((int) $request->user()->id, $request->session()->get('active_org_id'), $record, $this->version($request), $action, $due);
+        $crm->command((int) $request->user()->id, ActiveWorkspace::id($request), $record, $this->version($request), $action, $due);
 
         $message = match ($action) {
             'snooze' => 'Reminder snoozed until '.Carbon::parse((string) $due)->format('M j'),
@@ -84,7 +86,7 @@ class CrmController extends Controller
     {
         $destination = $this->destination($request, $entry);
         $contact = $request->validate(['contact_id' => ['required', 'uuid']])['contact_id'];
-        $crm->link((int) $request->user()->id, $request->session()->get('active_org_id'), $entry, $contact, $this->version($request), $request->isMethod('post'));
+        $crm->link((int) $request->user()->id, ActiveWorkspace::id($request), $entry, $contact, $this->version($request), $request->isMethod('post'));
 
         return $this->completed($request, ['message' => $request->isMethod('post') ? 'Contact linked' : 'Contact unlinked'], $destination);
     }
@@ -100,7 +102,7 @@ class CrmController extends Controller
             'link_entry' => ['required_if:action,link', 'nullable', 'uuid'],
             'entry_version' => ['required_if:action,link', 'nullable', 'integer', 'min:1', 'max:2147483646'],
         ]);
-        $count = $crm->bulk((int) $request->user()->id, $request->session()->get('active_org_id'), $data['action'], $data['items'],
+        $count = $crm->bulk((int) $request->user()->id, ActiveWorkspace::id($request), $data['action'], $data['items'],
             $data['link_entry'] ?? null, isset($data['entry_version']) ? (int) $data['entry_version'] : null);
         $noun = $count === 1 ? 'contact' : 'contacts';
 
@@ -111,7 +113,7 @@ class CrmController extends Controller
     public function export(Request $request, Crm $crm, Audit $audit, string $resource): mixed
     {
         $filters = $request->validate([...$this->filterRules(), 'ids' => ['sometimes', 'array', 'max:100'], 'ids.*' => ['uuid']]);
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         if ($resource === 'contacts') {
             $header = ['id', 'name', 'email', 'company', 'notes', 'linked_leads'];
             $rows = $crm->contactQuery($org, $filters, $filters['ids'] ?? null)->get()

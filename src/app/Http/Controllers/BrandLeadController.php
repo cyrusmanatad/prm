@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PipelineStage;
 use App\Services\LeadRegistrations;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -87,7 +88,7 @@ class BrandLeadController extends Controller
 
     private function brand(Request $request): ?object
     {
-        $workspace = DB::table('organizations')->where('id', $request->session()->get('active_org_id'))->first(['id', 'name', 'kind']);
+        $workspace = DB::table('organizations')->where('id', ActiveWorkspace::id($request))->first(['id', 'name', 'kind']);
 
         return $workspace?->kind === 'brand' ? $workspace : null;
     }

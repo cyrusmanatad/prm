@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Http\ApiPath;
 use Illuminate\Http\Request;
 
 /** A signed-in account's personal accent color. Presentation only; it never changes access or shared content. */
@@ -24,6 +25,6 @@ enum Appearance: string
     {
         $user = $request->user();
 
-        return $user && ! $request->is(...self::PUBLIC_PATHS) ? self::normalize($user->appearance) : self::Purple;
+        return $user && ! ApiPath::is($request, ...self::PUBLIC_PATHS) ? self::normalize($user->appearance) : self::Purple;
     }
 }

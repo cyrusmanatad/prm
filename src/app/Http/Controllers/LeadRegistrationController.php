@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PipelineStage;
+use App\Http\ApiPath;
 use App\Services\LeadRegistrations;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,13 +20,13 @@ class LeadRegistrationController extends Controller
 
     public function index(Request $request): JsonResponse|RedirectResponse|Response
     {
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $workspace = DB::table('organizations')->where('id', $org)->first(['id', 'name', 'kind', 'experience']);
         if ($workspace?->kind !== 'creator') {
             return redirect('/workspaces');
         }
         $browser = ! $request->expectsJson() || $request->header('X-Inertia');
-        if ($workspace->experience === 'professional' && ! $request->is('professional/*') && $browser) {
+        if ($workspace->experience === 'professional' && ! ApiPath::is($request, 'professional/*') && $browser) {
             return redirect('/professional/brand-sharing'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
         }
         $query = $request->validate(['lead' => ['nullable', 'uuid'], 'campaign' => ['nullable', 'uuid'], 'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
@@ -64,7 +66,7 @@ class LeadRegistrationController extends Controller
         $data = $request->validate(['version' => ['required', 'integer', 'min:1', 'max:2147483646'], ...$this->shared()]);
         // A request without a campaign field keeps the current source campaign; an empty value clears it.
         $campaign = $request->exists('campaign') ? ($data['campaign'] ?? null)
-            : DB::table('lead_registrations')->where('id', $registration)->where('creator_org_id', $request->session()->get('active_org_id'))->value('campaign_id');
+            : DB::table('lead_registrations')->where('id', $registration)->where('creator_org_id', ActiveWorkspace::id($request))->value('campaign_id');
         $this->leads->update($registration, (int) $data['version'], $data['display_name'], $data['summary'] ?? '', (bool) ($data['share_contact'] ?? false), $campaign);
 
         return $this->completed($request, ['message' => 'Shared details saved'], '/partner/brand-sharing');

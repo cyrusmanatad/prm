@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\ApiPath;
 use App\Http\Queries\PipelinePage;
 use App\Services\LeadRegistrations;
 use App\Services\NotificationOutbox;
 use App\Services\Pipeline;
 use App\Services\Workspaces;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -36,7 +38,7 @@ class PortalController extends Controller
         }
         $listing = $workspaces->listing((int) $request->user()->id);
         $preference = $request->session()->has('partnership_token') ? null : $request->session()->get('portal');
-        $selected = collect($listing)->first(fn ($row) => $row->id === $request->session()->get('active_org_id') && (! $preference || ($row->kind === ($preference === 'brand' ? 'brand' : 'creator') && ($preference === 'brand' || $row->experience === ($preference === 'professional' ? 'professional' : 'partner')))));
+        $selected = collect($listing)->first(fn ($row) => $row->id === ActiveWorkspace::id($request) && (! $preference || ($row->kind === ($preference === 'brand' ? 'brand' : 'creator') && ($preference === 'brand' || $row->experience === ($preference === 'professional' ? 'professional' : 'partner')))));
         if (! $selected) {
             $matching = collect($listing)->filter(fn ($row) => ! $preference || ($row->kind === ($preference === 'brand' ? 'brand' : 'creator') && ($preference === 'brand' || $row->experience === ($preference === 'professional' ? 'professional' : 'partner'))));
             $selected = $matching->count() === 1 ? $matching->first() : null;
@@ -74,16 +76,16 @@ class PortalController extends Controller
 
     public function index(Request $request, Pipeline $pipeline, LeadRegistrations $leads)
     {
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $workspace = DB::table('organizations')->where('id', $org)->first(['id', 'name', 'kind', 'experience']);
-        $portal = $request->is('brand') ? 'brand' : 'partner';
-        if ($workspace?->experience === 'professional' && ! $request->is('professional*') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
+        $portal = ApiPath::is($request, 'brand') ? 'brand' : 'partner';
+        if ($workspace?->experience === 'professional' && ! ApiPath::is($request, 'professional*') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
             return redirect('/professional/leads'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
         }
         if (! $workspace || $workspace->kind !== ($portal === 'brand' ? 'brand' : 'creator')) {
             return redirect('/workspaces');
         }
-        if ($request->is('partner') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
+        if (ApiPath::is($request, 'partner') && (! $request->expectsJson() || $request->header('X-Inertia'))) {
             return redirect('/partner/leads'.($request->getQueryString() ? '?'.$request->getQueryString() : ''));
         }
         // `paused` tells a participant only that the other party's workspace is suspended; the relationship itself is unchanged.
@@ -129,7 +131,7 @@ class PortalController extends Controller
         abort_unless($ok, 409, 'Invitation unavailable. Check your role and outstanding invitations.');
         $url = rtrim(config('app.url'), '/').'/partnerships/accept#'.$token;
         if (! empty($data['send_email'])) {
-            $outbox->invitation((int) $request->user()->id, $request->session()->get('active_org_id'), $id, $url);
+            $outbox->invitation((int) $request->user()->id, ActiveWorkspace::id($request), $id, $url);
         }
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {
             return response()->json(['id' => $id, 'url' => $url], 201);
@@ -154,13 +156,13 @@ class PortalController extends Controller
 
     public function revoke(Request $request, string $record)
     {
-        $ok = DB::selectOne('SELECT app_revoke_partner(?::uuid,?::uuid,?::boolean) AS allowed', [$record, (string) Str::uuid(), $request->is('partner-invitations/*') ? 'true' : 'false'])->allowed;
+        $ok = DB::selectOne('SELECT app_revoke_partner(?::uuid,?::uuid,?::boolean) AS allowed', [$record, (string) Str::uuid(), ApiPath::is($request, 'partner-invitations/*') ? 'true' : 'false'])->allowed;
         abort_unless($ok, 404);
 
         // Stays on the page the action was taken from; only sign-in lands on Home (D47).
-        $org = DB::table('organizations')->where('id', $request->session()->get('active_org_id'))->first(['kind', 'experience']);
+        $org = DB::table('organizations')->where('id', ActiveWorkspace::id($request))->first(['kind', 'experience']);
         $back = ! $org ? '/portal/enter' : ($org->kind === 'brand' ? '/brand' : ($org->experience === 'professional' ? '/professional' : '/partner/leads'));
 
-        return $this->completed($request, ['message' => $request->is('partner-invitations/*') ? 'Invitation revoked' : 'Partnership ended'], $back);
+        return $this->completed($request, ['message' => ApiPath::is($request, 'partner-invitations/*') ? 'Invitation revoked' : 'Partnership ended'], $back);
     }
 }

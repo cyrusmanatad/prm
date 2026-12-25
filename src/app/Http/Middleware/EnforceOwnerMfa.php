@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\ApiPath;
 use App\Services\Authenticator;
 use Closure;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class EnforceOwnerMfa
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if (! $user || ! $this->authenticator->enforced() || $request->is('logout', 'account/authenticator', 'account/authenticator/*', 'verify-email', 'verify-email/*', 'email/verification-notification')
+        if (! $user || ! $this->authenticator->enforced() || ApiPath::is($request, 'logout', 'account/authenticator', 'account/authenticator/*', 'verify-email', 'verify-email/*', 'email/verification-notification')
             || ! $this->authenticator->required((int) $user->id)) {
             return $next($request);
         }

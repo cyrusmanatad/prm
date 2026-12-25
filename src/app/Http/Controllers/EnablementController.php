@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\LeadRegistrations;
 use App\Services\PartnerSetup;
 use App\Services\PayoutVault;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -152,7 +153,7 @@ class EnablementController extends Controller
 
     public function download(Request $request, string $kind, string $file): mixed
     {
-        $workspace = DB::table('organizations')->where('id', $request->session()->get('active_org_id'))->first(['id']);
+        $workspace = DB::table('organizations')->where('id', ActiveWorkspace::id($request))->first(['id']);
         abort_unless($workspace, 404);
         [$bytes, $name] = $this->setup->download($kind, $file);
 
@@ -230,7 +231,7 @@ class EnablementController extends Controller
 
     private function workspace(Request $request, string $experience): object
     {
-        $workspace = DB::table('organizations')->where('id', $request->session()->get('active_org_id'))->first(['id', 'name', 'kind', 'experience']);
+        $workspace = DB::table('organizations')->where('id', ActiveWorkspace::id($request))->first(['id', 'name', 'kind', 'experience']);
         abort_unless($workspace && ($experience === 'brand' ? $workspace->kind === 'brand'
             : $workspace->kind === 'creator' && $workspace->experience === 'partner'), 404);
 

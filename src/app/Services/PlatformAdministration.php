@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\ApiPath;
 use App\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -36,7 +37,7 @@ class PlatformAdministration
                 return $callback($grant);
             });
         } catch (\Throwable $error) {
-            app(TenantContext::class)->run((int) $request->user()->id, null, fn () => DB::select('SELECT app_platform_denied(?)', [$request->path()]));
+            app(TenantContext::class)->run((int) $request->user()->id, null, fn () => DB::select('SELECT app_platform_denied(?)', [ApiPath::of($request)]));
             throw $error;
         }
     }

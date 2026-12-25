@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\BusinessSchedules;
 use App\Services\Pipeline;
+use App\Tenancy\ActiveWorkspace;
 use DateTimeZone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,7 @@ class AutomationController extends Controller
 {
     public function index(Request $request, BusinessSchedules $schedules, Pipeline $pipeline): JsonResponse|Response
     {
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $actor = (int) $request->user()->id;
         $payload = ['workspace' => ['id' => $org, 'name' => DB::table('organizations')->where('id', $org)->value('name')],
             'preferences' => $schedules->preferences($actor, $org), 'schedules' => DB::table('business_schedules AS s')->select('s.*')
@@ -40,7 +41,7 @@ class AutomationController extends Controller
         $data = $request->validate(['version' => ['required', 'integer', 'min:0', 'max:2147483646'],
             'timezone' => ['required', Rule::in(DateTimeZone::listIdentifiers())],
             'reminders' => ['required', 'boolean'], 'weekly_digest' => ['required', 'boolean'], 'follow_up_drafts' => ['required', 'boolean'], 'follow_up_reviews' => ['sometimes', 'boolean']]);
-        $schedules->savePreferences((int) $request->user()->id, $request->session()->get('active_org_id'), $data);
+        $schedules->savePreferences((int) $request->user()->id, ActiveWorkspace::id($request), $data);
 
         return $this->completed($request, ['message' => 'Automation preferences saved'], $this->automationReturn($request));
     }
@@ -53,7 +54,7 @@ class AutomationController extends Controller
             'weekday' => ['required_if:kind,weekly_digest', 'nullable', 'integer', 'between:1,7', 'prohibited_unless:kind,weekly_digest'],
             'local_time' => ['required_if:kind,weekly_digest', 'nullable', 'date_format:H:i', 'prohibited_unless:kind,weekly_digest'],
             'due_at' => ['required_unless:kind,weekly_digest', 'nullable', 'date_format:Y-m-d\TH:i:sP', 'after:now', 'prohibited_if:kind,weekly_digest']]);
-        $id = $schedules->save((int) $request->user()->id, $request->session()->get('active_org_id'), $data, $schedule);
+        $id = $schedules->save((int) $request->user()->id, ActiveWorkspace::id($request), $data, $schedule);
 
         return $this->completed($request, ['id' => $id, 'message' => $data['kind'] === 'follow_up_draft' ? 'Schedule saved; a private draft will be prepared when due' : 'Schedule saved; email will be queued when due'], $this->automationReturn($request), $schedule ? 200 : 201);
     }
@@ -61,7 +62,7 @@ class AutomationController extends Controller
     public function revoke(Request $request, BusinessSchedules $schedules, string $schedule): JsonResponse|RedirectResponse
     {
         $version = $request->validate(['version' => ['required', 'integer', 'min:1', 'max:2147483646']])['version'];
-        $schedules->revoke((int) $request->user()->id, $request->session()->get('active_org_id'), $schedule, $version);
+        $schedules->revoke((int) $request->user()->id, ActiveWorkspace::id($request), $schedule, $version);
 
         return $this->completed($request, ['message' => 'Schedule consent withdrawn'], $this->automationReturn($request));
     }

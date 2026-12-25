@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\InvoiceDrafts;
 use App\Services\ManualPayments;
+use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -12,7 +13,7 @@ class ManualPaymentController extends Controller
 {
     public function index(Request $request, InvoiceDrafts $drafts, ManualPayments $payments): mixed
     {
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $drafts->authorize((int) $request->user()->id, $org);
         $filters = $request->validate(['cursor' => ['nullable', 'uuid'], 'draft_cursor' => ['nullable', 'uuid'], 'status' => ['nullable', 'in:'.implode(',', ManualPayments::STATUSES)]]);
         $status = $filters['status'] ?? 'all';
@@ -26,7 +27,7 @@ class ManualPaymentController extends Controller
 
     public function mutate(Request $request, InvoiceDrafts $drafts, ManualPayments $payments, ?string $payment = null, string $action = 'record'): mixed
     {
-        $org = $request->session()->get('active_org_id');
+        $org = ActiveWorkspace::id($request);
         $drafts->authorize((int) $request->user()->id, $org);
         $key = validator(['key' => $request->header('Idempotency-Key') ?? $request->input('command_id')], ['key' => ['required', 'uuid']])->validate()['key'];
         $money = ['required', 'string', 'regex:/^(0|[1-9][0-9]{0,18})$/D'];
