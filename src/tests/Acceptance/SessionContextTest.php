@@ -148,6 +148,23 @@ class SessionContextTest extends AcceptanceCase
         $this->assertNull($user->refresh()->registration_workspace_id);
     }
 
+    /** The first workspace makes its creator an owner, and owners need an authenticator before they see one. */
+    public function test_a_first_entry_opens_and_credits_nothing_before_the_authenticator(): void
+    {
+        config(['security.owner_mfa' => true]);
+        $user = $this->registered();
+        $id = $user->registration_workspace_id;
+        $other = app(Workspaces::class)->create(User::factory()->create()->id, 'Invited');
+        $this->control->table('memberships')->insert(['org_id' => $other, 'user_id' => $user->id, 'role' => 'member']);
+        $marker = ['user' => $user->id, 'at' => time()];
+        $this->actingAs($user)->withSession([WorkspaceContext::SIGN_IN => $marker]);
+
+        $this->enter($other)->assertOk()->assertExactJson(['workspace' => null, 'next' => 'authenticator_setup'])->assertHeaderMissing(ActiveWorkspace::HEADER);
+        $this->assertSame('owner', $this->control->table('memberships')->where('org_id', $id)->where('user_id', $user->id)->value('role'));
+        $this->assertSame([], $this->credited($id, $other));
+        $this->assertSame($marker, session(WorkspaceContext::SIGN_IN));
+    }
+
     public function test_two_first_entries_at_once_create_one_workspace(): void
     {
         $user = $this->registered();

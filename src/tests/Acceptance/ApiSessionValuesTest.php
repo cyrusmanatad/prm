@@ -6,6 +6,8 @@ use App\Http\ApiRoutes;
 use App\Models\User;
 use App\Services\Workspaces;
 use App\Tenancy\ActiveWorkspace;
+use Illuminate\Support\Str;
+use Tests\Support\BrandFixture;
 
 /** One-time values made on a Vue page stay there, whichever workspace or surface is used in between. */
 class ApiSessionValuesTest extends AcceptanceCase
@@ -39,6 +41,21 @@ class ApiSessionValuesTest extends AcceptanceCase
         }
         $this->assertIsString($this->getJson('/partner/media-kit')->assertOk()->json('issuedLink'));
         $this->assertNull($this->getJson('/partner/media-kit')->assertOk()->json('issuedLink'));
+    }
+
+    public function test_a_partner_invitation_link_never_leaves_through_the_api(): void
+    {
+        $this->app->instance(ApiRoutes::class, new ApiRoutes(null));
+        $brands = array_map(fn () => BrandFixture::create($this->user->id, 'Brand '.Str::random(5), $this->control), [1, 2]);
+        $secret = 'https://example.test/synthetic-invitation';
+        $this->withSession(['active_org_id' => $brands[0], 'partner_invite_url' => encrypt($secret)]);
+
+        foreach ($brands as $brand) {
+            $answer = $this->getJson('/api/app/brand', [ActiveWorkspace::HEADER => $brand])->assertOk();
+            $this->assertStringNotContainsString('synthetic-invitation', $answer->getContent());
+        }
+        $this->get('/brand')->assertOk()->assertSee('synthetic-invitation');
+        $this->get('/brand')->assertOk()->assertDontSee('synthetic-invitation');
     }
 
     public function test_api_requests_do_not_use_up_a_value_waiting_for_a_vue_page(): void

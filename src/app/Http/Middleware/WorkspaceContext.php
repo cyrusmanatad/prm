@@ -78,8 +78,9 @@ class WorkspaceContext
                 $response = $next($request);
                 abort_if($response instanceof StreamedResponse, 500);
                 // Laravel turns an error of the action into a response here, inside the transaction. Without this, what
-                // the action wrote before it failed would be saved. Sign-ins are credited by the enter step instead.
-                throw_if(($response->exception ?? null) !== null, new RefusedResponse($response));
+                // the action wrote before it failed would be saved. A redirect counts too, because ApiSurface answers it
+                // with an error. Sign-ins are credited by the enter step instead.
+                throw_if(($response->exception ?? null) !== null || $response->getStatusCode() >= 300, new RefusedResponse($response));
 
                 return $response;
             }

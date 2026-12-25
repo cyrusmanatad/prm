@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\ApiRoutes;
 use App\Http\ErrorCode;
+use App\Tenancy\ActiveWorkspace;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -67,8 +68,10 @@ class ApiSurface
         foreach ($original->headers->getCookies() as $cookie) {
             $response->headers->setCookie($cookie);
         }
-        if ($original->headers->has('Retry-After')) {
-            $response->headers->set('Retry-After', $original->headers->get('Retry-After'));
+        foreach (['Retry-After', ActiveWorkspace::HEADER] as $name) {
+            if ($original->headers->has($name)) {
+                $response->headers->set($name, $original->headers->get($name));
+            }
         }
 
         return $response;

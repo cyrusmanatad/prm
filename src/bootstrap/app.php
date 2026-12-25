@@ -10,7 +10,7 @@ use App\Http\Middleware\EnforceOwnerMfa;
 use App\Http\Middleware\EnforcePrivacyClosure;
 use App\Http\Middleware\EnsureVerified;
 use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\KeepWebFlash;
+use App\Http\Middleware\KeepWebSession;
 use App\Http\Middleware\RefuseApiPrefixVariants;
 use App\Http\Middleware\RequestTelemetry;
 use App\Http\Middleware\UploadRestrictions;
@@ -53,7 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Derived from the web group, so a check added there also protects the API surface.
         $middleware->group('app-api', array_merge(...array_map(fn (string $name) => match ($name) {
             HandleInertiaRequests::class, ShareErrorsFromSession::class => [],
-            StartSession::class => [$name, KeepWebFlash::class],
+            StartSession::class => [$name, KeepWebSession::class],
             default => [$name],
         }, $middleware->getMiddlewareGroups()['web'])));
         $middleware->alias(['verified' => EnsureVerified::class]);

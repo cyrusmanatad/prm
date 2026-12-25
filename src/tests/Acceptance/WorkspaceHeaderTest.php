@@ -198,6 +198,8 @@ class WorkspaceHeaderTest extends AcceptanceCase
         return [
             'refusal' => [fn () => abort(409, 'Refused after writing.'), 409, 'conflict'],
             'validation' => [fn () => throw ValidationException::withMessages(['x' => 'Refused after writing.']), 422, 'validation_failed'],
+            'returned error' => [fn () => response()->json(['message' => 'Refused after writing.'], 409), 409, 'conflict'],
+            'redirect' => [fn () => redirect('/workspaces'), 409, 'conflict'],
             'crash' => [fn () => throw new RuntimeException('Synthetic failure.'), 500, 'server_error'],
         ];
     }
@@ -205,14 +207,33 @@ class WorkspaceHeaderTest extends AcceptanceCase
     #[DataProvider('refusals')]
     public function test_a_request_that_writes_and_then_fails_saves_nothing(callable $refuse, int $status, string $code): void
     {
-        $this->probeRoute('POST', '/probe-partial', function (Request $request) use ($refuse): void {
+        $this->probeRoute('POST', '/probe-partial', function (Request $request) use ($refuse) {
             app(Pipeline::class)->create($this->user->id, ActiveWorkspace::id($request), ['brand_name' => 'Half saved', 'currency' => 'PHP', 'value_minor' => '1']);
-            $refuse();
+
+            return $refuse();
         });
 
         $this->assertCode($this->postJson('/api/app/probe-partial', [], [ActiveWorkspace::HEADER => $this->b]), $status, $code)->assertHeader(ActiveWorkspace::HEADER, $this->b);
         $this->assertSame(0, $this->control->table('pipeline_entries')->whereIn('org_id', [$this->a, $this->b])->where('brand_name', 'Half saved')->count());
         $this->in($this->b)->assertOk();
+    }
+
+    /** The one route that changes the workspace of open Vue tabs. */
+    public function test_selecting_for_a_vue_page_checks_the_membership_before_anything_is_locked(): void
+    {
+        $foreign = app(Workspaces::class)->create(User::factory()->create()->id, 'Foreign');
+        $before = session('active_org_id');
+        DB::enableQueryLog();
+        $this->assertCode($this->postJson('/api/app/workspace/select', ['org_id' => $foreign]), 403, 'membership_revoked');
+        $about = array_filter(DB::getQueryLog(), fn (array $query) => in_array($foreign, $query['bindings'], true));
+        DB::disableQueryLog();
+        $this->assertCount(1, $about, 'Only the membership read may name the foreign workspace.');
+
+        $this->suspend($this->b);
+        $this->assertCode($this->postJson('/api/app/workspace/select', ['org_id' => $this->b]), 403, 'workspace_suspended');
+        $this->assertSame($before, session('active_org_id'));
+        $this->postJson('/api/app/workspace/select', ['org_id' => $this->a])->assertOk();
+        $this->assertSame($this->a, session('active_org_id'));
     }
 
     /** Reading through the API must not decide which workspace a sign-in is credited to. */

@@ -6,7 +6,7 @@ use App\Http\ApiPath;
 use App\Http\ApiRoutes;
 use App\Http\Middleware\ApiSurface;
 use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\KeepWebFlash;
+use App\Http\Middleware\KeepWebSession;
 use App\Models\User;
 use App\Services\Workspaces;
 use Illuminate\Contracts\Http\Kernel;
@@ -60,8 +60,8 @@ class ApiRouteSweepTest extends AcceptanceCase
         $this->assertSame($web, array_diff_key($api, array_flip(self::API_ONLY)));
 
         $groups = $this->app->make(Kernel::class)->getMiddlewareGroups();
-        $this->assertSame(array_values(array_diff($groups['web'], [HandleInertiaRequests::class, ShareErrorsFromSession::class])), array_values(array_diff($groups['app-api'], [KeepWebFlash::class])));
-        $this->assertSame(KeepWebFlash::class, $groups['app-api'][array_search(StartSession::class, $groups['app-api'], true) + 1]);
+        $this->assertSame(array_values(array_diff($groups['web'], [HandleInertiaRequests::class, ShareErrorsFromSession::class])), array_values(array_diff($groups['app-api'], [KeepWebSession::class])));
+        $this->assertSame(KeepWebSession::class, $groups['app-api'][array_search(StartSession::class, $groups['app-api'], true) + 1]);
     }
 
     public function test_open_routes_that_change_something_keep_their_limits(): void

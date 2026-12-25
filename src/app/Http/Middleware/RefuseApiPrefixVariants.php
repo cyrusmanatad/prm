@@ -22,7 +22,8 @@ class RefuseApiPrefixVariants
             return $next($request);
         }
         $prefix = '/'.ApiPath::PREFIX;
-        if ($raw !== $prefix && ! str_starts_with($raw, $prefix.'/')) {
+        // `/index.php/api/app` arrives here without its first part, which is then the base address.
+        if ($request->getBaseUrl() !== '' || ($raw !== $prefix && ! str_starts_with($raw, $prefix.'/'))) {
             return ApiSurface::notFound();
         }
         $rest = substr($raw, strlen($prefix));

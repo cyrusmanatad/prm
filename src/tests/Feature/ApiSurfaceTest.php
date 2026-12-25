@@ -27,10 +27,25 @@ class ApiSurfaceTest extends TestCase
         return array_combine($paths, array_map(fn (string $path) => [$path], $paths));
     }
 
+    public function test_other_origins_are_not_let_in(): void
+    {
+        $origin = ['Origin' => 'https://other.example', 'Access-Control-Request-Method' => 'POST'];
+        $this->getJson('/api/app/session/context', $origin)->assertHeaderMissing('Access-Control-Allow-Origin');
+        $this->json('OPTIONS', '/api/app/login', [], $origin)->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
     #[DataProvider('variants')]
     public function test_only_the_literal_prefix_is_accepted(string $path): void
     {
         $this->assertRefused($this->send('GET', $path));
+    }
+
+    public function test_the_prefix_behind_the_front_controller_is_refused(): void
+    {
+        $request = Request::create('http://localhost', server: ['SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => '/index.php']);
+        $request->server->set('REQUEST_URI', '/index.php/api/app/pipeline');
+        $this->assertSame('/api/app/pipeline', $request->getPathInfo());
+        $this->assertRefused(TestResponse::fromBaseResponse($this->app->make(Kernel::class)->handle($request), $request));
     }
 
     public function test_an_unknown_address_and_a_wrong_method_are_not_found(): void

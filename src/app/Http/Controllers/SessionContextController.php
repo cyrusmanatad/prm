@@ -38,7 +38,7 @@ class SessionContextController extends Controller
             }
         }
 
-        return $this->named($workspace, [
+        return $this->answer($workspace, [
             'user' => ['id' => $id, 'name' => $user->name, 'email' => $user->email, 'emailVerified' => $user->hasVerifiedEmail(), 'appearance' => Appearance::for($request)->value],
             'next' => $this->steps->next($request)->value,
             'workspace' => $workspace,
@@ -56,6 +56,11 @@ class SessionContextController extends Controller
     {
         $named = $request->validate(['workspace_id' => ['sometimes', 'nullable', 'uuid']])['workspace_id'] ?? null;
         $created = $this->workspaces->createRegistered($request->user());
+        // Owning the new workspace can make the authenticator necessary. Nothing is opened or credited before that step.
+        $step = $this->steps->next($request);
+        if ($step->blocksWorkspaces()) {
+            return $this->answer(null, ['workspace' => null, 'next' => $step->value]);
+        }
         $listing = $this->workspaces->listing((int) $request->user()->id);
         $id = $named ?? $created ?? (count($listing) === 1 ? $listing[0]->id : null);
         $workspace = null;
@@ -65,7 +70,7 @@ class SessionContextController extends Controller
             $request->session()->forget(WorkspaceContext::SIGN_IN);
         }
 
-        return $this->named($workspace, ['workspace' => $workspace, 'next' => $this->steps->next($request)->value]);
+        return $this->answer($workspace, ['workspace' => $workspace, 'next' => $this->steps->next($request)->value]);
     }
 
     /** @return array{id: string, name: string, kind: string, experience: string, role: string, plan: array|null} */
@@ -87,7 +92,7 @@ class SessionContextController extends Controller
         });
     }
 
-    private function named(?array $workspace, array $answer): JsonResponse
+    private function answer(?array $workspace, array $answer): JsonResponse
     {
         return response()->json($answer)->withHeaders($workspace ? [ActiveWorkspace::HEADER => $workspace['id']] : []);
     }
