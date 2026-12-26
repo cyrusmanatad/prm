@@ -14,6 +14,12 @@ use Illuminate\Support\Str;
 /** All methods require the route's locked, transaction-local workspace context. */
 class Pipeline
 {
+    /** The latest entry of the activity log, which also records edits and stage changes. */
+    private const LAST_ACTIVITY = 'coalesce((SELECT max(a.occurred_at) FROM pipeline_activities a WHERE a.org_id = pipeline_entries.org_id AND a.pipeline_entry_id = pipeline_entries.id), pipeline_entries.created_at)';
+
+    /** Order of the lead list: the direction used unless another is asked for, by sort. */
+    public const SORTS = ['activity' => 'desc', 'added' => 'desc', 'next_action' => 'asc', 'brand' => 'asc'];
+
     public function __construct(private Audit $audit) {}
 
     public function canWrite(int $actorId, string $orgId): bool
@@ -31,6 +37,17 @@ class Pipeline
 
     public function listing(string $orgId, array $filters): array
     {
+        $sort = $filters['sort'] ?? 'added';
+        $direction = $filters['direction'] ?? self::SORTS[$sort];
+        // Every value below is one of these literals; nothing of the request becomes SQL.
+        [$value, $type] = match ($sort) {
+            'activity' => [self::LAST_ACTIVITY, 'timestamptz'],
+            'added' => ['created_at', 'timestamptz'],
+            // Leads without a date come last in both directions.
+            'next_action' => ["coalesce(next_action_due, '".($direction === 'asc' ? 'infinity' : '-infinity')."'::timestamptz)", 'timestamptz'],
+            'brand' => ['lower(brand_name)', 'text'],
+        };
+        [$order, $after] = $direction === 'asc' ? ['ASC', '>'] : ['DESC', '<'];
         $query = $this->entries($orgId);
         if (isset($filters['q']) && $filters['q'] !== '') {
             // Literal substring search; user '%'/'_' are not SQL wildcards.
@@ -50,16 +67,21 @@ class Pipeline
             ->where('stage', '!=', PipelineStage::Lost->value)->groupBy('currency')->orderBy('currency')->get()->all();
         if (! empty($filters['cursor'])) {
             // ID lookup is scoped before its ordering values are used.
-            $cursor = (clone $query)->where('id', $filters['cursor'])->first(['id', 'created_at']);
+            $cursor = (clone $query)->where('id', $filters['cursor'])->selectRaw("id, $value AS value")->first();
             abort_unless($cursor, 404);
-            $query->whereRaw('(created_at, id) < (?::timestamptz, ?::uuid)', [$cursor->created_at, $cursor->id]);
+            $query->whereRaw("($value, id) $after (?::$type, ?::uuid)", [$cursor->value, $cursor->id]);
         }
-        $rows = $query->orderByDesc('created_at')->orderByDesc('id')->limit(26)->get();
+        $rows = $this->withLastActivity($query)->orderByRaw("$value $order, id $order")->limit(26)->get();
         $more = $rows->count() > 25;
         $entries = $rows->take(25)->map(fn ($row) => $this->project($row))->values()->all();
 
         return ['entries' => $entries, 'nextCursor' => $more ? end($entries)['id'] : null,
             'counts' => $counts, 'stageCounts' => $stageCounts, 'totals' => $totals];
+    }
+
+    private function withLastActivity(Builder $query): Builder
+    {
+        return $query->select('pipeline_entries.*')->selectRaw(self::LAST_ACTIVITY.' AS last_activity_at');
     }
 
     /** Leads per stage, in the order of the stages. */
@@ -72,7 +94,7 @@ class Pipeline
 
     public function detail(string $orgId, string $id): array
     {
-        $entry = $this->entries($orgId)->where('id', $id)->first();
+        $entry = $this->withLastActivity($this->entries($orgId))->where('id', $id)->first();
         abort_unless($entry, 404);
         $activities = DB::table('pipeline_activities')->where('org_id', $orgId)->where('pipeline_entry_id', $id)
             ->orderByDesc('occurred_at')->orderByDesc('id')->limit(50)->get(['id', 'kind', 'body', 'occurred_at'])
@@ -103,7 +125,8 @@ class Pipeline
         return ['id' => $row->id, 'brand_name' => $row->brand_name, 'contact_name' => $row->contact_name,
             'contact_email' => $row->contact_email, 'stage' => $row->stage, 'value_minor' => (string) $row->value_minor,
             'currency' => $row->currency, 'version' => $row->version,
-            'next_action_due' => $row->next_action_due ? Carbon::parse($row->next_action_due)->toIso8601String() : null];
+            'next_action_due' => $row->next_action_due ? Carbon::parse($row->next_action_due)->toIso8601String() : null,
+            'last_activity_at' => Carbon::parse($row->last_activity_at)->toIso8601String()];
     }
 
     public function create(int $actorId, string $orgId, array $data): string

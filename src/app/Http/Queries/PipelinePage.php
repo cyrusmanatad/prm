@@ -3,6 +3,7 @@
 namespace App\Http\Queries;
 
 use App\Enums\PipelineStage;
+use App\Http\ApiPath;
 use App\Services\Incentives;
 use App\Services\LeadRegistrations;
 use App\Services\Pipeline;
@@ -20,6 +21,11 @@ class PipelinePage
             'q' => ['nullable', 'string', 'max:160'], 'stage' => ['nullable', Rule::enum(PipelineStage::class)],
             'due' => ['nullable', 'boolean'], 'cursor' => ['nullable', 'uuid'], 'entry' => ['nullable', 'uuid'],
         ]);
+        // The React list chooses its order, most recently active first by default. The Vue list keeps its own.
+        if (ApiPath::matched($request)) {
+            $order = $request->validate(['sort' => ['nullable', Rule::in(array_keys(Pipeline::SORTS))], 'direction' => ['nullable', Rule::in(['asc', 'desc'])]]);
+            $filters = [...$filters, 'sort' => $order['sort'] ?? 'activity', 'direction' => $order['direction'] ?? null];
+        }
         $orgId = ActiveWorkspace::id($request);
         $payload = [...$pipeline->listing($orgId, $filters),
             'workspace' => ['id' => $orgId, 'name' => DB::table('organizations')->where('id', $orgId)->value('name')],
