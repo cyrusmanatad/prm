@@ -1,4 +1,4 @@
-**Frontend rebuild task 5.1 (2026-12-26):** [backend for the first React screens: `/api/app`, workspace header, suites, running-server check, negative controls and review findings](revamp/task-5-1-evidence.md). All local gates pass except the dependency audit; not deployed.
+**Frontend rebuild task 5.1 (2026-12-26):** [backend for the first React screens: `/api/app`, workspace header, suites, running-server check, negative controls and review findings](revamp/task-5-1-evidence.md). All local gates pass; not deployed.
 
 **Frontend rebuild baseline (2026-12-15):** [suite results, known failures and runtime checks at `pre-frontend-revamp`](revamp/baseline-evidence.md). Disposable local stack.
 
