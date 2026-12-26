@@ -14,7 +14,8 @@ weavdash/
 │   ├── ui/                  Tokens, fonts, logo, shadcn components
 │   ├── eslint-config/
 │   └── typescript-config/
-├── contracts/fixtures/      Recorded synthetic API responses
+├── contracts/               Recorded synthetic API responses (fixtures/), their manifest and,
+│                            until task 5.4 moves them to apps/prm, the client schemas
 ├── e2e/                     Playwright journeys for apps/prm
 ├── deploy/                  Nginx and Dockerfiles for the two frontends
 ├── src/                     Laravel + frozen Vue (renamed backend/ after cutover)

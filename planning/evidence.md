@@ -1,3 +1,5 @@
+**Frontend rebuild task 5.2 (2026-12-26):** [recorded contracts of the 12 open endpoints, checked against the backend and the client schemas](revamp/task-5-2-evidence.md). Local only; the hosted CI job has not run.
+
 **Frontend rebuild task 5.1 (2026-12-26):** [backend for the first React screens: `/api/app`, workspace header, suites, running-server check, negative controls and review findings](revamp/task-5-1-evidence.md). All local gates pass except the dependency audit; not deployed.
 
 **Frontend rebuild baseline (2026-12-15):** [suite results, known failures and runtime checks at `pre-frontend-revamp`](revamp/baseline-evidence.md). Disposable local stack.
