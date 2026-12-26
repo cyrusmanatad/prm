@@ -99,7 +99,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [desktop, mobile, webkit-desktop, webkit-mobile]
+        # WebKit runs on main, by hand, and for pull requests that change the Vue screens. If that is unknown, it runs.
+        part: >-
+          ${{ fromJSON(needs.changes.outputs.webkit == 'false'
+          && '["suites", "desktop-1", "desktop-2", "mobile-1", "mobile-2"]'
+          || '["suites", "desktop-1", "desktop-2", "mobile-1", "mobile-2", "webkit-desktop-1", "webkit-desktop-2", "webkit-mobile-1", "webkit-mobile-2"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -110,18 +114,21 @@ jobs:
         with:
           node-version: '24'
       - name: Provision browser system dependencies
+        if: ${{ matrix.part != 'suites' }}
         working-directory: src
+        env:
+          ENGINE: ${{ startsWith(matrix.part, 'webkit') && 'webkit' || 'chromium' }}
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright install --with-deps chromium webkit
+          npx playwright install --with-deps "$ENGINE"
       - name: Validate fresh source, credentials, dependencies, and services
-        run: python3 src/scripts/check-clean-setup.py --project weavdash-m1-clean-ci-${{ matrix.browser }} --port 8001 --browser-project ${{ matrix.browser }}
+        run: python3 src/scripts/check-clean-setup.py --project weavdash-m1-clean-ci-${{ matrix.part }} --port 8001 --part ${{ matrix.part }}
       - name: Retain clean setup evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: foundation-clean-setup-evidence-${{ matrix.browser }}
-          path: /tmp/weavdash-m1-clean-ci-${{ matrix.browser }}-evidence-*/
+          name: foundation-clean-setup-evidence-${{ matrix.part }}
+          path: /tmp/weavdash-m1-clean-ci-${{ matrix.part }}-evidence-*/
           retention-days: 7
           if-no-files-found: ignore
   api-surface:

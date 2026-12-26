@@ -7,10 +7,11 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { classify } from './classify-changes.mjs';
 
-const NONE = { workspace: false, application: false };
-const WORKSPACE = { workspace: true, application: false };
-const APPLICATION = { workspace: false, application: true };
-const ALL = { workspace: true, application: true };
+const NONE = { workspace: false, application: false, webkit: false };
+const WORKSPACE = { workspace: true, application: false, webkit: false };
+const APPLICATION = { workspace: false, application: true, webkit: false };
+const ALL = { workspace: true, application: true, webkit: false };
+const VUE = { ...APPLICATION, webkit: true };
 const files = (...paths) => paths.map((path) => ({ path, regular: true }));
 
 for (const [name, expected, paths] of [
@@ -29,7 +30,13 @@ for (const [name, expected, paths] of [
     ['format settings', WORKSPACE, ['.prettierrc.json']],
     ['Laravel and Vue', APPLICATION, ['src/app/Http/Kernel.php']],
     ['Compose', APPLICATION, ['compose.yaml', 'compose.staging.yaml']],
-    ['Markdown inside the application is source', APPLICATION, ['src/resources/js/AGENTS.md']],
+    ['Markdown inside the application is source', APPLICATION, ['src/app/AGENTS.md']],
+    ['Vue pages', VUE, ['src/app/a.php', 'src/resources/js/pages/Home.vue']],
+    ['styles', VUE, ['src/resources/css/foundation.css']],
+    ['browser specs', VUE, ['src/tests/Browser/crm.spec.ts']],
+    ['Vue dependencies', VUE, ['src/package-lock.json']],
+    ['the build and browser settings of Vue', VUE, ['src/vite.config.ts', 'src/playwright.config.ts']],
+    ['other tests of the application', APPLICATION, ['src/tests/Acceptance/CrmTest.php']],
     ['Markdown inside the workspace is source', WORKSPACE, ['packages/README.md']],
     ['a document with one source file', APPLICATION, ['planning/a.md', 'src/a.php']],
     ['both applications', ALL, ['planning/a.md', 'src/a.php', 'apps/web/a.ts']],
@@ -67,7 +74,7 @@ test('runs everything for any path without a rule', () => {
 });
 
 test('a symbolic link or submodule never counts as a document', () => {
-    assert.deepEqual(classify([{ path: 'planning/a.md', regular: false }]), ALL);
+    assert.deepEqual(classify([{ path: 'planning/a.md', regular: false }]), { ...ALL, webkit: true });
 });
 
 test('refuses an empty list', () => {
@@ -135,7 +142,7 @@ const asPullRequest = ({ folder, head }) => run(folder, { EVENT: 'pull_request',
 test('reads only the changes of the pull request, not those already on main', () => {
     const result = asPullRequest(pullRequest(({ write }) => write('planning/a.md', 'b\n')));
     assert.equal(result.code, 0, result.text);
-    assert.equal(result.output, 'workspace=false\napplication=false\n');
+    assert.equal(result.output, 'workspace=false\napplication=false\nwebkit=false\n');
 });
 
 test('counts both sides of a move, and a deletion', () => {
@@ -143,9 +150,9 @@ test('counts both sides of a move, and a deletion', () => {
         mkdirSync(join(folder, 'apps/prm'), { recursive: true });
         git('mv', 'src/old.php', 'apps/prm/new.php');
     });
-    assert.equal(asPullRequest(moved).output, 'workspace=true\napplication=true\n');
+    assert.equal(asPullRequest(moved).output, 'workspace=true\napplication=true\nwebkit=false\n');
     const deleted = pullRequest(({ git }) => git('rm', '-q', 'src/old.php'));
-    assert.equal(asPullRequest(deleted).output, 'workspace=false\napplication=true\n');
+    assert.equal(asPullRequest(deleted).output, 'workspace=false\napplication=true\nwebkit=false\n');
 });
 
 test('a document replaced by a symbolic link runs everything', () => {
@@ -153,19 +160,19 @@ test('a document replaced by a symbolic link runs everything', () => {
         rmSync(join(folder, 'planning/a.md'));
         symlinkSync('../src/old.php', join(folder, 'planning/a.md'));
     });
-    assert.equal(asPullRequest(linked).output, 'workspace=true\napplication=true\n');
+    assert.equal(asPullRequest(linked).output, 'workspace=true\napplication=true\nwebkit=true\n');
 });
 
 test('handles unusual file names and does not print them raw', () => {
     const result = asPullRequest(pullRequest(({ write }) => write('planning/ü\n::error::x.md', 'x')));
-    assert.equal(result.output, 'workspace=false\napplication=false\n');
+    assert.equal(result.output, 'workspace=false\napplication=false\nwebkit=false\n');
     assert.doesNotMatch(result.text, /^::/m);
 });
 
 test('main and manual runs need everything', () => {
     const { folder } = pullRequest(({ write }) => write('planning/a.md', 'b\n'));
     for (const EVENT of ['push', 'workflow_dispatch']) {
-        assert.equal(run(folder, { EVENT }).output, 'workspace=true\napplication=true\n');
+        assert.equal(run(folder, { EVENT }).output, 'workspace=true\napplication=true\nwebkit=true\n');
     }
 });
 

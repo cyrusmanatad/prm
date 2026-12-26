@@ -22,14 +22,19 @@ const RULES = [
     [/\.md$/, NOTHING],
 ];
 
+// The Vue screens are frozen, so pull requests test them in WebKit only when they change. Main always does.
+const VUE =
+    /^src\/(?:resources|public|tests\/Browser)\/|^src\/(?:package(?:-lock)?\.json|(?:vite|playwright)\.config\.ts)$/;
+
 /** Each change is one path. `regular` is false for a symbolic link or a submodule, before or after the change. */
 export function classify(changes) {
     if (!changes.length) throw new Error('There is no changed file.');
-    const needed = { ...NOTHING };
+    const needed = { ...NOTHING, webkit: false };
     for (const { path, regular } of changes) {
         const rule = (regular && RULES.find(([pattern]) => pattern.test(path))?.[1]) || EVERYTHING;
         needed.workspace ||= rule.workspace;
         needed.application ||= rule.application;
+        needed.webkit ||= !regular || VUE.test(path);
     }
     return needed;
 }
@@ -56,7 +61,7 @@ function pullRequestChanges(head) {
 
 function main({ EVENT, PR_HEAD, GITHUB_OUTPUT }) {
     if (!EVENT || !GITHUB_OUTPUT) throw new Error('EVENT and GITHUB_OUTPUT are needed.');
-    let needed = EVERYTHING;
+    let needed = { ...EVERYTHING, webkit: true };
     if (EVENT === 'pull_request') {
         const changes = pullRequestChanges(PR_HEAD);
         needed = classify(changes);
