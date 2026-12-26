@@ -2,6 +2,7 @@
 
 namespace Tests\Acceptance;
 
+use App\Http\ApiPath;
 use App\Models\User;
 use App\Services\Authenticator;
 use App\Services\Workspaces;
@@ -100,6 +101,50 @@ class SessionLifecycleTest extends AcceptanceCase
     private function code(string $secret): string
     {
         return app(Authenticator::class)->code($secret, intdiv(time(), 30));
+    }
+
+    /** A slow API read must not bring back what another request replaced or used up in the meantime. */
+    public function test_an_api_request_saves_the_session_only_when_it_changed_it(): void
+    {
+        $user = $this->account();
+        $this->signIn($user);
+        $row = fn () => $this->control->table('sessions')->where('id', $this->current)->first();
+        $meanwhile = fn () => $this->control->table('sessions')->where('id', $this->current)->update(['payload' => 'newer', 'last_activity' => time() - 60]);
+        $signedIn = $row()->payload;
+        Route::group(['prefix' => ApiPath::PREFIX, ApiPath::ACTION => true, 'middleware' => ['app-api', 'auth']], function () use ($meanwhile): void {
+            Route::get('/probe-read', fn () => ['rows' => $meanwhile()]);
+            Route::get('/probe-change', function (Request $request) use ($meanwhile) {
+                $request->session()->put('status', 'changed');
+
+                return ['rows' => $meanwhile()];
+            });
+        });
+
+        $this->browse('GET', '/api/app/probe-read')->assertOk()->assertExactJson(['rows' => 1]);
+        $this->assertSame('newer', $row()->payload);
+        $this->assertGreaterThan(time() - 30, $row()->last_activity);
+
+        $this->control->table('sessions')->where('id', $this->current)->update(['payload' => $signedIn]);
+        $this->browse('GET', '/api/app/probe-change')->assertOk()->assertExactJson(['rows' => 1]);
+        $this->assertNotSame('newer', $row()->payload);
+        $this->browse('GET', '/account')->assertOk();
+    }
+
+    /** Without contents of its own to keep, a request saves the token it hands out. */
+    public function test_an_api_request_without_a_usable_session_saves_its_own(): void
+    {
+        $values = ['user_id' => null, 'ip_address' => null, 'user_agent' => null, 'payload' => 'other', 'last_activity' => time()];
+        Route::group(['prefix' => ApiPath::PREFIX, ApiPath::ACTION => true, 'middleware' => ['app-api']],
+            fn () => Route::get('/probe-insert', fn (Request $request) => ['saved' => $this->control->table('sessions')->insert([...$values, 'id' => $request->session()->getId()])]));
+
+        // Another request stores the row between the start and the end of this one.
+        $this->visit('GET', '/api/app/probe-insert', session: $id = Str::random(40))->assertOk();
+        $this->assertNotSame('other', $this->control->table('sessions')->where('id', $id)->value('payload'));
+
+        $expired = Str::random(40);
+        $this->control->table('sessions')->insert([...$values, 'id' => $expired, 'last_activity' => time() - 86400 * 30]);
+        $this->visit('GET', '/api/app/session/context', session: $expired)->assertUnauthorized();
+        $this->assertNotSame('other', $this->control->table('sessions')->where('id', $expired)->value('payload'));
     }
 
     public function test_choosing_workspaces_never_leaves_a_session_that_outlives_sign_out(): void

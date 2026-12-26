@@ -4,6 +4,16 @@ Source: the plan approved on 2026-12-15. Section codes (B4, C6 and so on) are ke
 
 **Decided at gate G1 (2026-12-19):** R3 is option C and R13 is the remediated option 2, each with mandatory conditions: [R3](phase-1-feasibility-report.md#recommendation-for-r3), [R13](phase-1-feasibility-report.md#recommendation-for-r13), [decision record](../shared/decisions.md#gate-g1-decision-2026-12-19). The comparisons and spike definitions below are kept as the basis for those decisions.
 
+**Decided for task 5.1 (Confirmed, 2026-12-24):** the user approved these six recommendations of the [plan](task-5-1-plan.md). Q1 to Q5 define the API; Q6 splits the work into two pull requests. Results: [evidence](task-5-1-evidence.md).
+
+| # | Decision |
+|---|---|
+| Q1 | Only the 12 routes the first screens need are open on `/api/app`. Every other route answers 404 until its wave opens it with tests |
+| Q2 | The workspace header is `X-Workspace-Id` |
+| Q3 | Choosing a workspace in React does not move open Vue tabs. Only `POST /workspace/select`, used just before opening a Vue page, sets the workspace there |
+| Q4 | A sign-in is credited to the first workspace the person enters, by `POST /workspace/enter`. Reading through the API credits nothing |
+| Q5 | `GET /pipeline/{entry}` returns one lead. This is an addition to API-1 to API-6 |
+
 ## C6. Laravel integration
 
 **The client contract is fixed; the routing mechanism is not.** React calls `/api/app/...`, always receives JSON or a file, and never sees a redirect. How Laravel registers those routes can change later without touching React.
@@ -69,6 +79,24 @@ Source: the plan approved on 2026-12-15. Section codes (B4, C6 and so on) are ke
 
 **Initial codes:** `unauthenticated`, `email_unverified`, `owner_mfa_required`, `admin_step_up_required`, `account_closing`, `account_suspended`, `workspace_suspended`, `membership_revoked`, `workspace_required`, `workspace_mismatch`, `plan_inactive`, `forbidden`, `not_found`, `version_conflict`, `conflict`, `csrf_expired`, `quota_exceeded`, `validation_failed`, `rate_limited`, `mail_paused`.
 
+### Error codes as built (task 5.1)
+
+`App\Http\ErrorCode` holds the initial codes plus `unavailable` (503) and `server_error` (other 5xx). A code is set where the refusal happens and never read from message text. The web surface keeps its bodies without a code.
+
+| Code | Set by |
+|---|---|
+| `email_unverified`, `owner_mfa_required`, `account_closing`, `account_suspended` | The matching middleware, 403 |
+| `workspace_required` | Header missing or malformed, 422 |
+| `workspace_mismatch` | File route whose header and `workspace_id` in the URL differ, 422 |
+| `membership_revoked` | Unknown, foreign or revoked workspace, 403 with the same text for each |
+| `workspace_suspended` | Suspended workspace, for its members only, 403 |
+| `version_conflict` | Stale lead version, 409 |
+| `quota_exceeded` | PostgreSQL state `P0004`: a used-up quota **or** an inactive plan |
+| `mail_paused` | Mail limit reached |
+| By status | 401 `unauthenticated`, 403 `forbidden`, 404 and 405 `not_found`, 409 `conflict`, 419 `csrf_expired`, 429 `rate_limited`, 503 `unavailable`, other 5xx `server_error`, any other error `validation_failed` |
+
+`plan_inactive` is reserved, because PostgreSQL does not tell the two cases apart; the session context carries the plan state. `admin_step_up_required` is not used until Wave 5. Modules that are not open yet get their own codes with their wave.
+
 None of this needs a schema change. `/api/app` is private to our app; `/api/v1` stays reserved for a future external API.
 
 **Contract lifecycle.** Fixtures are generated, never edited.
@@ -100,15 +128,26 @@ OpenAPI stays deferred until an external consumer exists (FUT-05). Spike S3 prov
 
 ## C7. Authentication, authorization and tenancy
 
-- **Session:** keep Laravel's HttpOnly, SameSite=Lax, host-only cookie. The marketing domain never receives it. No CORS policy is needed. Since `a2c74b2` the stored session is encrypted, and its ID is replaced at sign-in and after authenticator checks, so the client must read the current `XSRF-TOKEN` cookie for each request rather than keep a copy.
+- **Session:** keep Laravel's HttpOnly, SameSite=Lax, host-only cookie. The marketing domain never receives it. No address answers other origins: `config/cors.php` lists no path, because the framework's default would open `api/*`. Since `a2c74b2` the stored session is encrypted, and its ID is replaced at sign-in and after authenticator checks, so the client must read the current `XSRF-TOKEN` cookie for each request rather than keep a copy.
 - **Sign-out:** `/logout` stays exempt from route throttling under [D52](../shared/decisions.md#d52--logout-is-exempt-from-route-throttling). The exception covers that route only and must not spread to other authentication routes on the `/api/app` surface.
 - **CSRF:** Laravel accepts a same-origin `Sec-Fetch-Site` header or a valid token. Send `X-XSRF-TOKEN` as well, for browsers without the header. On 419, refresh the session once and then ask the user to retry.
-- **Start-up:** load `/session/context`, then route by pending step: verify email → closure → authenticator → Google link → invitation → workspace → app.
+- **Start-up:** load `/session/context`, then route by `next`: verify email → authenticator → account closure → Google link → Brand request → invitation → choose workspace → app.
+  - **Corrected in task 5.1:** the approved plan of 2026-12-15 put closure before the authenticator. `EnforceOwnerMfa` refuses the closure page until the authenticator check is done, so that order would send a closing owner in a circle.
+  - The values are `sign_in`, `verify_email`, `authenticator_setup`, `authenticator_check`, `account_closure`, `google_link`, `brand_request`, `invitation`, `choose_workspace` and `app`. `next` guides the client and grants nothing.
 - **Guards:** layout routes check the session snapshot. Navigation shows only what role and capability allow. Guards are for usability; Laravel decides.
+
+### Session and workspace as built (task 5.1)
+
+- **Context:** `GET /session/context` shows no workspace until email, authenticator and closure are settled. After that, a lost or suspended workspace gives 200 with `workspace: null` and `workspaceProblem`; a malformed header is refused.
+- **Entering:** `POST /workspace/enter` creates the workspace promised at registration, then checks the next step again. If the new ownership makes an authenticator necessary, it answers `workspace: null` with that step, and opens and credits nothing. It never changes the workspace of open Vue tabs.
+- **Workspace requests:** membership is checked before suspension is looked up and before any lock on the named workspace. `TenantContext` still locks the membership and decides. An error or redirect rolls back everything the request wrote.
+- **Saving the session:** an API request that did not change the session records its activity but does not save the contents (`KeepWebSession`, `RevocableSessionHandler::keepContents`). A slow read therefore cannot bring back a workspace, one-time link or sign-in marker that another request replaced or used up.
+- **Values for Vue pages:** flashed values do not expire through API requests, and `issued_link`, `partner_invite_url` and `account_recovery_codes` never leave through the API.
+- **What remains:** every Vue request, also a plain read, still saves its whole copy of the session, and so does an API request that changes it. The last save wins, so a slow Vue read can undo a step taken through the API. Access is not affected: every request checks the membership of the workspace it uses. The rule below that session-changing steps run alone stays necessary for React, but it does not cover open Vue tabs. Saving only changed sessions on the web surface too would close this. **Proposal**, because it changes the Vue application.
 
 ### Workspace isolation under concurrency
 
-**What the code guarantees today (source-verified)**
+**What the code guaranteed before the rebuild (source-verified; the web surface still works this way)**
 - Each request reads the workspace once from its own session copy. `WorkspaceContext` then opens one transaction, sets the actor and workspace for that transaction only, and locks the active membership row.
 - A running transaction therefore stays in one workspace even if another tab switches. Membership changes wait for it, or it is refused. `ConcurrentMembershipTest` covers both orders.
 - RLS limits every query to that workspace.
@@ -119,7 +158,7 @@ OpenAPI stays deferred until an external consumer exists (FUT-05). Spike S3 prov
 |---|---|---|
 | Write to an unintended workspace | A tab showing A sends a write after another tab selected B | Valid write in B by an authorized user: wrong place, not a data leak |
 | A switch is undone | A slower request that started before the switch can answer after it | Browser may go back to workspace A |
-| Lost session values | Every request, including reads, saves the whole session; the last save wins | Invitation, Google or MFA progress can vanish. MFA fails safe: the user is asked again |
+| Lost session values | Every web request, including reads, saves the whole session; the last save wins. On the API only requests that change it do ([as built](#session-and-workspace-as-built-task-51)) | Invitation, Google or MFA progress can vanish. MFA fails safe: the user is asked again |
 | Aborted write still commits | Aborting `fetch` does not stop PHP or PostgreSQL | The client believes nothing happened |
 | Late data in the wrong cache | A response for A arrives after the switch | Old workspace data on screen |
 

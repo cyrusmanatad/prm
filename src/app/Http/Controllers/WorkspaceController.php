@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\ApiPath;
+use App\Http\Middleware\WorkspaceContext;
 use App\Services\Workspaces;
 use App\Tenancy\ActiveWorkspace;
 use App\Tenancy\TenantContext;
@@ -49,9 +51,14 @@ class WorkspaceController extends Controller
         return $this->completed($request, ['id' => $orgId, 'message' => 'Workspace created'], $request->session()->has('partnership_join') ? '/join/select' : '/workspaces', 201);
     }
 
-    public function select(Request $request, Workspaces $workspaces): JsonResponse|RedirectResponse
+    public function select(Request $request, Workspaces $workspaces, TenantContext $context): JsonResponse|RedirectResponse
     {
         $data = $request->validate(['org_id' => ['required', 'uuid']]);
+        if (ApiPath::matched($request)) {
+            ActiveWorkspace::choose($request, $data['org_id'], $context);
+            ActiveWorkspace::leave($request);
+            WorkspaceContext::refuseSuspended($data['org_id']);
+        }
         $workspaces->select((int) $request->user()->id, $data['org_id']);
         $request->session()->forget('portal');
         // The session is kept: choosing a workspace proves nothing new, and access is checked on every request.

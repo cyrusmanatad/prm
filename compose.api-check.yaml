@@ -1,0 +1,15 @@
+# Used only by src/scripts/check-api-surface.py, which starts and removes its own project.
+services:
+  app:
+    ports: !override
+      - '127.0.0.1:${API_CHECK_PORT:-8014}:8000'
+    environment:
+      APP_ENV: local
+      APP_URL: http://localhost:${API_CHECK_PORT:-8014}
+      # Requests must really run side by side. More than the browser limit of six, less than the database allows.
+      PHP_CLI_SERVER_WORKERS: 16
+      CACHE_STORE: redis
+      MAIL_MAILER: array
+      OWNER_MFA_ENFORCED: 'true'
+  postgres:
+    ports: !reset []

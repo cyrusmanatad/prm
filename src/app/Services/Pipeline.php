@@ -4,11 +4,12 @@ namespace App\Services;
 
 use App\Enums\PipelineStage;
 use App\Enums\WorkspaceRole;
+use App\Exceptions\CodedValidationException;
+use App\Http\ErrorCode;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 /** All methods require the route's locked, transaction-local workspace context. */
 class Pipeline
@@ -39,12 +40,12 @@ class Pipeline
             $query->whereNotNull('next_action_due')->where('next_action_due', '<=', now());
         }
         // Stage choices count every stage under the other filters, so a count matches the list choosing it shows.
-        $stageCounts = (clone $query)->selectRaw('stage, count(*)::int AS count')->groupBy('stage')->get()->all();
+        $stageCounts = $this->counts($query);
         if (! empty($filters['stage'])) {
             $query->where('stage', $filters['stage']);
         }
         $counts = empty($filters['stage']) ? $stageCounts
-            : (clone $query)->selectRaw('stage, count(*)::int AS count')->groupBy('stage')->get()->all();
+            : $this->counts($query);
         $totals = (clone $query)->selectRaw('currency, sum(value_minor)::text AS amount_minor, count(*)::int AS count')
             ->where('stage', '!=', PipelineStage::Lost->value)->groupBy('currency')->orderBy('currency')->get()->all();
         if (! empty($filters['cursor'])) {
@@ -59,6 +60,14 @@ class Pipeline
 
         return ['entries' => $entries, 'nextCursor' => $more ? end($entries)['id'] : null,
             'counts' => $counts, 'stageCounts' => $stageCounts, 'totals' => $totals];
+    }
+
+    /** Leads per stage, in the order of the stages. */
+    private function counts(Builder $query): array
+    {
+        $order = array_flip(array_column(PipelineStage::cases(), 'value'));
+
+        return (clone $query)->selectRaw('stage, count(*)::int AS count')->groupBy('stage')->get()->sortBy(fn ($row) => $order[$row->stage])->values()->all();
     }
 
     public function detail(string $orgId, string $id): array
@@ -139,7 +148,7 @@ class Pipeline
     private function checkVersion(int $actual, int $expected): void
     {
         if ($actual !== $expected) {
-            throw ValidationException::withMessages(['version' => 'This lead changed in another session. Reload the latest lead before saving again.'])->status(409);
+            throw CodedValidationException::conflict('version', 'This lead changed in another session. Reload the latest lead before saving again.');
         }
     }
 
@@ -151,7 +160,7 @@ class Pipeline
         abort_unless($entry, 404);
         $this->checkVersion($entry->version, $version);
         if (DB::table('onboarding_requests')->where('org_id', $orgId)->where('pipeline_entry_id', $id)->exists()) {
-            throw ValidationException::withMessages(['entry' => 'This lead has onboarding history. Retain the lead and revoke invitation access from Onboarding requests.'])->status(409);
+            throw CodedValidationException::conflict('entry', 'This lead has onboarding history. Retain the lead and revoke invitation access from Onboarding requests.', ErrorCode::Conflict);
         }
         $this->entries($orgId)->where('id', $id)->delete();
         $this->audit->record($actorId, $orgId, 'pipeline.deleted', $id);

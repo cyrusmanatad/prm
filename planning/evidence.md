@@ -1,3 +1,5 @@
+**Frontend rebuild task 5.1 (2026-12-26):** [backend for the first React screens: `/api/app`, workspace header, suites, running-server check, negative controls and review findings](revamp/task-5-1-evidence.md). All local gates pass; not deployed.
+
 **Frontend rebuild baseline (2026-12-15):** [suite results, known failures and runtime checks at `pre-frontend-revamp`](revamp/baseline-evidence.md). Disposable local stack.
 
 **Frontend rebuild Phase 1 (2026-12-19):** [feasibility report](revamp/phase-1-feasibility-report.md). Gate G1 approved ([decision](shared/decisions.md#gate-g1-decision-2026-12-19)).

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\WorkspaceRole;
+use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -28,6 +29,19 @@ class Workspaces
         }, requireMembership: false);
 
         return $orgId;
+    }
+
+    /** Creates the workspace promised at registration, if one is waiting. Safe to repeat and to run twice at once. */
+    public function createRegistered(User $user): ?string
+    {
+        // A Brand workspace is created only by an approved request (D37).
+        if (! $user->registration_workspace_id || $user->registration_workspace_kind === 'brand') {
+            return null;
+        }
+        $id = $this->create((int) $user->id, $user->name, $user->registration_workspace_kind, $user->registration_workspace_id, $user->registration_workspace_experience ?? 'partner');
+        $user->forceFill(['registration_workspace_id' => null, 'registration_workspace_kind' => null, 'registration_workspace_experience' => null])->save();
+
+        return $id;
     }
 
     public function select(int $actorId, string $orgId): void

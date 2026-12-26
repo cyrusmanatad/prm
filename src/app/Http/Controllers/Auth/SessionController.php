@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\WorkspaceContext;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Services\SessionSteps;
 use App\Session\SessionRotation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -44,14 +45,14 @@ class SessionController extends Controller
         $request->session()->put(WorkspaceContext::SIGN_IN, ['user' => (int) $request->user()->id, 'at' => time()]);
 
         if (DB::getDriverName() === 'pgsql' && DB::selectOne('SELECT app_account_closing(?) AS closing', [$request->user()->id])->closing) {
-            return $this->completed($request, ['verified' => true], '/account/closure');
+            return $this->completed($request, ['verified' => true, ...SessionSteps::answer($request)], '/account/closure');
         }
 
         if ($request->user()->hasVerifiedEmail() && GoogleController::pendingFor($request, (int) $request->user()->id)) {
-            return $this->completed($request, ['verified' => true], '/account/google');
+            return $this->completed($request, ['verified' => true, ...SessionSteps::answer($request)], '/account/google');
         }
 
-        return $this->completed($request, ['verified' => $request->user()->hasVerifiedEmail()],
+        return $this->completed($request, ['verified' => $request->user()->hasVerifiedEmail(), ...SessionSteps::answer($request)],
             $request->user()->hasVerifiedEmail() ? (($portal || $request->user()->registration_workspace_id || ($request->session()->has('partnership_token') || $request->session()->has('partnership_join'))) ? '/portal/enter' : '/workspaces') : '/verify-email');
     }
 
@@ -65,6 +66,6 @@ class SessionController extends Controller
 
         Inertia::clearHistory();
 
-        return $this->completed($request, ['message' => 'Signed out'], '/login');
+        return $this->completed($request, ['message' => 'Signed out', ...SessionSteps::answer($request)], '/login');
     }
 }

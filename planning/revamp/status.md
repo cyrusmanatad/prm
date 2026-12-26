@@ -1,6 +1,6 @@
 # Frontend rebuild: status
 
-Updated: 2026-12-24. This is the starting point for the rebuild. Plan and decisions: [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
+Updated: 2026-12-26. This is the starting point for the rebuild. Plan and decisions: [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
 
 ## Current state
 
@@ -64,11 +64,15 @@ Found while building it, for the contract work before production:
 
 **G2 review round (2026-12-22 to 2026-12-23):** changes from the owner's review of the prototype, merged in cyrusmanatad/prm#227 (`b55752a`): adding a lead, starting onboarding, drafting an invoice and editing a draft open as dialogs instead of pages; Invoices and Payments became lists under a folding Money group in the sidebar; the account menu shows the avatar; the command menu offers recent pages first, with a full-width search line and an Esc key.
 
-**Task 4.6, gate G2: approved 2026-12-24** ([decision](../shared/decisions.md#gate-g2-decision-2026-12-24)). Phase 4 is complete. The next step is the written Level 3 plan for task 5.1.
+**Task 4.6, gate G2: approved 2026-12-24** ([decision](../shared/decisions.md#gate-g2-decision-2026-12-24)). Phase 4 is complete. The Level 3 [plan for task 5.1](task-5-1-plan.md) was **approved on 2026-12-24**, with its six decisions.
 
-**Also authorized:** a written Level 3 plan for task 5.1, without code.
+**Task 5.1, backend for the first React screens (2026-12-26):** the clean-up is merged (cyrusmanatad/prm#229). The API is on `revamp/5-1-api`, with a pull request to review: `/api/app` with 12 open routes, error codes, workspace header, session context and one lead. Not merged and not deployed. Reviews found nothing Critical or High; the two Medium findings are fixed. [Evidence and open points](task-5-1-evidence.md). The merge needs approval.
 
-**Not authorized:** Laravel, Vue or database changes, task 5.1 code (needs an approved Level 3 plan), the rest of Phase 5, production screens, merging spike code, and staging, production or deployment changes. Each merge needs approval, and so does each push or pull request outside the branches named here and in the execution plan.
+**Authorized by the user on 2026-12-26:** the rest of Phase 5, tasks 5.2 to 5.8, up to gate G3. Two backend additions belong to it, before task 5.5: sorting the lead list on the server and the date of the last activity of each lead, for the API surface. The Vue application keeps its order.
+
+**Branches and merges** follow the [branch workflow](../../AGENTS.md#branch-workflow): every branch starts from `main`, and every finished task is merged through a green pull request.
+
+**Not authorized:** changes to the Vue application or the database schema, work after gate G3, merging spike code, and staging, production or deployment changes.
 
 **`main` (2026-12-19):** `5d1ab9c`, the merge of cyrusmanatad/prm#218. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
 
@@ -107,6 +111,8 @@ Found while building it, for the contract work before production:
 | [baseline-evidence](baseline-evidence.md) | Test and runtime results before the rebuild | F1 |
 | [spikes-evidence](spikes-evidence.md) | Feasibility spike results | 1.5–1.8 |
 | [phase-1-feasibility-report](phase-1-feasibility-report.md) | Verdicts, recommendations, risks, gates and G1 criteria | 1.9 |
+| [task-5-1-plan](task-5-1-plan.md) | **Approved:** backend for the first React screens, with its six decisions | 5.1 |
+| [task-5-1-evidence](task-5-1-evidence.md) | Suites, running-server check, negative controls and review findings | 5.1 |
 | [phase-3-execution-plan](phase-3-execution-plan.md) | **Confirmed** order, agents and blockers up to the first visible interface | 2.5–4.3 |
 | [webkit-investigation](webkit-investigation.md) | Likely cause of the WebKit timeouts and options | 2.4 C |
 | [phase-2-evidence](phase-2-evidence.md) | CI exception, workspace CI controls and run times, WebKit instability, size baselines | 2.2–2.4 |

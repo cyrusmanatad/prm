@@ -11,7 +11,11 @@ class SurfaceUsageTest extends TestCase
 {
     /** Reads of the address that stay, by file. The two return addresses are stored for the web surface only. */
     private const ADDRESS_READS = [
+        // The registered route, not the address.
+        'app/Http/ApiRoutes.php' => ['->uri('],
         'app/Http/Middleware/EnforceOwnerMfa.php' => ['->getRequestUri('],
+        // Refuses other spellings of the prefix before routing.
+        'app/Http/Middleware/RefuseApiPrefixVariants.php' => ['->getPathInfo('],
         // The route pattern in a log line, not the address.
         'app/Http/Middleware/RequestTelemetry.php' => ["->is('up'", '->uri('],
         'app/Services/PlatformAdministration.php' => ['->getRequestUri('],

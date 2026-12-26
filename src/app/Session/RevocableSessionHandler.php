@@ -18,8 +18,21 @@ class RevocableSessionHandler extends DatabaseSessionHandler
     /** True when this request began with a signed-in session. */
     private bool $startedSignedIn = false;
 
+    /** True when the stored contents were read, so that they can stay as they are. */
+    private bool $contentsRead = false;
+
+    private bool $keepContents = false;
+
+    /** The next save records the activity only. Contents that another request stored in the meantime stay. */
+    public function keepContents(): void
+    {
+        $this->keepContents = true;
+    }
+
     public function read($sessionId): string|false
     {
+        // A save reads again when the request began without a row. Whatever it finds then was not this request's copy.
+        $this->contentsRead = $this->keepContents = false;
         $row = $this->getQuery()->find($sessionId);
         $this->owner = isset($row->user_id) ? (int) $row->user_id : null;
         if ($row === null) {
@@ -31,6 +44,7 @@ class RevocableSessionHandler extends DatabaseSessionHandler
             return '';
         }
         $this->startedSignedIn = $this->startedSignedIn || $this->owner !== null;
+        $this->contentsRead = true;
 
         return (string) base64_decode($row->payload);
     }
@@ -75,6 +89,10 @@ class RevocableSessionHandler extends DatabaseSessionHandler
 
     protected function performUpdate($sessionId, $payload)
     {
+        if ($this->keepContents && $this->contentsRead) {
+            unset($payload['payload']);
+        }
+
         // A guest may have reused a signed-out ID, so the row must still belong to the same account.
         return $this->getQuery()->where('id', $sessionId)->where('user_id', $this->owner)->update($payload);
     }

@@ -10,6 +10,7 @@ use App\Services\Pipeline;
 use App\Services\Workspaces;
 use App\Tenancy\ActiveWorkspace;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -28,10 +29,8 @@ class PortalController extends Controller
             // Provisioned before review existed and never cleared: the workspace is already theirs.
             $user->forceFill(['registration_workspace_id' => null, 'registration_workspace_kind' => null, 'registration_workspace_experience' => null])->save();
         }
-        if ($user->registration_workspace_id) {
-            $id = $workspaces->create((int) $user->id, $user->name, $user->registration_workspace_kind, $user->registration_workspace_id, $user->registration_workspace_experience ?? 'partner');
-            $request->session()->put('active_org_id', $id);
-            $user->forceFill(['registration_workspace_id' => null, 'registration_workspace_kind' => null, 'registration_workspace_experience' => null])->save();
+        if ($created = $workspaces->createRegistered($user)) {
+            $request->session()->put('active_org_id', $created);
         }
         if ($request->session()->has('partnership_join')) {
             return redirect('/join/select');
@@ -98,7 +97,8 @@ class PortalController extends Controller
             $relationships = array_map(fn ($row) => (object) ['id' => $row['id'], 'brand_name' => $row['brand_name'], 'creator_name' => $row['creator_name'],
                 'status' => $row['status'], 'accepted_at' => $row['accepted_at'], 'paused' => $row['paused']], $page['rows']);
         } else {
-            $relationships = DB::table('partnerships')->orderBy('accepted_at')->orderBy('id')->get(['id', 'brand_name', 'creator_name', 'status', 'accepted_at', DB::raw('app_partnership_paused(id) AS paused')])->all();
+            $relationships = DB::table('partnerships')->orderBy('accepted_at')->orderBy('id')->get(['id', 'brand_name', 'creator_name', 'status', 'accepted_at', DB::raw('app_partnership_paused(id) AS paused')])
+                ->each(fn ($row) => $row->accepted_at = $row->accepted_at ? Carbon::parse($row->accepted_at)->toIso8601String() : null)->all();
         }
         $data = ['portal' => $portal, 'workspace' => $workspace, 'relationships' => $relationships,
             'canManage' => (bool) DB::selectOne("SELECT app_has_membership(?::uuid, ARRAY['owner','admin']) AS allowed", [$org])->allowed,

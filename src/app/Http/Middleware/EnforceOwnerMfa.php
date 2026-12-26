@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\ApiPath;
+use App\Http\ErrorCode;
 use App\Services\Authenticator;
 use Closure;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class EnforceOwnerMfa
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if (! $user || ! $this->authenticator->enforced() || ApiPath::is($request, 'logout', 'account/authenticator', 'account/authenticator/*', 'verify-email', 'verify-email/*', 'email/verification-notification')
+        if (! $user || ! $this->authenticator->enforced() || ApiPath::is($request, 'logout', 'session/context', 'account/authenticator', 'account/authenticator/*', 'verify-email', 'verify-email/*', 'email/verification-notification')
             || ! $this->authenticator->required((int) $user->id)) {
             return $next($request);
         }
@@ -30,7 +31,7 @@ class EnforceOwnerMfa
             return $next($request);
         }
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {
-            return response()->json(['message' => self::MESSAGE], 403);
+            return ErrorCode::OwnerMfaRequired->response($request, self::MESSAGE, 403);
         }
         if ($request->isMethod('GET')) {
             $request->session()->put('account_mfa_intended', '/'.ltrim($request->getRequestUri(), '/'));
