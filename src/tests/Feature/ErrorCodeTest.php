@@ -79,6 +79,8 @@ class ErrorCodeTest extends TestCase
 
     public function test_an_unverified_account_gets_its_own_code_and_the_web_keeps_its_answers(): void
     {
+        // Debug mode, which some environment files set, adds the trace to the web answer.
+        config(['app.debug' => false]);
         $user = new User(['name' => 'A', 'email' => 'a@example.test']);
         $user->id = 1;
         Route::middleware('verified')->get('/probe', fn () => ['open' => true]);

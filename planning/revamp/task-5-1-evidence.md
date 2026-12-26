@@ -24,14 +24,14 @@ On the code of this branch after that merge, on fresh disposable databases, exce
 | Acceptance (PostgreSQL, runtime role) | 388 run, 385 passed, 3 skipped. The skipped ones need the isolated recovery broker |
 | `python3 src/scripts/check-api-surface.py` | 185 checks passed |
 | `node --test scripts/workflow-gates.test.mjs`, `node scripts/check-links.mjs`, secret scan | Pass |
-| `composer audit` | **Fails:** 2 advisories in `nesbot/carbon` (one medium, one low) |
+| `composer audit` | Pass with `nesbot/carbon` 3.17.0 from `main` (cyrusmanatad/prm#232); checked on that branch, whose lock file is the same |
 | `node scripts/check-npm-audit.mjs` | Pass |
 | Browser suite, Chromium (84 tests per project) | Desktop 77 passed, 7 skipped; mobile 78 passed, 6 skipped; no failures or retries. The six privacy and owner-MFA tests that need extra setup passed in separate runs in both projects; the seventh desktop skip is a phone-width test |
 | `npm run typecheck`, `npm test`, `npm run build` | Pass (314 component tests) |
 
 The browser suite ran on 2026-12-25, before `main` was merged; the application code is the same, but five packages are newer. The hosted CI repeats it on the merged state.
 
-Both Carbon advisories were published on 2026-12-26 and affect `main` in the same way. They need a separate update to 3.17.0.
+The other suites ran just before `main` was merged a second time, which brought only that Carbon update and documentation. Its own suites passed on `main`, and the hosted CI runs everything on the combination.
 
 ## What the running-server check covers
 
@@ -82,10 +82,9 @@ The last small fix refuses the API prefix behind the front controller's file nam
 ## Open points
 
 - **For the user to accept:** the two Low findings left as they are.
-- The Carbon advisories, in their own change.
 - `backend-gate` is not a required check on `main`, so its result, including `api-surface`, is checked by hand before a merge.
 - Vue requests save their whole copy of the session, as before ([details](api-and-security.md#session-and-workspace-as-built-task-51)). Task 5.4 has to run session-changing steps alone; that does not cover open Vue tabs.
 - One proposal about older behaviour of the web surface needs its own decision. It is not part of this task.
-- To decide before task 5.5: sorting the lead list and showing the last activity.
+- Sorting the lead list and showing the last activity: approved on 2026-12-26 as a separate change before task 5.5.
 
 **Not verified:** the hosted CI run of `api-surface`, WebKit, staging, and a production web server under real load (G3).

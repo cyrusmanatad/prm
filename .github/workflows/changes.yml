@@ -10,6 +10,9 @@ on:
       application:
         description: '"false" if the Laravel and Vue application is not affected'
         value: ${{ jobs.classify.outputs.application }}
+      webkit:
+        description: '"false" if the browser suite needs no WebKit, because the Vue screens are not affected'
+        value: ${{ jobs.classify.outputs.webkit }}
 permissions:
   contents: read
 jobs:
@@ -19,6 +22,7 @@ jobs:
     outputs:
       workspace: ${{ steps.classify.outputs.workspace }}
       application: ${{ steps.classify.outputs.application }}
+      webkit: ${{ steps.classify.outputs.webkit }}
     steps:
       # A pull request is checked out as its merge commit. Depth 2 adds both parents, which the comparison needs.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

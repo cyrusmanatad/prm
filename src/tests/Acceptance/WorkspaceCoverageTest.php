@@ -81,13 +81,14 @@ class WorkspaceCoverageTest extends AcceptanceCase
                 $this->assertNotSame($beforeB, $this->rows($b), "$name changed nothing.");
             } else {
                 $this->assertSame($expected->getStatusCode(), $answer->getStatusCode(), $name);
-                // Paging links name the surface they were asked on.
-                $this->assertSame($expected->getContent(), str_replace('localhost:8000\/api\/app\/', 'localhost:8000\/', $answer->getContent()), "$name answers differently from the web surface.");
+                // Paging links name the surface they were asked on, below the address of this environment.
+                $root = trim(json_encode(url('/')), '"');
+                $this->assertSame($this->content($expected), str_replace($root.'\/api\/app\/', $root.'\/', $this->content($answer)), "$name answers differently from the web surface.");
             }
             $twin = $this->web($a[$kind], $own);
             $this->assertTrue($twin->isSuccessful(), "$name on the web surface: ".$twin->getStatusCode());
             if (! $changes && $path !== '/workspace/entitlements') {
-                $this->assertNotSame($twin->getContent(), $answer->getContent(), "$name cannot tell the two sets apart.");
+                $this->assertNotSame($this->content($twin), $this->content($answer), "$name cannot tell the two sets apart.");
             }
             $left->send($twin);
             $right->send($answer);
@@ -104,6 +105,12 @@ class WorkspaceCoverageTest extends AcceptanceCase
         }
         $this->assertGreaterThan(100, count($all));
         $this->assertSame([], array_values(array_diff($all, array_keys($this->covered))), 'These workspace routes have no step in this test.');
+    }
+
+    /** Without the time on Home: it comes from the database, so freezing the time here does not stop it. */
+    private function content(TestResponse $answer): string
+    {
+        return preg_replace('/"clock":"[^"]+"/', '"clock":null', (string) $answer->getContent());
     }
 
     /**

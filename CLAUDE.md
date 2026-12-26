@@ -12,7 +12,7 @@
 ## Safety
 
 - Project settings deny reading the secret files listed in `AGENTS.md` and block common Bash routes to them. They are a backstop, not a boundary: never print secret files, environment variables, container environments or `docker compose config` output by any route.
-- Staging access, pushes, PR creation, merges and comments, and destructive Git, Docker or database commands need explicit approval in the current conversation.
+- Staging access, PR comments, and destructive Git, Docker or database commands need explicit approval in the current conversation. Pushes, PR creation, merges and clean-up follow the branch workflow in `AGENTS.md`; outside it they need approval too.
 
 ## Skills and agents by change level
 
@@ -30,7 +30,7 @@ The Superpowers skills and `ui-ux-pro-max` in `.claude/skills/` are generic. Pro
 
 - Save plans and design notes in the planning layout, never under `docs/superpowers/`. Keep throwaway plans in the session scratchpad; `.superpowers/` ledgers are ignored by Git.
 - "Rulings, not stalls" never covers **Assumption / Open** items or new architectural patterns: stop and ask.
-- Finish branches through a pull request after approval. Never merge into `main` locally, and leave `.claude/worktrees/` entries to Claude Code.
+- Finish branches through a pull request, as the branch workflow in `AGENTS.md` describes. Never merge into `main` locally, and leave `.claude/worktrees/` entries to Claude Code.
 - `verify-change` defines the evidence `verification-before-completion` asks for. For review gates, use `tenancy-reviewer` and `ui-reviewer` rather than a generic reviewer; `/code-review` remains available for general review.
 - `ui-ux-pro-max` is manual-only (`/ui-ux-pro-max`). Use it as an accessibility and UX checklist, never as a source of palettes, fonts or styles.
 
