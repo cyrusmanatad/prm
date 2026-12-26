@@ -32,7 +32,7 @@ Area-specific conventions live in nested `AGENTS.md` files under `src/app/`, `sr
 ## Safety Boundaries
 
 - Never read, print or commit secrets: `.env` files, `staging.env`, `smtp.env`, `storage.env`, `reviewers.json`, `docs/demo-user.txt`, `docs/demo-stg.json`.
-- Staging access, deployment, pushes, merges and external messages require explicit approval in the current session. Production is out of scope.
+- Staging access, deployment and external messages require explicit approval in the current session. Pushes and merges do too, except as the [branch workflow](#branch-workflow) allows. Production is out of scope.
 - Do not run destructive database or Docker commands (`migrate:fresh`, `db:wipe`, volume removal) without approval; use disposable Compose projects for destructive probes.
 - Tenant isolation is proven only against real PostgreSQL RLS, never SQLite.
 
@@ -91,6 +91,16 @@ Prettier, TypeScript/vue-tsc, Laravel Pint, PHPUnit, Vitest, and Playwright are 
 ## Testing Guidelines
 
 Verify relative links and consistency across architecture, scope, decisions, and roadmap for documentation edits. For UI edits, inspect rendering and affected interactions. Tenant isolation must be tested against real PostgreSQL RLS; consult [implementation roadmap](planning/shared/implementation-roadmap.md) for milestone acceptance gates. No arbitrary coverage percentage is prescribed.
+
+## Branch Workflow
+
+**Confirmed (2026-12-26):** this applies to every feature branch, contributor and agent session, without asking again.
+
+1. **Start from `main`.** Create each feature branch from the latest `origin/main`, never from another feature branch. If a task needs unmerged work, merge that work first.
+2. **Merge every finished task.** When a task is complete and its checks and required reviews pass, push its branch, open a pull request and merge it into `main` once CI is green. Never merge into `main` locally, never force-push, and update an open branch by merging `main` into it.
+3. **Clear up afterwards.** Remove the task's temporary files, disposable containers, volumes and images, its worktree, and its merged branch, locally and on GitHub. Remove only what belongs to the finished task. Look first at anything another session made, and ask if it holds unmerged work or data that is not synthetic. Keep the `weavdash` development stack.
+
+This is standing approval for those pushes, pull requests, merges and removals. It does not cover deployment, staging, work whose scope or open decisions are not approved, or a merge with failing checks.
 
 ## Commit & Pull Request Guidelines
 
