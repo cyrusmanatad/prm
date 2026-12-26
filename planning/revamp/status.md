@@ -113,6 +113,7 @@ Found while building it, for the contract work before production:
 | [phase-1-feasibility-report](phase-1-feasibility-report.md) | Verdicts, recommendations, risks, gates and G1 criteria | 1.9 |
 | [task-5-1-plan](task-5-1-plan.md) | **Approved:** backend for the first React screens, with its six decisions | 5.1 |
 | [task-5-1-evidence](task-5-1-evidence.md) | Suites, running-server check, negative controls and review findings | 5.1 |
+| [task-5-3-evidence](task-5-3-evidence.md) | HTTP client, error model, query defaults and session store: checks, planted faults and open points | 5.3 |
 | [phase-3-execution-plan](phase-3-execution-plan.md) | **Confirmed** order, agents and blockers up to the first visible interface | 2.5–4.3 |
 | [webkit-investigation](webkit-investigation.md) | Likely cause of the WebKit timeouts and options | 2.4 C |
 | [phase-2-evidence](phase-2-evidence.md) | CI exception, workspace CI controls and run times, WebKit instability, size baselines | 2.2–2.4 |
