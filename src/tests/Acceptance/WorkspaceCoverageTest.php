@@ -81,8 +81,9 @@ class WorkspaceCoverageTest extends AcceptanceCase
                 $this->assertNotSame($beforeB, $this->rows($b), "$name changed nothing.");
             } else {
                 $this->assertSame($expected->getStatusCode(), $answer->getStatusCode(), $name);
-                // Paging links name the surface they were asked on.
-                $this->assertSame($this->content($expected), str_replace('localhost:8000\/api\/app\/', 'localhost:8000\/', $this->content($answer)), "$name answers differently from the web surface.");
+                // Paging links name the surface they were asked on, below the address of this environment.
+                $root = trim(json_encode(url('/')), '"');
+                $this->assertSame($this->content($expected), str_replace($root.'\/api\/app\/', $root.'\/', $this->content($answer)), "$name answers differently from the web surface.");
             }
             $twin = $this->web($a[$kind], $own);
             $this->assertTrue($twin->isSuccessful(), "$name on the web surface: ".$twin->getStatusCode());
