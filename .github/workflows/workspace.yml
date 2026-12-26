@@ -53,6 +53,10 @@ jobs:
       - name: Check the dependency catalog and the test setup
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm check:workspace
+      # The contracts job of backend.yml records them again.
+      - name: Check the client schemas against the recorded contracts
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm check:contracts
       - name: Check formatting
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check

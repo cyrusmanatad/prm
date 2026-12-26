@@ -147,19 +147,69 @@ jobs:
           PY
       - name: Compare both surfaces and check workspace isolation on a running server
         run: python3 src/scripts/check-api-surface.py
+  # Either side can break a contract: the backend is compared with the committed answers, and the client schemas with
+  # the answers recorded here. The workspace job compares the schemas with the committed answers.
+  contracts:
+    # Skipped only when the changed files surely do not need it. If that is unknown, it runs.
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.application != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.18.0'
+      - name: Generate disposable configuration
+        run: |
+          python3 - <<'PY'
+          import base64, re, secrets
+          from pathlib import Path
+          config = Path('src/.env.example').read_text()
+          for key in ['DB_PASSWORD', 'MIGRATION_DB_PASSWORD', 'POSTGRES_PASSWORD']:
+              config = re.sub(r'^' + key + r'=$', key + '=' + secrets.token_hex(24), config, flags=re.MULTILINE)
+          config = config.replace('APP_KEY=\n', 'APP_KEY=base64:' + base64.b64encode(secrets.token_bytes(32)).decode() + '\n')
+          Path('src/.env').write_text(config)
+          PY
+      - name: Record the answers of the API again and compare them with the committed ones
+        id: record
+        run: python3 src/scripts/check-contracts.py --output "$RUNNER_TEMP/contracts"
+      # Also when the comparison failed, so that one run shows both sides.
+      - name: Install the locked workspace dependencies
+        id: install
+        if: ${{ !cancelled() }}
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+        run: |
+          corepack enable pnpm
+          pnpm install --frozen-lockfile
+      - name: Check the client schemas against the new recording
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm check:contracts "$RUNNER_TEMP/contracts"
+      # The recorder replaces every real ID and refuses other values that are not synthetic.
+      - name: Keep the new recording
+        if: ${{ failure() && steps.record.outcome == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: recorded-contracts
+          path: ${{ runner.temp }}/contracts/
+          retention-days: 7
+          if-no-files-found: ignore
   # Fails when a job of this workflow failed, or was skipped although the changed files need it. It is not meant to be
   # a required check. The same script is in all three workflows; scripts/workflow-gates.test.mjs compares them.
   backend-gate:
     if: ${{ always() }}
-    needs: [changes, backend, clean-setup, api-surface]
+    needs: [changes, backend, clean-setup, api-surface, contracts]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
       - name: Require every expected job to succeed
         env:
-          EXPECTED: changes backend clean-setup api-surface
-          MAY_SKIP: backend clean-setup api-surface
+          EXPECTED: changes backend clean-setup api-surface contracts
+          MAY_SKIP: backend clean-setup api-surface contracts
           SUITE: application
           NEEDS: ${{ toJSON(needs) }}
         run: |

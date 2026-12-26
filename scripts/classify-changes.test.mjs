@@ -35,6 +35,12 @@ for (const [name, expected, paths] of [
     ['both applications', ALL, ['planning/a.md', 'src/a.php', 'apps/web/a.ts']],
     ['workflows', ALL, ['.github/workflows/backend.yml']],
     ['Markdown for GitHub', ALL, ['.github/pull_request_template.md']],
+    ['recorded contracts, which both sides must match', ALL, ['contracts/fixtures/get-pipeline/success.json']],
+    [
+        'client schemas and the manifest of the contracts',
+        ALL,
+        ['contracts/schemas/leads.ts', 'contracts/manifest.json'],
+    ],
     ['the classifier itself', ALL, ['scripts/classify-changes.mjs']],
     ['the tests of the classifier', ALL, ['scripts/classify-changes.test.mjs']],
 ]) {
