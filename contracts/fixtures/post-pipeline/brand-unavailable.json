@@ -1,0 +1,32 @@
+{
+    "request": {
+        "body": {
+            "brand_name": "Dune Studio",
+            "currency": "PHP",
+            "register_with": "00000000-0000-4000-8000-000000000001",
+            "value_minor": "150000"
+        },
+        "method": "POST",
+        "path": "/api/app/pipeline",
+        "workspace": "00000000-0000-4000-8000-000000000002"
+    },
+    "response": {
+        "body": {
+            "code": "validation_failed",
+            "errors": {
+                "register_with": [
+                    "This Brand is not available for registration. Choose a connected Brand that is not paused, or leave this empty."
+                ]
+            },
+            "message": "This Brand is not available for registration. Choose a connected Brand that is not paused, or leave this empty."
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000003",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000002"
+        },
+        "status": 422
+    }
+}

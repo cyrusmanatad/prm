@@ -1,0 +1,114 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/pipeline?cursor=00000000-0000-4000-8000-000000000001",
+        "workspace": "00000000-0000-4000-8000-000000000002"
+    },
+    "response": {
+        "body": {
+            "canWrite": true,
+            "counts": [
+                {
+                    "count": 27,
+                    "stage": "lead"
+                }
+            ],
+            "entries": [
+                {
+                    "brand_name": "Paged lead 02",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000003",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 01",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000004",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                }
+            ],
+            "filters": {
+                "due": false,
+                "q": "",
+                "stage": ""
+            },
+            "nextCursor": null,
+            "registration": {
+                "brands": [],
+                "canRegister": true
+            },
+            "rewards": {
+                "awaiting": 0,
+                "earned": [],
+                "nonCash": 0
+            },
+            "selected": null,
+            "stageCounts": [
+                {
+                    "count": 27,
+                    "stage": "lead"
+                }
+            ],
+            "stages": [
+                {
+                    "label": "Lead",
+                    "value": "lead"
+                },
+                {
+                    "label": "Pitched",
+                    "value": "pitched"
+                },
+                {
+                    "label": "Negotiating",
+                    "value": "negotiating"
+                },
+                {
+                    "label": "Onboarded",
+                    "value": "onboarded"
+                },
+                {
+                    "label": "Active",
+                    "value": "active"
+                },
+                {
+                    "label": "Repeat Client",
+                    "value": "repeat-client"
+                },
+                {
+                    "label": "Lost",
+                    "value": "lost"
+                }
+            ],
+            "totals": [
+                {
+                    "amount_minor": "0",
+                    "count": 27,
+                    "currency": "PHP"
+                }
+            ],
+            "workspace": {
+                "id": "00000000-0000-4000-8000-000000000002",
+                "name": "Paged Studio"
+            }
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000005",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000002"
+        },
+        "status": 200
+    }
+}

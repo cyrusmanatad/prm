@@ -1,0 +1,28 @@
+{
+    "request": {
+        "body": {
+            "workspace_id": "not-a-workspace"
+        },
+        "method": "POST",
+        "path": "/api/app/workspace/enter",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "code": "validation_failed",
+            "errors": {
+                "workspace_id": [
+                    "The workspace id field must be a valid UUID."
+                ]
+            },
+            "message": "The workspace id field must be a valid UUID."
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 422
+    }
+}

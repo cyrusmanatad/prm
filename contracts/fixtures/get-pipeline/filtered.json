@@ -1,0 +1,115 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/pipeline?q=aster&stage=negotiating&due=1",
+        "workspace": "00000000-0000-4000-8000-000000000001"
+    },
+    "response": {
+        "body": {
+            "canWrite": true,
+            "counts": [
+                {
+                    "count": 1,
+                    "stage": "negotiating"
+                }
+            ],
+            "entries": [
+                {
+                    "brand_name": "Aster Coffee",
+                    "contact_email": "ana@example.test",
+                    "contact_name": "Ana Cruz",
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "next_action_due": "2026-02-01T09:00:00+00:00",
+                    "stage": "negotiating",
+                    "value_minor": "2500000",
+                    "version": 1
+                }
+            ],
+            "filters": {
+                "due": true,
+                "q": "aster",
+                "stage": "negotiating"
+            },
+            "nextCursor": null,
+            "registration": {
+                "brands": [
+                    {
+                        "brand_name": "Sample Brand",
+                        "id": "00000000-0000-4000-8000-000000000003",
+                        "paused": false,
+                        "shared": 1
+                    }
+                ],
+                "canRegister": true
+            },
+            "rewards": {
+                "awaiting": 1,
+                "earned": [
+                    {
+                        "currency": "PHP",
+                        "minor": "50000"
+                    }
+                ],
+                "nonCash": 1
+            },
+            "selected": null,
+            "stageCounts": [
+                {
+                    "count": 1,
+                    "stage": "negotiating"
+                }
+            ],
+            "stages": [
+                {
+                    "label": "Lead",
+                    "value": "lead"
+                },
+                {
+                    "label": "Pitched",
+                    "value": "pitched"
+                },
+                {
+                    "label": "Negotiating",
+                    "value": "negotiating"
+                },
+                {
+                    "label": "Onboarded",
+                    "value": "onboarded"
+                },
+                {
+                    "label": "Active",
+                    "value": "active"
+                },
+                {
+                    "label": "Repeat Client",
+                    "value": "repeat-client"
+                },
+                {
+                    "label": "Lost",
+                    "value": "lost"
+                }
+            ],
+            "totals": [
+                {
+                    "amount_minor": "2500000",
+                    "count": 1,
+                    "currency": "PHP"
+                }
+            ],
+            "workspace": {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "name": "Sample Studio"
+            }
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000004",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 200
+    }
+}

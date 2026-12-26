@@ -1,0 +1,75 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/pipeline",
+        "workspace": "00000000-0000-4000-8000-000000000001"
+    },
+    "response": {
+        "body": {
+            "canWrite": true,
+            "counts": [],
+            "entries": [],
+            "filters": {
+                "due": false,
+                "q": "",
+                "stage": ""
+            },
+            "nextCursor": null,
+            "registration": {
+                "brands": [],
+                "canRegister": true
+            },
+            "rewards": {
+                "awaiting": 0,
+                "earned": [],
+                "nonCash": 0
+            },
+            "selected": null,
+            "stageCounts": [],
+            "stages": [
+                {
+                    "label": "Lead",
+                    "value": "lead"
+                },
+                {
+                    "label": "Pitched",
+                    "value": "pitched"
+                },
+                {
+                    "label": "Negotiating",
+                    "value": "negotiating"
+                },
+                {
+                    "label": "Onboarded",
+                    "value": "onboarded"
+                },
+                {
+                    "label": "Active",
+                    "value": "active"
+                },
+                {
+                    "label": "Repeat Client",
+                    "value": "repeat-client"
+                },
+                {
+                    "label": "Lost",
+                    "value": "lost"
+                }
+            ],
+            "totals": [],
+            "workspace": {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "name": "Empty Studio"
+            }
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000002",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 200
+    }
+}

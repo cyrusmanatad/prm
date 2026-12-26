@@ -1,6 +1,6 @@
 # Frontend rebuild: status
 
-Updated: 2026-12-26. This is the starting point for the rebuild. Plan and decisions: [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
+Updated: 2026-12-27. This is the starting point for the rebuild. Plan and decisions: [D51](../shared/decisions.md#d51--frontend-rebuild-in-react).
 
 ## Current state
 
@@ -66,7 +66,13 @@ Found while building it, for the contract work before production:
 
 **Task 4.6, gate G2: approved 2026-12-24** ([decision](../shared/decisions.md#gate-g2-decision-2026-12-24)). Phase 4 is complete. The Level 3 [plan for task 5.1](task-5-1-plan.md) was **approved on 2026-12-24**, with its six decisions.
 
-**Task 5.1, backend for the first React screens (2026-12-26):** the clean-up is merged (cyrusmanatad/prm#229). The API is on `revamp/5-1-api`, with a pull request to review: `/api/app` with 12 open routes, error codes, workspace header, session context and one lead. Not merged and not deployed. Reviews found nothing Critical or High; the two Medium findings are fixed. [Evidence and open points](task-5-1-evidence.md). The merge needs approval.
+**Task 5.1, backend for the first React screens (2026-12-26):** done, merged in cyrusmanatad/prm#231 (`553e3a09`) after the clean-up in cyrusmanatad/prm#229: `/api/app` with 12 open routes, error codes, workspace header, session context and one lead. Not deployed. Reviews found nothing Critical or High; the two Medium findings are fixed. [Evidence and open points](task-5-1-evidence.md).
+
+**Task 5.2, contracts (2026-12-26):** 168 recorded answers of the open routes, checked in CI against Laravel and against the client schemas. [Evidence](task-5-2-evidence.md).
+
+**Task 5.3, API client and session store (2026-12-26):** done, merged in cyrusmanatad/prm#235 (`99b4b1e0`). Not yet used against a running Laravel. [Evidence](task-5-3-evidence.md).
+
+**CI (2026-12-26):** pull requests run the Vue browser suite in Chromium only, split in halves; WebKit runs on `main` ([rule](quality-and-delivery.md), cyrusmanatad/prm#234).
 
 **Authorized by the user on 2026-12-26:** the rest of Phase 5, tasks 5.2 to 5.8, up to gate G3. Two backend additions belong to it, before task 5.5: sorting the lead list on the server and the date of the last activity of each lead, for the API surface. The Vue application keeps its order.
 
@@ -113,6 +119,7 @@ Found while building it, for the contract work before production:
 | [phase-1-feasibility-report](phase-1-feasibility-report.md) | Verdicts, recommendations, risks, gates and G1 criteria | 1.9 |
 | [task-5-1-plan](task-5-1-plan.md) | **Approved:** backend for the first React screens, with its six decisions | 5.1 |
 | [task-5-1-evidence](task-5-1-evidence.md) | Suites, running-server check, negative controls and review findings | 5.1 |
+| [task-5-2-evidence](task-5-2-evidence.md) | Recorded contracts: scope, checks, deliberate breaks and open points | 5.2 |
 | [task-5-3-evidence](task-5-3-evidence.md) | HTTP client, error model, query defaults and session store: checks, planted faults and open points | 5.3 |
 | [phase-3-execution-plan](phase-3-execution-plan.md) | **Confirmed** order, agents and blockers up to the first visible interface | 2.5–4.3 |
 | [webkit-investigation](webkit-investigation.md) | Likely cause of the WebKit timeouts and options | 2.4 C |

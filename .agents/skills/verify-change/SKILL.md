@@ -19,6 +19,7 @@ Run npm and PHP commands from `src/`, and Compose commands from the repository r
 | Visible UI | Relevant specs: `COMPOSE_PROJECT_NAME=weavdash npm run test:browser -- <spec> --project=desktop --project=mobile`, plus visual inspection at desktop and mobile widths |
 | `app/**`, `routes/**`, `config/**` PHP | `php -l <files>`, `vendor/bin/pint --test`, `php artisan test --compact`, then the relevant PostgreSQL acceptance classes |
 | `routes/**`, `app/Http/**`, `app/Tenancy/**`, sessions or sign-in | Also `python3 src/scripts/check-api-surface.py` from the repository root (own Compose project `weavdash-api-check`, about four minutes) and the acceptance classes `Api*Test`, `Workspace*Test` and `SessionContextTest` |
+| An answer of an open `/api/app` route, `contracts/**` | `python3 src/scripts/check-contracts.py` (own Compose project `weavdash-contracts`, about a minute once the images are built) and `pnpm check:contracts`, both from the repository root |
 | `database/**` | `python3 scripts/check-postgres-schema.py`, migrate and grant (see below), RLS SQL suites, `phpunit -c phpunit.pgsql.xml`, relevant acceptance classes |
 | Tenant, role, privacy or authorization logic | Acceptance or Integration coverage of a denied cross-workspace case, even if PHP-only |
 | `composer.*`, `package*.json` | `composer validate --strict` and `composer audit`, or `node scripts/check-npm-audit.mjs` |

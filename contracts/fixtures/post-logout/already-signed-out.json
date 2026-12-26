@@ -1,0 +1,21 @@
+{
+    "request": {
+        "body": null,
+        "method": "POST",
+        "path": "/api/app/logout",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "message": "Signed out",
+            "next": "sign_in"
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 200
+    }
+}

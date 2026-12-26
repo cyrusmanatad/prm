@@ -1,0 +1,28 @@
+{
+    "request": {
+        "body": {
+            "brand_name": "Dune Studio",
+            "currency": "PHP",
+            "register_with": "00000000-0000-4000-8000-000000000001",
+            "value_minor": "150000"
+        },
+        "method": "POST",
+        "path": "/api/app/pipeline",
+        "workspace": "00000000-0000-4000-8000-000000000002"
+    },
+    "response": {
+        "body": {
+            "id": "00000000-0000-4000-8000-000000000003",
+            "message": "Lead captured and registered with the Brand",
+            "registered": true
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000004",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000002"
+        },
+        "status": 201
+    }
+}

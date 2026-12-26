@@ -1,0 +1,23 @@
+{
+    "request": {
+        "body": {
+            "recovery_code": "ABCDE-FGHJK"
+        },
+        "method": "POST",
+        "path": "/api/app/account/authenticator/recover",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "message": "Recovery code accepted. Replace your authenticator if you no longer have it.",
+            "next": "choose_workspace"
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 200
+    }
+}

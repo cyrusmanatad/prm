@@ -1,0 +1,28 @@
+{
+    "request": {
+        "body": {
+            "recovery_code": "AAAAA-AAAAA"
+        },
+        "method": "POST",
+        "path": "/api/app/account/authenticator/recover",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "code": "rate_limited",
+            "errors": {
+                "recovery_code": [
+                    "Too many attempts. Wait 15 minutes and try again."
+                ]
+            },
+            "message": "Too many attempts. Wait 15 minutes and try again."
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 429
+    }
+}

@@ -1,0 +1,740 @@
+{
+    "post-login": {
+        "endpoint": "POST login",
+        "scenarios": {
+            "success": {
+                "status": 200
+            },
+            "authenticator-check": {
+                "status": 200
+            },
+            "email-unverified": {
+                "status": 200
+            },
+            "already-signed-in": {
+                "status": 409,
+                "code": "conflict"
+            },
+            "csrf-expired": {
+                "status": 419,
+                "code": "csrf_expired"
+            },
+            "account-suspended": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["email"]
+            },
+            "locked-out": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["email"]
+            },
+            "validation-failed": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["email", "password"]
+            },
+            "wrong-password": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["email"]
+            },
+            "rate-limited": {
+                "status": 429,
+                "code": "rate_limited"
+            }
+        }
+    },
+    "post-logout": {
+        "endpoint": "POST logout",
+        "scenarios": {
+            "success": {
+                "status": 200
+            },
+            "already-signed-out": {
+                "status": 200
+            },
+            "account-suspended": {
+                "status": 403,
+                "code": "account_suspended"
+            },
+            "csrf-expired": {
+                "status": 419,
+                "code": "csrf_expired"
+            }
+        }
+    },
+    "post-account-authenticator-verify": {
+        "endpoint": "POST account/authenticator/verify",
+        "scenarios": {
+            "success": {
+                "status": 200
+            },
+            "signed-out": {
+                "status": 401,
+                "code": "unauthenticated"
+            },
+            "account-suspended": {
+                "status": 403,
+                "code": "account_suspended"
+            },
+            "email-unverified": {
+                "status": 403,
+                "code": "email_unverified"
+            },
+            "csrf-expired": {
+                "status": 419,
+                "code": "csrf_expired"
+            },
+            "not-set-up": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["code"]
+            },
+            "validation-failed": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["code"]
+            },
+            "wrong-code": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["code"]
+            },
+            "locked-out": {
+                "status": 429,
+                "code": "rate_limited",
+                "fields": ["code"]
+            },
+            "rate-limited": {
+                "status": 429,
+                "code": "rate_limited"
+            }
+        }
+    },
+    "post-account-authenticator-recover": {
+        "endpoint": "POST account/authenticator/recover",
+        "scenarios": {
+            "success": {
+                "status": 200
+            },
+            "signed-out": {
+                "status": 401,
+                "code": "unauthenticated"
+            },
+            "account-suspended": {
+                "status": 403,
+                "code": "account_suspended"
+            },
+            "email-unverified": {
+                "status": 403,
+                "code": "email_unverified"
+            },
+            "csrf-expired": {
+                "status": 419,
+                "code": "csrf_expired"
+            },
+            "validation-failed": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["recovery_code"]
+            },
+            "wrong-code": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["recovery_code"]
+            },
+            "locked-out": {
+                "status": 429,
+                "code": "rate_limited",
+                "fields": ["recovery_code"]
+            },
+            "rate-limited": {
+                "status": 429,
+                "code": "rate_limited"
+            }
+        }
+    },
+    "get-session-context": {
+        "endpoint": "GET session/context",
+        "scenarios": {
+            "success": {
+                "status": 200
+            },
+            "account-closing": {
+                "status": 200
+            },
+            "authenticator-check": {
+                "status": 200
+            },
+            "authenticator-setup": {
+                "status": 200
+            },
+            "brand-request": {
+                "status": 200
+            },
+            "choose-workspace": {
+                "status": 200
+            },
+            "email-unverified": {
+                "status": 200
+            },
+            "google-link": {
+                "status": 200
+            },
+            "invitation": {
+                "status": 200
+            },
+            "membership-revoked": {
+                "status": 200
+            },
+            "plan-active": {
+                "status": 200
+            },
+            "plan-pending": {
+                "status": 200
+            },
+            "workspace-suspended": {
+                "status": 200
+            },
+            "signed-out": {
+                "status": 401,
+                "code": "unauthenticated"
+            },
+            "account-suspended": {
+                "status": 403,
+                "code": "account_suspended"
+            },
+            "workspace-required": {
+                "status": 422,
+                "code": "workspace_required"
+            }
+        }
+    },
+    "post-workspace-enter": {
+        "endpoint": "POST workspace/enter",
+        "scenarios": {
+            "success": {
+                "status": 200
+            },
+            "authenticator-setup": {
+                "status": 200
+            },
+            "choose-workspace": {
+                "status": 200
+            },
+            "signed-out": {
+                "status": 401,
+                "code": "unauthenticated"
+            },
+            "account-closing": {
+                "status": 403,
+                "code": "account_closing"
+            },
+            "account-suspended": {
+                "status": 403,
+                "code": "account_suspended"
+            },
+            "email-unverified": {
+                "status": 403,
+                "code": "email_unverified"
+            },
+            "membership-revoked": {
+                "status": 403,
+                "code": "membership_revoked"
+            },
+            "owner-mfa-required": {
+                "status": 403,
+                "code": "owner_mfa_required"
+            },
+            "workspace-foreign": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "workspace-suspended": {
+                "status": 403,
+                "code": "workspace_suspended"
+            },
+            "workspace-unknown": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "csrf-expired": {
+                "status": 419,
+                "code": "csrf_expired"
+            },
+            "validation-failed": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["workspace_id"]
+            },
+            "rate-limited": {
+                "status": 429,
+                "code": "rate_limited"
+            }
+        }
+    },
+    "post-workspace-select": {
+        "endpoint": "POST workspace/select",
+        "scenarios": {
+            "success": {
+                "status": 200
+            },
+            "signed-out": {
+                "status": 401,
+                "code": "unauthenticated"
+            },
+            "account-closing": {
+                "status": 403,
+                "code": "account_closing"
+            },
+            "account-suspended": {
+                "status": 403,
+                "code": "account_suspended"
+            },
+            "email-unverified": {
+                "status": 403,
+                "code": "email_unverified"
+            },
+            "membership-revoked": {
+                "status": 403,
+                "code": "membership_revoked"
+            },
+            "owner-mfa-required": {
+                "status": 403,
+                "code": "owner_mfa_required"
+            },
+            "workspace-foreign": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "workspace-suspended": {
+                "status": 403,
+                "code": "workspace_suspended"
+            },
+            "workspace-unknown": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "csrf-expired": {
+                "status": 419,
+                "code": "csrf_expired"
+            },
+            "validation-failed": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["org_id"]
+            }
+        }
+    },
+    "get-pipeline": {
+        "endpoint": "GET pipeline",
+        "scenarios": {
+            "success": {
+                "status": 200
+            },
+            "empty": {
+                "status": 200
+            },
+            "filtered": {
+                "status": 200
+            },
+            "first-page": {
+                "status": 200
+            },
+            "last-page": {
+                "status": 200
+            },
+            "read-only": {
+                "status": 200
+            },
+            "selected": {
+                "status": 200
+            },
+            "signed-out": {
+                "status": 401,
+                "code": "unauthenticated"
+            },
+            "account-closing": {
+                "status": 403,
+                "code": "account_closing"
+            },
+            "account-suspended": {
+                "status": 403,
+                "code": "account_suspended"
+            },
+            "email-unverified": {
+                "status": 403,
+                "code": "email_unverified"
+            },
+            "membership-revoked": {
+                "status": 403,
+                "code": "membership_revoked"
+            },
+            "owner-mfa-required": {
+                "status": 403,
+                "code": "owner_mfa_required"
+            },
+            "workspace-foreign": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "workspace-suspended": {
+                "status": 403,
+                "code": "workspace_suspended"
+            },
+            "workspace-unknown": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "cursor-not-found": {
+                "status": 404,
+                "code": "not_found"
+            },
+            "cursor-not-found-foreign": {
+                "status": 404,
+                "code": "not_found",
+                "sameAs": "cursor-not-found"
+            },
+            "not-found": {
+                "status": 404,
+                "code": "not_found"
+            },
+            "not-found-foreign": {
+                "status": 404,
+                "code": "not_found",
+                "sameAs": "not-found"
+            },
+            "validation-failed": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["cursor", "stage"]
+            },
+            "workspace-required": {
+                "status": 422,
+                "code": "workspace_required"
+            }
+        }
+    },
+    "get-pipeline-entry": {
+        "endpoint": "GET pipeline/{entry}",
+        "scenarios": {
+            "success": {
+                "status": 200
+            },
+            "minimal": {
+                "status": 200
+            },
+            "read-only": {
+                "status": 200
+            },
+            "signed-out": {
+                "status": 401,
+                "code": "unauthenticated"
+            },
+            "account-closing": {
+                "status": 403,
+                "code": "account_closing"
+            },
+            "account-suspended": {
+                "status": 403,
+                "code": "account_suspended"
+            },
+            "email-unverified": {
+                "status": 403,
+                "code": "email_unverified"
+            },
+            "membership-revoked": {
+                "status": 403,
+                "code": "membership_revoked"
+            },
+            "owner-mfa-required": {
+                "status": 403,
+                "code": "owner_mfa_required"
+            },
+            "workspace-foreign": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "workspace-suspended": {
+                "status": 403,
+                "code": "workspace_suspended"
+            },
+            "workspace-unknown": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "not-found": {
+                "status": 404,
+                "code": "not_found"
+            },
+            "not-found-foreign": {
+                "status": 404,
+                "code": "not_found",
+                "sameAs": "not-found"
+            },
+            "workspace-required": {
+                "status": 422,
+                "code": "workspace_required"
+            }
+        }
+    },
+    "post-pipeline": {
+        "endpoint": "POST pipeline",
+        "scenarios": {
+            "success": {
+                "status": 201
+            },
+            "registered": {
+                "status": 201
+            },
+            "signed-out": {
+                "status": 401,
+                "code": "unauthenticated"
+            },
+            "account-closing": {
+                "status": 403,
+                "code": "account_closing"
+            },
+            "account-suspended": {
+                "status": 403,
+                "code": "account_suspended"
+            },
+            "email-unverified": {
+                "status": 403,
+                "code": "email_unverified"
+            },
+            "membership-revoked": {
+                "status": 403,
+                "code": "membership_revoked"
+            },
+            "owner-mfa-required": {
+                "status": 403,
+                "code": "owner_mfa_required"
+            },
+            "read-only": {
+                "status": 403,
+                "code": "forbidden"
+            },
+            "workspace-foreign": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "workspace-suspended": {
+                "status": 403,
+                "code": "workspace_suspended"
+            },
+            "workspace-unknown": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "csrf-expired": {
+                "status": 419,
+                "code": "csrf_expired"
+            },
+            "brand-unavailable": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["register_with"]
+            },
+            "plan-inactive": {
+                "status": 422,
+                "code": "quota_exceeded",
+                "fields": ["quota"]
+            },
+            "quota-exceeded": {
+                "status": 422,
+                "code": "quota_exceeded",
+                "fields": ["quota"]
+            },
+            "registration-refused": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["register_with"]
+            },
+            "validation-failed": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["brand_name", "contact_email", "currency", "next_action_due", "value_minor"]
+            },
+            "workspace-required": {
+                "status": 422,
+                "code": "workspace_required"
+            }
+        }
+    },
+    "patch-pipeline-entry": {
+        "endpoint": "PATCH pipeline/{entry}",
+        "scenarios": {
+            "success": {
+                "status": 200
+            },
+            "signed-out": {
+                "status": 401,
+                "code": "unauthenticated"
+            },
+            "account-closing": {
+                "status": 403,
+                "code": "account_closing"
+            },
+            "account-suspended": {
+                "status": 403,
+                "code": "account_suspended"
+            },
+            "email-unverified": {
+                "status": 403,
+                "code": "email_unverified"
+            },
+            "membership-revoked": {
+                "status": 403,
+                "code": "membership_revoked"
+            },
+            "owner-mfa-required": {
+                "status": 403,
+                "code": "owner_mfa_required"
+            },
+            "read-only": {
+                "status": 403,
+                "code": "forbidden"
+            },
+            "workspace-foreign": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "workspace-suspended": {
+                "status": 403,
+                "code": "workspace_suspended"
+            },
+            "workspace-unknown": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "not-found": {
+                "status": 404,
+                "code": "not_found"
+            },
+            "not-found-foreign": {
+                "status": 404,
+                "code": "not_found",
+                "sameAs": "not-found"
+            },
+            "version-conflict": {
+                "status": 409,
+                "code": "version_conflict",
+                "fields": ["version"]
+            },
+            "csrf-expired": {
+                "status": 419,
+                "code": "csrf_expired"
+            },
+            "validation-failed": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["brand_name", "currency", "value_minor"]
+            },
+            "version-missing": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["version"]
+            },
+            "workspace-required": {
+                "status": 422,
+                "code": "workspace_required"
+            }
+        }
+    },
+    "post-pipeline-entry-stage": {
+        "endpoint": "POST pipeline/{entry}/stage",
+        "scenarios": {
+            "success": {
+                "status": 200
+            },
+            "signed-out": {
+                "status": 401,
+                "code": "unauthenticated"
+            },
+            "account-closing": {
+                "status": 403,
+                "code": "account_closing"
+            },
+            "account-suspended": {
+                "status": 403,
+                "code": "account_suspended"
+            },
+            "email-unverified": {
+                "status": 403,
+                "code": "email_unverified"
+            },
+            "membership-revoked": {
+                "status": 403,
+                "code": "membership_revoked"
+            },
+            "owner-mfa-required": {
+                "status": 403,
+                "code": "owner_mfa_required"
+            },
+            "read-only": {
+                "status": 403,
+                "code": "forbidden"
+            },
+            "workspace-foreign": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "workspace-suspended": {
+                "status": 403,
+                "code": "workspace_suspended"
+            },
+            "workspace-unknown": {
+                "status": 403,
+                "code": "membership_revoked",
+                "sameAs": "membership-revoked"
+            },
+            "not-found": {
+                "status": 404,
+                "code": "not_found"
+            },
+            "not-found-foreign": {
+                "status": 404,
+                "code": "not_found",
+                "sameAs": "not-found"
+            },
+            "version-conflict": {
+                "status": 409,
+                "code": "version_conflict",
+                "fields": ["version"]
+            },
+            "csrf-expired": {
+                "status": 419,
+                "code": "csrf_expired"
+            },
+            "validation-failed": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["stage", "version"]
+            },
+            "version-missing": {
+                "status": 422,
+                "code": "validation_failed",
+                "fields": ["version"]
+            },
+            "workspace-required": {
+                "status": 422,
+                "code": "workspace_required"
+            }
+        }
+    }
+}

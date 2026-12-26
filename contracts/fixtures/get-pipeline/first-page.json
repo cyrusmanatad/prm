@@ -1,0 +1,367 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/pipeline",
+        "workspace": "00000000-0000-4000-8000-000000000001"
+    },
+    "response": {
+        "body": {
+            "canWrite": true,
+            "counts": [
+                {
+                    "count": 27,
+                    "stage": "lead"
+                }
+            ],
+            "entries": [
+                {
+                    "brand_name": "Paged lead 27",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 26",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000003",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 25",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000004",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 24",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000005",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 23",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000006",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 22",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000007",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 21",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000008",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 20",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000009",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 19",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000010",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 18",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000011",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 17",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000012",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 16",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000013",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 15",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000014",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 14",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000015",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 13",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000016",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 12",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000017",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 11",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000018",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 10",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000019",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 09",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000020",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 08",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000021",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 07",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000022",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 06",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000023",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 05",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000024",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 04",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000025",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Paged lead 03",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000026",
+                    "next_action_due": null,
+                    "stage": "lead",
+                    "value_minor": "0",
+                    "version": 1
+                }
+            ],
+            "filters": {
+                "due": false,
+                "q": "",
+                "stage": ""
+            },
+            "nextCursor": "00000000-0000-4000-8000-000000000026",
+            "registration": {
+                "brands": [],
+                "canRegister": true
+            },
+            "rewards": {
+                "awaiting": 0,
+                "earned": [],
+                "nonCash": 0
+            },
+            "selected": null,
+            "stageCounts": [
+                {
+                    "count": 27,
+                    "stage": "lead"
+                }
+            ],
+            "stages": [
+                {
+                    "label": "Lead",
+                    "value": "lead"
+                },
+                {
+                    "label": "Pitched",
+                    "value": "pitched"
+                },
+                {
+                    "label": "Negotiating",
+                    "value": "negotiating"
+                },
+                {
+                    "label": "Onboarded",
+                    "value": "onboarded"
+                },
+                {
+                    "label": "Active",
+                    "value": "active"
+                },
+                {
+                    "label": "Repeat Client",
+                    "value": "repeat-client"
+                },
+                {
+                    "label": "Lost",
+                    "value": "lost"
+                }
+            ],
+            "totals": [
+                {
+                    "amount_minor": "0",
+                    "count": 27,
+                    "currency": "PHP"
+                }
+            ],
+            "workspace": {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "name": "Paged Studio"
+            }
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000027",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 200
+    }
+}

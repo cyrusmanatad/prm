@@ -114,6 +114,25 @@ None of this needs a schema change. `/api/app` is private to our app; `/api/v1` 
 
 Steps 3 and 4 run when **either** side changes, so stale fixtures cannot pass unnoticed.
 
+### Contracts as built (task 5.2)
+
+Steps 1 to 4 and 7 are built for all 12 open endpoints ([evidence](task-5-2-evidence.md)). Steps 5, 6 and 8 need code that calls the API, so they come with tasks 5.4 to 5.6.
+
+| Part | Place |
+|---|---|
+| Recorder and its replacement rules | `src/tests/Acceptance/ContractRecorderTest.php`, `src/tests/Support/ContractRecording.php` |
+| Recorded answers, never edited | `contracts/fixtures/<endpoint>/<scenario>.json` with request and response |
+| Required scenarios: status, error code, form fields, and `sameAs` for answers that must not differ | `contracts/manifest.json`, kept by hand |
+| Client schemas and types | `contracts/schemas/`, one file per domain |
+| Step 3 | `python3 src/scripts/check-contracts.py`; `--write` accepts an intended change |
+| Step 4 | `pnpm check:contracts`, optionally with the folder of another recording |
+
+- **CI:** the job `contracts` in `backend.yml` records again on an empty database, compares, and checks the schemas against the new recording. The `workspace` job checks the schemas against the committed answers. A change below `contracts/` starts both workflows, because the classifier has no rule for it.
+- **Strict and tolerant:** the schemas ignore unknown fields, as the client does in production. The check also requires that a parsed answer equals the recorded one, so an unknown field fails there. A schema must therefore not change a value.
+- **Times** are seeded, not replaced, as in spike S3. The recorder refuses any other time, address, token or real email address.
+- **`workspace_mismatch`** cannot occur yet: only file routes accept a second workspace, and none is open. A test fails when the first one opens without that scenario.
+- **Interim place of the schemas:** C1 and C2 put them in `apps/prm/src/features/<domain>/api`. Task 5.4 moves them there and changes one import in `scripts/check-contracts.mjs`. A classifier rule then has to keep a schema change starting both workflows.
+
 **Required scenarios per endpoint, where they apply:** success, empty, read-only role, signed out, MFA required, forbidden, not found, validation failed, version conflict, quota exceeded, rate limited, workspace mismatch.
 
 **Conventions**
