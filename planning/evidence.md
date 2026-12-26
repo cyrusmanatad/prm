@@ -1,3 +1,5 @@
+**Frontend rebuild task 5.3 (2026-12-26):** [HTTP client, error model, query defaults and session store of the React app: checks, planted faults and open points](revamp/task-5-3-evidence.md). Not checked against a running Laravel.
+
 **Frontend rebuild task 5.2 (2026-12-26):** [recorded contracts of the 12 open endpoints, checked against the backend and the client schemas](revamp/task-5-2-evidence.md). The pull request has the hosted run.
 
 **Frontend rebuild task 5.1 (2026-12-26):** [backend for the first React screens: `/api/app`, workspace header, suites, running-server check, negative controls and review findings](revamp/task-5-1-evidence.md). All local gates pass; not deployed.
