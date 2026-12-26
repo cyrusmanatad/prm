@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { ApiError } from '../lib/errors/api-error';
 
 declare module '@tanstack/react-query' {
     interface Register {
@@ -8,22 +9,19 @@ declare module '@tanstack/react-query' {
 
 const MAX_READ_RETRIES = 2;
 
-/** Network failures (`fetch` rejects with a TypeError) and errors that carry a 502, 503 or 504 `status`. */
-function isTemporary(error: unknown): boolean {
-    if (error instanceof TypeError) return true;
-    if (typeof error !== 'object' || error === null || !('status' in error)) return false;
-    return error.status === 502 || error.status === 503 || error.status === 504;
-}
-
 export function createQueryClient(): QueryClient {
     return new QueryClient({
         defaultOptions: {
             queries: {
                 staleTime: 30_000,
                 gcTime: 5 * 60_000,
-                retry: (failureCount, error) => failureCount < MAX_READ_RETRIES && isTemporary(error),
+                refetchOnWindowFocus: true,
+                refetchOnReconnect: true,
+                retry: (failures, error) =>
+                    failures < MAX_READ_RETRIES && error instanceof ApiError && error.isTemporary,
             },
-            mutations: { retry: false },
+            // `always` lets a write fail at once when offline. The default would keep it and send it later.
+            mutations: { retry: false, networkMode: 'always' },
         },
     });
 }
