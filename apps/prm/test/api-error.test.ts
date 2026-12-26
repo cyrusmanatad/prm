@@ -59,9 +59,9 @@ test('technical texts of the server are replaced and useful ones are kept', () =
     for (const code of ['validation_failed', 'quota_exceeded', 'mail_paused', 'workspace_suspended'] as const) {
         expect(error(code, 422).message).toBe('Text of the server');
     }
-    expect(
-        new ApiError({ code: 'forbidden', status: 403, method: 'GET', requestId: 'x', route: '/' }).message,
-    ).not.toBe('');
+    expect(new ApiError({ code: 'forbidden', status: 403, method: 'GET', requestId: 'x', route: '/' }).message).toBe(
+        'You do not have access to this.',
+    );
 });
 
 test('only a network failure and 502, 503 and 504 are temporary', () => {

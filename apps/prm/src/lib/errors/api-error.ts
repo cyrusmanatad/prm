@@ -94,6 +94,11 @@ const MESSAGES: Partial<Record<ErrorCode, string>> = {
     workspace_changed: 'The workspace changed before this was finished.',
 };
 
+/** Texts for codes that the server explains only sometimes. */
+const FALLBACKS: Partial<Record<ErrorCode, string>> = {
+    forbidden: 'You do not have access to this.',
+};
+
 export interface ApiErrorDetails {
     code: ErrorCode;
     /** Null when there was no answer. */
@@ -127,7 +132,10 @@ export class ApiError extends Error {
 
     constructor(details: ApiErrorDetails) {
         const { code, message, cause } = details;
-        super(MESSAGES[code] ?? (message || MESSAGES.server_error), cause === undefined ? undefined : { cause });
+        super(
+            MESSAGES[code] ?? (message || FALLBACKS[code] || MESSAGES.server_error),
+            cause === undefined ? undefined : { cause },
+        );
         this.code = code;
         this.status = details.status;
         this.fieldErrors = details.fieldErrors ?? {};
