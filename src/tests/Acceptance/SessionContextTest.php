@@ -174,7 +174,7 @@ class SessionContextTest extends AcceptanceCase
         $probes = [];
         try {
             foreach ([1, 2] as $_) {
-                $probes[] = $probe = new Process([PHP_BINARY, 'tests/Fixtures/enter-workspace.php', (string) $user->id], base_path(), ['APP_ENV' => 'testing', 'TEST_MIGRATION_DB_PASSWORD' => false]);
+                $probes[] = $probe = new Process([PHP_BINARY, 'tests/Fixtures/enter-workspace.php', (string) $user->id], base_path(), ['APP_ENV' => 'testing', 'OWNER_MFA_ENFORCED' => 'false', 'TEST_MIGRATION_DB_PASSWORD' => false]);
                 $probe->setTimeout(20);
                 $probe->start();
                 $this->eventually(fn () => str_contains($probe->getOutput(), "\n"), 'Probe failed to connect: '.$probe->getErrorOutput());

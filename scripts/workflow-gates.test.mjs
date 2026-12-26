@@ -54,3 +54,12 @@ test('all gates use the same script', () => {
     assert.match(scripts[0], /exit "\$failed"$/);
     assert.equal(new Set(scripts).size, 1);
 });
+
+test('the clean setup runs every part, and leaves out only WebKit for the answer "false"', () => {
+    const matrix = read('backend').jobs.get('clean-setup').lines.join('\n');
+    const [short, full] = [...matrix.matchAll(/'(\["suites".*?\])'/g)].map(([, list]) => JSON.parse(list));
+    assert.match(matrix, /fromJSON\(needs\.changes\.outputs\.webkit == 'false'\n/);
+    const halves = (projects) => projects.flatMap((project) => [`${project}-1`, `${project}-2`]);
+    assert.deepEqual(short, ['suites', ...halves(['desktop', 'mobile'])]);
+    assert.deepEqual(full, [...short, ...halves(['webkit-desktop', 'webkit-mobile'])]);
+});

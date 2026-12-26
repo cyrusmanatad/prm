@@ -13,7 +13,7 @@ Commands run from the repository root unless noted; see the root [README](../../
 
 - Integration, RLS SQL and Acceptance suites need a migrated, disposable database: the fixtures install test-only helpers. Do not run them against a database holding demo or presentation data you need; use a separate Compose project (`-p <name>`) instead.
 - A SQLite pass never proves tenant isolation. Tenant changes need a denied cross-workspace case and role coverage in Integration or Acceptance.
-- Browser helpers default to the Compose project `weavdash-m1`; set `COMPOSE_PROJECT_NAME=weavdash` for the standard setup. WebKit projects run in CI only.
+- Browser helpers default to the Compose project `weavdash-m1`; set `COMPOSE_PROJECT_NAME=weavdash` for the standard setup. WebKit projects run in CI only: on `main`, by hand, and for pull requests that change the Vue screens.
 - Browser output defaults to a temporary directory; never write screenshots into the repository.
 - Only one session at a time should run Acceptance or Browser suites against the shared `weavdash` stack.
 - Worker/scheduler crash recovery and process-restart checks use their own environments (`compose.recovery.yaml`, `scripts/check-process-restarts.py`); see the README before running them.

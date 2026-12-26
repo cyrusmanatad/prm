@@ -33,7 +33,7 @@ Source: the plan approved on 2026-12-15. Section codes (B4, C6 and so on) are ke
 
 - **Parity register:** `planning/revamp/parity.md` lists every F01–F19 capability with its rule, old source, new screen, tests and status: kept, improved or removed with approval.
 - **Reuse:** the 42 Playwright specs mostly select by role and label, so their scenarios and database fixtures carry over with new steps. The 299 Vue unit tests are a checklist of edge cases, not code to port.
-- **CI time:** WebKit jobs already hit their 15-minute cap. Shard the new suite and run full WebKit on `main` and release candidates.
+- **CI time, Confirmed (2026-12-26):** pull requests run the Vue browser suite in Chromium, desktop and mobile, in two halves each. WebKit runs on `main`, by hand, and for pull requests that change the Vue screens. A real WebKit failure on `main` is investigated. The browser suite of the React screens runs WebKit from task 5.4. The PHP and Vue suites of the clean setup run once per run, in `clean-setup (suites)`, instead of once per browser.
 
 ## F2. Infrastructure
 

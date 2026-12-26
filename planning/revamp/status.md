@@ -68,9 +68,11 @@ Found while building it, for the contract work before production:
 
 **Task 5.1, backend for the first React screens (2026-12-26):** the clean-up is merged (cyrusmanatad/prm#229). The API is on `revamp/5-1-api`, with a pull request to review: `/api/app` with 12 open routes, error codes, workspace header, session context and one lead. Not merged and not deployed. Reviews found nothing Critical or High; the two Medium findings are fixed. [Evidence and open points](task-5-1-evidence.md). The merge needs approval.
 
-**Also authorized:** task 5.1 as its approved [plan](task-5-1-plan.md) describes, on local branches. Pushes, pull requests and merges still need approval each time.
+**Authorized by the user on 2026-12-26:** the rest of Phase 5, tasks 5.2 to 5.8, up to gate G3. Two backend additions belong to it, before task 5.5: sorting the lead list on the server and the date of the last activity of each lead, for the API surface. The Vue application keeps its order.
 
-**Not authorized:** Laravel, Vue or database changes, task 5.1 beyond its approved plan, the rest of Phase 5, production screens, merging spike code, and staging, production or deployment changes. Each merge needs approval, and so does each push or pull request outside the branches named here and in the execution plan.
+**Branches and merges** follow the [branch workflow](../../AGENTS.md#branch-workflow): every branch starts from `main`, and every finished task is merged through a green pull request.
+
+**Not authorized:** changes to the Vue application or the database schema, work after gate G3, merging spike code, and staging, production or deployment changes.
 
 **`main` (2026-12-19):** `5d1ab9c`, the merge of cyrusmanatad/prm#218. Since `a2c74b2` the only change under `src/` is `src/resources/js/AGENTS.md`.
 
