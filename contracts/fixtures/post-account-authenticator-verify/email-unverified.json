@@ -1,0 +1,23 @@
+{
+    "request": {
+        "body": {
+            "code": "000000"
+        },
+        "method": "POST",
+        "path": "/api/app/account/authenticator/verify",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "code": "email_unverified",
+            "message": "Your email address is not verified."
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 403
+    }
+}

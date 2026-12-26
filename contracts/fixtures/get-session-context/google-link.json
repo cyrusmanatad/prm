@@ -1,0 +1,52 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/session/context",
+        "workspace": "00000000-0000-4000-8000-000000000001"
+    },
+    "response": {
+        "body": {
+            "features": {
+                "google": true,
+                "unscannedUploads": false,
+                "uploads": true
+            },
+            "next": "google_link",
+            "platformAccess": false,
+            "user": {
+                "appearance": "purple",
+                "email": "test-00000000-0000-4000-8000-000000000002@example.test",
+                "emailVerified": true,
+                "id": 1,
+                "name": "Olive Owner"
+            },
+            "workspace": {
+                "experience": "partner",
+                "id": "00000000-0000-4000-8000-000000000001",
+                "kind": "creator",
+                "name": "Sample Studio",
+                "plan": null,
+                "role": "owner"
+            },
+            "workspaceProblem": null,
+            "workspaces": [
+                {
+                    "experience": "partner",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "kind": "creator",
+                    "name": "Sample Studio",
+                    "role": "owner"
+                }
+            ]
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000003",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 200
+    }
+}

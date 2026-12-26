@@ -1,0 +1,37 @@
+{
+    "request": {
+        "body": {
+            "brand_name": "",
+            "currency": "php",
+            "value_minor": 5
+        },
+        "method": "PATCH",
+        "path": "/api/app/pipeline/00000000-0000-4000-8000-000000000001",
+        "workspace": "00000000-0000-4000-8000-000000000002"
+    },
+    "response": {
+        "body": {
+            "code": "validation_failed",
+            "errors": {
+                "brand_name": [
+                    "The brand name field is required."
+                ],
+                "currency": [
+                    "The currency field format is invalid."
+                ],
+                "value_minor": [
+                    "The value minor field must be a string."
+                ]
+            },
+            "message": "The brand name field is required. (and 2 more errors)"
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000003",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000002"
+        },
+        "status": 422
+    }
+}

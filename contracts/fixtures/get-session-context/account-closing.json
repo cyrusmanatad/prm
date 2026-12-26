@@ -1,0 +1,36 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/session/context",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "features": {
+                "google": true,
+                "unscannedUploads": false,
+                "uploads": true
+            },
+            "next": "account_closure",
+            "platformAccess": false,
+            "user": {
+                "appearance": "purple",
+                "email": "test-00000000-0000-4000-8000-000000000001@example.test",
+                "emailVerified": true,
+                "id": 1,
+                "name": "Remy Refused"
+            },
+            "workspace": null,
+            "workspaceProblem": null,
+            "workspaces": []
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000002"
+        },
+        "status": 200
+    }
+}

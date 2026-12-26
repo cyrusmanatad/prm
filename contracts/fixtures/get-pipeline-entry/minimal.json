@@ -1,0 +1,41 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/pipeline/00000000-0000-4000-8000-000000000001",
+        "workspace": "00000000-0000-4000-8000-000000000002"
+    },
+    "response": {
+        "body": {
+            "canWrite": true,
+            "entry": {
+                "activities": [],
+                "brand_name": "Elm Paper",
+                "contact_email": null,
+                "contact_name": null,
+                "currency": "PHP",
+                "id": "00000000-0000-4000-8000-000000000001",
+                "next_action_due": null,
+                "notes": "",
+                "onboarding": null,
+                "sharing": [],
+                "stage": "lead",
+                "updated_at": "2026-01-05T08:04:00+00:00",
+                "value_minor": "0",
+                "version": 1
+            },
+            "workspace": {
+                "id": "00000000-0000-4000-8000-000000000002",
+                "name": "Sample Studio"
+            }
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000003",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000002"
+        },
+        "status": 200
+    }
+}

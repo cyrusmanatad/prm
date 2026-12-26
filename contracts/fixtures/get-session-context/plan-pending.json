@@ -1,0 +1,56 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/session/context",
+        "workspace": "00000000-0000-4000-8000-000000000001"
+    },
+    "response": {
+        "body": {
+            "features": {
+                "google": true,
+                "unscannedUploads": false,
+                "uploads": true
+            },
+            "next": "app",
+            "platformAccess": false,
+            "user": {
+                "appearance": "purple",
+                "email": "test-00000000-0000-4000-8000-000000000002@example.test",
+                "emailVerified": true,
+                "id": 1,
+                "name": "Pia Professional"
+            },
+            "workspace": {
+                "experience": "professional",
+                "id": "00000000-0000-4000-8000-000000000001",
+                "kind": "creator",
+                "name": "Professional Studio",
+                "plan": {
+                    "plan": null,
+                    "state": "pending activation",
+                    "usage": []
+                },
+                "role": "owner"
+            },
+            "workspaceProblem": null,
+            "workspaces": [
+                {
+                    "experience": "professional",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "kind": "creator",
+                    "name": "Professional Studio",
+                    "role": "owner"
+                }
+            ]
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000003",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 200
+    }
+}

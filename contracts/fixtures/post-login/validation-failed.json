@@ -1,0 +1,31 @@
+{
+    "request": {
+        "body": {
+            "email": "not-an-address"
+        },
+        "method": "POST",
+        "path": "/api/app/login",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "code": "validation_failed",
+            "errors": {
+                "email": [
+                    "The email field must be a valid email address."
+                ],
+                "password": [
+                    "The password field is required."
+                ]
+            },
+            "message": "The email field must be a valid email address. (and 1 more error)"
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 422
+    }
+}

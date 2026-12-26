@@ -1,0 +1,158 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/pipeline",
+        "workspace": "00000000-0000-4000-8000-000000000001"
+    },
+    "response": {
+        "body": {
+            "canWrite": true,
+            "counts": [
+                {
+                    "count": 1,
+                    "stage": "pitched"
+                },
+                {
+                    "count": 1,
+                    "stage": "negotiating"
+                },
+                {
+                    "count": 1,
+                    "stage": "lost"
+                }
+            ],
+            "entries": [
+                {
+                    "brand_name": "Cedar Books",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "next_action_due": null,
+                    "stage": "lost",
+                    "value_minor": "0",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Birch Travel",
+                    "contact_email": null,
+                    "contact_name": null,
+                    "currency": "USD",
+                    "id": "00000000-0000-4000-8000-000000000003",
+                    "next_action_due": null,
+                    "stage": "pitched",
+                    "value_minor": "999999999999999999",
+                    "version": 1
+                },
+                {
+                    "brand_name": "Aster Coffee",
+                    "contact_email": "ana@example.test",
+                    "contact_name": "Ana Cruz",
+                    "currency": "PHP",
+                    "id": "00000000-0000-4000-8000-000000000004",
+                    "next_action_due": "2026-02-01T09:00:00+00:00",
+                    "stage": "negotiating",
+                    "value_minor": "2500000",
+                    "version": 1
+                }
+            ],
+            "filters": {
+                "due": false,
+                "q": "",
+                "stage": ""
+            },
+            "nextCursor": null,
+            "registration": {
+                "brands": [
+                    {
+                        "brand_name": "Sample Brand",
+                        "id": "00000000-0000-4000-8000-000000000005",
+                        "paused": false,
+                        "shared": 1
+                    }
+                ],
+                "canRegister": true
+            },
+            "rewards": {
+                "awaiting": 1,
+                "earned": [
+                    {
+                        "currency": "PHP",
+                        "minor": "50000"
+                    }
+                ],
+                "nonCash": 1
+            },
+            "selected": null,
+            "stageCounts": [
+                {
+                    "count": 1,
+                    "stage": "pitched"
+                },
+                {
+                    "count": 1,
+                    "stage": "negotiating"
+                },
+                {
+                    "count": 1,
+                    "stage": "lost"
+                }
+            ],
+            "stages": [
+                {
+                    "label": "Lead",
+                    "value": "lead"
+                },
+                {
+                    "label": "Pitched",
+                    "value": "pitched"
+                },
+                {
+                    "label": "Negotiating",
+                    "value": "negotiating"
+                },
+                {
+                    "label": "Onboarded",
+                    "value": "onboarded"
+                },
+                {
+                    "label": "Active",
+                    "value": "active"
+                },
+                {
+                    "label": "Repeat Client",
+                    "value": "repeat-client"
+                },
+                {
+                    "label": "Lost",
+                    "value": "lost"
+                }
+            ],
+            "totals": [
+                {
+                    "amount_minor": "2500000",
+                    "count": 1,
+                    "currency": "PHP"
+                },
+                {
+                    "amount_minor": "999999999999999999",
+                    "count": 1,
+                    "currency": "USD"
+                }
+            ],
+            "workspace": {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "name": "Sample Studio"
+            }
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000006",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 200
+    }
+}
