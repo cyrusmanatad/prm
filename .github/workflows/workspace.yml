@@ -81,18 +81,6 @@ jobs:
       - name: Check the static export
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node scripts/check-static-export.mjs
-      - name: Install the browsers
-        id: browsers
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm --filter @weavdash/prm exec playwright install --with-deps chromium webkit
-      - name: Run PRM browser tests
-        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/browser-report.json
-        run: pnpm --filter @weavdash/prm test:browser --reporter=list,json
-      - name: Require every browser test to pass
-        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
-        run: node scripts/browser-summary.mjs "$RUNNER_TEMP/browser-report.json" "$RUNNER_TEMP/browser-summary.json"
       - name: Check that the build changed no files
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
@@ -101,12 +89,51 @@ jobs:
       - name: Check dependency advisories
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm audit:check
+  # One job for each project of apps/prm/playwright.config.ts; scripts/workflow-gates.test.mjs compares the two lists.
+  browser:
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.workspace != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, phone, webkit-desktop, webkit-phone]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.18.0'
+      - name: Enable the pinned pnpm
+        run: corepack enable pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install the browser
+        id: browsers
+        env:
+          ENGINE: ${{ startsWith(matrix.project, 'webkit') && 'webkit' || 'chromium' }}
+        run: pnpm --filter @weavdash/prm exec playwright install --with-deps "$ENGINE"
+      - name: Run PRM browser tests
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/browser-report.json
+          PROJECT: ${{ matrix.project }}
+        run: pnpm --filter @weavdash/prm test:browser --project="$PROJECT" --reporter=list,json
+      - name: Require every browser test to pass
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: node scripts/browser-summary.mjs "$RUNNER_TEMP/browser-report.json" "$RUNNER_TEMP/browser-summary.json"
+      - name: Check that the tests changed no files
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
       # The repository is public: only this summary may be uploaded, never traces, screenshots or page content.
       - name: Keep the sanitized browser summary
         if: ${{ failure() && steps.browsers.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: workspace-browser-summary
+          name: workspace-browser-summary-${{ matrix.project }}
           path: ${{ runner.temp }}/browser-summary.json
           retention-days: 7
           if-no-files-found: ignore
@@ -141,15 +168,15 @@ jobs:
   # skipped: always() and not !cancelled(), which would skip it when the run is cancelled.
   workspace-gate:
     if: ${{ always() }}
-    needs: [changes, workspace, links, secrets]
+    needs: [changes, workspace, browser, links, secrets]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
       - name: Require every expected job to succeed
         env:
-          EXPECTED: changes workspace links secrets
-          MAY_SKIP: workspace
+          EXPECTED: changes workspace browser links secrets
+          MAY_SKIP: workspace browser
           SUITE: workspace
           NEEDS: ${{ toJSON(needs) }}
         run: |
