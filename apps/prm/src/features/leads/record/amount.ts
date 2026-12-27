@@ -11,16 +11,27 @@ export const decimalsOf = (currency: string) =>
 /** The most digits that Laravel takes. */
 const MOST_DIGITS = 18;
 
-/**
- * The exact number of minor units, or null if the text is not an amount of this currency. It stays text all the way,
- * because a JavaScript number would lose the last digits of a large amount.
- */
-export function toMinor(amount: string, currency: string): string | null {
+/** Of any size. It stays text all the way, because a JavaScript number would lose the last digits of a large amount. */
+function minorOf(amount: string, currency: string): string | null {
     const decimals = decimalsOf(currency);
     const [, whole, fraction = ''] = /^(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d+))?$/.exec(amount.trim()) ?? [];
     if (!whole || fraction.length > decimals) return null;
-    const minor = String(BigInt(whole.replaceAll(',', '') + fraction.padEnd(decimals, '0')));
-    return minor.length <= MOST_DIGITS ? minor : null;
+    return String(BigInt(whole.replaceAll(',', '') + fraction.padEnd(decimals, '0')));
+}
+
+/** The exact number of minor units, or null if the text is not an amount of this currency that Laravel takes. */
+export function toMinor(amount: string, currency: string): string | null {
+    const minor = minorOf(amount, currency);
+    return minor && minor.length <= MOST_DIGITS ? minor : null;
+}
+
+/** What is wrong with an amount that `toMinor` refuses. */
+export function amountError(amount: string, currency: string): string {
+    const decimals = decimalsOf(currency);
+    if (minorOf(amount, currency) !== null) {
+        return `Use ${MOST_DIGITS - decimals} digits or fewer${decimals ? ' before the decimal point' : ''}.`;
+    }
+    return decimals ? 'Enter an amount such as 1200 or 1200.50.' : `Enter a whole amount. ${currency} has no decimals.`;
 }
 
 /** The amount as it is typed. A whole amount has no decimals. */

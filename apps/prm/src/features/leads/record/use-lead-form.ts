@@ -60,6 +60,13 @@ export function useLeadForm(start: LeadForm, words: Words) {
         }
     }
 
+    /** What went wrong, for a focus that could not go there at once. */
+    function focusResult() {
+        if (problemRef.current) return problemRef.current.focus();
+        const first = FIELDS.find((name) => form.getFieldState(name).error);
+        if (first) setFocus(first);
+    }
+
     /** Continues from another saved version, with these values in the fields. */
     function rebase(saved: LeadForm, next: LeadForm) {
         setBase(saved);
@@ -67,5 +74,5 @@ export function useLeadForm(start: LeadForm, words: Words) {
     }
 
     const isChanged = !sameForm(values, base);
-    return { form, base, isChanged, pending, problem, setProblem, problemRef, submit, refuse, rebase };
+    return { form, base, isChanged, pending, problem, setProblem, problemRef, focusResult, submit, refuse, rebase };
 }

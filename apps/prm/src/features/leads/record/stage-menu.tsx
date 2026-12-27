@@ -27,7 +27,8 @@ export function StageMenu({
 }) {
     const [open, setOpen] = useState(false);
     return (
-        <DropdownMenu open={open && !pending} onOpenChange={setOpen}>
+        // The button keeps the focus during a save. A press then must not open the menu when the save ends.
+        <DropdownMenu open={open && !pending} onOpenChange={(next) => setOpen(next && !pending)}>
             <DropdownMenuTrigger asChild>
                 <Button
                     variant="secondary"

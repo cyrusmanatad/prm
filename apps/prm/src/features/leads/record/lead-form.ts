@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { LeadDetail } from '../api/schemas.ts';
 import type { LeadInput } from '../api/writes';
 import type { Words } from '../lib/words';
-import { DEFAULT_CURRENCY, decimalsOf, fromMinor, toMinor } from './amount';
+import { amountError, DEFAULT_CURRENCY, fromMinor, toMinor } from './amount';
 import { fieldValue } from './due';
 
 /** What is typed. Every field is text. */
@@ -61,10 +61,7 @@ export const leadFormSchema = (words: Words) =>
         })
         .superRefine(({ amount, currency }, context) => {
             if (!amount.trim() || toMinor(amount, currency) !== null) return;
-            const message = decimalsOf(currency)
-                ? 'Enter an amount such as 1200 or 1200.50.'
-                : `Enter a whole amount. ${currency} has no decimals.`;
-            context.addIssue({ code: 'custom', path: ['amount'], message });
+            context.addIssue({ code: 'custom', path: ['amount'], message: amountError(amount, currency) });
         });
 
 export const emptyForm = (): LeadForm => ({

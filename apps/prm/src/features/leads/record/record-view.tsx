@@ -36,18 +36,24 @@ export function RecordView({
     const words = wordsFor(useWorkspace());
     const [edit, setEdit] = useState({ open: false, count: 0 });
     const [choosing, setChoosing] = useState(false);
+    const title = useRef<HTMLHeadingElement>(null);
+    const next = useRef<HTMLHeadingElement>(null);
     const details = useRef<HTMLHeadingElement>(null);
     const { move, setNext, isPending } = useLeadActions(lead.id);
 
     if (isGone && !edit.open) return <NotFound />;
     return (
         <>
-            {!canWrite && <ReadOnlyNote words={words} />}
+            {!canWrite && (
+                <div className="mb-6">
+                    <ReadOnlyNote words={words} />
+                </div>
+            )}
             <header className="mb-6 md:mb-8">
                 <BackToList />
                 <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                     <div className="min-w-0 flex-1 basis-full sm:basis-72">
-                        <h1 tabIndex={-1} className="wrap-anywhere outline-none md:text-2xl">
+                        <h1 ref={title} tabIndex={-1} className="wrap-anywhere outline-none md:text-2xl">
                             {lead.brand_name}
                         </h1>
                         <Contact name={lead.contact_name} email={lead.contact_email} />
@@ -100,6 +106,7 @@ export function RecordView({
                         pending={isPending}
                         onSet={(due) => void setNext(lead, due, now)}
                         onChoose={() => setChoosing(true)}
+                        headingRef={next}
                     />
                     <div className="relative border-t border-border">
                         <span
@@ -112,18 +119,26 @@ export function RecordView({
                 <RecordSide lead={lead} words={words} now={now} headingRef={details} />
             </div>
 
-            {canWrite && (
-                <>
-                    <EditLead
-                        key={edit.count}
-                        lead={lead}
-                        words={words}
-                        open={edit.open}
-                        onClose={() => setEdit(({ count }) => ({ open: false, count }))}
-                    />
-                    <NextActionDialog open={choosing} lead={lead} now={now} onClose={() => setChoosing(false)} />
-                </>
-            )}
+            {/* An open form stays when the role changes, so that what was typed can be copied. */}
+            <EditLead
+                key={edit.count}
+                lead={lead}
+                words={words}
+                canWrite={canWrite}
+                open={edit.open}
+                onClose={() => setEdit(({ count }) => ({ open: false, count }))}
+                // If the button is still there, the sheet then gives it the focus.
+                onCloseAutoFocus={() => (title.current ?? document.getElementById('main'))?.focus()}
+            />
+            <NextActionDialog
+                open={choosing}
+                lead={lead}
+                now={now}
+                words={words}
+                canWrite={canWrite}
+                onClose={() => setChoosing(false)}
+                headingRef={next}
+            />
         </>
     );
 }

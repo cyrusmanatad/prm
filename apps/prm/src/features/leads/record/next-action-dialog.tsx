@@ -11,29 +11,45 @@ import {
 import { Field } from '@weavdash/ui/field';
 import { Input } from '@weavdash/ui/input';
 import { Status } from '@weavdash/ui/status';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { showMessage } from '../../../components/messages/messages';
 import { shortDay } from '../../../lib/format';
 import type { LeadDetail } from '../api/schemas.ts';
 import { useUpdateLead } from '../api/writes';
+import type { Words } from '../lib/words';
 import { DELAYS, fieldValue, inDays, UNFINISHED_DATE } from './due';
 import { FormProblem } from './form-problem';
 import { placeErrors, withNextAction } from './lead-form';
 import { isUnclear, refused, type Problem } from './problem';
+import { ReadOnlyNote } from './states';
 import { nextActionIs, nextActionSet } from './use-lead-actions';
 
 interface NextActionProps {
     lead: LeadDetail;
     now: Date;
+    words: Words;
+    canWrite: boolean;
     onClose: () => void;
 }
 
 /** Asks for the day and time of the next action. */
-export function NextActionDialog({ open, ...props }: NextActionProps & { open: boolean }) {
+export function NextActionDialog({
+    open,
+    headingRef,
+    ...props
+}: NextActionProps & {
+    open: boolean;
+    /** Gets the focus when the button that opened the dialog is gone: there is another one with a date than without. */
+    headingRef: RefObject<HTMLElement | null>;
+}) {
     const busyRef = useRef(false);
     return (
         <Dialog open={open} onOpenChange={(next) => !next && !busyRef.current && props.onClose()}>
-            <DialogContent onInteractOutside={(event) => event.preventDefault()}>
+            <DialogContent
+                onInteractOutside={(event) => event.preventDefault()}
+                // If the button is still there, the dialog then gives it the focus.
+                onCloseAutoFocus={() => headingRef.current?.focus()}
+            >
                 <NextActionForm {...props} busyRef={busyRef} />
             </DialogContent>
         </Dialog>
@@ -41,7 +57,14 @@ export function NextActionDialog({ open, ...props }: NextActionProps & { open: b
 }
 
 /** Mounted anew each time the dialog opens. */
-function NextActionForm({ lead, now, onClose, busyRef }: NextActionProps & { busyRef: React.RefObject<boolean> }) {
+function NextActionForm({
+    lead,
+    now,
+    words,
+    canWrite,
+    onClose,
+    busyRef,
+}: NextActionProps & { busyRef: RefObject<boolean> }) {
     const id = useId();
     const { run } = useUpdateLead(lead.id);
     /** The version that the person has seen. A newer one is only used after saying so. */
@@ -110,6 +133,7 @@ function NextActionForm({ lead, now, onClose, busyRef }: NextActionProps & { bus
             </DialogHeader>
             <DialogBody className="flex flex-col gap-5">
                 <FormProblem problem={problem} ref={problemRef} />
+                {!canWrite && <ReadOnlyNote words={words} />}
                 <div>
                     <Field id={`${id}-when`} label="Day and time" hint="In your local time." required error={error}>
                         <Input
@@ -151,7 +175,7 @@ function NextActionForm({ lead, now, onClose, busyRef }: NextActionProps & { bus
                 <Button variant="secondary" disabled={pending} onClick={onClose}>
                     Cancel
                 </Button>
-                <Button type="submit" pending={pending}>
+                <Button type="submit" pending={pending} disabled={!canWrite && !pending}>
                     Save
                 </Button>
             </DialogFooter>

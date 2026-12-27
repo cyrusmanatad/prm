@@ -80,6 +80,14 @@ describe('the shape of the form', () => {
         });
     });
 
+    test('says how large an amount can be', () => {
+        const amount = (value: string, currency: string) => errorsOf(typed({ amount: value, currency })).amount;
+        expect(amount('9'.repeat(17), 'PHP')).toBe('Use 16 digits or fewer before the decimal point.');
+        expect(amount('9'.repeat(16) + '.99', 'PHP')).toBeUndefined();
+        expect(amount('9'.repeat(19), 'JPY')).toBe('Use 18 digits or fewer.');
+        expect(amount('9'.repeat(19) + 'x', 'PHP')).toBe('Enter an amount such as 1200 or 1200.50.');
+    });
+
     test('does not refuse what Laravel takes', () => {
         // 160 characters for Laravel, 320 for JavaScript.
         expect(errorsOf(typed({ brand_name: '🌱'.repeat(160), contact_email: 'ana@localhost' }))).toEqual({});

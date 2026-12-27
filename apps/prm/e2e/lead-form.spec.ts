@@ -187,6 +187,8 @@ test.describe('adding a lead', () => {
         await add(page).click();
         await expect(page.getByText('We do not know whether aster coffee was added')).toBeVisible();
         await expect(page.getByRole('main').getByRole('link', { name: 'Aster Coffee' })).toBeVisible();
+        // What can be pressed or changes later stands beside the alert.
+        await expect(page.getByRole('alert').locator('button, a, [role=status]')).toHaveCount(0);
         const search = new URL(api.sent('GET /pipeline').at(-1)?.url() ?? '').searchParams;
         expect(Object.fromEntries(search)).toEqual({ q: 'aster coffee', sort: 'added' });
         await expectAccessible(page);
@@ -212,6 +214,113 @@ test.describe('adding a lead', () => {
         await cancel.click();
         await question(page).getByRole('button', { name: 'Discard changes' }).click();
         await expect(page).toHaveURL(new RegExp('/leads$'));
+    });
+
+    test('leaving during a save cannot take it back, and the question ends with it', async ({ page, api }) => {
+        serveLead(api, { id: NEW_LEAD, brand_name: 'Dune Studio' });
+        const late = held(recorded('post-pipeline/success'));
+        api.on(CREATE, late.answer);
+        await page.getByLabel('Brand name').fill('Dune Studio');
+        await add(page).click();
+        await expect(add(page)).toBeFocused();
+        await page.getByRole('main').getByRole('link', { name: 'Cancel' }).click();
+        await expect(question(page)).toContainText('Leave while it is being saved?');
+        await expect(question(page).getByRole('button', { name: 'Leave page' })).toBeVisible();
+        await expect(question(page).getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
+        late.release();
+        await expect(page.getByRole('heading', { level: 1, name: 'Dune Studio' })).toBeVisible();
+        await expect(question(page)).toHaveCount(0);
+        await expect(page).toHaveURL(new RegExp(`/leads/${NEW_LEAD}$`));
+    });
+
+    test('whoever leaves during a save is told how it ended', async ({ page, api }) => {
+        const late = held(recorded('post-pipeline/success'));
+        api.on(CREATE, late.answer);
+        await page.getByLabel('Brand name').fill('Dune Studio');
+        await add(page).click();
+        await page.getByRole('main').getByRole('link', { name: 'Cancel' }).click();
+        await question(page).getByRole('button', { name: 'Leave page' }).click();
+        await expect(page).toHaveURL(new RegExp('/leads$'));
+        late.release();
+        await expect(page.locator('[data-message]').getByText('Dune Studio added.').last()).toBeVisible();
+        await expect(page).toHaveURL(new RegExp('/leads$'));
+    });
+
+    test('checks the amount again when its currency changes', async ({ page, api }) => {
+        const value = page.getByLabel('Value');
+        const choose = async (code: string) => {
+            await page.getByLabel('Currency').click();
+            await page.getByRole('option', { name: code }).click();
+        };
+        await value.fill('12.50');
+        await choose('JPY');
+        await expect(value).toHaveAccessibleDescription('');
+        await page.getByLabel('Brand name').fill('Dune Studio');
+        await add(page).click();
+        await expect(value).toHaveAccessibleDescription('Enter a whole amount. JPY has no decimals.');
+        await choose('EUR');
+        await expect(value).toHaveAccessibleDescription('');
+        await choose('JPY');
+        await expect(value).toHaveAccessibleDescription('Enter a whole amount. JPY has no decimals.');
+        expect(api.sent(CREATE)).toHaveLength(0);
+    });
+
+    test('says that the name is taken, and stops nothing', async ({ page, api }) => {
+        const name = page.getByLabel('Brand name');
+        const hint = page.getByText('There is already a lead with this name. You can add another.');
+        const searches = () =>
+            api
+                .sent('GET /pipeline')
+                .map((request) => new URL(request.url()).searchParams.get('q'))
+                .filter((q) => q !== null);
+        await name.fill('  ');
+        await name.press('Tab');
+        await name.fill('Aster');
+        await name.press('Tab');
+        await expect.poll(searches).toEqual(['Aster']);
+        await expect(hint).toHaveCount(0);
+        await name.fill('aster coffee ');
+        expect(searches()).toEqual(['Aster']);
+        await name.press('Tab');
+        await expect(hint).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Open Aster Coffee' })).toHaveAttribute(
+            'href',
+            `${LEADS_PAGE}/${NEW_LEAD}`,
+        );
+        await expect(page.getByLabel('Value')).toBeFocused();
+        await expectAccessible(page);
+        await expectFits(page);
+        await name.focus();
+        await name.press('Tab');
+        expect(searches()).toEqual(['Aster', 'aster coffee']);
+
+        await page.getByRole('link', { name: 'Open Aster Coffee' }).click();
+        await expect(question(page)).toContainText('Discard this lead?');
+        await page.keyboard.press('Escape');
+        serveLead(api, { id: NEW_LEAD });
+        await add(page).click();
+        await expect(page).toHaveURL(new RegExp(NEW_LEAD));
+        expect(api.sent(CREATE)).toHaveLength(1);
+    });
+
+    test('a check of the name that fails stays quiet', async ({ page, api }) => {
+        api.on('GET /pipeline', 'post-pipeline/validation-failed');
+        await page.getByLabel('Brand name').fill('Dune Studio');
+        await page.getByLabel('Brand name').press('Tab');
+        await expect
+            .poll(() => api.sent('GET /pipeline').some((request) => request.url().includes('q=Dune')))
+            .toBe(true);
+        await expect(page.getByRole('alert')).toHaveCount(0);
+        await expect(page.getByText('already a lead')).toHaveCount(0);
+    });
+
+    test('keeps what was typed when the role changes meanwhile', async ({ page, api }) => {
+        await page.getByLabel('Private notes').fill('Long thoughts');
+        api.on('GET /pipeline', 'get-pipeline/read-only');
+        await page.clock.setFixedTime(Date.now() + 60_000);
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+        await page.evaluate(() => new Promise((next) => setTimeout(next, 500)));
+        await expect(page.getByLabel('Private notes')).toHaveValue('Long thoughts');
     });
 
     test('nothing typed, nothing asked', async ({ page }) => {
@@ -322,6 +431,85 @@ test.describe('editing a lead', () => {
         await expect(sheet(page)).toHaveCount(0);
     });
 
+    for (const [end, answer] of [
+        ['succeeds', 'patch-pipeline-entry/success'],
+        ['fails', 'post-login/rate-limited'],
+        ['is refused at a field', 'patch-pipeline-entry/validation-failed'],
+    ] as const) {
+        test(`the question about leaving ends when the save ${end}`, async ({ page, api }) => {
+            serveLead(api);
+            const late = held(recorded(answer));
+            api.on(UPDATE, late.answer);
+            await page.goto(LEADS_PAGE);
+            await expect(page.getByRole('heading', { level: 1, name: 'Leads' })).toBeVisible();
+            await goInApp(page, LEAD_PAGE);
+            await page.getByRole('button', { name: 'Edit' }).click();
+            await sheet(page).getByLabel('Private notes').fill('My notes');
+            await save(page).press('Enter');
+            await expect(save(page)).toHaveAttribute('aria-busy', 'true');
+            await expect(save(page)).toBeFocused();
+            await page.keyboard.press('Escape');
+            await expect(question(page)).toHaveCount(0);
+            await page.evaluate(() => window.history.back());
+            await expect(question(page).getByRole('button', { name: 'Leave page' })).toBeVisible();
+            late.release();
+            await expect(question(page)).toHaveCount(0);
+            await expect(page).toHaveURL(new RegExp(LEAD));
+            if (end === 'succeeds') {
+                await expect(sheet(page)).toHaveCount(0);
+                await expect(page.getByRole('button', { name: 'Edit' })).toBeFocused();
+            } else {
+                await expect(sheet(page).getByLabel('Private notes')).toHaveValue('My notes');
+                if (end === 'fails') await expect(page.locator(':focus')).toContainText('Not saved');
+                else await expect(sheet(page).getByLabel('Brand name')).toBeFocused();
+            }
+        });
+    }
+
+    test('typing during a save changes nothing', async ({ page, api }) => {
+        serveLead(api);
+        const late = held(recorded('post-login/rate-limited'));
+        api.on(UPDATE, late.answer);
+        await open(page);
+        const notes = sheet(page).getByLabel('Private notes');
+        await notes.fill('My notes');
+        const name = sheet(page).getByLabel('Brand name');
+        await name.press('Enter');
+        await expect(save(page)).toHaveAttribute('aria-busy', 'true');
+        await expect(name).toBeFocused();
+        await page.keyboard.type('x');
+        await notes.focus();
+        await page.keyboard.type('x');
+        late.release();
+        await expect(sheet(page).getByRole('alert')).toContainText('Not saved');
+        await expect(name).toHaveValue('Aster Coffee');
+        await expect(notes).toHaveValue('My notes');
+        expect(api.sent(UPDATE)).toHaveLength(1);
+    });
+
+    test('what was typed can be copied when the role allows no change any more', async ({ page, api }) => {
+        api.on('GET /pipeline/*', 'get-pipeline-entry/success');
+        await open(page);
+        const notes = sheet(page).getByLabel('Private notes');
+        await notes.fill('My notes');
+        api.on('GET /pipeline/*', () => leadWith({}, false));
+        await page.clock.setFixedTime(Date.now() + 60_000);
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+        await expect(sheet(page).getByText('You can look at leads, but not change them')).toBeVisible();
+        await expect(notes).toHaveValue('My notes');
+        await expect(notes).toBeFocused();
+        await expect(save(page)).toBeDisabled();
+        await sheet(page).getByLabel('Brand name').press('Enter');
+        await expectAccessible(page);
+        await expectFits(page);
+        await sheet(page).getByRole('button', { name: 'Cancel' }).click();
+        await question(page).getByRole('button', { name: 'Discard changes' }).click();
+        await expect(sheet(page)).toHaveCount(0);
+        await expect(page.getByRole('heading', { level: 1, name: 'Aster Coffee' })).toBeFocused();
+        await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+        expect(api.sent(UPDATE)).toHaveLength(0);
+    });
+
     test('what was typed can be copied when the lead was deleted', async ({ page, api }) => {
         api.on('GET /pipeline/*', 'get-pipeline-entry/success');
         api.on(UPDATE, 'patch-pipeline-entry/not-found');
@@ -334,6 +522,7 @@ test.describe('editing a lead', () => {
         await sheet(page).getByRole('button', { name: 'Cancel' }).click();
         await question(page).getByRole('button', { name: 'Discard changes' }).click();
         await expect(page.getByRole('heading', { level: 1, name: 'We could not find this lead' })).toBeVisible();
+        await expect(page.locator('#main')).toBeFocused();
     });
 
     test('asks on every way out of a changed form', async ({ page, api }) => {

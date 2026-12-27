@@ -20,6 +20,7 @@ import { stageName } from './history';
 import { formOf, inputOf, labelsOf, mergeForm, sameForm, type LeadForm } from './lead-form';
 import { LeadFields } from './lead-fields';
 import { isUnclear, reasonOf } from './problem';
+import { ReadOnlyNote } from './states';
 import { useLeadForm } from './use-lead-form';
 
 /**
@@ -30,23 +31,27 @@ import { useLeadForm } from './use-lead-form';
 export function EditLead({
     lead,
     words,
+    canWrite,
     open,
     onClose,
+    onCloseAutoFocus,
 }: {
     lead: LeadDetail;
     words: Words;
+    canWrite: boolean;
     open: boolean;
     onClose: () => void;
+    onCloseAutoFocus: () => void;
 }) {
     const [from, setFrom] = useState(lead);
     const [clashes, setClashes] = useState<Partial<LeadForm>>({});
     const update = useUpdateLead(lead.id);
-    const { form, base, isChanged, pending, problem, setProblem, problemRef, submit, refuse, rebase } = useLeadForm(
-        formOf(from),
-        words,
-    );
+    const { form, base, isChanged, pending, problem, setProblem, problemRef, focusResult, submit, refuse, rebase } =
+        useLeadForm(formOf(from), words);
     const { leave, dialog } = useUnsavedChanges({
         unsaved: open && isChanged,
+        saving: pending,
+        focusResult,
         title: pending ? 'Leave while it is being saved?' : 'Discard your changes?',
         text: pending
             ? 'Your changes may still be saved. You will see a message when that is known.'
@@ -120,7 +125,7 @@ export function EditLead({
     return (
         <>
             <Sheet open={open} onOpenChange={(next) => !next && close()}>
-                <SheetContent onInteractOutside={(event) => event.preventDefault()}>
+                <SheetContent onInteractOutside={(event) => event.preventDefault()} onCloseAutoFocus={onCloseAutoFocus}>
                     <form
                         noValidate
                         className="flex min-h-0 flex-1 flex-col"
@@ -132,6 +137,7 @@ export function EditLead({
                         </SheetHeader>
                         <SheetBody className="flex flex-col gap-5">
                             <FormProblem problem={problem} ref={problemRef} />
+                            {!canWrite && <ReadOnlyNote words={words} />}
                             <LeadFields
                                 form={form}
                                 words={words}
@@ -139,13 +145,19 @@ export function EditLead({
                                 currency={from.currency}
                                 clashes={clashes}
                             />
-                            <Status>{pending ? 'Saving…' : ''}</Status>
+                            <Status>
+                                {pending
+                                    ? 'Saving…'
+                                    : canWrite
+                                      ? ''
+                                      : 'You can no longer save. What you typed is still here.'}
+                            </Status>
                         </SheetBody>
                         <SheetFooter>
                             <Button variant="secondary" disabled={pending} onClick={close}>
                                 Cancel
                             </Button>
-                            <Button type="submit" pending={pending}>
+                            <Button type="submit" pending={pending} disabled={!canWrite && !pending}>
                                 Save changes
                             </Button>
                         </SheetFooter>

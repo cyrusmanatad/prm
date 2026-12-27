@@ -9,7 +9,7 @@ import {
     DropdownMenuTrigger,
 } from '@weavdash/ui/dropdown-menu';
 import { Ellipsis, Plus } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { dueText, shortDay } from '../../../lib/format';
 import type { LeadDetail } from '../api/schemas.ts';
 import { DELAYS, inDays } from './due';
@@ -25,6 +25,7 @@ export function NextAction({
     pending,
     onSet,
     onChoose,
+    headingRef,
 }: {
     lead: LeadDetail;
     now: Date;
@@ -32,8 +33,9 @@ export function NextAction({
     pending: boolean;
     onSet: (due: Date | null) => void;
     onChoose: () => void;
+    headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
-    const heading = useRef<HTMLHeadingElement>(null);
+    const [open, setOpen] = useState(false);
     const due = lead.next_action_due ? new Date(lead.next_action_due) : null;
     const late = due !== null && due < now;
     const colour = late ? 'font-semibold text-danger' : 'text-foreground-soft';
@@ -43,8 +45,8 @@ export function NextAction({
     useEffect(() => {
         if (lead.next_action_due !== null || !cleared.current) return;
         cleared.current = false;
-        if (document.activeElement === document.body) heading.current?.focus();
-    }, [lead.next_action_due]);
+        if (document.activeElement === document.body) headingRef.current?.focus();
+    }, [lead.next_action_due, headingRef]);
     function clear() {
         cleared.current = true;
         onSet(null);
@@ -57,7 +59,12 @@ export function NextAction({
                 className={cn('absolute top-4 bottom-0 border-l-3 border-dotted border-border-field', THREAD)}
             />
             <div className={cn('flex min-h-control items-center pt-3 pr-4', INDENT)}>
-                <h2 id="next" ref={heading} tabIndex={-1} className="rounded-sm font-sans text-sm text-foreground-soft">
+                <h2
+                    id="next"
+                    ref={headingRef}
+                    tabIndex={-1}
+                    className="rounded-sm font-sans text-sm text-foreground-soft"
+                >
                     What comes next
                 </h2>
             </div>
@@ -78,9 +85,14 @@ export function NextAction({
                             <p className={cn('text-sm lg:hidden', colour)}>{dueText(due, now)}</p>
                         </div>
                         {canWrite && (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild disabled={pending}>
-                                    <Button variant="ghost" size="icon" aria-label="Change the next action">
+                            <DropdownMenu open={open && !pending} onOpenChange={(next) => setOpen(next && !pending)}>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        pending={pending}
+                                        aria-label="Change the next action"
+                                    >
                                         <Ellipsis aria-hidden="true" />
                                     </Button>
                                 </DropdownMenuTrigger>

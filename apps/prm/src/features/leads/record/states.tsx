@@ -94,7 +94,7 @@ export function Waiting({
 
 export function ReadOnlyNote({ words }: { words: Words }) {
     return (
-        <div role="note" className="mb-6">
+        <div role="note">
             <Notice kind="read-only" title={`You can look at ${words.many}, but not change them`}>
                 <p>An owner or admin of the workspace can give you another role.</p>
             </Notice>

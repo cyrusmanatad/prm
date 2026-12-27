@@ -1,6 +1,6 @@
 import { useBlocker } from '@tanstack/react-router';
 import { ConfirmDialog } from '@weavdash/ui/confirm-dialog';
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useServices } from '../../lib/session/context';
 
 /**
@@ -11,11 +11,17 @@ import { useServices } from '../../lib/session/context';
  */
 export function useUnsavedChanges({
     unsaved,
+    saving,
+    focusResult,
     title,
     text,
 }: {
     /** Set it to false as soon as the changes are saved. */
     unsaved: boolean;
+    /** Leaving cannot take back a save that is running, so the button says so. The question ends with the save. */
+    saving: boolean;
+    /** Moves the focus to what went wrong with a save, if anything. An open question held the focus until then. */
+    focusResult: () => void;
     /** A question: "Discard your changes?" */
     title: string;
     /** What is lost and what is not. */
@@ -35,6 +41,16 @@ export function useUnsavedChanges({
     );
     const blocker = useBlocker({ shouldBlockFn, enableBeforeUnload: holds, withResolver: true });
     const [waiting, setWaiting] = useState<{ run: () => void } | null>(null);
+    const isSaving = unsaved && saving;
+    const wasSaving = useRef(false);
+    const endedBySave = useRef(false);
+    useEffect(() => {
+        const ended = wasSaving.current && !isSaving;
+        wasSaving.current = isSaving;
+        if (!ended || blocker.status !== 'blocked') return;
+        endedBySave.current = true;
+        blocker.reset();
+    }, [isSaving, blocker]);
 
     return {
         leave: (then) => (holds() ? setWaiting({ run: then }) : then()),
@@ -48,7 +64,13 @@ export function useUnsavedChanges({
                 }}
                 title={title}
                 description={text}
-                action="Discard changes"
+                action={saving ? 'Leave page' : 'Discard changes'}
+                onCloseAutoFocus={(event) => {
+                    if (!endedBySave.current) return;
+                    endedBySave.current = false;
+                    event.preventDefault();
+                    focusResult();
+                }}
                 onConfirm={() => {
                     waiting?.run();
                     blocker.proceed?.();

@@ -13,7 +13,7 @@ import { FormProblem } from './form-problem';
 import { emptyForm, inputOf, type LeadForm } from './lead-form';
 import { LeadFields } from './lead-fields';
 import { isUnclear, reasonOf, type Problem } from './problem';
-import { SameNames, sameNamesQuery } from './same-names';
+import { NameTaken, plain, SameNames, sameNamesQuery } from './same-names';
 import { ToList } from './states';
 import { useLeadForm } from './use-lead-form';
 
@@ -27,9 +27,23 @@ export function NewLeadForm({ words }: { words: Words }) {
     /** The name of a lead that may have been added. */
     const [unclear, setUnclear] = useState<string | null>(null);
     const sameNames = useQuery({ ...sameNamesQuery(api, scope, unclear ?? ''), enabled: unclear !== null });
-    const { form, isChanged, pending, problem, setProblem, problemRef, submit, refuse } = useLeadForm(start, words);
+    const { form, isChanged, pending, problem, setProblem, problemRef, focusResult, submit, refuse } = useLeadForm(
+        start,
+        words,
+    );
+    /** The name as it was when its field was left. */
+    const [left, setLeft] = useState('');
+    const taken = useQuery({
+        ...sameNamesQuery(api, scope, left),
+        // Not during a save: the list then has the new lead itself.
+        enabled: left !== '' && !pending && unclear === null,
+        staleTime: Infinity,
+    });
+    const isTaken = unclear === null && plain(form.getValues('brand_name')) === plain(left);
     const { dialog } = useUnsavedChanges({
         unsaved: isChanged && !saved,
+        saving: pending,
+        focusResult,
         title: pending ? 'Leave while it is being saved?' : `Discard this ${words.one}?`,
         text: pending
             ? `The ${words.one} may still be added. You will see a message when that is known.`
@@ -86,10 +100,16 @@ export function NewLeadForm({ words }: { words: Words }) {
                 className="flex max-w-xl flex-col gap-5"
                 onSubmit={(event) => void submit(event, save)}
             >
-                <FormProblem problem={problem} ref={problemRef}>
-                    {unclear !== null && <SameNames query={sameNames} words={words} />}
-                </FormProblem>
-                <LeadFields form={form} words={words} pending={pending} currency={DEFAULT_CURRENCY} />
+                <FormProblem problem={problem} ref={problemRef} />
+                {unclear !== null && <SameNames query={sameNames} words={words} />}
+                <LeadFields
+                    form={form}
+                    words={words}
+                    pending={pending}
+                    currency={DEFAULT_CURRENCY}
+                    onNameLeft={(name) => setLeft(name.trim())}
+                    nameHint={<NameTaken lead={isTaken ? taken.data?.[0] : undefined} words={words} />}
+                />
                 <Status>{pending ? 'Adding…' : ''}</Status>
                 <div className="flex flex-col gap-2 sm:flex-row">
                     <Button type="submit" pending={pending}>

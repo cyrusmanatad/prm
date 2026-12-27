@@ -238,6 +238,110 @@ test('a chosen day stays when someone else was first', async ({ page, api }) => 
     expect(bodyOf(api.sent(UPDATE)[1])).toMatchObject({ notes: 'New notes', version: 5 });
 });
 
+test.describe('while a change is being saved', () => {
+    const more = 'Change the next action';
+
+    test('the button of the next action keeps the focus and opens nothing', async ({ page, api }) => {
+        serveLead(api);
+        const late = held(recorded('patch-pipeline-entry/success'));
+        api.on(UPDATE, late.answer);
+        await page.goto(LEAD_PAGE);
+        const button = page.getByRole('button', { name: more });
+        await button.focus();
+        await page.keyboard.press('Enter');
+        await page.getByRole('menuitem', { name: 'Tomorrow' }).press('Enter');
+        await expect(button).toHaveAttribute('aria-busy', 'true');
+        await expect(page.getByRole('menu')).toHaveCount(0);
+        await expect(button).toBeFocused();
+        await page.keyboard.press('Enter');
+        late.release();
+        await expect(button).not.toHaveAttribute('aria-busy');
+        await expect(button).toBeFocused();
+        await expect(page.getByRole('menu')).toHaveCount(0);
+        expect(api.sent(UPDATE)).toHaveLength(1);
+    });
+
+    test('the button of the stage opens nothing afterwards', async ({ page, api }) => {
+        serveLead(api);
+        const late = held(recorded('post-pipeline-entry-stage/success'));
+        api.on(STAGE, late.answer);
+        await page.goto(LEAD_PAGE);
+        const button = page.getByRole('button', { name: stageButton });
+        await button.focus();
+        await page.keyboard.press('Enter');
+        await page.getByRole('menuitemradio', { name: 'Active' }).press('Enter');
+        await expect(button).toHaveAttribute('aria-busy', 'true');
+        await expect(page.getByRole('menu')).toHaveCount(0);
+        await expect(button).toBeFocused();
+        await page.keyboard.press('Enter');
+        late.release();
+        await expect(button).not.toHaveAttribute('aria-busy');
+        await expect(button).toBeFocused();
+        await expect(page.getByRole('menu')).toHaveCount(0);
+        expect(api.sent(STAGE)).toHaveLength(1);
+    });
+});
+
+test.describe('when the button that opened the next action is gone', () => {
+    const heading = { name: 'What comes next' };
+
+    test('the heading gets the focus after the first date is set', async ({ page, api }) => {
+        const lead = serveLead(api, { next_action_due: null });
+        const late = held(recorded('patch-pipeline-entry/success'));
+        api.on(UPDATE, (request) => {
+            lead.set({ next_action_due: bodyOf(request).next_action_due as string, version: 2 });
+            return late.answer();
+        });
+        await page.goto(LEAD_PAGE);
+        await page.getByRole('button', { name: 'Set the next action' }).click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByLabel('Day and time').fill('2026-02-03T07:30');
+        const save = dialog.getByRole('button', { name: 'Save' });
+        await save.press('Enter');
+        await expect(save).toHaveAttribute('aria-busy', 'true');
+        await expect(save).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeVisible();
+        late.release();
+        await expect(dialog).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Change the next action' })).toBeVisible();
+        await expect(page.getByRole('heading', heading)).toBeFocused();
+    });
+
+    test('the heading gets the focus after someone else cleared the date', async ({ page, api }) => {
+        const lead = serveLead(api);
+        api.on(UPDATE, 'patch-pipeline-entry/version-conflict');
+        await page.goto(LEAD_PAGE);
+        await page.getByRole('button', { name: 'Change the next action' }).click();
+        await page.getByRole('menuitem', { name: 'Choose a day' }).click();
+        const dialog = page.getByRole('dialog');
+        lead.set({ next_action_due: null, version: 5 });
+        await dialog.getByRole('button', { name: 'Save' }).click();
+        await expect(dialog.getByText('It has no next action now.')).toBeVisible();
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await expect(dialog).toHaveCount(0);
+        await expect(page.getByRole('heading', heading)).toBeFocused();
+    });
+});
+
+test('a chosen day stays when the role allows no change any more', async ({ page, api }) => {
+    serveLead(api);
+    await page.goto(LEAD_PAGE);
+    await page.getByRole('button', { name: 'Change the next action' }).click();
+    await page.getByRole('menuitem', { name: 'Choose a day' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Day and time').fill('2026-02-03T07:30');
+    api.on('GET /pipeline/*', () => leadWith({}, false));
+    await page.clock.setFixedTime(new Date('2026-01-20T03:01:00Z'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+    await expect(dialog.getByText('You can look at leads, but not change them')).toBeVisible();
+    await expect(dialog.getByLabel('Day and time')).toHaveValue('2026-02-03T07:30');
+    await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'What comes next' })).toBeFocused();
+});
+
 test('a lead that could not be loaded can be tried again', async ({ page, api }) => {
     api.on('GET /pipeline/*', 'post-login/rate-limited');
     await page.goto(LEAD_PAGE);

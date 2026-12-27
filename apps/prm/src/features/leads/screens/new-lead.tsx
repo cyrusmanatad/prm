@@ -17,6 +17,9 @@ export function NewLead() {
     const query = useQuery({
         ...workspaceQuery(api, workspace.scope, [...leadKeys.all, 'access'], { path: '/pipeline', schema: leadList }),
         select: ({ canWrite }) => canWrite,
+        // Another answer would take the form away with what was typed. Laravel checks the role at every save.
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
     });
     const title = `Add a ${words.one}`;
 
