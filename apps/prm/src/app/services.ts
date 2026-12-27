@@ -14,7 +14,7 @@ export function createServices(onEnd: (reason: EndReason) => void): Services {
     const gate = new RequestGate(navigator.locks);
     const send = createTransport({
         origin: window.location.origin,
-        fetch: (request) => window.fetch(request),
+        fetch: (request, init) => window.fetch(request, init),
         cookies: () => document.cookie,
     });
     const tabs = createTabs(new BroadcastChannel('weavdash-session'));

@@ -676,3 +676,27 @@ for (const [form, path, button, words] of [
         await expect(page.locator('[data-message]')).toHaveCount(0);
     });
 }
+
+test('a save without an answer ends after 20 seconds, also when the browser has cleaned up its memory', async ({
+    page,
+    api,
+}) => {
+    await page.clock.install();
+    api.on('GET /pipeline', 'get-pipeline/empty');
+    const never = held(recorded('post-pipeline/success'));
+    api.on(CREATE, never.answer);
+    await page.goto(NEW_PAGE);
+    await page.getByLabel('Brand name').fill('Dune Studio');
+    await page.getByRole('button', { name: 'Add lead' }).click();
+    await expect.poll(() => api.sent(CREATE).length).toBe(1);
+    // WebKit forgets the signal of a request that nobody holds, once it collects what is not used any more.
+    await page.evaluate(async () => {
+        for (let round = 0; round < 40; round++) {
+            Array.from({ length: 200_000 }, () => ({}));
+            await new Promise((next) => requestAnimationFrame(next));
+        }
+    });
+    await page.clock.runFor(20_000);
+    await expect(page.getByRole('alert')).toContainText('We do not know whether Dune Studio was added');
+    never.release();
+});
