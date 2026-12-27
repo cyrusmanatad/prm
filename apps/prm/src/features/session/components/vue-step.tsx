@@ -1,10 +1,10 @@
 import { Button } from '@weavdash/ui/button';
 import type { VueStep as Step } from '../lib/steps';
 import { EntryFrame } from './entry-frame';
-import { SignOutButton } from './sign-out-button';
+import { SignOutButton, StillSignedIn, type FailedSignOut } from './sign-out-button';
 
 /** A step that only the Vue application has. The link is an ordinary one: another application answers it. */
-export function VueStep({ step, onSkip }: { step: Step; onSkip: () => void }) {
+export function VueStep({ step, onSkip, signOut }: { step: Step; onSkip: () => void; signOut: FailedSignOut }) {
     return (
         <EntryFrame
             title={step.title}
@@ -15,6 +15,7 @@ export function VueStep({ step, onSkip }: { step: Step; onSkip: () => void }) {
                 </>
             }
         >
+            <StillSignedIn error={signOut.error} />
             <div className="flex flex-wrap gap-2">
                 <Button asChild>
                     <a href={step.href}>{step.action}</a>
@@ -24,7 +25,7 @@ export function VueStep({ step, onSkip }: { step: Step; onSkip: () => void }) {
                         Not now
                     </Button>
                 )}
-                <SignOutButton />
+                <SignOutButton onTry={signOut.clear} />
             </div>
         </EntryFrame>
     );

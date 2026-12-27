@@ -35,6 +35,13 @@ export class FakeApi {
     }
 }
 
+/** An answer that waits until `release` is called, for what happens while a request is running. */
+export function held(answer: () => Recorded) {
+    let release = () => {};
+    const open = new Promise<void>((resolve) => (release = resolve));
+    return { answer: () => open.then(answer), release: () => release() };
+}
+
 const nameOf = (request: Request) => `${request.method()} ${new URL(request.url()).pathname.replace('/api/app', '')}`;
 const fits = (route: string, name: string) => new RegExp(`^${route.replaceAll('*', '[^/]+')}$`).test(name);
 

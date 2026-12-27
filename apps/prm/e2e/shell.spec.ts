@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { WORKSPACE } from '../test/support/recorded';
+import { recorded, WORKSPACE } from '../test/support/recorded';
 import { Account, OTHER } from './support/account';
-import { expect, test } from './support/api';
+import { expect, held, test } from './support/api';
 import { expectArrival, expectSound, heading } from './support/page';
 
 const LEADS = `/w/${WORKSPACE}/leads`;
@@ -94,13 +94,12 @@ test('the command menu finds pages, actions and workspaces', async ({ page, api 
 });
 
 test('a switch opens the other workspace, and Back and forward go between them', async ({ page, api }) => {
-    new Account(api);
+    const account = new Account(api);
     await open(page);
-    let answer = () => {};
-    const held = new Promise<void>((resolve) => (answer = resolve));
-    await page.route('**/api/app/workspace/enter', async (route) => {
-        await held;
-        await route.fallback();
+    const wait = held(() => recorded('post-workspace-enter/success'));
+    api.on('POST /workspace/enter', async (request) => {
+        await wait.answer();
+        return account.enter(request);
     });
     const switcher = page.getByRole('button', { name: /^Workspace:/ });
     await switcher.click();
@@ -110,7 +109,8 @@ test('a switch opens the other workspace, and Back and forward go between them',
     await expect(switcher).toContainText('Second Studio');
     await expect(page.getByRole('status').filter({ hasText: 'Opening Second Studio' })).toBeAttached();
     await expect(heading(page, 'Leads')).toHaveCount(0);
-    answer();
+    await expect(page).toHaveTitle('Second Studio · WeavDash');
+    wait.release();
     await expectArrival(page, 'Leads');
     await expect(page).toHaveTitle('Leads · Second Studio · WeavDash');
 
@@ -159,6 +159,39 @@ test('a sign-out that fails says that the person is still signed in', async ({ p
     expect(api.sent('POST /logout')).toEqual([]);
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.getByText('You are signed out.')).toBeVisible();
+});
+
+for (const next of ['invitation', 'google_link', 'brand_request', 'authenticator_check'] as const) {
+    test(`a sign-out that fails is told above the step ${next}`, async ({ page, api }) => {
+        const account = new Account(api);
+        await open(page);
+        account.next = next;
+        // The session is asked again on the way out, so the step is what the start page draws.
+        api.on('POST /logout', 'post-logout/csrf-expired');
+        await askToSignOut(page);
+        const alert = page.getByRole('main').getByRole('alert');
+        await expect(alert).toContainText('You are still signed in');
+        await expect(heading(page, 'Choose a workspace')).toHaveCount(0);
+        await expectSound(page);
+        // A second attempt has its own answer, and not two of them.
+        await page.getByRole('button', { name: 'Sign out' }).click();
+        await expect.poll(() => api.sent('POST /logout').length).toBe(2);
+        await expect(alert).toHaveCount(1);
+    });
+}
+
+test('Escape closes every menu and returns the focus to its button', async ({ page, api }) => {
+    new Account(api);
+    await open(page);
+    const names = [/^Workspace:/, 'New', 'Go to or create', isPhone(page) ? 'More' : /^Account:/];
+    for (const name of names) {
+        const button = page.getByRole('button', { name });
+        await button.click();
+        await expect(page.locator('[role=menu], [role=dialog]')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('[role=menu], [role=dialog]')).toHaveCount(0);
+        await expect(button).toBeFocused();
+    }
 });
 
 test('a session that ends by itself leads back after signing in', async ({ page, api }) => {
@@ -226,10 +259,16 @@ test('being offline is said, and goes away', async ({ page, context, api }) => {
     new Account(api);
     await open(page);
     await context.setOffline(true);
-    await expect(page.getByText('You are offline')).toBeVisible();
+    const notice = page.getByText('You are offline', { exact: true });
+    await expect(notice).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'You are offline' })).toBeAttached();
     await expectSound(page);
+    await page.addStyleTag({ content: '#main { min-height: 300vh }' });
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect(notice).toBeInViewport({ ratio: 1 });
     await context.setOffline(false);
-    await expect(page.getByText('You are offline')).toHaveCount(0);
+    await expect(notice).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'You are connected again' })).toBeAttached();
 });
 
 test('an unknown page inside a workspace leaves the shell in place', async ({ page, api }) => {

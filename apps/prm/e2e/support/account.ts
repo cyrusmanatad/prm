@@ -25,7 +25,7 @@ export class Account {
         api.on('POST /login', () => this.#step('post-login/success', 'app'));
         api.on('POST /account/authenticator/*', () => this.#step('post-account-authenticator-verify/success', 'app'));
         api.on('POST /logout', () => this.#step('post-logout/success', 'sign_in'));
-        api.on('POST /workspace/enter', (request) => this.#enter(request));
+        api.on('POST /workspace/enter', (request) => this.enter(request));
         api.on('POST /workspace/select', 'post-workspace-select/success');
     }
 
@@ -55,7 +55,8 @@ export class Account {
         return { ...answer, headers: withWorkspace(answer, found?.id), body };
     }
 
-    #enter(request: Request): Recorded {
+    /** What Laravel answers, to be held back or replaced by a test. */
+    enter(request: Request): Recorded {
         const { workspace_id: named } = request.postDataJSON() as { workspace_id?: string };
         const id = named ?? (this.workspaces.length === 1 ? this.workspaces[0]?.id : undefined);
         if (!id) return recorded('post-workspace-enter/choose-workspace');

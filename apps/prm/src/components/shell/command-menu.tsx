@@ -181,14 +181,14 @@ function CommandList({
                                     onPointerMove={() => setActive(commands.indexOf(command))}
                                     onClick={() => onRun(command)}
                                     className={cn(
-                                        'flex min-h-control cursor-pointer items-center gap-3 rounded-md px-3 text-sm font-medium',
+                                        'flex min-h-control cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium',
                                         selected && 'bg-primary-wash',
                                     )}
                                 >
                                     {Icon && (
                                         <Icon aria-hidden="true" className="size-4 shrink-0 text-foreground-soft" />
                                     )}
-                                    <span className="min-w-0 truncate">
+                                    <span className="min-w-0 wrap-anywhere">
                                         {label}
                                         {note && (
                                             <span className="font-normal text-foreground-muted">

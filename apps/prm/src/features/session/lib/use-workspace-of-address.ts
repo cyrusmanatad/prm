@@ -51,6 +51,8 @@ export function useWorkspaceOfAddress(id: string, state: SignedIn | null): Works
         if (wanted) enter();
     }, [wanted, enter]);
 
+    // Still open, but about to be closed by a switch that the person has left with Back.
+    if (open && state?.entering && state.entering !== id) return { status: 'opening' };
     if (open) return { status: 'open', workspace: open };
     if (!valid) return { status: 'closed', problem: 'membership_revoked' };
     if (retrying === id) return { status: 'opening' };

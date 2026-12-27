@@ -1,22 +1,34 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@weavdash/ui/button';
+import { Notice } from '@weavdash/ui/notice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useServices } from '../../../lib/session/context';
 import type { SignedIn } from '../../../lib/session/session';
 import { EntryFrame } from './entry-frame';
 import { FailureNotice } from './failure-notice';
 import { SessionLoading } from './session-state';
-import { SignOutButton } from './sign-out-button';
+import { SignOutButton, StillSignedIn, type FailedSignOut } from './sign-out-button';
 import { WorkspaceList } from './workspace-list';
 
 /**
  * Asks Laravel to enter without naming a workspace: it opens the only one there is, or the one that was promised at
  * registration. Only if that opens none does the person choose.
  */
-export function WorkspaceChoice({ state, signOutError }: { state: SignedIn; signOutError: unknown }) {
+export function WorkspaceChoice({
+    state,
+    signOut,
+    unavailable,
+}: {
+    state: SignedIn;
+    signOut: FailedSignOut;
+    /** The page that was asked for belongs to a workspace that this person does not have. */
+    unavailable: boolean;
+}) {
     const { session } = useServices();
     const navigate = useNavigate();
-    const [choosing, setChoosing] = useState(state.workspace !== null || state.problem !== null);
+    // Someone who asked for another page has to see why they are not there.
+    const explain = unavailable && state.workspaces.length > 0;
+    const [choosing, setChoosing] = useState(state.workspace !== null || state.problem !== null || explain);
     const [error, setError] = useState<unknown>(null);
 
     const enter = useCallback(async () => {
@@ -49,7 +61,8 @@ export function WorkspaceChoice({ state, signOutError }: { state: SignedIn; sign
                     : `Signed in as ${state.user.email}`
             }
         >
-            {Boolean(signOutError) && <FailureNotice title="You are still signed in" error={signOutError} />}
+            <StillSignedIn error={signOut.error} />
+            {unavailable && <Notice kind="paused" title="The page you asked for is not available to this account." />}
             {Boolean(error) && (
                 <FailureNotice
                     error={error}
@@ -74,7 +87,7 @@ export function WorkspaceChoice({ state, signOutError }: { state: SignedIn; sign
                         <a href="/workspaces">Create a workspace</a>
                     </Button>
                 )}
-                <SignOutButton />
+                <SignOutButton onTry={signOut.clear} />
             </div>
         </EntryFrame>
     );

@@ -48,5 +48,6 @@ export function useSignOut(visit?: string) {
         void signOut();
     }, [wanted, signOut]);
 
-    return { pending: pending || wanted, error, signOut };
+    const clear = useCallback(() => setError(null), []);
+    return { pending: pending || wanted, error, signOut, clear };
 }

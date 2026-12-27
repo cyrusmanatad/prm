@@ -12,15 +12,25 @@ test('the address names the workspace', () => {
     for (const other of ['one', A.slice(1), `${A}0`, `${A}\n`, `{${A}}`]) expect(isWorkspaceId(other)).toBe(false);
 });
 
-test.each([`/w/${A}`, `/w/${A}/leads`, `/w/${A}/leads/new`, `/w/${A}/leads?stage=pitched&due=true&q=a%2F%2Fb`])(
-    '%s is a page to return to',
-    (page) => {
-        expect(safeReturnPath(page)).toBe(page);
-        expect(entrySearch.parse({ return: page })).toEqual({ return: page });
-    },
-);
+test.each([
+    `/w/${A}`,
+    `/w/${A}/leads`,
+    `/w/${A}/leads/new`,
+    `/w/${A}/leads?stage=pitched&due=true&sort=brand&direction=asc`,
+])('%s is a page to return to', (page) => {
+    expect(safeReturnPath(page)).toBe(page);
+    expect(entrySearch.parse({ return: page })).toEqual({ return: page });
+});
 
 const LEADS = `/w/${A}/leads`;
+test('what someone searched for is not kept for the next person', () => {
+    expect(safeReturnPath(`${LEADS}?q=Aster%20Ames&stage=pitched&other=x&due=true`)).toBe(
+        `${LEADS}?stage=pitched&due=true`,
+    );
+    expect(safeReturnPath(`${LEADS}?q=Aster`)).toBe(LEADS);
+    expect(safeReturnPath(`${LEADS}#Aster`)).toBe(LEADS);
+});
+
 test.each([
     // Other origins, in every form that a browser takes for one.
     'https://evil.example',
@@ -71,10 +81,13 @@ test('a wrong search of the start page is dropped', () => {
 });
 
 test('only a session that ended by itself remembers the page', () => {
-    const page = { pathname: LEADS, search: '?q=a%26b' };
+    const page = { pathname: LEADS, search: '?q=a%26b&stage=pitched' };
     const address = new URL(addressAfterEnd('session_ended', page), 'https://app.example.test');
     expect(address.pathname).toBe('/');
-    expect(Object.fromEntries(address.searchParams)).toEqual({ ended: 'session_ended', return: `${LEADS}?q=a%26b` });
+    expect(Object.fromEntries(address.searchParams)).toEqual({
+        ended: 'session_ended',
+        return: `${LEADS}?stage=pitched`,
+    });
     for (const reason of ['signed_out', 'account_suspended', 'user_changed'] as const)
         expect(addressAfterEnd(reason, page)).toBe(`/?ended=${reason}`);
     expect(addressAfterEnd('session_ended', { pathname: '/', search: '' })).toBe('/?ended=session_ended');

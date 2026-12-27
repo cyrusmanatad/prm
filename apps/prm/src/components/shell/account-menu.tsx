@@ -51,8 +51,8 @@ export function AccountMenu({ user, iconOnly }: Pick<ShellData, 'user'> & { icon
                 <div className="flex items-center gap-3 px-3 py-2 text-sm">
                     <Initials name={user.name} className="size-9 text-sm" />
                     <p className="min-w-0">
-                        <span className="block truncate font-semibold">{user.name}</span>
-                        <span className="block truncate text-foreground-muted">{user.email}</span>
+                        <span className="block font-semibold wrap-anywhere">{user.name}</span>
+                        <span className="block wrap-anywhere text-foreground-muted">{user.email}</span>
                     </p>
                 </div>
                 <DropdownMenuSeparator />

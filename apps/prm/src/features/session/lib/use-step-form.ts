@@ -20,6 +20,7 @@ export function useStepForm<Name extends string>({
 }) {
     const form = useRef<HTMLFormElement>(null);
     const busy = useRef(false);
+    const typing = useRef(false);
     const [pending, setPending] = useState(false);
     // An object of its own for each attempt, so that the same error moves the focus again.
     const [errors, setErrors] = useState<Partial<Record<Name, string>>>({});
@@ -29,7 +30,7 @@ export function useStepForm<Name extends string>({
 
     useEffect(() => {
         const wrong = Object.keys(errors)[0];
-        if (wrong) (form.current?.elements.namedItem(wrong) as HTMLInputElement | null)?.focus();
+        if (wrong && !typing.current) (form.current?.elements.namedItem(wrong) as HTMLInputElement | null)?.focus();
     }, [errors]);
 
     async function send() {
@@ -38,6 +39,7 @@ export function useStepForm<Name extends string>({
             string
         >;
         const missing = names.filter((name) => !values[name].trim());
+        typing.current = false;
         setError(null);
         setErrors(Object.fromEntries(missing.map((name) => [name, fields[name]])) as Partial<Record<Name, string>>);
         if (missing.length || busy.current) return;
@@ -53,8 +55,10 @@ export function useStepForm<Name extends string>({
             const refused = failure instanceof ApiError ? failure.fieldErrors : {};
             const known = names.filter((name) => refused[name]?.[0]);
             // Typed again: a code works only once, and nobody can see what was wrong with a password.
+            // What was typed since is a new attempt, and the focus stays in it.
             const field = input(secret);
-            if (known.length && field) field.value = '';
+            if (known.length && field?.value === values[secret]) field.value = '';
+            else typing.current = known.length > 0;
             if (known.length)
                 setErrors(Object.fromEntries(known.map((name) => [name, refused[name]?.[0]])) as typeof errors);
             else setError(failure);

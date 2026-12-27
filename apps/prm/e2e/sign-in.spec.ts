@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { recorded, WORKSPACE } from '../test/support/recorded';
 import { Account, OTHER } from './support/account';
-import { expect, test } from './support/api';
-import { expectArrival, expectSound, heading } from './support/page';
+import { expect, held, test } from './support/api';
+import { expectArrival, expectSound, heading, refocus } from './support/page';
 
 const LEADS = `/w/${WORKSPACE}/leads`;
 
@@ -14,8 +14,10 @@ async function signIn(page: Page, password = 'synthetic-password') {
 
 test('signing in leads back to the page that was asked for, with its filters', async ({ page, api }) => {
     new Account(api, 'sign_in');
-    await page.goto(`${LEADS}?stage=pitched`);
+    await page.goto(`${LEADS}?stage=pitched&q=Aster`);
     await expect(heading(page, 'Sign in to WeavDash')).toBeVisible();
+    // What was searched for can be a name. It is not kept.
+    expect(page.url()).not.toContain('Aster');
     await expect(page).toHaveURL(/\/\?return=/);
     await expectSound(page);
 
@@ -62,6 +64,10 @@ test('another person does not land in the workspace of the one before', async ({
     await page.goto(`/?ended=session_ended&return=${encodeURIComponent(`${LEADS}/new`)}`);
     await expect(page.getByText('Your session ended. Sign in again to continue.')).toBeVisible();
     await signIn(page);
+    await expect(heading(page, 'Choose a workspace')).toBeFocused();
+    await expect(page.getByText('The page you asked for is not available to this account.')).toBeVisible();
+    await expectSound(page);
+    await page.getByRole('link', { name: /Second Studio/ }).click();
     await expect(page).toHaveURL(`/w/${OTHER}/leads`);
     for (const request of api.requests) {
         expect(request.headers()['x-workspace-id']).not.toBe(WORKSPACE);
@@ -260,4 +266,56 @@ test('a session that cannot be loaded says so, and can be tried again', async ({
     await page.unroute('**/api/app/session/context');
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(heading(page, 'Leads')).toBeFocused();
+});
+
+test('coming back without a connection keeps the form and what was typed', async ({ page, api }) => {
+    new Account(api, 'sign_in');
+    await page.goto('/');
+    await page.getByLabel('Email address').fill('person@example.test');
+    await page.getByLabel('Password').fill('synthetic-password');
+    await page.route('**/api/app/session/context', (route) => route.abort());
+    const failed = page.waitForEvent('requestfailed');
+    await refocus(page);
+    await failed;
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    await expect(page.getByLabel('Email address')).toHaveValue('person@example.test');
+    await expect(page.getByLabel('Password')).toHaveValue('synthetic-password');
+});
+
+test('a running sign-in is sent once, and a refusal leaves alone what was typed since', async ({ page, api }) => {
+    new Account(api, 'sign_in');
+    const wait = held(() => recorded('post-login/wrong-password'));
+    api.on('POST /login', wait.answer);
+    await page.goto('/');
+    await signIn(page, 'first');
+    const button = page.getByRole('button', { name: 'Sign in' });
+    await expect(button).toHaveAttribute('aria-busy', 'true');
+    await expectSound(page);
+    await button.dispatchEvent('click');
+    const password = page.getByLabel('Password');
+    await password.press('Enter');
+    await password.fill('second');
+    wait.release();
+    await expect(page.getByLabel('Email address')).toHaveAccessibleDescription(/do not match/);
+    await expect(password).toHaveValue('second');
+    // The next letters still belong to the password.
+    await expect(password).toBeFocused();
+    await expect(button).not.toHaveAttribute('aria-busy');
+    expect(api.sent('POST /login')).toHaveLength(1);
+});
+
+test('the answer to a running check cannot be missed', async ({ page, api }) => {
+    new Account(api, 'authenticator_check');
+    const wait = held(() => recorded('post-account-authenticator-verify/locked-out'));
+    api.on('POST /account/authenticator/verify', wait.answer);
+    await page.goto('/');
+    const code = page.getByLabel('Authenticator code');
+    await code.fill('000000');
+    await code.press('Enter');
+    const change = page.getByRole('button', { name: 'Use a recovery code' });
+    await expect(page.getByRole('button', { name: 'Verify and continue' })).toHaveAttribute('aria-busy', 'true');
+    await expect(change).toBeDisabled();
+    wait.release();
+    await expect(code).toHaveAccessibleDescription(/Wait 15 minutes and try again\./);
+    await expect(change).toBeEnabled();
 });

@@ -14,6 +14,7 @@ import {
     useWorkspaceOfAddress,
     WorkspaceClosed,
 } from '../features/session';
+import { safeReturnPath } from '../lib/session/address';
 import { useSession } from '../lib/session/context';
 import type { SignedIn } from '../lib/session/session';
 import { BrandInVue } from './brand-in-vue';
@@ -30,7 +31,7 @@ export function WorkspaceFrame({ workspaceId }: { workspaceId: string }) {
     // With a reason, the page is about to be loaded anew.
     if (session.status === 'loading' || (session.status === 'signed_out' && session.reason !== null))
         return <SessionLoading />;
-    if (!state || blocksWorkspaces(state.next)) return <ToStart page={href} />;
+    if (!state || blocksWorkspaces(state.next)) return <ToStart page={safeReturnPath(href) ?? undefined} />;
     if (address.status === 'closed')
         return <WorkspaceClosed id={workspaceId} workspaces={state.workspaces} {...address} />;
 
@@ -38,7 +39,7 @@ export function WorkspaceFrame({ workspaceId }: { workspaceId: string }) {
     const listed = open ?? state.workspaces.find(({ id }) => id === workspaceId);
     if (!listed) return <SessionLoading label="Opening the workspace" />;
     return (
-        <Shell state={state} workspace={listed}>
+        <Shell state={state} workspace={listed} open={open !== null}>
             {!open ? (
                 <LoadingRows label={`Opening ${listed.name}`} />
             ) : (
@@ -52,7 +53,7 @@ export function WorkspaceFrame({ workspaceId }: { workspaceId: string }) {
 }
 
 /** To sign in or to do another step first. The start page then leads back here. */
-function ToStart({ page }: { page: string }) {
+function ToStart({ page }: { page: string | undefined }) {
     const navigate = useNavigate();
     // The address changes before this is gone, and must not become the page to return to.
     const from = useRef(page);
@@ -65,10 +66,12 @@ function ToStart({ page }: { page: string }) {
 function Shell({
     state: { user, workspaces },
     workspace,
+    open,
     children,
 }: {
     state: SignedIn;
     workspace: ListedWorkspace;
+    open: boolean;
     children: ReactNode;
 }) {
     const pathname = useLocation({ select: (location) => location.pathname });
@@ -84,7 +87,8 @@ function Shell({
     useVisits(workspace.id, destinations);
     return (
         <AppShell data={data}>
-            <MessageHost />
+            {/* While another workspace opens, the message is still about the last one. */}
+            {open && <MessageHost />}
             {children}
         </AppShell>
     );

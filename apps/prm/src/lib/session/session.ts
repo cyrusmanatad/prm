@@ -32,6 +32,8 @@ export interface SignedIn extends Pick<SessionContext, 'user' | 'next' | 'worksp
     problem: WorkspaceProblem | null;
     /** The workspace that `problem` is about. */
     problemWorkspaceId: string | null;
+    /** Another workspace that is being opened. Until Laravel has answered, `workspace` is still the old one. */
+    entering: string | null;
     /** The workspace that was open last in this tab, to offer it again. It may be out of reach. */
     lastWorkspaceId: string | null;
 }
@@ -79,6 +81,8 @@ export class Session implements ScopeOwner {
     #generation = 0;
     #userId: number | null = null;
     #workspace: OpenWorkspace | null = null;
+    #entering: string | null = null;
+    #ended: EndReason | null = null;
     #reloading: { scope: Scope; done: Promise<void> } | null = null;
 
     constructor(options: SessionOptions) {
@@ -117,6 +121,8 @@ export class Session implements ScopeOwner {
 
     /** Asks Laravel again, for example when the window gets the focus. An unchanged answer changes nothing. */
     reload(): Promise<void> {
+        // The page is about to be loaded anew. Until then it must not take in the next person.
+        if (this.#ended) return Promise.resolve();
         const scope = this.#scope();
         if (this.#reloading && this.isCurrent(this.#reloading.scope)) return this.#reloading.done;
         const done = this.#options.gate
@@ -130,6 +136,10 @@ export class Session implements ScopeOwner {
 
     /** A page that comes back from the browser's page cache may belong to a session that is over. */
     recheck(): Promise<void> {
+        if (this.#ended) {
+            this.#options.onEnd(this.#ended);
+            return Promise.resolve();
+        }
         if (this.#state.status === 'signed_in') this.#publish({ status: 'loading' });
         // A reload from before the page was stored may have been cut off or be out of date.
         this.#reloading = null;
@@ -140,7 +150,7 @@ export class Session implements ScopeOwner {
         return this.#step(async () => {
             await this.#options.send(post('/login', signedIn, credentials));
             this.#forget();
-            await this.#load(null);
+            await this.#load(null, true);
         });
     }
 
@@ -159,7 +169,22 @@ export class Session implements ScopeOwner {
      * Call it for the first workspace after a sign-in too: only this step credits the sign-in. Read the result from
      * the state, because a step such as the authenticator can come first.
      */
-    enter(workspaceId: string | null = null): Promise<void> {
+    async enter(workspaceId: string | null = null): Promise<void> {
+        this.#setEntering(workspaceId);
+        try {
+            await this.#enter(workspaceId);
+        } finally {
+            // A later call may have named another one.
+            if (this.#entering === workspaceId) this.#setEntering(null);
+        }
+    }
+
+    #setEntering(workspaceId: string | null): void {
+        this.#entering = workspaceId;
+        if (this.#state.status === 'signed_in') this.#publish({ ...this.#state, entering: workspaceId });
+    }
+
+    #enter(workspaceId: string | null): Promise<void> {
         return this.#step(async () => {
             const body = workspaceId === null ? {} : { workspace_id: workspaceId };
             const answer = await this.#options.send(post('/workspace/enter', enteredWorkspace, body));
@@ -225,7 +250,7 @@ export class Session implements ScopeOwner {
     #prove(path: '/account/authenticator/verify' | '/account/authenticator/recover', body: object): Promise<void> {
         return this.#step(async () => {
             await this.#options.send(post(path, sessionStep, body));
-            await this.#load(this.#workspace?.id ?? null);
+            await this.#load(this.#workspace?.id ?? null, true);
         });
     }
 
@@ -248,8 +273,11 @@ export class Session implements ScopeOwner {
         return this.#workspace?.scope ?? this.accountScope();
     }
 
-    /** Never throws: a failure becomes part of the state. */
-    async #load(workspaceId: string | null): Promise<void> {
+    /**
+     * Never throws. A failure becomes part of the state if nothing is shown yet, or if a step has made what is shown out
+     * of date. Otherwise the page stays, with what was typed in it.
+     */
+    async #load(workspaceId: string | null, outOfDate = false): Promise<void> {
         const scope = this.#scope();
         let context: SessionContext;
         try {
@@ -267,7 +295,8 @@ export class Session implements ScopeOwner {
         } catch (error) {
             if (!this.isCurrent(scope)) return;
             if (error instanceof ApiError && error.reaction === 'end_session') await this.handleFailure(error, scope);
-            else if (this.#state.status !== 'signed_in') this.#publish({ status: 'failed', error });
+            else if (outOfDate || this.#state.status === 'loading' || this.#state.status === 'failed')
+                this.#publish({ status: 'failed', error });
             return;
         }
         if (this.isCurrent(scope)) this.#apply(context, workspaceId);
@@ -318,6 +347,7 @@ export class Session implements ScopeOwner {
                 : problem
                   ? problem.workspaceId
                   : (previous?.problemWorkspaceId ?? null),
+            entering: this.#entering,
             lastWorkspaceId: workspace?.id ?? lastWorkspaceId ?? previous?.lastWorkspaceId ?? null,
         });
     }
@@ -365,6 +395,7 @@ export class Session implements ScopeOwner {
             if (this.#state.status !== 'signed_out') this.#publish({ status: 'signed_out', reason: null });
             return;
         }
+        this.#ended = reason;
         this.#publish({ status: 'signed_out', reason });
         if (notify) this.#options.tabs.notify(reason === 'signed_out' ? 'signed_out' : 'session_changed');
         this.#options.onEnd(reason);

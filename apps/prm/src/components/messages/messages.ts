@@ -22,7 +22,9 @@ const change = (next: typeof current) => {
 export const showMessage = (message: Message, { stays = false } = {}) =>
     // The same result twice is two messages: each is drawn and read out.
     change({ message: { ...message, id: (last += 1) }, page: stays ? null : page });
-export const clearMessage = () => change(null);
+export const clearMessage = () => {
+    if (current) change(null);
+};
 
 /** The frame calls it when another page is shown. */
 export function arriveAt(next: string) {
@@ -32,11 +34,10 @@ export function arriveAt(next: string) {
     change(current.page === null ? { ...current, page: next } : null);
 }
 
+export const currentMessage = () => current?.message ?? null;
+
 export const useMessage = () =>
-    useSyncExternalStore(
-        (listener) => {
-            listeners.add(listener);
-            return () => listeners.delete(listener);
-        },
-        () => current?.message ?? null,
-    );
+    useSyncExternalStore((listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+    }, currentMessage);

@@ -1,6 +1,6 @@
-import { WORKSPACE } from '../test/support/recorded';
+import { recorded, WORKSPACE } from '../test/support/recorded';
 import { Account, OTHER } from './support/account';
-import { expect, test } from './support/api';
+import { expect, held, test } from './support/api';
 import { expectSound, heading, refocus } from './support/page';
 
 const UNKNOWN = '00000000-0000-4000-8000-000000000777';
@@ -84,8 +84,37 @@ test('a workspace that cannot be opened now can be tried again', async ({ page, 
     await page.getByRole('menuitemradio', { name: /Second Studio/ }).click();
     await expect(heading(page, 'This workspace could not be opened')).toBeVisible();
     await expect(page.getByRole('alert')).toContainText('Wait 1 minute');
+    await expect(page).toHaveTitle('This workspace could not be opened · Second Studio · WeavDash');
     // The one before is still open.
     await page.goBack();
     await expect(heading(page, 'Leads')).toBeVisible();
     expect(api.sent('POST /workspace/enter')).toHaveLength(1);
+});
+
+test('Back during a slow switch waits for its end and does not open the old workspace for a moment', async ({
+    page,
+    api,
+}) => {
+    const account = new Account(api);
+    await page.goto(`/w/${WORKSPACE}/leads`);
+    await expect(heading(page, 'Leads')).toBeVisible();
+    const wait = held(() => recorded('post-workspace-enter/success'));
+    api.on('POST /workspace/enter', async (request) => {
+        await wait.answer();
+        return account.enter(request);
+    });
+    await page.getByRole('button', { name: /^Workspace:/ }).click();
+    await page.getByRole('menuitemradio', { name: /Second Studio/ }).click();
+    await expect.poll(() => api.sent('POST /workspace/enter').length).toBe(1);
+    await page.goBack();
+    await expect(page).toHaveURL(`/w/${WORKSPACE}/leads`);
+    await expect(page.getByRole('status').filter({ hasText: 'Opening Sample Studio' })).toBeAttached();
+    await expect(heading(page, 'Leads')).toHaveCount(0);
+    wait.release();
+    await expect(heading(page, 'Leads')).toBeVisible();
+    await expect(page).toHaveTitle('Leads · Sample Studio · WeavDash');
+    expect(api.sent('POST /workspace/enter').map((request) => request.postDataJSON() as unknown)).toEqual([
+        { workspace_id: OTHER },
+        { workspace_id: WORKSPACE },
+    ]);
 });

@@ -6,14 +6,23 @@ import { useServices } from '../../../lib/session/context';
 import { useStepForm } from '../lib/use-step-form';
 import { EntryFrame } from './entry-frame';
 import { FailureNotice } from './failure-notice';
-import { SignOutButton } from './sign-out-button';
+import { SignOutButton, StillSignedIn, type FailedSignOut } from './sign-out-button';
 
 /** The second part of signing in: a code of the authenticator app, or a saved recovery code. */
-export function AuthenticatorForm() {
+export function AuthenticatorForm({ signOut }: { signOut: FailedSignOut }) {
     const { session } = useServices();
     const [recovery, setRecovery] = useState(false);
     // The first form leaves the focus alone. One that was asked for gets it.
     const [changed, setChanged] = useState(false);
+    const [checking, setChecking] = useState(false);
+    const check = async (run: Promise<void>) => {
+        setChecking(true);
+        try {
+            await run;
+        } finally {
+            setChecking(false);
+        }
+    };
     return (
         <EntryFrame
             title="Authenticator check"
@@ -23,6 +32,7 @@ export function AuthenticatorForm() {
                     : 'Open your authenticator app and enter the current code for WeavDash.'
             }
         >
+            <StillSignedIn error={signOut.error} />
             {recovery ? (
                 <CodeForm
                     key="recovery"
@@ -32,7 +42,7 @@ export function AuthenticatorForm() {
                     missing="Enter a recovery code."
                     action="Use recovery code"
                     input={{ autoComplete: 'off', autoCapitalize: 'characters', maxLength: 40, autoFocus: changed }}
-                    submit={(code) => session.recoverWithCode(code)}
+                    submit={(code) => check(session.recoverWithCode(code))}
                 />
             ) : (
                 <CodeForm
@@ -44,12 +54,14 @@ export function AuthenticatorForm() {
                     action="Verify and continue"
                     input={{ autoComplete: 'one-time-code', inputMode: 'numeric', autoFocus: changed }}
                     // Some apps show the code in two groups.
-                    submit={(code) => session.verifyAuthenticator(code.replaceAll(/\s/g, ''))}
+                    submit={(code) => check(session.verifyAuthenticator(code.replaceAll(/\s/g, '')))}
                 />
             )}
             <div className="flex flex-wrap gap-2">
                 <Button
                     variant="secondary"
+                    // The answer belongs to the form that asked, and it may be a lockout.
+                    disabled={checking}
                     onClick={() => {
                         setRecovery(!recovery);
                         setChanged(true);
@@ -57,7 +69,7 @@ export function AuthenticatorForm() {
                 >
                     {recovery ? 'Use my authenticator' : 'Use a recovery code'}
                 </Button>
-                <SignOutButton />
+                <SignOutButton onTry={signOut.clear} />
             </div>
             <p className="text-sm text-foreground-soft">
                 Lost your authenticator and your recovery codes? Contact support. After confirming your identity, an

@@ -14,8 +14,8 @@ import './styles.css';
 const container = document.getElementById('root');
 if (!container) throw new Error('index.html has no #root element.');
 
-// A full page load, so that nothing of the ended session stays in memory.
-const services = createServices((reason) => window.location.assign(addressAfterEnd(reason, window.location)));
+// A full page load, so that nothing of the ended session stays in memory. It takes the place of the private page.
+const services = createServices((reason) => window.location.replace(addressAfterEnd(reason, window.location)));
 void services.session.start(workspaceInAddress(window.location.pathname));
 
 createRoot(container).render(

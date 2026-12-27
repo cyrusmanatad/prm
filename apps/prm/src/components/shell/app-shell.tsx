@@ -2,6 +2,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 import { Button } from '@weavdash/ui/button';
 import { cn } from '@weavdash/ui/cn';
 import { Notice } from '@weavdash/ui/notice';
+import { Status } from '@weavdash/ui/status';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@weavdash/ui/tooltip';
 import { PanelLeft, Search } from 'lucide-react';
 import { useEffect, useState, type MouseEvent, type MouseEventHandler, type ReactNode } from 'react';
@@ -25,6 +26,13 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
     const [commandOpen, setCommandOpen] = useState(false);
     const { expanded, toggle } = useSidebar();
     const online = useOnline();
+    const [wasOffline, setWasOffline] = useState(!online);
+    if (!online && !wasOffline) setWasOffline(true);
+    const connection = !online
+        ? 'You are offline. You cannot save until you are connected again.'
+        : wasOffline
+          ? 'You are connected again.'
+          : '';
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
@@ -118,9 +126,13 @@ export function AppShell({ data, children }: { data: ShellData; children: ReactN
                         tabIndex={-1}
                         className="min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
                     >
+                        <Status>{connection}</Status>
                         {!online && (
-                            <Notice kind="paused" title="You are offline" className="mx-4 mt-4">
-                                <p>What you see may be out of date. You cannot save until you are connected again.</p>
+                            <Notice kind="paused" title="You are offline" className="sticky top-18 z-20 mx-4 mt-4">
+                                {/* A low screen has room for the title only. */}
+                                <p data-offline="" className="[@media(max-height:30rem)]:hidden">
+                                    What you see may be out of date. You cannot save until you are connected again.
+                                </p>
                             </Notice>
                         )}
                         {children}

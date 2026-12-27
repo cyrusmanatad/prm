@@ -10,6 +10,10 @@
             scroll-padding-block: 7rem 5rem;
         }
     }
+    /* The notice about it sticks there too. */
+    html:has([data-offline]) {
+        scroll-padding-top: 11.5rem;
+    }
     /* The app moves the focus here on a new page. Nothing can be done with it, so it shows no ring. */
     #main,
     #main h1 {
