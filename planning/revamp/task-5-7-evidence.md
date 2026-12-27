@@ -186,7 +186,7 @@ Three tests in WebKit failed on the slow machine of GitHub, always in the same w
 - `lead-list`: 370 of 370 passed.
 - `lead-move`: 647 of 650 passed. No row was at a wrong place because of a drawing that was missed.
 - One failure was a race in the test "Laravel's order again after another filter": it left the list before the read after the move was there, and then the rule for Back applies. This test and others like it now wait for a new fact in a row that only this read brings, and no longer for a fixed time. The 17 tests of the order then passed five times on WebKit phone (85).
-- Two tests ran at the same moment and reached their limit of 30 s while the whole computer stood still for half an hour. Both passed 12 of 12 times afterwards, under the same load.
+- Two tests ran at the same moment and reached their limit of 30 s. The clock shows that the whole computer stood still for about half an hour in that run, which is the likely cause but not proved. Both passed 12 of 12 times afterwards, under the same load.
 
 **Planted faults:** a write that does not mark the lists, or a mark that is ignored, fails all five tests with held drawing. Also caught: a next page that counts as Laravel's turn, no turn at all, a restart after a refused cursor that is not marked, and only the last of several new pages looked at.
 
