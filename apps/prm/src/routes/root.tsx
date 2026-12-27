@@ -1,14 +1,10 @@
-import { createRootRoute, Link } from '@tanstack/react-router';
+import { createRootRoute } from '@tanstack/react-router';
+import { PageError } from '../app/error-boundary';
+import { NotFound } from '../app/not-found';
+import { RootFrame } from '../app/root-frame';
 
-export const rootRoute = createRootRoute({ notFoundComponent: NotFound });
-
-function NotFound() {
-    return (
-        <main>
-            <h1>Page not found</h1>
-            <p>
-                Check the address, or <Link to="/">go to the start page</Link>.
-            </p>
-        </main>
-    );
-}
+export const rootRoute = createRootRoute({
+    component: RootFrame,
+    notFoundComponent: () => <NotFound />,
+    errorComponent: PageError,
+});

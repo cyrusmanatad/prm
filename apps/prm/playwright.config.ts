@@ -15,10 +15,18 @@ export default defineConfig({
         { name: 'webkit-desktop', use: { ...devices['Desktop Safari'], viewport: DESKTOP } },
         { name: 'webkit-phone', use: devices['iPhone 14'] },
     ],
-    webServer: {
-        // Builds first, so that the tests never run against an old or missing build.
-        command: `pnpm build && pnpm exec vite preview --port ${port} --strictPort`,
-        url: baseURL,
-        reuseExistingServer: false,
-    },
+    webServer: [
+        {
+            // Builds first, so that the tests never run against an old or missing build.
+            command: `pnpm build && pnpm exec vite preview --port ${port} --strictPort`,
+            url: baseURL,
+            reuseExistingServer: false,
+        },
+        {
+            // For e2e/messages.spec.ts, which needs the sources.
+            command: `pnpm exec vite --port ${port + 100} --strictPort`,
+            url: `http://localhost:${port + 100}`,
+            reuseExistingServer: false,
+        },
+    ],
 });

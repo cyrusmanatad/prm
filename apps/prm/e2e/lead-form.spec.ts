@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { recorded } from '../test/support/recorded';
+import { Account, OTHER } from './support/account';
 import { expect, test } from './support/api';
 import {
     bodyOf,
@@ -624,17 +625,17 @@ test.describe('editing a lead', () => {
         api.on(UPDATE, 'patch-pipeline-entry/signed-out');
         api.on('GET /session/context', 'get-session-context/signed-out');
         await save(page).click();
-        await expect(page).toHaveURL(new RegExp('/$'));
+        await expect(page).toHaveURL(/\/\?ended=session_ended/);
         expect(asked).toBe(false);
     });
 });
 
 test('another workspace is another page, so it asks too', async ({ page, api }) => {
-    api.on('GET /pipeline', 'get-pipeline/success');
+    new Account(api);
     await page.goto(NEW_PAGE);
     const name = page.getByLabel('Brand name');
     await expect(name).toBeVisible();
-    await goInApp(page, '/w/00000000-0000-4000-8000-000000000999/leads');
+    await goInApp(page, `/w/${OTHER}/leads`);
     await expect(name).toHaveCount(0);
     await page.evaluate(() => window.history.back());
     await name.fill('Dune Studio');

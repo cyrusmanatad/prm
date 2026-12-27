@@ -5,6 +5,7 @@ import { createTransport } from '../lib/http/transport';
 import type { Services } from '../lib/session/context';
 import { Session, type EndReason } from '../lib/session/session';
 import { createTabs } from '../lib/session/tabs';
+import { clearWithSession } from './clear-with-session';
 import { createQueryClient } from './query-client';
 
 /** Builds the client and the session for this browser tab, once. `navigator.locks` needs HTTPS or localhost. */
@@ -18,6 +19,7 @@ export function createServices(onEnd: (reason: EndReason) => void): Services {
     });
     const tabs = createTabs(new BroadcastChannel('weavdash-session'));
     const session = new Session({ send, gate, queryClient, tabs, onEnd });
+    clearWithSession(session);
 
     focusManager.subscribe((focused) => {
         if (focused) void session.reload();

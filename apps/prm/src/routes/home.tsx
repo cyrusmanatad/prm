@@ -1,15 +1,13 @@
-import { createRoute } from '@tanstack/react-router';
-import { Button } from '@weavdash/ui/button';
+import { createRoute, lazyRouteComponent } from '@tanstack/react-router';
+import { PageError } from '../app/error-boundary';
+import { entrySearch } from '../features/session';
 import { rootRoute } from './root';
 
-export const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: Home });
-
-/** Placeholder until the first product screen. */
-function Home() {
-    return (
-        <main>
-            <h1>WeavDash workspace</h1>
-            <Button>Sample button</Button>
-        </main>
-    );
-}
+/** Signing in, the steps after it and the choice of a workspace. The first two need no address of their own. */
+export const homeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+    validateSearch: entrySearch,
+    component: lazyRouteComponent(() => import('../features/session/screens/entry'), 'Entry'),
+    errorComponent: PageError,
+});

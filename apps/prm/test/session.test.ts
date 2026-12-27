@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { clearWithSession } from '../src/app/clear-with-session';
+import { currentMessage, showMessage } from '../src/components/messages/messages';
+import { recentVisits, rememberVisit } from '../src/components/shell/recent';
 import { ApiError } from '../src/lib/errors/api-error';
 import {
     A,
@@ -277,7 +280,13 @@ test.each(['membership_revoked', 'workspace_suspended', 'workspace_mismatch', 'w
         tab.queryClient.setQueryData(['ws', A, 'leads'], ['private']);
         backend.on('GET /pipeline', () => refusal(code, code.startsWith('workspace_') ? 422 : 403));
         expect(await codeOf(tab.api.read(tab.open().scope, read))).toBe(code);
-        const closed = { next: 'choose_workspace', workspace: null, problem: code, lastWorkspaceId: A };
+        const closed = {
+            next: 'choose_workspace',
+            workspace: null,
+            problem: code,
+            problemWorkspaceId: A,
+            lastWorkspaceId: A,
+        };
         expect(tab.signedIn()).toMatchObject(closed);
         expect(tab.queryClient.getQueryCache().getAll()).toEqual([]);
         // The reason stays when the session is loaded again without a workspace.
@@ -285,7 +294,7 @@ test.each(['membership_revoked', 'workspace_suspended', 'workspace_mismatch', 'w
         expect(tab.signedIn()).toMatchObject(closed);
         expect(tab.onEnd).not.toHaveBeenCalled();
         await tab.session.enter(B);
-        expect(tab.signedIn().problem).toBeNull();
+        expect(tab.signedIn()).toMatchObject({ problem: null, problemWorkspaceId: null });
     },
 );
 
@@ -303,6 +312,17 @@ test('a workspace lost while the tab was idle is noticed at the next reload', as
     await tab.session.reload();
     expect(tab.signedIn()).toMatchObject({ workspace: null, problem: 'membership_revoked', lastWorkspaceId: A });
     expect(tab.queryClient.getQueryCache().getAll()).toEqual([]);
+});
+
+test('a workspace that is refused at the start is named with its problem', async () => {
+    backend.on('GET /session/context', () => json(context({ workspaceProblem: 'membership_revoked' })));
+    const tab = await signedInTab(B);
+    const refused = { workspace: null, problem: 'membership_revoked', problemWorkspaceId: B, lastWorkspaceId: null };
+    expect(tab.signedIn()).toMatchObject(refused);
+    // Asked again without a workspace, Laravel names no problem. The one we know stays.
+    backend.on('GET /session/context', () => json(context()));
+    await tab.session.reload();
+    expect(tab.signedIn()).toMatchObject(refused);
 });
 
 test('forbidden reloads the session, and only another role removes the data', async () => {
@@ -388,4 +408,89 @@ test('signing in elsewhere continues a signed-out tab', async () => {
     if (answer) backend.on('GET /session/context', answer);
     await tab.session.signIn({ email: 'person@example.test', password: 'synthetic' });
     await vi.waitFor(() => expect(other.signedIn().user.id).toBe(7));
+});
+
+test('a reload that fails leaves a guest at the form', async () => {
+    backend.on('GET /session/context', signedOut);
+    const tab = openTab();
+    await tab.session.start();
+    for (const answer of [
+        () => Promise.reject(new TypeError('Failed to fetch')),
+        () => refusal('unavailable', 503),
+        () => refusal('rate_limited', 429, { 'Retry-After': '60' }),
+    ]) {
+        backend.on('GET /session/context', answer);
+        await tab.session.reload();
+        expect(tab.session.getState()).toEqual({ status: 'signed_out', reason: null });
+    }
+});
+
+test('a session that cannot be loaded after a step of signing in says so', async () => {
+    const loaded = backend.routes.get('GET /session/context');
+    backend.on('GET /session/context', signedOut);
+    const tab = openTab();
+    await tab.session.start();
+    backend.on('GET /session/context', () => refusal('unavailable', 503));
+    await tab.session.signIn({ email: 'person@example.test', password: 'synthetic' });
+    expect(tab.session.getState()).toMatchObject({ status: 'failed', error: { code: 'unavailable' } });
+
+    backend.on('GET /session/context', () => json(context({ next: 'authenticator_check' })));
+    await tab.session.start();
+    backend.on('POST /account/authenticator/verify', () => json({ message: 'Verified', next: 'app' }));
+    backend.on('GET /session/context', () => refusal('unavailable', 503));
+    await tab.session.verifyAuthenticator('123456');
+    expect(tab.session.getState()).toMatchObject({ status: 'failed' });
+    if (loaded) backend.on('GET /session/context', loaded);
+    await tab.session.start();
+    expect(tab.signedIn().user.id).toBe(7);
+});
+
+test('a tab whose session ended takes in nobody else, and leaves again when it is restored', async () => {
+    const tab = await signedInTab(A);
+    await tab.session.signOut();
+    const over = { status: 'signed_out', reason: 'signed_out' };
+    backend.on('GET /session/context', () => json(context({ user: { ...context().user, id: 8 } })));
+    await tab.session.reload();
+    expect(tab.session.getState()).toEqual(over);
+    expect(tab.onEnd).toHaveBeenCalledTimes(1);
+    await tab.session.recheck();
+    expect(tab.session.getState()).toEqual(over);
+    expect(tab.onEnd.mock.calls).toEqual([['signed_out'], ['signed_out']]);
+});
+
+test('the state names the workspace that is being opened instead', async () => {
+    const tab = await signedInTab(A);
+    const { release, arrived } = backend.hold('POST /workspace/enter');
+    const entered = tab.session.enter(B);
+    await arrived;
+    expect(tab.signedIn()).toMatchObject({ entering: B, workspace: { id: A } });
+    release();
+    await entered;
+    expect(tab.signedIn()).toMatchObject({ entering: null, workspace: { id: B } });
+    backend.on('POST /workspace/enter', () => refusal('unavailable', 503));
+    await tab.session.enter(A).catch(() => null);
+    expect(tab.signedIn()).toMatchObject({ entering: null, workspace: { id: B } });
+});
+
+test('recent pages and the message go with their session and with their workspace', async () => {
+    const tab = await signedInTab(A);
+    clearWithSession(tab.session);
+    const fill = () => {
+        rememberVisit(A, { path: '/1', href: '/1', search: {}, label: 'Aster' });
+        showMessage({ kind: 'done', title: 'Aster was saved.' }, { stays: true });
+    };
+    const kept = () => [recentVisits(A, '').length, currentMessage()?.title];
+    fill();
+    await tab.session.reload();
+    await tab.session.recheck();
+    expect(kept()).toEqual([1, 'Aster was saved.']);
+    await tab.session.enter(B);
+    expect(kept()).toEqual([0, undefined]);
+    fill();
+    backend.on('GET /session/context', () => json(context()));
+    await tab.session.reload();
+    expect(kept()).toEqual([0, undefined]);
+    fill();
+    await tab.session.signOut();
+    expect(kept()).toEqual([0, undefined]);
 });
