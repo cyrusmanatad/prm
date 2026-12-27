@@ -1722,6 +1722,8 @@ summary:focus-visible {
     gap: 8px;
 }
 .wd-data-region {
+    /* Keeps screen-reader text inside the scroll area, so that it cannot widen the page. */
+    position: relative;
     max-width: 100%;
     overflow-x: auto;
     border: 1px solid var(--wd-line);
