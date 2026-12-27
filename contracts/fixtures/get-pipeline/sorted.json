@@ -2,7 +2,7 @@
     "request": {
         "body": null,
         "method": "GET",
-        "path": "/api/app/pipeline?sort=next_action&direction=desc",
+        "path": "/api/app/pipeline?sort=brand&direction=desc",
         "workspace": "00000000-0000-4000-8000-000000000001"
     },
     "response": {
@@ -24,15 +24,15 @@
             ],
             "entries": [
                 {
-                    "brand_name": "Aster Coffee",
-                    "contact_email": "ana@example.test",
-                    "contact_name": "Ana Cruz",
+                    "brand_name": "Cedar Books",
+                    "contact_email": null,
+                    "contact_name": null,
                     "currency": "PHP",
                     "id": "00000000-0000-4000-8000-000000000002",
-                    "last_activity_at": "2026-01-10T10:01:00+00:00",
-                    "next_action_due": "2026-02-01T09:00:00+00:00",
-                    "stage": "negotiating",
-                    "value_minor": "2500000",
+                    "last_activity_at": "2026-01-05T08:03:00+00:00",
+                    "next_action_due": null,
+                    "stage": "lost",
+                    "value_minor": "0",
                     "version": 1
                 },
                 {
@@ -48,15 +48,15 @@
                     "version": 1
                 },
                 {
-                    "brand_name": "Cedar Books",
-                    "contact_email": null,
-                    "contact_name": null,
+                    "brand_name": "Aster Coffee",
+                    "contact_email": "ana@example.test",
+                    "contact_name": "Ana Cruz",
                     "currency": "PHP",
                     "id": "00000000-0000-4000-8000-000000000004",
-                    "last_activity_at": "2026-01-05T08:03:00+00:00",
-                    "next_action_due": null,
-                    "stage": "lost",
-                    "value_minor": "0",
+                    "last_activity_at": "2026-01-10T10:01:00+00:00",
+                    "next_action_due": "2026-02-01T09:00:00+00:00",
+                    "stage": "negotiating",
+                    "value_minor": "2500000",
                     "version": 1
                 }
             ],

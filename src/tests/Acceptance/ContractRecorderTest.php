@@ -255,7 +255,8 @@ class ContractRecorderTest extends AcceptanceCase
         $list('empty', workspace: $this->workspace($this->owner, 'Empty Studio'));
         $cursor = $list('first-page', workspace: $paged)->json('nextCursor');
         $list('last-page', '?cursor='.$cursor, $paged);
-        $list('sorted', '?sort=next_action&direction=desc');
+        // By brand, because random IDs would decide between leads without a next action.
+        $list('sorted', '?sort=brand&direction=desc');
         $list('sorted-first-page', '?sort=brand', $paged);
         $list('validation-failed', '?stage=unknown&cursor=x&sort=unknown&direction=up');
         $list('not-found', '?entry='.$unknown);
