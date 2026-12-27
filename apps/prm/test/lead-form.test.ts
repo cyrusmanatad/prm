@@ -13,7 +13,7 @@ import {
     withNextAction,
     type LeadForm,
 } from '../src/features/leads/record/lead-form';
-import { isUnclear, reasonOf } from '../src/features/leads/record/problem';
+import { isUnclear, reasonOf } from '../src/features/leads/move/problem';
 import { ApiError, type ErrorCode } from '../src/lib/errors/api-error';
 import { recorded } from './support/recorded';
 

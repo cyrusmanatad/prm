@@ -120,6 +120,9 @@ export function Content({
                 order={orderOf(search)}
                 onOrder={onOrder}
                 loading={isLoading}
+                // While it is not known, the table keeps room for the menus.
+                canWrite={list.latest?.canWrite !== false}
+                stage={search.stage}
             />
             <More
                 // Another list knows nothing of what was loaded here.

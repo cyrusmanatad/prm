@@ -3,19 +3,20 @@ import { cn } from '@weavdash/ui/cn';
 import { TextLink } from '@weavdash/ui/link';
 import { Stage } from '@weavdash/ui/stage';
 import { Status } from '@weavdash/ui/status';
-import { Pencil } from 'lucide-react';
+import { ChevronDown, Pencil } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { money } from '../../../lib/format';
 import { useWorkspace } from '../../../lib/session/context';
 import type { LeadDetail } from '../api/schemas.ts';
+import { stageName } from '../lib/stage-name';
 import { wordsFor } from '../lib/words';
+import { StageMenu } from '../move/stage-menu';
 import { EditLead } from './edit-lead';
 import { historyOf } from './history';
 import { HistoryView } from './history-view';
 import { NextAction } from './next-action';
 import { NextActionDialog } from './next-action-dialog';
 import { RecordSide } from './record-side';
-import { StageMenu } from './stage-menu';
 import { BackToList, NotFound, ReadOnlyNote } from './states';
 import { THREAD } from './thread';
 import { useLeadActions } from './use-lead-actions';
@@ -76,12 +77,18 @@ export function RecordView({
                     </div>
                     <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2">
                         {canWrite ? (
-                            <StageMenu
-                                name={lead.brand_name}
-                                stage={lead.stage}
-                                pending={isPending}
-                                onMove={(stage) => void move(lead, stage)}
-                            />
+                            <StageMenu lead={lead} pending={isPending} onMove={(stage) => void move(lead, stage)}>
+                                <Button
+                                    variant="secondary"
+                                    pending={isPending}
+                                    aria-label={`Stage: ${stageName(lead.stage)}. Change it`}
+                                    // The button would make its mark as small as an icon.
+                                    className="pr-3 [&_span_svg]:h-3 [&_span_svg]:w-7"
+                                >
+                                    <Stage stage={lead.stage} className="font-semibold" />
+                                    <ChevronDown aria-hidden="true" />
+                                </Button>
+                            </StageMenu>
                         ) : (
                             <Stage stage={lead.stage} className="min-h-control font-semibold" />
                         )}

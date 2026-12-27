@@ -5,6 +5,7 @@ import { Notice } from '@weavdash/ui/notice';
 import { ApiError } from '../../../lib/errors/api-error';
 import { id } from '../../../lib/contracts/shared.ts';
 import { useServices, useWorkspace } from '../../../lib/session/context';
+import { useMoves } from '../api/moves';
 import { leadQuery } from '../api/queries';
 import { wordsFor } from '../lib/words';
 import { RecordView } from '../record/record-view';
@@ -25,12 +26,15 @@ function Lead({ id }: { id: string }) {
     const { one } = wordsFor(workspace);
     const query = useQuery(leadQuery(api, workspace.scope, id));
     const { data, dataUpdatedAt, error, refetch, isFetching } = query;
+    const move = useMoves().find(({ lead }) => lead.id === id);
     const isGone = error instanceof ApiError && error.code === 'not_found';
 
     if (!data) {
         if (isGone) return <NotFound />;
         return <Waiting query={query} label={`Loading the ${one}`} title={`This ${one} could not be loaded`} />;
     }
+    // A move that is not settled yet is shown already, also one that began in the list.
+    const isMoving = move !== undefined && data.entry.version <= move.lead.version;
     return (
         <>
             {error !== null && !isGone && (
@@ -49,7 +53,7 @@ function Lead({ id }: { id: string }) {
                 </div>
             )}
             <RecordView
-                lead={data.entry}
+                lead={isMoving ? { ...data.entry, stage: move.stage } : data.entry}
                 canWrite={data.canWrite}
                 isGone={isGone}
                 // The words for days are those of the moment when it was loaded.

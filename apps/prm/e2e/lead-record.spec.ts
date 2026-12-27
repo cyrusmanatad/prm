@@ -137,10 +137,12 @@ test('moves a lead with the keyboard, and back with the new version', async ({ p
 
     const moved = page.getByRole('button', { name: 'Stage: Onboarded. Change it' });
     await expect(moved).toBeFocused();
-    expect(bodyOf(api.sent(STAGE)[0])).toEqual({ stage: 'onboarded', version: 1 });
+    // The new stage is shown at once, the message when it is saved.
     await expect(page.getByText('This does not send the onboarding form.', { exact: true })).toBeVisible();
+    expect(bodyOf(api.sent(STAGE)[0])).toEqual({ stage: 'onboarded', version: 1 });
     await page.getByRole('button', { name: 'Move back' }).click();
     await expect(page.getByRole('button', { name: 'Stage: Negotiating. Change it' })).toBeVisible();
+    await expect(page.locator('[data-message]')).toContainText('Aster Coffee moved to Negotiating.');
     expect(bodyOf(api.sent(STAGE)[1])).toEqual({ stage: 'negotiating', version: 2 });
     // One read when the page opened, and one after each write.
     expect(api.sent('GET /pipeline/*')).toHaveLength(3);

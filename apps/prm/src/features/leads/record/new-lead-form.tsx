@@ -8,11 +8,11 @@ import { useUnsavedChanges } from '../../../components/unsaved-changes/unsaved-c
 import { useServices, useWorkspace } from '../../../lib/session/context';
 import { useCreateLead } from '../api/writes';
 import type { Words } from '../lib/words';
+import { isUnclear, reasonOf, type Problem } from '../move/problem';
 import { DEFAULT_CURRENCY } from './amount';
 import { FormProblem } from './form-problem';
 import { emptyForm, inputOf, type LeadForm } from './lead-form';
 import { LeadFields } from './lead-fields';
-import { isUnclear, reasonOf, type Problem } from './problem';
 import { NameTaken, plain, SameNames, sameNamesQuery } from './same-names';
 import { ToList } from './states';
 import { useIsHere } from './use-is-here';

@@ -1,4 +1,3 @@
-import { Button } from '@weavdash/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -8,40 +7,30 @@ import {
     DropdownMenuTrigger,
 } from '@weavdash/ui/dropdown-menu';
 import { Stage, stages } from '@weavdash/ui/stage';
-import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
-import type { LeadStage } from '../api/schemas.ts';
-import { stageName } from './history';
+import { useState, type ReactElement } from 'react';
+import type { Lead, LeadStage } from '../api/schemas.ts';
 
-/** The stage of a lead, and the menu that changes it. */
+/** The menu that moves a lead to another stage. */
 export function StageMenu({
-    name,
-    stage,
+    lead: { id, brand_name: name, stage },
     pending,
+    align,
     onMove,
+    children,
 }: {
-    name: string;
-    stage: LeadStage;
+    lead: Lead;
     pending: boolean;
+    align?: 'start' | 'end';
     onMove: (stage: LeadStage) => void;
+    /** The button that opens it. */
+    children: ReactElement;
 }) {
     const [open, setOpen] = useState(false);
     return (
         // The button keeps the focus during a save. A press then must not open the menu when the save ends.
         <DropdownMenu open={open && !pending} onOpenChange={(next) => setOpen(next && !pending)}>
-            <DropdownMenuTrigger asChild>
-                <Button
-                    variant="secondary"
-                    pending={pending}
-                    aria-label={`Stage: ${stageName(stage)}. Change it`}
-                    // The button would make its mark as small as an icon.
-                    className="pr-3 [&_span_svg]:h-3 [&_span_svg]:w-7"
-                >
-                    <Stage stage={stage} className="font-semibold" />
-                    <ChevronDown aria-hidden="true" />
-                </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
+            <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
+            <DropdownMenuContent align={align} data-menu-of={id}>
                 <DropdownMenuLabel className="max-w-64 truncate">Move {name} to</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                     value={stage}

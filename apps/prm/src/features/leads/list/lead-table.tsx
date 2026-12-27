@@ -1,9 +1,13 @@
 import { Link } from '@tanstack/react-router';
+import { Button } from '@weavdash/ui/button';
 import { Stage } from '@weavdash/ui/stage';
+import { ArrowRightLeft } from 'lucide-react';
 import { DataTable, type Column } from '../../../components/data-table/data-table';
 import { dueText, money } from '../../../lib/format';
-import type { Lead } from '../api/schemas';
+import type { Lead, LeadStage } from '../api/schemas';
 import { toggled, type LeadOrder, type LeadSort } from '../lib/search';
+import { StageMenu } from '../move/stage-menu';
+import { useMove } from '../move/use-move';
 import { activityDay } from './model';
 
 type Row = Lead & { workspaceId: string; now: Date };
@@ -93,6 +97,8 @@ export function LeadTable({
     order,
     onOrder,
     loading,
+    canWrite,
+    stage: listed,
 }: {
     label: string;
     leads: Lead[];
@@ -101,7 +107,11 @@ export function LeadTable({
     order: LeadOrder;
     onOrder: (order: LeadOrder) => void;
     loading: boolean;
+    canWrite: boolean;
+    /** The stage whose leads are listed. */
+    stage: LeadStage | undefined;
 }) {
+    const { move, isMoving } = useMove();
     return (
         <DataTable<Row>
             label={label}
@@ -117,6 +127,28 @@ export function LeadTable({
                 ]),
             )}
             loading={loading}
+            {...(canWrite && {
+                rowMenu: (lead) => {
+                    const pending = isMoving(lead.id);
+                    return (
+                        <StageMenu
+                            lead={lead}
+                            pending={pending}
+                            align="end"
+                            onMove={(stage) => void move(lead, stage, listed)}
+                        >
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                pending={pending}
+                                aria-label={`Move ${lead.brand_name}`}
+                            >
+                                <ArrowRightLeft aria-hidden="true" />
+                            </Button>
+                        </StageMenu>
+                    );
+                },
+            })}
         />
     );
 }

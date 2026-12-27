@@ -17,10 +17,10 @@ import { shortDay } from '../../../lib/format';
 import type { LeadDetail } from '../api/schemas.ts';
 import { useUpdateLead } from '../api/writes';
 import type { Words } from '../lib/words';
+import { isUnclear, refused, type Problem } from '../move/problem';
 import { DELAYS, fieldValue, inDays, UNFINISHED_DATE } from './due';
 import { FormProblem } from './form-problem';
 import { placeErrors, withNextAction } from './lead-form';
-import { isUnclear, refused, type Problem } from './problem';
 import { ReadOnlyNote } from './states';
 import { nextActionIs, nextActionSet } from './use-lead-actions';
 

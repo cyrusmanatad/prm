@@ -1,16 +1,10 @@
 import { describe, expect, test } from 'vitest';
+import { uniqueLeads, withLead } from '../src/features/leads/api/known-lead';
 import { leadListQuery } from '../src/features/leads/api/queries';
-import { leadList, type LeadList } from '../src/features/leads/api/schemas';
+import { leadList, type Lead, type LeadList } from '../src/features/leads/api/schemas';
 import { orderOf, orderSearch, toggled, type LeadSearch } from '../src/features/leads/lib/search';
 import { wordsFor } from '../src/features/leads/lib/words';
-import {
-    activityDay,
-    failureText,
-    firstNewLead,
-    isRefusedCursor,
-    summaryOf,
-    uniqueLeads,
-} from '../src/features/leads/list/model';
+import { activityDay, failureText, firstNewLead, isRefusedCursor, summaryOf } from '../src/features/leads/list/model';
 import { ApiError, type ErrorCode } from '../src/lib/errors/api-error';
 import { A, Backend, createBrowser } from './support/backend';
 import { changed, lead, leadId } from './support/lead-lists';
@@ -23,6 +17,49 @@ const counts = (values: Partial<Record<LeadList['counts'][number]['stage'], numb
     Object.entries(values).map(([stage, count]) => ({ stage, count }) as LeadList['counts'][number]);
 const totals = (...amounts: [string, string][]) =>
     amounts.map(([currency, amount_minor]) => ({ currency, amount_minor, count: 1 }));
+
+describe('a list with what is known about a lead', () => {
+    const entries = [
+        lead(1, { stage: 'pitched', value_minor: '9007199254740993', currency: 'PHP', version: 2 }),
+        lead(2, { stage: 'lost', value_minor: '500', currency: 'EUR', version: 2 }),
+    ];
+    const list = (stage: LeadList['filters']['stage'] = '') => {
+        const shown = entries.filter((entry) => stage === '' || entry.stage === stage);
+        const page = leadList.parse(
+            changed('get-pipeline/first-page', () => ({
+                entries: shown,
+                counts: counts(stage === '' ? { pitched: 1, lost: 1 } : { [stage]: 1 }),
+                stageCounts: counts({ pitched: 1, lost: 1 }),
+                totals: stage === 'lost' ? [] : totals(['PHP', '9007199254740993']),
+                filters: { q: '', stage, due: false },
+            })).body,
+        );
+        return { pages: [page], pageParams: [null] };
+    };
+    const [first, second] = entries as [Lead, Lead];
+
+    test('has the numbers that fit its rows, to the last digit', () => {
+        const page = withLead(list(), { ...first, stage: 'lost' }).pages[0]!;
+        expect(page).toMatchObject({ counts: counts({ lost: 2 }), stageCounts: counts({ lost: 2 }), totals: [] });
+        const found = withLead(list(), { ...second, stage: 'active', version: 3 }).pages[0]!;
+        expect(found.entries.map(({ stage }) => stage)).toEqual(['pitched', 'active']);
+        expect(found.totals).toEqual(totals(['EUR', '500'], ['PHP', '9007199254740993']));
+        const worth = withLead(list(), { ...first, value_minor: '9007199254740995', version: 3 }).pages[0]!;
+        expect(worth.totals).toEqual(totals(['PHP', '9007199254740995']));
+    });
+
+    test('loses a lead of another stage, but still counts it at its stage', () => {
+        const page = withLead(list('pitched'), { ...first, stage: 'active' }).pages[0]!;
+        expect(page).toMatchObject({ entries: [], counts: [], totals: [] });
+        expect(page.stageCounts).toEqual(expect.arrayContaining(counts({ lost: 1, active: 1 })));
+    });
+
+    test('stays as it is when it knows a newer version, or not the lead', () => {
+        const data = list();
+        expect(withLead(data, { ...first, stage: 'lost', version: 1 })).toBe(data);
+        expect(withLead(data, lead(9, { version: 9 }))).toBe(data);
+    });
+});
 
 describe('the summary', () => {
     test('names one exact total for each currency and counts lost leads apart', () => {

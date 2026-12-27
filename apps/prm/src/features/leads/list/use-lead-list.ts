@@ -1,10 +1,12 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useServices, useWorkspace } from '../../../lib/session/context';
+import { uniqueLeads, withLead } from '../api/known-lead';
+import { moved, useMoves } from '../api/moves';
 import { leadListQuery } from '../api/queries';
 import type { LeadList } from '../api/schemas';
 import type { LeadSearch } from '../lib/search';
-import { firstNewLead, isRefusedCursor, uniqueLeads } from './model';
+import { firstNewLead, isRefusedCursor } from './model';
 
 /** What "Show more" brought. */
 export interface Arrival {
@@ -26,7 +28,9 @@ export function useLeadList(search: LeadSearch) {
         // Only to keep the frame of the page in place. Rows of other filters are never shown as the answer.
         placeholderData: keepPreviousData,
     });
-    const { data, isPlaceholderData, isRefetching, fetchStatus } = query;
+    const { data: read, isPlaceholderData, isRefetching, fetchStatus } = query;
+    const moves = useMoves();
+    const data = useMemo(() => read && moves.reduce((list, move) => withLead(list, moved(move)), read), [read, moves]);
     const leads = useMemo(() => uniqueLeads(data?.pages ?? []), [data]);
 
     // Rows that stay for a moment keep their own time: the query of the new list has none yet.
@@ -47,6 +51,7 @@ export function useLeadList(search: LeadSearch) {
     async function showMore(): Promise<Arrival | null> {
         const isLeft = () => current.current !== search;
         const shown = leads.map(({ id }) => id);
+        const loaded = read?.pages.length ?? 0;
         setAdding(search);
         try {
             // Its cursors are newer. Loading the next page now would stop it.
@@ -60,6 +65,10 @@ export function useLeadList(search: LeadSearch) {
                     if (!isLeft() && !result.isError && hasNext(result.data)) result = await query.fetchNextPage();
                 }
             }
+            // A move that ended meanwhile started the list anew, without the page that was asked for.
+            while (!isLeft() && !result.isError && hasNext(result.data) && result.data!.pages.length <= loaded) {
+                result = await query.fetchNextPage();
+            }
             if (isLeft() || result.isError || !result.data) return null;
             return { firstNew: firstNewLead(shown, uniqueLeads(result.data.pages)), isEnd: !hasNext(result.data) };
         } finally {
@@ -72,6 +81,8 @@ export function useLeadList(search: LeadSearch) {
         /** What Laravel says about the whole list, from the page read last. It can belong to the filters before. */
         latest: data?.pages.at(-1) ?? null,
         leads,
+        /** A lead is on its way to another stage. */
+        isSaving: moves.length > 0,
         /** When the shown rows were read. */
         readAt,
         /** There are no rows for these filters yet. */
