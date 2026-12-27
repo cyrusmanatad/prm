@@ -1,0 +1,72 @@
+import { queryOptions, type UseQueryResult } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { Button } from '@weavdash/ui/button';
+import { TextLink } from '@weavdash/ui/link';
+import { dayAndTime } from '../../../lib/format';
+import type { ApiClient } from '../../../lib/http/client';
+import { workspaceQuery } from '../../../lib/http/queries';
+import type { WorkspaceScope } from '../../../lib/http/scope';
+import { useWorkspace } from '../../../lib/session/context';
+import { leadKeys } from '../api/queries';
+import { leadList, type LeadList } from '../api/schemas.ts';
+import type { Words } from '../lib/words';
+import { stageName } from './history';
+
+const plain = (name: string) => name.trim().toLowerCase();
+
+/** Leads with exactly this name, the newest first. Laravel searches for a part of the name. */
+export const sameNamesQuery = (api: ApiClient, scope: WorkspaceScope, name: string) =>
+    queryOptions({
+        ...workspaceQuery(api, scope, [...leadKeys.lists, 'same-name', name], {
+            path: '/pipeline',
+            query: { q: name, sort: 'added' },
+            schema: leadList,
+        }),
+        staleTime: 0,
+        select: ({ entries }: LeadList) => entries.filter((lead) => plain(lead.brand_name) === plain(name)),
+    });
+
+/** After an unclear result: whether a lead with the name is there. The person decides what that means. */
+export function SameNames({ query, words }: { query: UseQueryResult<LeadList['entries']>; words: Words }) {
+    const { id: workspaceId } = useWorkspace();
+    const { data, dataUpdatedAt, error, isFetching, refetch } = query;
+    const now = new Date(dataUpdatedAt);
+    return (
+        <div className="mt-2">
+            <div role="status">
+                {isFetching ? (
+                    <p>Checking…</p>
+                ) : error || !data ? (
+                    <p>The check did not work either.</p>
+                ) : data.length === 0 ? (
+                    <p>No {words.one} with this name is there now.</p>
+                ) : (
+                    <>
+                        <p>With this name there is now:</p>
+                        <ul>
+                            {data.map((lead) => (
+                                <li key={lead.id} className="flex flex-wrap items-center gap-x-2">
+                                    <TextLink asChild className="inline-flex min-h-control items-center">
+                                        <Link
+                                            to="/w/$workspaceId/leads/$leadId"
+                                            params={{ workspaceId, leadId: lead.id }}
+                                        >
+                                            {lead.brand_name}
+                                        </Link>
+                                    </TextLink>
+                                    <span>
+                                        {stageName(lead.stage)}, last activity{' '}
+                                        {dayAndTime(new Date(lead.last_activity_at), now)}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                )}
+            </div>
+            <Button variant="secondary" className="mt-2" pending={isFetching} onClick={() => void refetch()}>
+                Check again
+            </Button>
+        </div>
+    );
+}
