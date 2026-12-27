@@ -50,7 +50,11 @@ export function RecordView({
     const nextTitle = useRef<HTMLHeadingElement>(null);
     useKeepForm(edit.open || Boolean(next?.open));
 
-    if (isGone && !edit.open) return <NotFound />;
+    if (isGone && !edit.open) {
+        // The dialog goes with the lead. Left open here, it would come back with the lead or with another role.
+        if (next) setNext(null);
+        return <NotFound />;
+    }
     return (
         <>
             {lead ? (

@@ -230,7 +230,7 @@ S2 passes when T1–T10 pass with zero wrong-workspace rows. T1–T10 then run i
 | Switch workspace | Confirm unsaved changes → block new writes → let running writes finish → cancel reads → select → raise the cache generation and remove all `['ws']` data → reload context → go Home → notify other tabs |
 | `workspace_mismatch` | Stop, remove workspace data, show "This workspace was changed in another tab", offer to continue in the current one |
 | Sign out or 401 | Clear all queries, notify other tabs, full reload to sign-in. Keep only a safe internal return path |
-| Role or access change (403) | Reload context; if the role changed, remove workspace data and re-render. If nothing but the role changed, an open lead form keeps what it holds: the typed text, and for an existing lead the details and version it was opened with. It cannot be saved until Laravel has answered for the new role, and it closes if that role may not see the lead |
+| Role or access change (403) | Reload context; if the role changed, remove workspace data and re-render. If nothing but the role changed, an open lead form keeps what it holds: the typed text, and for an existing lead the details and version it last took over, including what a conflict showed. It cannot be saved until Laravel has answered for the new role; if Laravel cannot be asked, it stays, locked, until it answers. It closes if that role may not see the lead |
 | Owner MFA or admin step-up | Go to the challenge and return to an allowlisted internal path |
 | Browser Back after sign-out | Recheck the session when a page is restored from cache |
 

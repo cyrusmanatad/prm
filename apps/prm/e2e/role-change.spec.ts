@@ -381,3 +381,87 @@ test('a read of the old role that arrives late is never shown', async ({ page, a
     await expect(names).toHaveText('New Name');
     await expectReadOnly(page, EDIT);
 });
+
+for (const [answer, title] of [
+    [null, 'Aster Coffee'],
+    ['post-login/rate-limited', 'This lead could not be loaded'],
+] as const) {
+    test(`a dialog that went with its lead does not come back with another role: ${answer ?? 'lead found'}`, async ({
+        page,
+        api,
+    }) => {
+        const person = new Person(api);
+        await fill(page, NEXT);
+        api.on(RECORD, 'get-pipeline-entry/not-found');
+        await page.clock.setFixedTime(Date.now() + 60_000);
+        await refocus(page);
+        await expect(heading(page, 'We could not find this lead')).toBeVisible();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+
+        api.on(RECORD, answer ?? (() => person.record()));
+        person.role = 'admin';
+        await refocus(page);
+        await expect(heading(page, title)).toBeVisible();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(layer(page)).toHaveCount(0);
+    });
+}
+
+/** Ways to take a form off the screen. None may leave it registered as open. */
+const ENDS: [string, Form, (page: Page, api: FakeApi) => Promise<void>][] = [
+    ['closing the edit form', EDIT, (page) => discard(page)],
+    ['closing the dialog', NEXT, (page) => page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()],
+    ['saving the edit form', EDIT, (page) => EDIT.save(page).click()],
+    ['saving the dialog', NEXT, (page) => NEXT.save(page).click()],
+    [
+        'closing the edit form of a lead that is gone',
+        EDIT,
+        async (page, api) => {
+            api.on(RECORD, 'get-pipeline-entry/not-found');
+            await page.clock.setFixedTime(Date.now() + 60_000);
+            await refocus(page);
+            await expect.poll(() => api.sent(RECORD).length).toBeGreaterThan(1);
+            await expect(EDIT.field(page)).toHaveValue(EDIT.typed);
+            await discard(page);
+            await expect(heading(page, 'We could not find this lead')).toBeVisible();
+        },
+    ],
+    [
+        'losing the lead under the dialog',
+        NEXT,
+        async (page, api) => {
+            api.on(RECORD, 'get-pipeline-entry/not-found');
+            await page.clock.setFixedTime(Date.now() + 60_000);
+            await refocus(page);
+            await expect(heading(page, 'We could not find this lead')).toBeVisible();
+        },
+    ],
+];
+async function discard(page: Page) {
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+}
+
+for (const [name, form, end] of ENDS) {
+    test(`no form counts as open after ${name}`, async ({ page, api }) => {
+        const person = new Person(api);
+        await fill(page, form);
+        await end(page, api);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        // An untouched form follows the role, unless another one still counts as open.
+        await goInApp(page, NEW_PAGE);
+        await expect(ADD.save(page)).toBeVisible();
+        person.role = 'viewer';
+        await refocus(page);
+        await expect(heading(page, 'You cannot add leads')).toBeVisible();
+    });
+}
+
+test('a new lead whose text was removed again does not count as open', async ({ page, api }) => {
+    const person = new Person(api);
+    await fill(page, ADD);
+    await ADD.field(page).fill('');
+    person.role = 'viewer';
+    await refocus(page);
+    await expect(heading(page, 'You cannot add leads')).toBeVisible();
+});
