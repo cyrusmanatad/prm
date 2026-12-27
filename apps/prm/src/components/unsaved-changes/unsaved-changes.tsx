@@ -1,6 +1,7 @@
 import { useBlocker } from '@tanstack/react-router';
 import { ConfirmDialog } from '@weavdash/ui/confirm-dialog';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { workspaceInAddress } from '../../lib/session/address';
 import { useServices } from '../../lib/session/context';
 
 /**
@@ -15,6 +16,7 @@ export function useUnsavedChanges({
     focusResult,
     title,
     text,
+    textOutside = text,
 }: {
     /** Set it to false as soon as the changes are saved. */
     unsaved: boolean;
@@ -26,6 +28,8 @@ export function useUnsavedChanges({
     title: string;
     /** What is lost and what is not. */
     text: string;
+    /** Instead of `text` on the way out of the workspace. Messages stay behind there, so none may be promised. */
+    textOutside?: string;
 }): { leave: (then: () => void) => void; dialog: ReactNode } {
     const { session } = useServices();
     const current = useRef(unsaved);
@@ -41,6 +45,9 @@ export function useUnsavedChanges({
     );
     const blocker = useBlocker({ shouldBlockFn, enableBeforeUnload: holds, withResolver: true });
     const [waiting, setWaiting] = useState<{ run: () => void } | null>(null);
+    const goesOutside =
+        blocker.status === 'blocked' &&
+        workspaceInAddress(blocker.next.pathname) !== workspaceInAddress(blocker.current.pathname);
     const isSaving = unsaved && saving;
     const wasSaving = useRef(false);
     const endedBySave = useRef(false);
@@ -63,7 +70,7 @@ export function useUnsavedChanges({
                     blocker.reset?.();
                 }}
                 title={title}
-                description={text}
+                description={goesOutside ? textOutside : text}
                 action={saving ? 'Leave page' : 'Discard changes'}
                 onCloseAutoFocus={(event) => {
                     if (!endedBySave.current) return;

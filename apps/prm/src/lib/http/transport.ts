@@ -33,7 +33,7 @@ export type Send = <T>(request: ApiRequest<T>) => Promise<T>;
 
 export interface TransportOptions {
     origin: string;
-    fetch: (request: Request) => Promise<Response>;
+    fetch: (request: Request, init: { signal: AbortSignal }) => Promise<Response>;
     /** The current `document.cookie`. */
     cookies: () => string;
 }
@@ -61,7 +61,9 @@ export function createTransport({ origin, fetch, cookies }: TransportOptions): S
         let response: Response;
         let text: string;
         try {
-            response = await fetch(message);
+            // The signal is given here too. WebKit forgets the one inside a request when it cleans up its memory, and
+            // then neither the time limit nor a cancelled read would end the request.
+            response = await fetch(message, { signal: stop.signal });
             status = response.status || null;
             requestId = response.headers.get('X-Request-Id') ?? requestId;
             text = await response.text();

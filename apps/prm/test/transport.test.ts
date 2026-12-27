@@ -10,11 +10,13 @@ afterEach(() => vi.useRealTimers());
 function setup(answer: (request: Request) => Response | Promise<Response>) {
     const jar = { value: 'other=1; XSRF-TOKEN=first%3D%3D' };
     const requests: Request[] = [];
+    const signals: AbortSignal[] = [];
     const send = createTransport({
         origin: ORIGIN,
         cookies: () => jar.value,
-        fetch: async (request) => {
+        fetch: async (request, { signal }) => {
             requests.push(request);
+            signals.push(signal);
             return answer(request);
         },
     });
@@ -25,7 +27,7 @@ function setup(answer: (request: Request) => Response | Promise<Response>) {
         if (!(error instanceof ApiError)) throw new Error('Expected an ApiError.', { cause: error });
         return error;
     };
-    return { call, fail, jar, requests, last: () => requests.at(-1) as Request };
+    return { call, fail, jar, requests, signals, last: () => requests.at(-1) as Request };
 }
 
 const hang = (request: Request) =>
@@ -153,7 +155,7 @@ test('no answer within 20 seconds is a timeout', async () => {
 });
 
 test('the caller can cancel, before and during the request', async () => {
-    const { fail, requests } = setup(hang);
+    const { fail, requests, signals } = setup(hang);
     expect(await fail({ signal: AbortSignal.abort() })).toMatchObject({ code: 'cancelled' });
     expect(requests).toEqual([]);
     const controller = new AbortController();
@@ -161,6 +163,8 @@ test('the caller can cancel, before and during the request', async () => {
     controller.abort();
     expect(await failed).toMatchObject({ code: 'cancelled' });
     expect(requests).toHaveLength(1);
+    // Given to `fetch` itself, because WebKit can lose the signal of a request.
+    expect(signals[0]?.aborted).toBe(true);
 });
 
 test.each([
