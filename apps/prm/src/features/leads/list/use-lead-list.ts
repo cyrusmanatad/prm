@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useServices, useWorkspace } from '../../../lib/session/context';
-import { uniqueLeads, type LeadPages } from '../api/known-lead';
+import { followed, uniqueLeads, type LeadPages } from '../api/known-lead';
 import { useMoves, withMove } from '../api/moves';
 import { leadListQuery } from '../api/queries';
 import type { LeadList } from '../api/schemas';
@@ -36,19 +36,10 @@ export function useLeadList(search: LeadSearch) {
     const data = useMemo(() => read && moves.reduce(withMove, read), [read, moves]);
 
     const [order, setOrder] = useState<Order<LeadSearch> | null>(null);
-    const state = queryClient.getQueryState(options.queryKey);
-    if (read && state && !isPlaceholderData) {
-        const now = {
-            search,
-            reads: state.dataUpdateCount,
-            // A read that failed marks the list too.
-            isStale: state.isInvalidated && state.error === null,
-            pages: read.pages.length,
-            last: read.pages.at(-1)?.entries.map(({ id }) => id) ?? [],
-        };
-        const { pages, guessed }: LeadPages = read;
+    if (read && !isPlaceholderData) {
+        const { pages, guessed, turn = 0 }: LeadPages = read;
         const placed = uniqueLeads(pages).filter(({ id }) => !guessed?.includes(id));
-        const next = orderAfter(order, now, placed);
+        const next = orderAfter(order, { search, turn, pages }, placed);
         if (next !== order) setOrder(next);
     }
     const leads = useMemo(() => keepOrder(order?.ids ?? [], uniqueLeads(data?.pages ?? [])), [data, order]);
@@ -75,13 +66,14 @@ export function useLeadList(search: LeadSearch) {
         setAdding(search);
         try {
             // Its cursors are newer. Loading the next page now would stop it.
-            let result = isRefetching ? await query.refetch({ cancelRefetch: false }) : null;
+            const { fetchStatus: now, dataUpdatedAt: updatedAt } = queryClient.getQueryState(options.queryKey)!;
+            let result = now === 'fetching' ? await query.refetch({ cancelRefetch: false }) : null;
             if (isLeft()) return null;
             if (!result || result.isError || hasNext(result.data)) {
                 result = await query.fetchNextPage();
                 if (!isLeft() && isRefusedCursor(result.error)) {
                     // The same pages again from the first one, which gives a cursor that is valid now. No row moves.
-                    setOrder((known) => known && { ...known, follows: true });
+                    queryClient.setQueryData(options.queryKey, (list) => list && followed(list), { updatedAt });
                     result = await query.refetch();
                     if (!isLeft() && !result.isError && hasNext(result.data)) result = await query.fetchNextPage();
                 }

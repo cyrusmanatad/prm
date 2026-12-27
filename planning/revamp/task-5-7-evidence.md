@@ -10,9 +10,9 @@ In `apps/prm` only. No dependency was added, and Laravel, Vue, contracts and CI 
 |---|---|
 | `move/` | What the list and the lead page share: the stage menu, moving a lead, the messages and the texts for problems. Taken out of `record/` |
 | `api/moves.ts` | The moves that are running, and reading a list only between them |
-| `api/known-lead.ts` | A list with what is known about one of its leads: row, counts and totals |
+| `api/known-lead.ts` | A list with what is known about one of its leads: row, counts and totals. And whose turn the order is after each change of the list |
 | `api/writes.ts` | What each write reads again |
-| `list/order.ts` | The order of the rows after a read |
+| `list/order.ts` | The order of the rows that are drawn next |
 | `list/use-row-focus.ts` | Where the focus goes when its row or its menu leaves |
 
 `DataTable` has a place for a menu at the end of a row, as in the prototype.
@@ -67,6 +67,8 @@ A running move is not in the cache. The screens put it on top of what Laravel sa
 
 How it is read: when the person comes back from a lead that they just changed, the rows that are kept from before stand at once, and the read that follows the change does not move them. "Show more" moves no row either. A lead that left the loaded pages comes with its page again, at its place there. A lead that comes into a list that was loaded before stands first until Laravel gives it its place; the guess is never kept. The page does not scroll when rows change places (`overflow-anchor: none`).
 
+**Where it is recorded:** in the list itself, in the cache. A write marks every loaded list (`followed`). When an answer replaces a list, `received` looks at that mark: a read that follows a change made here, or that adds a page, keeps the turn, and any other read begins a new one. The screen keeps its rows while the turn stays the same. It runs for each change of the cache, so it does not matter which ones the screen draws.
+
 ## Choices
 
 - The lead page shows the new stage at once too. Otherwise a lead opened from the list would show the old one for a moment.
@@ -82,8 +84,8 @@ Node 24.18.0 and pnpm 11.29.1.
 | Check | Result |
 |---|---|
 | `pnpm format:check`, `check:links`, `check:workspace`, `check:contracts`, secret scan | Pass |
-| `pnpm typecheck`, `lint`, `test`, `build`, each with `--force` | Pass. The app has 256 unit tests, 13 of them new |
-| `lead-move.spec.ts` (new), one project at a time with 2 workers | Pass: 59 tests in each of the four projects |
+| `pnpm typecheck`, `lint`, `test`, `build`, each with `--force` | Pass. The app has 257 unit tests, 14 of them new |
+| `lead-move.spec.ts` (new), one project at a time with 2 workers | Pass: 65 tests in each of the four projects |
 | `lead-list`, `lead-record` with `messages`, `lead-form`, the same way | Pass: 37, 21 and 40 in each of the four projects |
 | All other specs, the same way | Pass: 60 in each of the four projects |
 
@@ -161,6 +163,7 @@ Four of these were not caught at first. One test was made sharper, two guards we
 |---|---|
 | The seven journeys, and "leads that change between two pages", in Chromium and WebKit at 1440x900 and 390x844 | 32 passed |
 | All 65 journeys in Chromium, 1440x900 | 65 passed |
+| The seven journeys once more after the fault below was mended, Chromium and WebKit, 1440x900 | 14 passed |
 
 **Two faults that only this run found**, both with "Show more", and both mended:
 
@@ -168,6 +171,34 @@ Four of these were not caught at first. One test was made sharper, two guards we
 - "Show more" pressed while the list was still read after a move brought Laravel's order for the rows above. A test in `lead-move.spec.ts` failed before.
 
 The journeys of others have the new labels and the new text for a conflict. `chooseStage` went from `list.mjs` to `support/page.mjs`.
+
+## A fault that only hosted CI found
+
+Three tests in WebKit failed on the slow machine of GitHub, always in the same way: after a move here the rows had Laravel's order, and kept it.
+
+- **Cause, proved:** the screen drew the list as invalidated only if there was a drawing between the change and the answer. TanStack Query tells the screen later, in a timer. With 16 busy loops on 8 cores one run of 16 failed here, too. Its trace shows the drawing of state 1 and then of state 3: the invalidated state 2 was never drawn, so the read counted as one for another reason. A person with a slow device would have seen the rows jump.
+- **A test that forces it on every machine:** `holdDrawing` holds the timers without a delay, so that the answer is there before anything is drawn. Two tests failed on the old code. A unit test drives the cache without any screen.
+- **Mended:** the cache records it, see [the order of the rows](#order-of-the-rows).
+- **Also covered:** two moves with one read, a move during a refresh for another reason, a list that is not on the screen, Back, a read after a move that fails and is repeated, and "Show more" straight after a move.
+
+**Under load:** `lead-move` and `lead-list` ran five times each in both WebKit projects, with the 16 busy loops that made the old code fail.
+
+- `lead-list`: 370 of 370 passed.
+- `lead-move`: 647 of 650 passed. No row was at a wrong place because of a drawing that was missed.
+- One failure was a race in the test "Laravel's order again after another filter": it left the list before the read after the move was there, and then the rule for Back applies. This test and others like it now wait for a new fact in a row that only this read brings, and no longer for a fixed time. The 17 tests of the order then passed five times on WebKit phone (85).
+- Two tests ran at the same moment and reached their limit of 30 s while the whole computer stood still for half an hour. Both passed 12 of 12 times afterwards, under the same load.
+
+**Planted faults:** a write that does not mark the lists, or a mark that is ignored, fails all five tests with held drawing. Also caught: a next page that counts as Laravel's turn, no turn at all, a restart after a refused cursor that is not marked, and only the last of several new pages looked at.
+
+**Other places that conclude something from one drawing to the next:**
+
+| Place | Can it miss something? |
+|---|---|
+| "Show more" (`use-lead-list.ts`) | Yes: it took from the last drawing whether the list is being read, and could have stopped that read. No test could force it. It asks the cache now |
+| `useKept` | No. It keeps what was drawn last, and that is what the person sees |
+| `use-row-focus.ts` | No. It compares the rows on the page before and after, and the focus comes from events |
+| `message-host.tsx` | No. A message that was never drawn had no button and no focus. If one goes and another comes between two drawings, the person saw a direct replacement, and it counts as one |
+| Moves on top of the list | No. The version of the lead decides, not the moment |
 
 ## Changed tests of others
 

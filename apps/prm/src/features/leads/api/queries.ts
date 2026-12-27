@@ -3,6 +3,7 @@ import type { ApiClient } from '../../../lib/http/client';
 import { workspaceKey, workspaceQuery } from '../../../lib/http/queries';
 import type { WorkspaceScope } from '../../../lib/http/scope';
 import type { LeadSearch } from '../lib/search';
+import { received, type LeadPages } from './known-lead';
 import { betweenMoves } from './moves';
 import { leadList, leadRecord } from './schemas.ts';
 
@@ -37,5 +38,6 @@ export const leadListQuery = (api: ApiClient, scope: WorkspaceScope, search: Lea
                 }),
             ),
         initialPageParam: null as string | null,
+        structuralSharing: (before, now) => received(before as LeadPages | undefined, now as LeadPages),
         getNextPageParam: ({ nextCursor }) => nextCursor,
     });

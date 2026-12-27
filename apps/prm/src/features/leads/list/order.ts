@@ -1,18 +1,16 @@
-/** The order of the rows on the screen, and what decides whether it still counts after the next read. */
+/** The order of the rows as they were drawn last. */
 export interface Order<Search> {
     /** The list that it belongs to. */
     search: Search;
-    /** How often the data of the list changed. */
-    reads: number;
-    /** How many pages it covers. */
-    pages: number;
-    /** A change made here is known, and the read that follows it is still to come. */
-    follows: boolean;
+    /** See `LeadPages`. */
+    turn: number;
     /** Also leads that are gone: one that was moved away and comes back finds its place. */
     ids: string[];
+    pages: Page[];
 }
 
 type WithId = { id: string };
+type Page = { entries: WithId[] };
 
 /**
  * The leads in the order that is on the screen. One that was not there comes in at the place where Laravel has it, and
@@ -27,27 +25,19 @@ export function keepOrder<Lead extends WithId>(ids: string[], leads: Lead[]): Le
     return leads.map((lead) => (place.has(lead.id) ? known.next().value! : lead));
 }
 
-/**
- * The order after the list was read or changed. A read that follows a change made here, or that brings the next page,
- * moves no row. After any other read it is the order of Laravel.
- */
+/** The order for what is drawn next. The data say whether the rows stay, so it does not matter what was never drawn. */
 export function orderAfter<Search>(
     before: Order<Search> | null,
-    /** `isStale`: a change made here asks for a new read. `last`: the leads of the last page. */
-    now: { search: Search; reads: number; pages: number; isStale: boolean; last: string[] },
+    now: { search: Search; turn: number; pages: Page[] },
+    /** Without those that have only a guessed place. The read that brings the real one may move them. */
     leads: WithId[],
 ): Order<Search> {
-    const { search, reads, pages, isStale, last } = now;
-    const natural = leads.map(({ id }) => id);
-    if (before?.search !== search) return { search, reads, pages, follows: isStale, ids: natural };
-    if (reads === before.reads && (before.follows || !isStale)) return before;
-    // The change itself. A lead that it brings has only a guessed place, which the read corrects.
-    if (isStale) return { ...before, reads, follows: true };
-    const hasMore = pages > before.pages;
-    if (!before.follows && !hasMore) return { search, reads, pages, follows: false, ids: natural };
-    // A lead that left the screen, or changed, can come with the new page. Then that page knows its place.
-    const kept = hasMore ? before.ids.filter((id) => !last.includes(id)) : before.ids;
-    return { search, reads, pages, follows: false, ids: remember(kept, leads) };
+    if (before?.search !== now.search || before.turn !== now.turn) return { ...now, ids: leads.map(({ id }) => id) };
+    if (before.pages === now.pages) return before;
+    // A lead that left the screen, or changed, can come with a new page. Then that page knows its place.
+    const added = new Set(now.pages.slice(before.pages.length).flatMap(({ entries }) => entries.map(({ id }) => id)));
+    const kept = before.ids.filter((id) => !added.has(id));
+    return { ...now, ids: remember(kept, leads) };
 }
 
 /** The new order, with each lead that is gone still behind the one that it followed. */

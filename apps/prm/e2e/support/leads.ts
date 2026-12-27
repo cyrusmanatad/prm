@@ -40,6 +40,11 @@ export class LeadServer {
         );
     }
 
+    /** A new fact that is no activity. A row that shows it proves that the list was read again. */
+    rename(id: string, contact_name: string): void {
+        this.leads = this.leads.map((lead) => (lead.id === id ? { ...lead, contact_name } : lead));
+    }
+
     list(request: Request): Recorded {
         const { q = '', stage = '', sort = 'activity', direction, cursor } = asked(request);
         const value = (lead: Lead) => (sort === 'brand' ? lead.brand_name : lead.last_activity_at);
@@ -112,4 +117,33 @@ export async function moveTo(page: Page, number: number, stage: string) {
     await page.getByRole('menu').waitFor({ state: 'detached' });
     await moveButton(page, number).click();
     await page.getByRole('menuitemradio', { name: stage, exact: true }).click();
+}
+
+/**
+ * A slow device: what the cache tells the screen waits until `draw`, while requests and answers go on. The query library
+ * tells everything in timers without a delay.
+ */
+export async function holdDrawing(page: Page) {
+    await page.evaluate(() => {
+        const real = window.setTimeout.bind(window);
+        const waiting: (() => void)[] = [];
+        window.setTimeout = ((run: () => void, delay = 0, ...rest: unknown[]) => {
+            if (delay) return real(run, delay, ...rest);
+            return waiting.push(run);
+        }) as typeof window.setTimeout;
+        Object.assign(window, {
+            draw: () => {
+                window.setTimeout = real;
+                waiting.forEach((run) => real(run));
+            },
+        });
+    });
+    return {
+        /** Draws once the last answer to these requests has been taken in. */
+        draw: async () => {
+            // Nothing on the screen tells it. The answer is in the page by then, and only its few promises are left.
+            await page.waitForTimeout(300);
+            await page.evaluate(() => (window as unknown as { draw: () => void }).draw());
+        },
+    };
 }

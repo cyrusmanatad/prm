@@ -1,4 +1,4 @@
-import type { InfiniteData } from '@tanstack/react-query';
+import { replaceEqualDeep, type InfiniteData } from '@tanstack/react-query';
 import type { Lead, LeadList, LeadStage } from './schemas.ts';
 
 /** What `leadListQuery` keeps. */
@@ -7,7 +7,31 @@ export type LeadPages = InfiniteData<LeadList> & {
     known?: Record<string, Lead>;
     /** The ones that came into the list since then. Their place is only a guess. */
     guessed?: string[];
+    /** How often Laravel's order began to apply anew. While it stays the same, the rows on the screen stay in place. */
+    turn?: number;
+    /** A change made here is known, and the read that follows it is still to come. */
+    follows?: boolean;
 };
+
+/** Marks a list for the read that follows a change made here. */
+export const followed = (list: LeadPages): LeadPages => ({ ...list, follows: true });
+
+/**
+ * What the cache keeps when a list changes. It runs for each change, also for one that the screen never draws. A read
+ * that follows a change made here, or that adds a page, moves no row. After any other one it is Laravel's turn.
+ */
+export function received(before: LeadPages | undefined, now: LeadPages): LeadPages {
+    // Only what comes from Laravel has no turn yet.
+    if (!before || now.turn !== undefined) return replaceEqualDeep(before, { turn: 0, ...now });
+    const { turn = 0, follows = false } = before;
+    const addsPage = now.pages.length > before.pages.length;
+    return replaceEqualDeep(before, {
+        ...now,
+        turn: follows || addsPage ? turn : turn + 1,
+        // The next page is not the read that was asked for after the change.
+        follows: follows && addsPage,
+    });
+}
 
 /** Each lead once. One that changed between two pages comes twice, and the page read last knows it better. */
 export function uniqueLeads(pages: Pick<LeadList, 'entries'>[]): Lead[] {

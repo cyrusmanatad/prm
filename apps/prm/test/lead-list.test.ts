@@ -1,5 +1,6 @@
+import { InfiniteQueryObserver } from '@tanstack/react-query';
 import { describe, expect, test } from 'vitest';
-import { uniqueLeads, withLead } from '../src/features/leads/api/known-lead';
+import { followed, uniqueLeads, withLead, type LeadPages } from '../src/features/leads/api/known-lead';
 import { leadListQuery } from '../src/features/leads/api/queries';
 import { leadList, type Lead, type LeadList } from '../src/features/leads/api/schemas';
 import { orderOf, orderSearch, toggled, type LeadSearch } from '../src/features/leads/lib/search';
@@ -8,7 +9,7 @@ import { wordsFor } from '../src/features/leads/lib/words';
 import { activityDay, failureText, firstNewLead, isRefusedCursor, summaryOf } from '../src/features/leads/list/model';
 import { keepOrder, orderAfter, type Order } from '../src/features/leads/list/order';
 import { ApiError, type ErrorCode } from '../src/lib/errors/api-error';
-import { A, Backend, createBrowser } from './support/backend';
+import { A, Backend, createBrowser, refusal } from './support/backend';
 import { changed, lead, leadId } from './support/lead-lists';
 import { recorded } from './support/recorded';
 
@@ -114,8 +115,11 @@ describe('the order of the rows', () => {
     const rows = (...numbers: number[]) => numbers.map((number) => ({ id: `${number}` }));
     const ids = (...numbers: number[]) => numbers.map(String);
     const search = {};
-    const now = { search, reads: 1, pages: 1, isStale: false, last: [] as string[] };
-    const start = orderAfter(null, now, rows(1, 2, 3));
+    const page = (...numbers: number[]) => ({ entries: rows(...numbers) });
+    /** The order after this was drawn. */
+    const drawn = (before: Order<object> | null, turn: number, ...pages: { entries: { id: string }[] }[]) =>
+        orderAfter(before, { search, turn, pages }, uniqueLeads(pages as Pick<LeadList, 'entries'>[]));
+    const start = drawn(null, 0, page(1, 2, 3));
     const shown = (order: Order<object>, ...numbers: number[]) =>
         keepOrder(order.ids, rows(...numbers)).map(({ id }) => Number(id));
 
@@ -134,33 +138,28 @@ describe('the order of the rows', () => {
         }
     });
 
-    test('is kept by the read after a change here, and only by that one', () => {
-        const changed = orderAfter(start, { ...now, reads: 2, isStale: true }, rows(1, 2, 3));
-        expect(changed).toMatchObject({ follows: true, ids: ids(1, 2, 3) });
-        const read = orderAfter(changed, { ...now, reads: 3 }, rows(2, 9, 1, 3));
-        expect(read).toMatchObject({ follows: false, ids: ids(1, 9, 2, 3) });
-        expect(orderAfter(read, { ...now, reads: 3 }, rows(2, 9, 1, 3))).toBe(read);
-        expect(orderAfter(read, { ...now, reads: 4 }, rows(2, 9, 1, 3)).ids).toEqual(ids(2, 9, 1, 3));
+    test('is kept until it is the turn of Laravel', () => {
+        const kept = drawn(start, 0, page(2, 9, 1, 3));
+        expect(kept.ids).toEqual(ids(1, 9, 2, 3));
+        expect(orderAfter(kept, { search, turn: 0, pages: kept.pages }, [])).toBe(kept);
+        expect(drawn(kept, 1, page(2, 9, 1, 3)).ids).toEqual(ids(2, 9, 1, 3));
     });
 
-    test('is kept when the change was made on another page, and by a next page', () => {
-        const back = orderAfter(null, { ...now, isStale: true }, rows(1, 2, 3));
-        expect(orderAfter(back, { ...now, reads: 2 }, rows(3, 1, 2)).ids).toEqual(ids(1, 2, 3));
+    test('is kept by a next page, which knows the place of the leads that it brings', () => {
         const kept = { ...start, ids: ids(2, 1, 3) };
-        const more = orderAfter(kept, { ...now, reads: 2, pages: 2, last: ids(4) }, rows(1, 2, 3, 4));
-        expect(more.ids).toEqual(ids(2, 1, 3, 4));
-        // One that was shown comes again with that page, because it changed. It stands there, and no other row moves.
-        const again = orderAfter(kept, { ...now, reads: 2, pages: 2, last: ids(4, 2, 5) }, rows(1, 3, 4, 2, 5));
-        expect(again.ids).toEqual(ids(1, 3, 4, 2, 5));
+        expect(drawn(kept, 0, page(1, 2, 3), page(4)).ids).toEqual(ids(2, 1, 3, 4));
+        // One that was shown comes again, because it changed. It stands there, and no other row moves.
+        expect(drawn(kept, 0, page(1, 2, 3), page(4, 2, 5)).ids).toEqual(ids(1, 3, 4, 2, 5));
+        // Two pages between two drawings.
+        expect(drawn(kept, 0, page(1, 2, 3), page(4, 2), page(5)).ids).toEqual(ids(1, 3, 4, 2, 5));
     });
 
     test('is that of Laravel in another list', () => {
-        const other = orderAfter(start, { ...now, search: { q: 'a' }, reads: 5 }, rows(3, 2));
-        expect(other.ids).toEqual(ids(3, 2));
+        expect(orderAfter(start, { search: { q: 'a' }, turn: 0, pages: [] }, rows(3, 2)).ids).toEqual(ids(3, 2));
     });
 
     test('has a place for a lead that left and comes back', () => {
-        const left = orderAfter({ ...start, follows: true }, { ...now, reads: 2 }, rows(3, 1));
+        const left = drawn(start, 0, page(3, 1));
         expect(shown(left, 3, 1)).toEqual([1, 3]);
         expect(shown(left, 2, 3, 1)).toEqual([1, 2, 3]);
     });
@@ -244,6 +243,62 @@ test('a failure says when to try again', () => {
     );
     expect(failureText(error('rate_limited'))).toBe('Too many attempts. Wait a moment and try again.');
     expect(failureText(error('server_error'))).toBe('Something went wrong. Please try again.');
+});
+
+test('the cache itself notes whose turn the order is, also when nothing is drawn', async () => {
+    const backend = new Backend();
+    let works = true;
+    backend.on('GET /pipeline', (request) => {
+        const isFirst = !new URL(request.url).searchParams.has('cursor');
+        if (!works) return refusal('rate_limited', 429);
+        const first = changed('get-pipeline/first-page', () => ({ nextCursor: 'opaque.cursor-1' }), A);
+        return backend.inWorkspace(request, isFirst ? first.body : recorded('get-pipeline/last-page', A).body);
+    });
+    const tab = createBrowser(backend).openTab();
+    await tab.session.start(A);
+    const query = leadListQuery(tab.api, tab.open().scope, {});
+    const list = new InfiniteQueryObserver(tab.queryClient, { ...query, retry: false });
+    const leave = list.subscribe(() => {});
+    const now = () => tab.queryClient.getQueryData<LeadPages>(query.queryKey);
+    /** As `useWrite` does it. */
+    const change = () => {
+        tab.queryClient.setQueryData(query.queryKey, (data) => data && followed(data));
+        return tab.queryClient.invalidateQueries({ queryKey: query.queryKey });
+    };
+    await list.refetch();
+    const start = now()!.turn!;
+
+    await change();
+    expect(now()).toMatchObject({ turn: start, follows: false });
+    // Two changes with one read.
+    void change();
+    await change();
+    expect(now()).toMatchObject({ turn: start, follows: false });
+    // A change while the list is read for another reason, which is given up.
+    void list.refetch();
+    await change();
+    expect(now()).toMatchObject({ turn: start, follows: false });
+    // The read after a change fails and is repeated.
+    works = false;
+    await change();
+    expect(now()).toMatchObject({ turn: start, follows: true });
+    works = true;
+    await list.refetch();
+    expect(now()).toMatchObject({ turn: start, follows: false });
+    await list.fetchNextPage();
+    expect(now()!.pages).toHaveLength(2);
+    expect(now()).toMatchObject({ turn: start, follows: false });
+
+    // Another reason: the turn of Laravel, also when the answer is the same.
+    await list.refetch();
+    expect(now()).toMatchObject({ turn: start + 1, follows: false });
+    leave();
+    // A list that is not on the screen is read when it is shown again.
+    await change();
+    expect(now()).toMatchObject({ turn: start + 1, follows: true });
+    await tab.queryClient.fetchInfiniteQuery({ ...query, pages: 2 });
+    expect(now()).toMatchObject({ turn: start + 1, follows: false });
+    tab.close();
 });
 
 test('the pages of a list follow the cursor of Laravel, with the filters of the address', async () => {

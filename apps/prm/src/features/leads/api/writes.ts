@@ -4,7 +4,7 @@ import type { WriteRequest } from '../../../lib/http/client';
 import { scopedCache } from '../../../lib/http/queries';
 import { useServices, useWorkspace } from '../../../lib/session/context';
 import { done } from '../../../lib/contracts/shared.ts';
-import { withLead, type LeadPages } from './known-lead';
+import { followed, withLead, type LeadPages } from './known-lead';
 import { moved, moveKey, type Move } from './moves';
 import { leadKeys, leadQuery } from './queries';
 import { createdLead, type Lead, type LeadDetail, type LeadList } from './schemas.ts';
@@ -72,11 +72,10 @@ function useWrite<Values, Answer>({ request, leadOf, change, mutationKey }: Writ
     }
 
     function updateLists(lead: Lead | null | undefined, before?: Lead): void {
-        if (lead) {
-            cache.change<LeadPages | LeadList>(leadKeys.lists, (list) =>
-                'pages' in list ? withLead(list, lead, before) : list,
-            );
-        }
+        cache.change<LeadPages | LeadList>(leadKeys.lists, (list) => {
+            if (!('pages' in list)) return list;
+            return followed(lead ? withLead(list, lead, before) : list);
+        });
         void cache.invalidate(leadKeys.lists);
     }
 
@@ -100,7 +99,8 @@ function useWrite<Values, Answer>({ request, leadOf, change, mutationKey }: Writ
             } else if (error.code === 'forbidden') {
                 // Every answer about leads says who may change them. Nothing waits for it: the session may find another
                 // role and open the workspace anew. After any other refusal nothing has changed.
-                void cache.invalidate(leadKeys.lists, ...(leadId === undefined ? [] : [leadKeys.record(leadId)]));
+                updateLists(null);
+                if (leadId !== undefined) void cache.invalidate(leadKeys.record(leadId));
             }
             result = { kind: 'failed', error, offline, latest };
         }

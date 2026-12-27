@@ -3,9 +3,9 @@ import type { Lead } from '../src/features/leads/api/schemas';
 import { lead, leadId } from '../test/support/lead-lists';
 import { recorded, WORKSPACE } from '../test/support/recorded';
 import { Account, OTHER } from './support/account';
-import { expect, held, test } from './support/api';
+import { expect, held, test, type FakeApi } from './support/api';
 import { bodyOf, goInApp, sessionAs } from './support/lead';
-import { LeadServer, moveButton, moveTo, rowOf, trafficOf } from './support/leads';
+import { holdDrawing, LeadServer, moveButton, moveTo, rowOf, trafficOf } from './support/leads';
 import { expectSound, heading } from './support/page';
 
 const LIST = `/w/${WORKSPACE}/leads`;
@@ -451,16 +451,13 @@ test.describe('the order of the rows', () => {
             page,
             api,
         }) => {
-            new LeadServer(api, some(3));
+            const server = new LeadServer(api, some(3));
             await page.goto(`${LIST}${direction === 'asc' ? '?direction=asc' : ''}`);
             await expect(names(page)).toHaveText([...before]);
-            const read = page.waitForResponse(
-                (response) => response.url().includes('/pipeline?') || response.url().endsWith('/pipeline'),
-            );
+            server.rename(leadId(1), 'Read again');
             await moveTo(page, 2, 'Active');
             await expect(message(page)).toContainText('Lead 2 moved to Active.');
-            await read;
-            await page.waitForTimeout(300);
+            await expect(rowOf(page, 1)).toContainText('Read again');
             await expect(names(page)).toHaveText([...before]);
             await expect(moveButton(page, 2)).toBeFocused();
             await refresh(page);
@@ -469,11 +466,163 @@ test.describe('the order of the rows', () => {
         });
     }
 
-    test('is that of Laravel again after another filter', async ({ page, api }) => {
-        new LeadServer(api, some(3));
+    test.describe('on a device that draws only after the answer is there', () => {
+        /** Lets the moves end and the list be read again before anything is drawn. */
+        async function endUndrawn(page: Page, api: FakeApi, release: () => void) {
+            const reads = api.sent(READ).length;
+            const drawing = await holdDrawing(page);
+            const answered = page.waitForResponse((response) => response.url().endsWith('/pipeline'));
+            release();
+            await answered;
+            expect(api.sent(READ).length).toBeGreaterThan(reads);
+            await drawing.draw();
+        }
+        /** Moves that wait for `release`. */
+        function slowMoves(api: FakeApi, server: LeadServer) {
+            const late = held(() => recorded('post-pipeline-entry-stage/success'));
+            api.on(MOVE, async (request) => {
+                await late.answer();
+                return server.move(request);
+            });
+            return late;
+        }
+
+        test('a move here moves no row', async ({ page, api }) => {
+            const server = new LeadServer(api, some(3));
+            const late = slowMoves(api, server);
+            await page.goto(LIST);
+            await expect(names(page)).toHaveCount(3);
+            server.rename(leadId(1), 'Read again');
+            await moveTo(page, 2, 'Active');
+            await expect(rowOf(page, 2)).toContainText('Active');
+            await endUndrawn(page, api, late.release);
+            await expect(message(page)).toContainText('Lead 2 moved to Active.');
+            await expect(rowOf(page, 1)).toContainText('Read again');
+            await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
+            // Any other reason still brings the order of Laravel.
+            await refresh(page);
+            await expect(names(page)).toHaveText(['Lead 2', 'Lead 1', 'Lead 3']);
+        });
+
+        test('two moves with one read after them move no row', async ({ page, api }) => {
+            const server = new LeadServer(api, some(4));
+            const late = slowMoves(api, server);
+            await page.goto(LIST);
+            await expect(names(page)).toHaveCount(4);
+            server.rename(leadId(1), 'Read again');
+            await moveTo(page, 2, 'Active');
+            await moveTo(page, 3, 'Lost');
+            await expect(rowOf(page, 3)).toContainText('Lost');
+            await endUndrawn(page, api, late.release);
+            await expect(message(page)).toContainText(/Lead [23] moved to/);
+            await expect(rowOf(page, 1)).toContainText('Read again');
+            await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3', 'Lead 4']);
+            await refresh(page);
+            await expect(names(page).last()).toHaveText('Lead 4');
+            await expect(names(page).nth(2)).toHaveText('Lead 1');
+        });
+
+        test('a move during a refresh for another reason moves no row', async ({ page, api }) => {
+            const server = new LeadServer(api, some(3));
+            const late = slowMoves(api, server);
+            await page.goto(LIST);
+            await expect(names(page)).toHaveCount(3);
+            server.rename(leadId(1), 'Read again');
+            const read = held(() => recorded('get-pipeline/success'));
+            api.on(READ, async (request) => {
+                await read.answer();
+                return server.list(request);
+            });
+            await refresh(page);
+            await expect.poll(() => api.sent(READ).length).toBe(2);
+            await moveTo(page, 2, 'Active');
+            await expect(rowOf(page, 2)).toContainText('Active');
+            const drawing = await holdDrawing(page);
+            late.release();
+            // The refresh is given up for the read after the move.
+            await expect.poll(() => api.sent(READ).length).toBe(3);
+            const answered = page.waitForResponse((response) => response.url().endsWith('/pipeline'));
+            read.release();
+            await answered;
+            await drawing.draw();
+            await expect(rowOf(page, 1)).toContainText('Read again');
+            await expect(message(page)).toContainText('Lead 2 moved to Active.');
+            await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
+        });
+
+        test('a move on the page of a lead moves no row after Back', async ({ page, api }) => {
+            const server = new LeadServer(api, some(3));
+            await page.goto(LIST);
+            await expect(names(page)).toHaveCount(3);
+            server.rename(leadId(1), 'Read again');
+            await page.getByRole('link', { name: 'Lead 2' }).click();
+            await page.getByRole('button', { name: /^Stage: / }).click();
+            await page.getByRole('menuitemradio', { name: 'Active' }).click();
+            await expect(message(page)).toContainText('Lead 2 moved to Active.');
+            const read = held(() => recorded('get-pipeline/success'));
+            api.on(READ, async (request) => {
+                await read.answer();
+                return server.list(request);
+            });
+            await page.goBack();
+            await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
+            await expect.poll(() => api.sent(READ).length).toBe(2);
+            const drawing = await holdDrawing(page);
+            const answered = page.waitForResponse((response) => response.url().endsWith('/pipeline'));
+            read.release();
+            await answered;
+            await drawing.draw();
+            await expect(rowOf(page, 1)).toContainText('Read again');
+            await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
+        });
+
+        test('"Show more" straight after a move misses no lead', async ({ page, api }) => {
+            const server = new LeadServer(api, some(57));
+            const late = slowMoves(api, server);
+            await page.goto(LIST);
+            // The last one of the page, where the next page begins.
+            await moveTo(page, 25, 'Active');
+            await expect(rowOf(page, 25)).toContainText('Active');
+            const read = held(() => recorded('get-pipeline/success'));
+            api.on(READ, async (request) => {
+                await read.answer();
+                return server.list(request);
+            });
+            const drawing = await holdDrawing(page);
+            late.release();
+            await expect.poll(() => api.sent(READ).length).toBe(2);
+            // The screen does not know yet that the list is being read.
+            await page.getByRole('button', { name: 'Show more' }).click();
+            await page.waitForTimeout(300);
+            read.release();
+            await drawing.draw();
+            await expect(names(page)).toHaveText(Array.from({ length: 50 }, (_, index) => `Lead ${index + 1}`));
+        });
+    });
+
+    test('stays when the read after a move works only at the second try', async ({ page, api }) => {
+        const server = new LeadServer(api, some(3));
         await page.goto(LIST);
+        await expect(names(page)).toHaveCount(3);
+        server.rename(leadId(1), 'Read again');
+        let works = false;
+        api.on(READ, (request) => (works ? server.list(request) : recorded('post-login/rate-limited')));
         await moveTo(page, 2, 'Active');
-        await expect.poll(() => api.sent(READ).length).toBe(2);
+        await expect(page.getByText('The list could not be updated')).toBeVisible();
+        works = true;
+        await page.getByRole('button', { name: 'Try again' }).click();
+        await expect(page.getByText('The list could not be updated')).toHaveCount(0);
+        await expect(rowOf(page, 1)).toContainText('Read again');
+        await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
+    });
+
+    test('is that of Laravel again after another filter', async ({ page, api }) => {
+        const server = new LeadServer(api, some(3));
+        await page.goto(LIST);
+        await expect(names(page)).toHaveCount(3);
+        server.rename(leadId(1), 'Read again');
+        await moveTo(page, 2, 'Active');
+        await expect(rowOf(page, 1)).toContainText('Read again');
         await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
         await goInApp(page, `${LIST}?sort=brand&direction=desc`);
         await expect(names(page)).toHaveText(['Lead 3', 'Lead 2', 'Lead 1']);
@@ -598,9 +747,10 @@ test.describe('the order of the rows', () => {
     });
 
     test('changes without the page scrolling', async ({ page, api }) => {
-        new LeadServer(api, some(25));
+        const server = new LeadServer(api, some(25));
         await page.goto(LIST);
         await expect(names(page)).toHaveCount(25);
+        server.rename(leadId(1), 'Read again');
         await rowOf(page, 14).scrollIntoViewIfNeeded();
         await moveButton(page, 9).click();
         await expect(page.getByRole('menu')).toBeVisible();
@@ -608,9 +758,8 @@ test.describe('the order of the rows', () => {
         const place = await at();
         expect(place).toBeGreaterThan(0);
         await page.getByRole('menuitemradio', { name: 'Active' }).click();
-        await expect.poll(() => api.sent(READ).length).toBe(2);
         await expect(message(page)).toContainText('Lead 9 moved to Active.');
-        await page.waitForTimeout(300);
+        await expect(rowOf(page, 1)).toContainText('Read again');
         await expect(names(page).first()).toHaveText('Lead 1');
         expect(await at()).toBe(place);
         await refresh(page);
