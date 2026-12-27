@@ -1,3 +1,5 @@
+**Frontend rebuild task 5.8, live part (2026-12-27):** [lead screens and T1–T10 of the React app on a running Laravel: journeys, faults found, planted faults and open points](revamp/task-5-8-live-evidence.md).
+
 **Frontend rebuild task 5.4 (2026-12-27):** [shell, sign-in and route protection of the React app: checks, journeys on a running Laravel, planted faults and open points](revamp/task-5-4-evidence.md).
 
 **Frontend rebuild task 5.5 (2026-12-27):** [lead list with filters, order and paging in the React app: checks, planted faults and open points](revamp/task-5-5-evidence.md).

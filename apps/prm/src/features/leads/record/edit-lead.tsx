@@ -57,6 +57,9 @@ export function EditLead({
         text: pending
             ? 'Your changes may still be saved. You will see a message when that is known.'
             : `Your unsaved changes to ${from.brand_name} will be lost. Details already saved are not affected.`,
+        ...(pending && {
+            textOutside: `Your changes may still be saved, but you get no message after you have left this workspace. Look at the ${words.one} again when you come back.`,
+        }),
     });
     const isHere = useIsHere(open);
     const close = () => {

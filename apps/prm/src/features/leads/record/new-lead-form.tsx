@@ -49,6 +49,9 @@ export function NewLeadForm({ words }: { words: Words }) {
         text: pending
             ? `The ${words.one} may still be added. You will see a message when that is known.`
             : `${unclear === null ? `The ${words.one} has not been added. ` : ''}Everything entered in this form will be lost.`,
+        ...(pending && {
+            textOutside: `The ${words.one} may still be added, but you get no message after you have left this workspace. Look for it in the list when you come back.`,
+        }),
     });
     const isHere = useIsHere();
 
