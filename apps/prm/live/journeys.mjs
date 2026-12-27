@@ -114,9 +114,9 @@ async function role(context, name, guarded) {
         await expect(heading(tab, 'Sign in to WeavDash')).toBeVisible();
     }
     assert.equal(sessionsOf(name), 0, 'no session is left');
-    await other.goBack();
-    await expect(heading(other, 'Sign in to WeavDash')).toBeVisible();
-    await expect(other.getByText('Workspace First')).toHaveCount(0);
+    await page.goBack();
+    await expect(heading(page, 'Sign in to WeavDash')).toBeVisible();
+    await expect(page.getByText(/Workspace (First|Second)/)).toHaveCount(0);
 }
 
 const journeys = {
