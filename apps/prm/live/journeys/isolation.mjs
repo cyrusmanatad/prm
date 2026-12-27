@@ -98,7 +98,11 @@ export const journeys = {
         await choose(page, 'Order', 'Name, A to Z');
         await lock.reached();
         await switchTo(page, 'B');
-        await expect(page.getByRole('link', { name: 'A first' })).toHaveCount(0);
+        // B is open and its own list is held back too, so anything of A would stay in sight.
+        await lock.reached(2);
+        await expect(page).toHaveTitle('Leads · Workspace B · WeavDash');
+        await pause(300);
+        assert.equal(await page.getByText(/^A (first|second)$/).count(), 0, 'nothing of A under B');
         await lock.release();
         await expectOnly(page, 'B');
         await settled();
@@ -146,6 +150,14 @@ export const journeys = {
         deliver();
         await until(() => delivered, 'The late answer was not delivered.');
         await pause(300);
+        await expectOnly(page, 'B');
+        // The same list as the late one: it is asked for anew, and the answer for A is nowhere.
+        const lock = await hold('read');
+        await choose(page, 'Order', 'Name, A to Z');
+        await lock.reached();
+        await pause(300);
+        assert.equal(await page.getByText(/^A (first|second)$/).count(), 0, 'the late answer is not kept');
+        await lock.release();
         await expectOnly(page, 'B');
     },
 
