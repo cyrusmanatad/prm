@@ -9,6 +9,7 @@ for (const [address, heading] of [
     [`leads/${OTHER}`, 'Lead'],
 ] as const) {
     test(`the address of a workspace opens /${address}`, async ({ page, api }) => {
+        api.on('GET /pipeline', 'get-pipeline/success');
         await page.goto(`/w/${WORKSPACE}/${address}`);
         await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
         expect(api.sent('GET /session/context')[0]?.headers()['x-workspace-id']).toBe(WORKSPACE);

@@ -1,8 +1,100 @@
+import { getRouteApi } from '@tanstack/react-router';
+import { Status } from '@weavdash/ui/status';
+import { Plus } from 'lucide-react';
+import { useRef } from 'react';
+import { useLate } from '../../../components/data-table/use-late';
 import { useWorkspace } from '../../../lib/session/context';
+import { isFiltered, NO_FILTERS, orderSearch, type LeadSearch } from '../lib/search';
 import { wordsFor } from '../lib/words';
+import { AddLead } from '../list/add-lead';
+import { Content } from '../list/content';
+import { Filters } from '../list/filters';
+import { summaryOf, totalOf } from '../list/model';
+import { useLeadList } from '../list/use-lead-list';
+import { useWide } from '../list/use-wide';
 
-/** Placeholder until task 5.5. */
+const route = getRouteApi('/w/$workspaceId/leads');
+
 export function LeadList() {
-    const words = wordsFor(useWorkspace());
-    return <h1>{words.Many}</h1>;
+    const workspace = useWorkspace();
+    const words = wordsFor(workspace);
+    const search = route.useSearch();
+    const navigate = route.useNavigate();
+    const list = useLeadList(search);
+    const isRefreshing = useLate(list.isRefreshing);
+    // The stages in a row need this much room.
+    const [content, wide] = useWide(40);
+    const heading = useRef<HTMLHeadingElement>(null);
+
+    const change = (next: LeadSearch, { replace } = { replace: false }) =>
+        void navigate({ search: (current) => ({ ...current, ...next }), replace, resetScroll: false });
+    // The buttons that call these two disappear, so the focus goes to the title.
+    const clear = () => {
+        change(NO_FILTERS);
+        heading.current?.focus();
+    };
+    const retry = () => {
+        void list.retry();
+        heading.current?.focus();
+    };
+
+    const { latest, isLoading } = list;
+    /** Null while the answer for these filters is not here. */
+    const answer = isLoading ? null : latest;
+    const summary = answer ? summaryOf(answer, search, words) : '';
+    const total = answer ? totalOf(answer.counts) : 0;
+    const isEmpty = answer !== null && total === 0 && !isFiltered(search);
+    // Counts depend on neither the stage nor the order, so they stay while another stage loads.
+    const knowsCounts =
+        answer !== null || (latest?.filters.q === (search.q ?? '') && latest.filters.due === (search.due ?? false));
+    const news = isFiltered(search) ? summary : '';
+
+    return (
+        <>
+            <header className="mb-5">
+                <div className="flex min-h-control items-center justify-between gap-x-6">
+                    <h1 ref={heading} tabIndex={-1} className="min-w-0 outline-none">
+                        {words.Many}
+                    </h1>
+                    {latest?.canWrite && !isEmpty && (
+                        <AddLead workspaceId={workspace.id} variant="secondary">
+                            <Plus aria-hidden="true" />
+                            Add a {words.one}
+                        </AddLead>
+                    )}
+                </div>
+                {!isEmpty && list.failure === null && (
+                    // Its height stays while it is empty, so that the list below does not jump.
+                    <p className="mt-1 min-h-6 wrap-anywhere text-foreground-soft tabular-nums">
+                        {summary}
+                        {isRefreshing && <span className="text-foreground-muted"> Updating…</span>}
+                    </p>
+                )}
+            </header>
+            <Status>{isLoading && !list.isOffline ? `Loading ${words.many}` : news}</Status>
+            <div ref={content}>
+                {!isEmpty && (
+                    <Filters
+                        words={words}
+                        search={search}
+                        counts={knowsCounts ? (latest?.stageCounts ?? null) : null}
+                        wide={wide}
+                        onChange={change}
+                        onClear={clear}
+                    />
+                )}
+                <Content
+                    list={list}
+                    search={search}
+                    words={words}
+                    workspaceId={workspace.id}
+                    total={total}
+                    isEmpty={isEmpty}
+                    onOrder={(order) => change(orderSearch(order))}
+                    onClear={clear}
+                    onRetry={retry}
+                />
+            </div>
+        </>
+    );
 }

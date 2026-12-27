@@ -13,7 +13,10 @@ async function throwWhenRendering(page: Page, ...texts: string[]) {
         let body = await response.text();
         for (const text of texts) {
             const literal = new RegExp(`(["'\`])${text}\\1`, 'g');
-            expect(body.match(literal), `"${text}" occurs once in the build`).toHaveLength(1);
+            // The build has several files, and a text is in one of them. The error screen shows whether it was found.
+            expect(body.match(literal) ?? [], `"${text}" occurs once in a file`).toHaveLength(
+                Number(literal.test(body)),
+            );
             body = body.replace(literal, `(()=>{throw new Error(${JSON.stringify(SECRET)})})()`);
         }
         // Without the original headers: their ETag would let the browser keep the changed script after a reload.

@@ -1,0 +1,122 @@
+import { Link } from '@tanstack/react-router';
+import { Stage } from '@weavdash/ui/stage';
+import { DataTable, type Column } from '../../../components/data-table/data-table';
+import { dueText, money } from '../../../lib/format';
+import type { Lead } from '../api/schemas';
+import { toggled, type LeadOrder, type LeadSort } from '../lib/search';
+import { activityDay } from './model';
+
+type Row = Lead & { workspaceId: string; now: Date };
+
+const COLUMNS: Column<Row>[] = [
+    {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row: { original } }) => {
+            const contact = original.contact_name ?? original.contact_email;
+            return (
+                <>
+                    {/* The link covers its row. */}
+                    <Link
+                        to="/w/$workspaceId/leads/$leadId"
+                        params={{ workspaceId: original.workspaceId, leadId: original.id }}
+                        className="rounded-sm font-semibold wrap-anywhere underline-offset-4 after:absolute after:inset-0 hover:text-primary hover:underline"
+                    >
+                        {original.brand_name}
+                    </Link>
+                    {contact && (
+                        <span className="block font-normal wrap-anywhere text-foreground-muted">
+                            <span className="sr-only">Contact: </span>
+                            {contact}
+                        </span>
+                    )}
+                </>
+            );
+        },
+    },
+    {
+        id: 'stage',
+        header: 'Stage',
+        meta: { className: '@3xl:w-40' },
+        cell: ({ row: { original } }) => <Stage stage={original.stage} />,
+    },
+    {
+        id: 'value',
+        header: 'Value',
+        meta: { className: 'tabular-nums whitespace-nowrap @3xl:w-32 @3xl:text-right', headClassName: 'text-right' },
+        cell: ({ row: { original } }) =>
+            original.value_minor === '0' ? (
+                <span className="text-foreground-muted">No value</span>
+            ) : (
+                money({ currency: original.currency, amount_minor: original.value_minor })
+            ),
+    },
+    {
+        id: 'next',
+        header: 'Next action',
+        meta: { className: '@3xl:w-44 @3xl:pl-8', headClassName: 'pl-8', namesItself: true },
+        cell: ({ row: { original } }) => <NextAction due={original.next_action_due} now={original.now} />,
+    },
+    {
+        id: 'activity',
+        header: 'Last activity',
+        meta: { className: 'basis-full @3xl:w-36', namesItself: true },
+        cell: ({ row: { original } }) => (
+            <span className="text-foreground-soft">
+                <span className="text-foreground-muted @3xl:hidden">Last activity: </span>
+                {activityDay(new Date(original.last_activity_at), original.now)}
+            </span>
+        ),
+    },
+];
+const SORTS: Record<string, LeadSort> = { name: 'brand', next: 'next_action', activity: 'activity' };
+
+/** Late is said, not only coloured. */
+function NextAction({ due, now }: { due: string | null; now: Date }) {
+    if (!due) return <span className="text-foreground-muted">No next action</span>;
+    const at = new Date(due);
+    return (
+        <>
+            <span className="text-foreground-muted @3xl:hidden">Next: </span>
+            <span className={at < now ? 'font-semibold text-danger' : 'text-foreground-soft'}>
+                {dueText(at, now).replace(/^Since/, 'Due since')}
+            </span>
+        </>
+    );
+}
+
+export function LeadTable({
+    label,
+    leads,
+    workspaceId,
+    now,
+    order,
+    onOrder,
+    loading,
+}: {
+    label: string;
+    leads: Lead[];
+    workspaceId: string;
+    now: Date;
+    order: LeadOrder;
+    onOrder: (order: LeadOrder) => void;
+    loading: boolean;
+}) {
+    return (
+        <DataTable<Row>
+            label={label}
+            columns={COLUMNS}
+            rows={leads.map((lead) => ({ ...lead, workspaceId, now }))}
+            orders={Object.fromEntries(
+                Object.entries(SORTS).map(([column, sort]) => [
+                    column,
+                    {
+                        current: order.sort === sort ? order.direction : null,
+                        onToggle: () => onOrder(toggled(order, sort)),
+                    },
+                ]),
+            )}
+            loading={loading}
+        />
+    );
+}
