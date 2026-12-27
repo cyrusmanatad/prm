@@ -15,6 +15,8 @@ export const lead = z.object({
     currency,
     version,
     next_action_due: instant.nullable(),
+    /** Latest entry of the activity log, which also records edits and stage changes. */
+    last_activity_at: instant,
 });
 export type Lead = z.infer<typeof lead>;
 
@@ -55,7 +57,8 @@ export const leadList = z.object({
     workspace,
     canWrite: z.boolean(),
     entries: z.array(lead),
-    nextCursor: id.nullable(),
+    /** Send it back unchanged, with the same filters and order. A lead can come twice if it was changed in between. */
+    nextCursor: z.string().min(1).nullable(),
     /** `counts` follows all filters; `stageCounts` follows all but the stage. Stages without a lead are left out. */
     counts: z.array(stageCount),
     stageCounts: z.array(stageCount),
