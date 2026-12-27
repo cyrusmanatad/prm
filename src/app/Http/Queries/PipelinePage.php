@@ -8,6 +8,7 @@ use App\Services\Incentives;
 use App\Services\LeadRegistrations;
 use App\Services\Pipeline;
 use App\Tenancy\ActiveWorkspace;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -17,14 +18,19 @@ class PipelinePage
 {
     public function data(Request $request, Pipeline $pipeline): array
     {
+        // The React list chooses its order, most recently active first by default. The Vue list keeps its own.
+        $sorted = ApiPath::matched($request);
+        $sort = in_array($request->input('sort'), array_keys(Pipeline::SORTS), true) ? $request->input('sort') : 'activity';
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:160'], 'stage' => ['nullable', Rule::enum(PipelineStage::class)],
-            'due' => ['nullable', 'boolean'], 'cursor' => ['nullable', 'uuid'], 'entry' => ['nullable', 'uuid'],
+            'due' => ['nullable', 'boolean'], 'entry' => ['nullable', 'uuid'],
+            ...($sorted ? [
+                'sort' => ['nullable', Rule::in(array_keys(Pipeline::SORTS))], 'direction' => ['nullable', Rule::in(['asc', 'desc'])],
+                'cursor' => ['bail', 'nullable', 'string', fn (string $name, string $value, Closure $fail) => Pipeline::cursor($value, $sort) === null ? $fail('This page is not available. Start again from the first page.') : null],
+            ] : ['cursor' => ['nullable', 'uuid']]),
         ]);
-        // The React list chooses its order, most recently active first by default. The Vue list keeps its own.
-        if (ApiPath::matched($request)) {
-            $order = $request->validate(['sort' => ['nullable', Rule::in(array_keys(Pipeline::SORTS))], 'direction' => ['nullable', Rule::in(['asc', 'desc'])]]);
-            $filters = [...$filters, 'sort' => $order['sort'] ?? 'activity', 'direction' => $order['direction'] ?? null];
+        if ($sorted) {
+            $filters['sort'] = $sort;
         }
         $orgId = ActiveWorkspace::id($request);
         $payload = [...$pipeline->listing($orgId, $filters),

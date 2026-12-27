@@ -103,9 +103,11 @@ class ApiLeadsTest extends AcceptanceCase
         // Few different values, so that pages end between equal ones.
         $rows = array_map(fn (int $n) => ['id' => (string) Str::uuid(), 'org_id' => $this->org, 'brand_name' => ['Same', 'same', 'Other'][$n % 3], 'currency' => 'PHP',
             'created_at' => '2026-01-0'.(1 + $n % 2).' 09:00:00.123456+00', 'next_action_due' => $n % 4 ? null : '2027-01-0'.(1 + $n % 8).' 09:00:00+00'], range(1, 55));
-        $this->control->table('pipeline_entries')->insert($rows);
-        $this->control->table('pipeline_activities')->insert(array_map(fn (array $row, int $n) => ['id' => (string) Str::uuid(), 'org_id' => $this->org, 'pipeline_entry_id' => $row['id'],
-            'actor_id' => $this->owner->id, 'kind' => 'note', 'body' => 'x', 'occurred_at' => '2026-02-0'.(1 + $n % 2).' 09:00:00.654321+00'], array_slice($rows, 0, 40), range(1, 40)));
+        // The first 40 have an activity; its times differ by one microsecond.
+        $rows = array_map(fn (array $row, int $n) => [...$row, 'active' => $n <= 40 ? '2026-02-01 09:00:00.65432'.(1 + $n % 2).'+00' : $row['created_at']], $rows, range(1, 55));
+        $this->control->table('pipeline_entries')->insert(array_map(fn (array $row) => array_diff_key($row, ['active' => 0]), $rows));
+        $this->control->table('pipeline_activities')->insert(array_map(fn (array $row) => ['id' => (string) Str::uuid(), 'org_id' => $this->org, 'pipeline_entry_id' => $row['id'],
+            'actor_id' => $this->owner->id, 'kind' => 'note', 'body' => 'x', 'occurred_at' => $row['active']], array_slice($rows, 0, 40)));
 
         foreach (Pipeline::SORTS as $sort => $_) {
             foreach (['asc', 'desc'] as $direction) {
@@ -117,10 +119,51 @@ class ApiLeadsTest extends AcceptanceCase
                     $cursor = $page['nextCursor'];
                 } while ($cursor !== null && count($sizes) < 5);
                 $this->assertSame([25, 25, 5], $sizes, "$sort $direction");
-                $this->assertEqualsCanonicalizing(array_column($rows, 'id'), $seen, "$sort $direction");
-                $this->send('GET', "/pipeline?sort=$sort&direction=$direction&cursor=$foreign")->assertNotFound();
+                $this->assertSame($this->expectedOrder($rows, $sort, $direction), $seen, "$sort $direction");
+                foreach ([$foreign, (string) Str::uuid()] as $unknown) {
+                    $this->send('GET', "/pipeline?sort=$sort&direction=$direction&cursor=".$this->cursor($unknown))->assertNotFound();
+                }
             }
         }
+    }
+
+    /** A lead that is changed after its page was read must not take the leads after it along. */
+    public function test_a_lead_that_moves_between_two_pages_hides_no_other(): void
+    {
+        $ids = [];
+        foreach (range(10, 36) as $n) {
+            $ids[] = $id = $this->capture("Lead $n")->assertCreated()->json('id');
+            $this->control->table('pipeline_activities')->where('pipeline_entry_id', $id)->update(['occurred_at' => "2026-01-01 09:$n:00+00"]);
+        }
+        foreach (['sort=brand', 'sort=activity&direction=asc'] as $query) {
+            $first = $this->send('GET', "/pipeline?$query")->assertOk()->json();
+            $this->assertSame(array_slice($ids, 0, 25), array_column($first['entries'], 'id'));
+            $this->send('PATCH', "/pipeline/$ids[24]", [...$this->fields('Zebra'), 'version' => $first['entries'][24]['version']])->assertOk();
+            $second = $this->send('GET', "/pipeline?$query&cursor=$first[nextCursor]")->assertOk()->json('entries');
+            $this->assertSame([$ids[25], $ids[26], $ids[24]], array_column($second, 'id'), $query);
+            $this->control->table('pipeline_entries')->where('id', $ids[24])->update(['brand_name' => 'Lead 34']);
+            $this->control->table('pipeline_activities')->where('pipeline_entry_id', $ids[24])->update(['occurred_at' => '2026-01-01 09:34:00+00']);
+        }
+        // A lead that left the filtered list gives no next page, instead of a wrong one.
+        $filtered = $this->send('GET', '/pipeline?stage=lead')->assertOk();
+        $this->control->table('pipeline_entries')->where('id', $filtered->json('entries.24.id'))->update(['stage' => 'pitched']);
+        $this->send('GET', '/pipeline?stage=lead&cursor='.$filtered->json('nextCursor'))->assertNotFound();
+    }
+
+    public function test_a_malformed_cursor_is_refused(): void
+    {
+        $id = $this->capture()->assertCreated()->json('id');
+        foreach (['activity' => ['', 'x', '1 OR 1=1', '1.5', '1234567890123456789', "1\n"], 'brand' => ['', "a\0b", "\xff", str_repeat('a', 1001)]] as $sort => $positions) {
+            foreach ($positions as $position) {
+                $this->send('GET', "/pipeline?sort=$sort&cursor=".$this->cursor($id, $position))->assertUnprocessable()->assertJsonValidationErrors('cursor');
+            }
+        }
+        foreach ([$id, 'x', 'x.MQ', "$id.!"] as $cursor) {
+            $this->send('GET', '/pipeline?cursor='.$cursor)->assertUnprocessable()->assertJsonValidationErrors('cursor');
+        }
+        $this->send('GET', '/pipeline?sort=brand&cursor='.$this->cursor($id, "O'Neil %_ \\"))->assertOk();
+        $this->send('GET', '/pipeline?cursor[]=1')->assertUnprocessable();
+        $this->send('GET', '/pipeline?sort[]=brand')->assertUnprocessable();
     }
 
     public function test_an_unknown_order_is_refused(): void
@@ -212,6 +255,28 @@ class ApiLeadsTest extends AcceptanceCase
         $this->send('POST', '/pipeline', [...$this->fields('Half saved'), 'register_with' => (string) Str::uuid()])
             ->assertUnprocessable()->assertJsonPath('code', 'validation_failed')->assertJsonValidationErrors('register_with');
         $this->assertSame(0, $this->control->table('pipeline_entries')->where('org_id', $this->org)->count());
+    }
+
+    private function cursor(string $id, string $position = '1'): string
+    {
+        return $id.'.'.rtrim(strtr(base64_encode($position), '+/', '-_'), '=');
+    }
+
+    /** @return list<string> The IDs in the expected order: by value, then by ID, with missing dates last */
+    private function expectedOrder(array $rows, string $sort, string $direction): array
+    {
+        $value = fn (array $row) => match ($sort) {
+            'activity' => $row['active'], 'added' => $row['created_at'], 'brand' => strtolower($row['brand_name']), 'next_action' => $row['next_action_due'] ?? '',
+        };
+        usort($rows, function (array $a, array $b) use ($value, $sort, $direction): int {
+            if ($sort === 'next_action' && ($a['next_action_due'] === null) !== ($b['next_action_due'] === null)) {
+                return $a['next_action_due'] === null ? 1 : -1;
+            }
+
+            return ([$value($a), $a['id']] <=> [$value($b), $b['id']]) * ($direction === 'asc' ? 1 : -1);
+        });
+
+        return array_column($rows, 'id');
     }
 
     /** Added in the order a, b, c, d. */
