@@ -15,12 +15,12 @@ import { useUnsavedChanges } from '../../../components/unsaved-changes/unsaved-c
 import type { LeadDetail } from '../api/schemas.ts';
 import { useUpdateLead, type FailedWrite } from '../api/writes';
 import type { Words } from '../lib/words';
+import { AccessNote, accessStatus, roleChanged, saveButton, type Access } from './access';
 import { FormProblem } from './form-problem';
 import { stageName } from './history';
 import { formOf, inputOf, labelsOf, mergeForm, sameForm, type LeadForm } from './lead-form';
 import { LeadFields } from './lead-fields';
 import { isUnclear, reasonOf } from './problem';
-import { ReadOnlyNote } from './states';
 import { useIsHere } from './use-is-here';
 import { useLeadForm } from './use-lead-form';
 
@@ -32,14 +32,15 @@ import { useLeadForm } from './use-lead-form';
 export function EditLead({
     lead,
     words,
-    canWrite,
+    access,
     open,
     onClose,
     onCloseAutoFocus,
 }: {
+    /** As it was when the form was opened. */
     lead: LeadDetail;
     words: Words;
-    canWrite: boolean;
+    access: Access;
     open: boolean;
     onClose: () => void;
     onCloseAutoFocus: () => void;
@@ -48,7 +49,7 @@ export function EditLead({
     const [clashes, setClashes] = useState<Partial<LeadForm>>({});
     const update = useUpdateLead(lead.id);
     const { form, base, isChanged, pending, problem, setProblem, problemRef, focusResult, submit, refuse, rebase } =
-        useLeadForm(formOf(from), words);
+        useLeadForm(formOf(from), words, access.canWrite === true);
     const { leave, dialog } = useUnsavedChanges({
         unsaved: open && isChanged,
         saving: pending,
@@ -69,7 +70,12 @@ export function EditLead({
     async function save(typed: LeadForm): Promise<boolean> {
         setClashes({});
         const result = await update.run({ ...inputOf(typed, from), version: from.version });
-        if (result.kind === 'left') return true;
+        if (result.kind === 'left') {
+            // Still here, so only the role changed. If it was saved, Laravel refuses the old version.
+            if (!isHere()) return true;
+            setProblem(roleChanged('We do not know whether this was saved', 'Look at it again before you save.'));
+            return false;
+        }
         if (result.kind === 'saved') {
             onClose();
             showMessage({ kind: 'done', title: 'Changes saved.' });
@@ -135,7 +141,7 @@ export function EditLead({
                         </SheetHeader>
                         <SheetBody className="flex flex-col gap-5">
                             <FormProblem problem={problem} ref={problemRef} />
-                            {!canWrite && <ReadOnlyNote words={words} />}
+                            <AccessNote access={access} words={words} />
                             <LeadFields
                                 form={form}
                                 words={words}
@@ -143,19 +149,13 @@ export function EditLead({
                                 currency={from.currency}
                                 clashes={clashes}
                             />
-                            <Status>
-                                {pending
-                                    ? 'Saving…'
-                                    : canWrite
-                                      ? ''
-                                      : 'You can no longer save. What you typed is still here.'}
-                            </Status>
+                            <Status>{pending ? 'Saving…' : accessStatus(access)}</Status>
                         </SheetBody>
                         <SheetFooter>
                             <Button variant="secondary" disabled={pending} onClick={close}>
                                 Cancel
                             </Button>
-                            <Button type="submit" pending={pending} disabled={!canWrite && !pending}>
+                            <Button type="submit" {...saveButton(access, pending)}>
                                 Save changes
                             </Button>
                         </SheetFooter>

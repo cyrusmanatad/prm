@@ -6,8 +6,10 @@ import { useState } from 'react';
 import { showMessage } from '../../../components/messages/messages';
 import { useUnsavedChanges } from '../../../components/unsaved-changes/unsaved-changes';
 import { useServices, useWorkspace } from '../../../lib/session/context';
+import { useKeepForm } from '../../../lib/session/open-forms';
 import { useCreateLead } from '../api/writes';
 import type { Words } from '../lib/words';
+import { AccessNote, accessStatus, roleChanged, saveButton, type Access } from './access';
 import { DEFAULT_CURRENCY } from './amount';
 import { FormProblem } from './form-problem';
 import { emptyForm, inputOf, type LeadForm } from './lead-form';
@@ -18,7 +20,7 @@ import { ToList } from './states';
 import { useIsHere } from './use-is-here';
 import { useLeadForm } from './use-lead-form';
 
-export function NewLeadForm({ words }: { words: Words }) {
+export function NewLeadForm({ words, access }: { words: Words; access: Access }) {
     const { id: workspaceId, scope } = useWorkspace();
     const { api } = useServices();
     const navigate = useNavigate();
@@ -31,7 +33,9 @@ export function NewLeadForm({ words }: { words: Words }) {
     const { form, isChanged, pending, problem, setProblem, problemRef, focusResult, submit, refuse } = useLeadForm(
         start,
         words,
+        access.canWrite === true,
     );
+    useKeepForm(isChanged);
     /** The name as it was when its field was left. */
     const [left, setLeft] = useState('');
     const taken = useQuery({
@@ -62,7 +66,14 @@ export function NewLeadForm({ words }: { words: Words }) {
         setUnclear(null);
         const name = typed.brand_name.trim();
         const result = await create.run(inputOf(typed));
-        if (result.kind === 'left') return true;
+        if (result.kind === 'left') {
+            // Still here, so only the role changed.
+            if (!isHere()) return true;
+            setUnclear(name);
+            const check = `Check that the ${words.one} is not there before you add it again.`;
+            setProblem(roleChanged(`We do not know whether ${name} was added`, check));
+            return false;
+        }
         if (result.kind === 'saved') {
             const message = { kind: 'done' as const, title: `${name} added.` };
             if (!isHere()) {
@@ -99,6 +110,7 @@ export function NewLeadForm({ words }: { words: Words }) {
                 onSubmit={(event) => void submit(event, save)}
             >
                 <FormProblem problem={problem} ref={problemRef} />
+                <AccessNote access={access} words={words} />
                 {unclear !== null && <SameNames query={sameNames} words={words} />}
                 <LeadFields
                     form={form}
@@ -108,9 +120,9 @@ export function NewLeadForm({ words }: { words: Words }) {
                     onNameLeft={(name) => setLeft(name.trim())}
                     nameHint={<NameTaken lead={isTaken ? taken.data?.[0] : undefined} words={words} />}
                 />
-                <Status>{pending ? 'Adding…' : ''}</Status>
+                <Status>{pending ? 'Adding…' : accessStatus(access)}</Status>
                 <div className="flex flex-col gap-2 sm:flex-row">
-                    <Button type="submit" pending={pending}>
+                    <Button type="submit" {...saveButton(access, pending)}>
                         Add {words.one}
                     </Button>
                     <Button asChild variant="secondary">

@@ -8,7 +8,7 @@ import { FIELDS, leadFormSchema, placeErrors, sameForm, type LeadForm } from './
 import { refused, type Problem } from './problem';
 
 /** What adding and editing share: the fields, one save at a time, and where the errors go. */
-export function useLeadForm(start: LeadForm, words: Words) {
+export function useLeadForm(start: LeadForm, words: Words, canSave: boolean) {
     const form = useForm<LeadForm>({ defaultValues: start, resolver: zodResolver(leadFormSchema(words)) });
     const { control, setError, setFocus, setValue, handleSubmit } = form;
     const values = { ...start, ...useWatch({ control }) };
@@ -26,7 +26,7 @@ export function useLeadForm(start: LeadForm, words: Words) {
     async function submit(event: FormEvent<HTMLFormElement>, work: (values: LeadForm) => Promise<boolean>) {
         event.preventDefault();
         // A second click or Enter can come before the button has been drawn as working.
-        if (busy.current) return;
+        if (busy.current || !canSave) return;
         busy.current = true;
         const due = event.currentTarget.elements.namedItem('next_action_due');
         let finished = false;

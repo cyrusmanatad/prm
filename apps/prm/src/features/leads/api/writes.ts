@@ -32,7 +32,7 @@ export type WriteResult<Answer> =
     /** `latest` is the lead with its new version, or null if it could not be loaded again. */
     | { kind: 'saved'; answer: Answer; latest: LeadDetail | null }
     | FailedWrite
-    /** The workspace is no longer open. Nothing on the screen may change. */
+    /** The workspace is no longer open, or was opened anew for another role. The answer must not be shown. */
     | { kind: 'left' };
 
 /**
@@ -49,6 +49,8 @@ function useWrite<Values, Answer>(leadId: string | null, request: (values: Value
         // A read that is under way may have started before the write, so it does not count.
         await cache.cancel(leadKeys.record(leadId));
         const query = { ...leadQuery(api, scope, leadId), staleTime: 0, networkMode: 'always' as const };
+        // The keys of another role are the same, so a late one must not start a read there.
+        if (!session.isCurrent(scope)) return null;
         return queryClient.fetchQuery(query).then(
             ({ entry }) => entry,
             () => null,

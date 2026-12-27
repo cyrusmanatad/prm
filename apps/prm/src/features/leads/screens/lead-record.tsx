@@ -7,6 +7,7 @@ import { id } from '../../../lib/contracts/shared.ts';
 import { useServices, useWorkspace } from '../../../lib/session/context';
 import { leadQuery } from '../api/queries';
 import { wordsFor } from '../lib/words';
+import { accessOf } from '../record/access';
 import { RecordView } from '../record/record-view';
 import { NotFound, Waiting } from '../record/states';
 
@@ -27,13 +28,13 @@ function Lead({ id }: { id: string }) {
     const { data, dataUpdatedAt, error, refetch, isFetching } = query;
     const isGone = error instanceof ApiError && error.code === 'not_found';
 
-    if (!data) {
-        if (isGone) return <NotFound />;
-        return <Waiting query={query} label={`Loading the ${one}`} title={`This ${one} could not be loaded`} />;
-    }
+    const waiting = <Waiting query={query} label={`Loading the ${one}`} title={`This ${one} could not be loaded`} />;
+    // A form has details of the lead in it. If this role may not see them, it goes too.
+    if (!data && isGone) return <NotFound />;
+    if (!data && error instanceof ApiError && error.code === 'forbidden') return waiting;
     return (
         <>
-            {error !== null && !isGone && (
+            {data && error !== null && !isGone && (
                 <div className="mb-6">
                     <Notice
                         kind="error"
@@ -49,8 +50,9 @@ function Lead({ id }: { id: string }) {
                 </div>
             )}
             <RecordView
-                lead={data.entry}
-                canWrite={data.canWrite}
+                lead={data?.entry ?? null}
+                instead={waiting}
+                access={accessOf(query, data?.canWrite)}
                 isGone={isGone}
                 // The words for days are those of the moment when it was loaded.
                 now={new Date(dataUpdatedAt)}

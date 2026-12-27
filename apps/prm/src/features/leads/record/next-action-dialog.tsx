@@ -17,18 +17,19 @@ import { shortDay } from '../../../lib/format';
 import type { LeadDetail } from '../api/schemas.ts';
 import { useUpdateLead } from '../api/writes';
 import type { Words } from '../lib/words';
+import { AccessNote, accessStatus, roleChanged, saveButton, type Access } from './access';
 import { DELAYS, fieldValue, inDays, UNFINISHED_DATE } from './due';
 import { FormProblem } from './form-problem';
 import { placeErrors, withNextAction } from './lead-form';
 import { isUnclear, refused, type Problem } from './problem';
-import { ReadOnlyNote } from './states';
 import { nextActionIs, nextActionSet } from './use-lead-actions';
 
 interface NextActionProps {
+    /** As it was when the dialog was opened. */
     lead: LeadDetail;
     now: Date;
     words: Words;
-    canWrite: boolean;
+    access: Access;
     onClose: () => void;
 }
 
@@ -48,7 +49,7 @@ export function NextActionDialog({
             <DialogContent
                 onInteractOutside={(event) => event.preventDefault()}
                 // If the button is still there, the dialog then gives it the focus.
-                onCloseAutoFocus={() => headingRef.current?.focus()}
+                onCloseAutoFocus={() => (headingRef.current ?? document.getElementById('main'))?.focus()}
             >
                 <NextActionForm {...props} busyRef={busyRef} />
             </DialogContent>
@@ -61,7 +62,7 @@ function NextActionForm({
     lead,
     now,
     words,
-    canWrite,
+    access,
     onClose,
     busyRef,
 }: NextActionProps & { busyRef: RefObject<boolean> }) {
@@ -82,7 +83,7 @@ function NextActionForm({
 
     async function submit(event: FormEvent) {
         event.preventDefault();
-        if (busyRef.current) return;
+        if (busyRef.current || access.canWrite !== true) return;
         const refuseDate = (text: string) => {
             setError(text);
             input.current?.focus();
@@ -96,7 +97,11 @@ function NextActionForm({
         const result = await run({ ...withNextAction(from, due), version: from.version });
         busyRef.current = false;
         setPending(false);
-        if (result.kind === 'left') return;
+        if (result.kind === 'left') {
+            // Seen only if just the role changed. If it was saved, Laravel refuses the old version.
+            setProblem(roleChanged('We do not know whether this was saved', 'Look at it again before you save.'));
+            return;
+        }
         if (result.kind === 'saved') {
             onClose();
             showMessage({ kind: 'done', title: nextActionSet(due, now) });
@@ -133,7 +138,7 @@ function NextActionForm({
             </DialogHeader>
             <DialogBody className="flex flex-col gap-5">
                 <FormProblem problem={problem} ref={problemRef} />
-                {!canWrite && <ReadOnlyNote words={words} />}
+                <AccessNote access={access} words={words} />
                 <div>
                     <Field id={`${id}-when`} label="Day and time" hint="In your local time." required error={error}>
                         <Input
@@ -169,13 +174,13 @@ function NextActionForm({
                         })}
                     </div>
                 </div>
-                <Status>{pending ? 'Saving…' : ''}</Status>
+                <Status>{pending ? 'Saving…' : accessStatus(access)}</Status>
             </DialogBody>
             <DialogFooter>
                 <Button variant="secondary" disabled={pending} onClick={onClose}>
                     Cancel
                 </Button>
-                <Button type="submit" pending={pending} disabled={!canWrite && !pending}>
+                <Button type="submit" {...saveButton(access, pending)}>
                     Save
                 </Button>
             </DialogFooter>

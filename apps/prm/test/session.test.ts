@@ -2,7 +2,9 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { clearWithSession } from '../src/app/clear-with-session';
 import { currentMessage, showMessage } from '../src/components/messages/messages';
 import { recentVisits, rememberVisit } from '../src/components/shell/recent';
+import type { Workspace } from '../src/lib/contracts/session.ts';
 import { ApiError } from '../src/lib/errors/api-error';
+import { scopedCache } from '../src/lib/http/queries';
 import {
     A,
     anything,
@@ -347,6 +349,74 @@ test('forbidden reloads the session, and only another role removes the data', as
     expect(tab.open().role).toBe('viewer');
     expect(tab.session.isCurrent(scope)).toBe(false);
     expect(tab.queryClient.getQueryCache().getAll()).toEqual([]);
+});
+
+/** Laravel answers with these values from now on. */
+const answersAs = (changes: Partial<Workspace>) =>
+    backend.on('GET /session/context', () =>
+        json(context({ workspace: workspace(A, changes) }), 200, { 'X-Workspace-Id': A }),
+    );
+
+test('another role, up or down, opens the workspace anew within the same visit', async () => {
+    const tab = await signedInTab(A);
+    const { visit } = tab.open();
+    for (const role of ['viewer', 'manager', 'viewer'] as const) {
+        const { scope } = tab.open();
+        tab.queryClient.setQueryData(['ws', A, 'leads'], ['private']);
+        answersAs({ role });
+        await tab.session.reload();
+        expect(tab.open()).toMatchObject({ role, visit });
+        expect(tab.session.isCurrent(scope)).toBe(false);
+        expect(tab.queryClient.getQueryCache().getAll()).toEqual([]);
+    }
+});
+
+test('any change besides the role is another visit', async () => {
+    const tab = await signedInTab(A);
+    const seen = [tab.open().visit];
+    const expectAnother = () => {
+        expect(seen).not.toContain(tab.open().visit);
+        seen.push(tab.open().visit);
+    };
+    answersAs({ role: 'viewer', experience: 'professional' });
+    await tab.session.reload();
+    expectAnother();
+    answersAs({ role: 'member', kind: 'brand' });
+    await tab.session.reload();
+    expectAnother();
+    backend.on('GET /session/context', () => json(context({ workspaceProblem: 'membership_revoked' })));
+    await tab.session.reload();
+    expect(tab.signedIn().workspace).toBeNull();
+    answersAs({ role: 'member', kind: 'brand' });
+    await tab.session.enter(A);
+    expectAnother();
+    await tab.session.enter(A);
+    expectAnother();
+});
+
+test('answers from before a change of the role come too late', async () => {
+    const tab = openTab({ ignoresAbort: true });
+    await tab.session.start(A);
+    const { scope } = tab.open();
+    const slowRead = backend.hold('GET /pipeline');
+    const slowWrite = backend.hold('POST /pipeline');
+    const queryKey = ['ws', A, 'leads'];
+    const reading = codeOf(tab.queryClient.fetchQuery({ queryKey, queryFn: () => tab.api.read(scope, read) }));
+    const direct = codeOf(tab.api.read(scope, read));
+    const cache = scopedCache(tab.queryClient, tab.session, scope);
+    const writing = tab.api.write(scope, create).then(() => cache.set(['leads'], ['old']));
+    await Promise.all([slowRead.arrived, slowWrite.arrived]);
+
+    answersAs({ role: 'viewer' });
+    await tab.session.reload();
+    tab.queryClient.setQueryData(queryKey, ['new']);
+    slowRead.release();
+    slowWrite.release();
+    expect(await direct).toBe('workspace_changed');
+    expect(await reading).not.toBe('done');
+    await writing;
+    expect(tab.queryClient.getQueryData(queryKey)).toEqual(['new']);
+    expect(await codeOf(tab.api.write(scope, create))).toBe('workspace_changed');
 });
 
 test.each([

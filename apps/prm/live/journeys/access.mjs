@@ -54,15 +54,16 @@ export const journeys = {
         await expect(page.getByRole('textbox')).toHaveCount(0);
     },
 
-    // The session opens the workspace anew for another role, so a form closes. planning/revamp/task-5-8-live-evidence.md
-    // has the open question about what was typed in it.
+    // An open form keeps what was typed and cannot be saved.
     'the role is reduced while a lead is edited': async (context) => {
         const { page, org, demote } = await start(context, 'member');
         await openEdit(page);
         await sheet(page).getByLabel('Private notes').fill('Long thoughts');
         sql(demote);
         await save(page).click();
-        await expect(page.getByRole('main').getByText('You can look at leads, but not change them')).toBeVisible();
+        await expect(sheet(page).getByText('You can look at leads, but not change them')).toBeVisible();
+        await expect(sheet(page).getByLabel('Private notes')).toHaveValue('Long thoughts');
+        await expect(save(page)).toBeDisabled();
         await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
         const [lead] = stored(org, 'Aster Coffee');
         assert.deepEqual([lead.notes, lead.version], ['First notes', 1]);
@@ -73,7 +74,9 @@ export const journeys = {
         await page.getByLabel('Brand name').fill('Dune Studio');
         sql(demote);
         await add(page).click();
-        await expect(heading(page, 'You cannot add leads')).toBeVisible();
+        await expect(page.getByText('You can look at leads, but not change them')).toBeVisible();
+        await expect(page.getByLabel('Brand name')).toHaveValue('Dune Studio');
+        await expect(add(page)).toBeDisabled();
         assert.equal(stored(org, 'Dune Studio').length, 0);
     },
 
