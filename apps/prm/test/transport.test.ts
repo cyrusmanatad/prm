@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { ContractError, sessionContextSchema } from '../src/lib/contracts';
+import { ZodError } from 'zod';
+import { sessionContext } from '../src/lib/contracts/session.ts';
 import { ApiError, SERVER_CODES } from '../src/lib/errors/api-error';
 import { createTransport, type ApiRequest } from '../src/lib/http/transport';
 import { A, anything, B, context, json, ORIGIN, refusal } from './support/backend';
@@ -188,14 +189,14 @@ test('a redirect is not followed', async () => {
 
 test('an answer of another shape names the fields and never the values', async () => {
     const wrong = { ...context(), user: { ...context().user, email: 4711 } };
-    const error = await setup(() => json(wrong)).fail({ path: '/session/context', schema: sessionContextSchema });
+    const error = await setup(() => json(wrong)).fail({ path: '/session/context', schema: sessionContext });
     expect(error).toMatchObject({ code: 'unexpected_answer', status: 200, fields: ['user.email'] });
     expect(JSON.stringify(error)).not.toContain('4711');
 });
 
 test('the session context leaves out fields it does not know', () => {
-    expect(sessionContextSchema.parse({ ...context(), extra: 1 })).toEqual(context());
-    expect(() => sessionContextSchema.parse({ ...context(), next: 'elsewhere' })).toThrow(ContractError);
+    expect(sessionContext.parse({ ...context(), extra: 1 })).toEqual(context());
+    expect(() => sessionContext.parse({ ...context(), next: 'elsewhere' })).toThrow(ZodError);
 });
 
 test('an answer for another workspace is refused', async () => {

@@ -9,7 +9,7 @@ const CODE = /\.[cm]?[jt]sx?$/;
 const TYPESCRIPT = /\.[cm]?tsx?$/;
 const TEST_NAME = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const TEST_IMPORT =
-    /import\s+(?:(?:test|it)\b|\{[^}]*\b(?:test|it|describe|suite)\b[^}]*\})[^;]*?from\s*['"](?:vitest|node:test|@playwright\/test)['"]/;
+    /import\s+(?:(?:test|it)\b|\{[^}]*\b(?:test|it|describe|suite)\b[^}]*\})[^;]*?from\s*['"](?:vitest|node:test|@playwright\/test|[^'"]*\/support\/[^'"]+)['"]/;
 const HIDDEN = [
     /\b(?:test|it|describe|suite|t|ctx|context)(?:\.\w+)*\.(?:skip|skipIf|runIf|only|todo|fixme|fails?)\b/,
     /\bx(?:test|it|describe)\s*\(/,
@@ -34,7 +34,11 @@ export function checkTests(files) {
                 problems.push(`${folder}/package.json: no "${name}" script, so CI would skip it.`);
         }
         places.push(new RegExp(`^${folder}/test/.+\\.test\\.${typescript ? 'tsx?' : 'js'}$`));
-        if (scripts['test:browser']) places.push(new RegExp(`^${folder}/e2e/.+\\.spec\\.ts$`));
+        if (scripts['test:browser']) {
+            places.push(new RegExp(`^${folder}/e2e/.+\\.spec\\.ts$`));
+            // Extends the `test` that the specs beside it import. It holds no test of its own.
+            places.push(new RegExp(`^${folder}/e2e/support/(?!.*\\.(?:test|spec)\\.).+\\.ts$`));
+        }
     }
 
     for (const [file, text] of files) {

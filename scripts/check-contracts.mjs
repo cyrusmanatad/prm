@@ -1,4 +1,4 @@
-// Checks the client schemas in contracts/schemas and the manifest against the recorded answers of the API:
+// Checks the client schemas of apps/prm (listed in contracts/answers.ts) and the manifest against the recorded answers of the API:
 // node scripts/check-contracts.mjs [folder]. Without a folder it reads contracts/fixtures.
 //
 // The schemas ignore unknown fields, as the client does in production. Here a parsed answer must equal the recorded
@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import * as schemas from '../contracts/schemas/index.ts';
+import * as schemas from '../contracts/answers.ts';
 
 const uuid = z.string().regex(/^00000000-0000-4000-8000-\d{12}$/);
 const manifestFile = z.record(

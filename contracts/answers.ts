@@ -1,7 +1,7 @@
 import type { z } from 'zod';
-import { createdLead, leadList, leadRecord } from './leads.ts';
-import { enteredWorkspace, sessionContext, sessionStep, signedIn } from './session.ts';
-import { done, problem } from './shared.ts';
+import { createdLead, leadList, leadRecord } from '../apps/prm/src/features/leads/api/schemas.ts';
+import { enteredWorkspace, sessionContext, sessionStep, signedIn } from '../apps/prm/src/lib/contracts/session.ts';
+import { done, problem } from '../apps/prm/src/lib/contracts/shared.ts';
 
 /** The body of every answer that is not a success. */
 export { problem };

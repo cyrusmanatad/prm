@@ -1,23 +1,32 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
+import { TooltipProvider } from '@weavdash/ui/tooltip';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ServicesProvider } from '../lib/session/context';
+import { workspaceInAddress } from './address';
 import { AppErrorBoundary } from './error-boundary';
-import { createQueryClient } from './query-client';
 import { router } from './router';
+import { createServices } from './services';
 import './styles.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('index.html has no #root element.');
 
-const queryClient = createQueryClient();
+// A full page load, so that nothing of the ended session stays in memory.
+const services = createServices(() => window.location.assign('/'));
+void services.session.start(workspaceInAddress(window.location.pathname));
 
 createRoot(container).render(
     <StrictMode>
         <AppErrorBoundary>
-            <QueryClientProvider client={queryClient}>
-                <RouterProvider router={router} />
-            </QueryClientProvider>
+            <ServicesProvider services={services}>
+                <QueryClientProvider client={services.queryClient}>
+                    <TooltipProvider>
+                        <RouterProvider router={router} />
+                    </TooltipProvider>
+                </QueryClientProvider>
+            </ServicesProvider>
         </AppErrorBoundary>
     </StrictMode>,
 );

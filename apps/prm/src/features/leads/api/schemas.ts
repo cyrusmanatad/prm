@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { count, currency, id, instant, message, minorAmount, version } from './shared.ts';
+import { count, currency, id, instant, message, minorAmount, version } from '../../../lib/contracts/shared.ts';
 
 /** App\Enums\PipelineStage. */
 export const leadStage = z.enum(['lead', 'pitched', 'negotiating', 'onboarded', 'active', 'repeat-client', 'lost']);

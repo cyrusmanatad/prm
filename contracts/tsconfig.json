@@ -4,5 +4,5 @@
         "allowImportingTsExtensions": true,
         "erasableSyntaxOnly": true
     },
-    "include": ["schemas"]
+    "include": ["answers.ts"]
 }

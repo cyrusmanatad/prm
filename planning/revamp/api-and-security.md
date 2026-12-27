@@ -123,7 +123,7 @@ Steps 1 to 4 and 7 are built for all 12 open endpoints ([evidence](task-5-2-evid
 | Recorder and its replacement rules | `src/tests/Acceptance/ContractRecorderTest.php`, `src/tests/Support/ContractRecording.php` |
 | Recorded answers, never edited | `contracts/fixtures/<endpoint>/<scenario>.json` with request and response |
 | Required scenarios: status, error code, form fields, and `sameAs` for answers that must not differ | `contracts/manifest.json`, kept by hand |
-| Client schemas and types | `contracts/schemas/`, one file per domain |
+| Client schemas and types | `apps/prm/src/lib/contracts/` and `apps/prm/src/features/<domain>/api/schemas.ts`, listed by endpoint in `contracts/answers.ts` |
 | Step 3 | `python3 src/scripts/check-contracts.py`; `--write` accepts an intended change |
 | Step 4 | `pnpm check:contracts`, optionally with the folder of another recording |
 
@@ -131,7 +131,7 @@ Steps 1 to 4 and 7 are built for all 12 open endpoints ([evidence](task-5-2-evid
 - **Strict and tolerant:** the schemas ignore unknown fields, as the client does in production. The check also requires that a parsed answer equals the recorded one, so an unknown field fails there. A schema must therefore not change a value.
 - **Times** are seeded, not replaced, as in spike S3. The recorder refuses any other time, address, token or real email address.
 - **`workspace_mismatch`** cannot occur yet: only file routes accept a second workspace, and none is open. A test fails when the first one opens without that scenario.
-- **Interim place of the schemas:** C1 and C2 put them in `apps/prm/src/features/<domain>/api`. Task 5.4 moves them there and changes one import in `scripts/check-contracts.mjs`. A classifier rule then has to keep a schema change starting both workflows.
+- **Place of the schemas:** in the app since task 5.4, as C1 and C2 say. A classifier rule keeps a change of them starting both workflows.
 
 **Required scenarios per endpoint, where they apply:** success, empty, read-only role, signed out, MFA required, forbidden, not found, validation failed, version conflict, quota exceeded, rate limited, workspace mismatch.
 

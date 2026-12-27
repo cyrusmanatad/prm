@@ -29,6 +29,10 @@ test('accepts the conventions, and packages without code', () => {
     assert.deepEqual(check(), []);
 });
 
+test('accepts support for browser tests, which extends the test of Playwright', () => {
+    assert.deepEqual(check({ 'apps/prm/e2e/support/api.ts': BROWSER }), []);
+});
+
 for (const name of Object.keys(scripts)) {
     test(`refuses a package without a ${name} script`, () => {
         const found = check({
@@ -49,6 +53,8 @@ for (const [file, text] of [
     ['apps/prm/test/helper.ts', UNIT],
     ['apps/prm/e2e/a.ts', BROWSER],
     ['apps/prm/e2e/a.test.ts', BROWSER],
+    ['apps/prm/e2e/deep.ts', BROWSER.replace('@playwright/test', './support/api')],
+    ['apps/prm/e2e/support/a.test.ts', BROWSER],
     ['packages/rules/e2e/a.spec.ts', BROWSER],
     ['scripts/deep/a.test.mjs', UNIT],
 ]) {

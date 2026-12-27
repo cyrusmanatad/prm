@@ -1,10 +1,14 @@
 import { ApiError, codeOfStatus, SERVER_CODES, type ErrorCode, type ServerCode } from '../errors/api-error';
-import type { Schema } from '../contracts';
 
 const BASE_PATH = '/api/app';
 export const REQUEST_TIMEOUT = 20_000;
 
 export type QueryValue = string | number | boolean | null | undefined;
+
+/** What the client needs of a Zod schema: gives the checked value or throws an error with `issues`. */
+export interface Schema<T> {
+    parse(value: unknown): T;
+}
 
 export interface ApiRequest<T> {
     method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
