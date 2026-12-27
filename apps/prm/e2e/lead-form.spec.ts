@@ -645,3 +645,34 @@ test('another workspace is another page, so it asks too', async ({ page, api }) 
     await expect(name).toHaveValue('Dune Studio');
     await expect(page).toHaveURL(new RegExp(NEW_PAGE));
 });
+
+/** A message about a lead never shows in another workspace, so none may be promised there. */
+for (const [form, path, button, words] of [
+    ['a new lead', NEW_PAGE, 'Add lead', 'The lead may still be added, but'],
+    ['an edited lead', LEAD_PAGE, 'Save changes', 'Your changes may still be saved, but'],
+] as const) {
+    test(`leaving the workspace while ${form} is being saved promises no message`, async ({ page, api }) => {
+        new Account(api);
+        serveLead(api);
+        const late = held(recorded('post-pipeline/validation-failed'));
+        api.on(CREATE, late.answer);
+        api.on(UPDATE, late.answer);
+        await page.goto(`/w/${OTHER}/leads`);
+        await expect(page.locator('[data-row]').first()).toBeVisible();
+        await goInApp(page, path);
+        if (path === LEAD_PAGE) await page.getByRole('button', { name: 'Edit' }).click();
+        await page.getByLabel('Brand name').fill('Dune Studio');
+        await page.getByRole('button', { name: button }).click();
+        await expect
+            .poll(() => api.requests.some((request) => ['POST', 'PATCH'].includes(request.method())))
+            .toBe(true);
+        await page.evaluate(() => window.history.back());
+        await expect(question(page)).toContainText(words);
+        await expect(question(page)).toContainText('no message after you have left this workspace');
+        await expect(question(page)).not.toContainText('You will see a message');
+        await question(page).getByRole('button', { name: 'Leave page' }).click();
+        late.release();
+        await expect(page).toHaveTitle(/Second Studio/);
+        await expect(page.locator('[data-message]')).toHaveCount(0);
+    });
+}
