@@ -16,10 +16,15 @@ export function uniqueLeads(pages: Pick<LeadList, 'entries'>[]): Lead[] {
     return [...leads.values()];
 }
 
-/** The first lead that only the last page has. */
-export function firstNewLead(pages: Pick<LeadList, 'entries'>[]): string | null {
-    const known = new Set(pages.slice(0, -1).flatMap(({ entries }) => entries.map(({ id }) => id)));
-    return pages.at(-1)?.entries.find(({ id }) => !known.has(id))?.id ?? null;
+/**
+ * The first lead that was not shown before. New ones below the last known lead come first, because a reload can also
+ * bring one at the top, and the person was at the end.
+ */
+export function firstNewLead(shown: string[], leads: Pick<Lead, 'id'>[]): string | null {
+    const known = new Set(shown);
+    const isNew = ({ id }: Pick<Lead, 'id'>) => !known.has(id);
+    const end = leads.map(isNew).lastIndexOf(false);
+    return (leads.slice(end + 1).find(isNew) ?? leads.find(isNew))?.id ?? null;
 }
 
 export const totalOf = (counts: Counts) => counts.reduce((sum, { count }) => sum + count, 0);
@@ -66,6 +71,7 @@ export const isRefusedCursor = (error: unknown): boolean =>
 /** Why the list did not load, and what helps. */
 export function failureText(error: unknown): string {
     if (!(error instanceof ApiError)) return 'Something went wrong. Please try again.';
+    if (isRefusedCursor(error)) return 'The list changed in the meantime. Try again.';
     if (error.code !== 'rate_limited' || !error.retryAfter) return error.message;
     return `WeavDash was asked too often. Try again in ${count(error.retryAfter, 'second')}.`;
 }

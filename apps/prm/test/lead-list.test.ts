@@ -49,9 +49,13 @@ test('a lead that comes twice is shown once, as the later page has it', () => {
         { entries: [lead(1, { version: 2, brand_name: 'Renamed' }), lead(3)] },
     ];
     expect(uniqueLeads(pages).map(({ brand_name }) => brand_name)).toEqual(['Lead 2', 'Renamed', 'Lead 3']);
-    expect(firstNewLead(pages)).toBe(leadId(3));
-    expect(firstNewLead([...pages, { entries: [lead(3)] }])).toBeNull();
-    expect(firstNewLead([])).toBeNull();
+});
+
+test('the first new lead is looked for below the known ones first', () => {
+    const shown = [leadId(1), leadId(2)];
+    expect(firstNewLead(shown, [lead(9), lead(1), lead(2), lead(3), lead(4)])).toBe(leadId(3));
+    expect(firstNewLead(shown, [lead(9), lead(1)])).toBe(leadId(9));
+    expect(firstNewLead(shown, [lead(2), lead(1)])).toBeNull();
 });
 
 test('the order in the address leaves out what is usual', () => {

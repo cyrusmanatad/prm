@@ -122,6 +122,8 @@ export function Content({
                 loading={isLoading}
             />
             <More
+                // Another list knows nothing of what was loaded here.
+                key={JSON.stringify(search)}
                 hasMore={list.hasMore}
                 shown={leads.length}
                 total={total}

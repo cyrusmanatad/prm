@@ -10,7 +10,9 @@ import { AddLead } from '../list/add-lead';
 import { Content } from '../list/content';
 import { Filters } from '../list/filters';
 import { summaryOf, totalOf } from '../list/model';
+import { ReadOnlyNote } from '../list/read-only-note';
 import { useLeadList } from '../list/use-lead-list';
+import { useNews } from '../list/use-news';
 import { useWide } from '../list/use-wide';
 
 const route = getRouteApi('/w/$workspaceId/leads');
@@ -47,10 +49,18 @@ export function LeadList() {
     // Counts depend on neither the stage nor the order, so they stay while another stage loads.
     const knowsCounts =
         answer !== null || (latest?.filters.q === (search.q ?? '') && latest.filters.due === (search.due ?? false));
-    const news = isFiltered(search) ? summary : '';
+    const news = useNews({
+        isLoading,
+        isOffline: list.isOffline,
+        answer,
+        words,
+        summary: isEmpty ? `No ${words.many} yet.` : summary,
+        isFiltered: isFiltered(search),
+    });
 
     return (
         <>
+            {latest?.canWrite === false && <ReadOnlyNote />}
             <header className="mb-5">
                 <div className="flex min-h-control items-center justify-between gap-x-6">
                     <h1 ref={heading} tabIndex={-1} className="min-w-0 outline-none">
@@ -71,7 +81,7 @@ export function LeadList() {
                     </p>
                 )}
             </header>
-            <Status>{isLoading && !list.isOffline ? `Loading ${words.many}` : news}</Status>
+            <Status>{news}</Status>
             <div ref={content}>
                 {!isEmpty && (
                     <Filters

@@ -119,7 +119,7 @@ export const leadKeys = {
   - Payment allocation → payments, invoices, home.
 - **Never prefetch:** follow-up draft download (it changes state), payout reveal, or any file.
 - **Loading:** route loaders call `ensureQueryData`; skeletons appear after 150 ms.
-- **Lists:** one adapter maps the four backend formats to `{items, page|cursor, total?}`. Use numbered or next/previous paging, not infinite scroll.
+- **Lists:** one adapter maps the four backend formats to `{items, page|cursor, total?}`. Page with a "Show more" button that follows the cursor, not infinite scroll.
 
 **Confirmed (2026-12-19): requirements for the HTTP client.** They apply when the client is built, not in task 2.3.
 

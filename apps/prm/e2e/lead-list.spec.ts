@@ -40,6 +40,37 @@ async function expectAccessible(page: Page) {
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' ')}`)).toEqual([]);
 }
 
+/** Holds answers back until it is opened. */
+function gate() {
+    let open = () => {};
+    const opened = new Promise<void>((resolve) => (open = resolve));
+    return { open, opened };
+}
+
+/** The window gets the focus again when the rows are older than 30 seconds, so they are read again. */
+async function refresh(page: Page, minutes = 1) {
+    await page.clock.setFixedTime(new Date(NOW.getTime() + minutes * 60_000));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+}
+
+/** Types and does the next step at once, inside the pause of the search. */
+const typeAnd = (page: Page, text: string, next: string) =>
+    page.evaluate(
+        ([text, next]) => {
+            const field = document.querySelector<HTMLInputElement>('input[type=search]')!;
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, text);
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            if (next === 'back') return history.back();
+            const button = [...document.querySelectorAll('button')].find(
+                ({ textContent }) => textContent.trim() === next,
+            );
+            if (!button) throw new Error(`No button "${next}"`);
+            button.click();
+        },
+        [text, next] as const,
+    );
+const status = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
+
 test.beforeEach(({ page }) => page.clock.setFixedTime(NOW));
 
 test('shows each lead with its facts, and links to its page', async ({ page, api }) => {
@@ -53,6 +84,7 @@ test('shows each lead with its facts, and links to its page', async ({ page, api
     const other = page.getByRole('row').filter({ hasText: 'Cedar Books' });
     for (const text of ['No value', 'No next action', 'Mon 5 Jan']) await expect(other).toContainText(text);
     await expect(page.getByRole('link', { name: 'Add a lead' })).toHaveAttribute('href', `${LIST}/new`);
+    await expect(page.getByRole('note')).toHaveCount(0);
     await expectAccessible(page);
 
     // The whole row leads there, not only its name.
@@ -87,6 +119,7 @@ test('someone who may only read sees no way to add', async ({ page, api }) => {
     await page.goto(LIST);
     await expect(names(page)).toHaveCount(3);
     await expect(page.getByRole('link', { name: /add/i })).toHaveCount(0);
+    await expect(page.getByRole('note')).toContainText('You are a viewer here.');
 
     api.on('GET /pipeline', () => changed('get-pipeline/empty', () => ({ canWrite: false })));
     await page.reload();
@@ -226,6 +259,69 @@ test.describe('the search', () => {
     });
 });
 
+test.describe('a search that still waits', () => {
+    for (const [how, next, search] of [
+        ['Back', 'back', ''],
+        ['Clear', 'Clear', ''],
+        ['another filter', 'Lost0', '?due=true&stage=lost'],
+    ] as const) {
+        test(`is cancelled by ${how}`, async ({ page, api }) => {
+            // The stages are buttons only where there is room.
+            await page.setViewportSize({ width: 1440, height: 900 });
+            api.on('GET /pipeline', echo);
+            await page.goto(LIST);
+            await expect(names(page)).toHaveText(['Everything']);
+            await page.getByRole('button', { name: 'Next action due' }).click();
+            await expect(page).toHaveURL(`${LIST}?due=true`);
+            await typeAnd(page, 'aster', next);
+            await expect(page).toHaveURL(LIST + search);
+            await expect(page.getByRole('searchbox')).toHaveValue('');
+            // Longer than the pause.
+            await page.waitForTimeout(500);
+            await expect(page).toHaveURL(LIST + search);
+            expect(questions(api).filter(({ q }) => q)).toEqual([]);
+        });
+    }
+
+    test('is cancelled by "Show all leads"', async ({ page, api }) => {
+        api.on('GET /pipeline', (request) =>
+            asked(request).stage ? changed('get-pipeline/empty', () => ({})) : echo(request),
+        );
+        await page.goto(`${LIST}?stage=lost`);
+        await expect(page.getByRole('heading', { name: 'No lead is in this stage' })).toBeVisible();
+        await typeAnd(page, 'aster', 'Show all leads');
+        await expect(names(page)).toHaveText(['Everything']);
+        await page.waitForTimeout(500);
+        await expect(page).toHaveURL(LIST);
+        await expect(page.getByRole('searchbox')).toHaveValue('');
+    });
+});
+
+test('rows that fade keep their dates', async ({ page, api }) => {
+    const { opened, open } = gate();
+    api.on('GET /pipeline', async (request) => {
+        if (asked(request).due) await opened;
+        return echo(request);
+    });
+    await page.goto(LIST);
+    await expect(page.locator('[data-row]')).toContainText('Today');
+    // Rows fade for a moment only, so every state of the page is recorded.
+    await page.evaluate(() => {
+        const seen: string[] = [];
+        Object.assign(window, { seen });
+        new MutationObserver(() => {
+            const row = document.querySelector('[inert] [data-row]');
+            if (row) seen.push(row.textContent);
+        }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    });
+    await page.getByRole('button', { name: 'Next action due' }).click();
+    await expect(names(page)).toHaveCount(0);
+    const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.filter((text) => !text.includes('Today'))).toEqual([]);
+    open();
+});
+
 test.describe('paging', () => {
     const cursor = 'opaque.cursor-1';
     const more = (page: Page) => page.getByRole('button', { name: 'Show more' });
@@ -270,9 +366,115 @@ test.describe('paging', () => {
         await more(page).click();
         await expect(names(page)).toHaveCount(29);
         await expect(page.getByRole('link', { name: 'Lead 25' })).toHaveCount(0);
-        await expect(page.getByRole('link', { name: 'Lead 27' })).toBeFocused();
+        // Not shown before, although the page was read again.
+        await expect(page.getByRole('link', { name: 'Lead 26' })).toBeFocused();
         await expect(page.getByRole('alert')).toHaveCount(0);
         expect(questions(api)).toEqual([{}, { cursor }, {}, { cursor: 'opaque.cursor-2' }]);
+    });
+
+    test('focuses the lead that a refused cursor brings, also when it is the last one', async ({ page, api }) => {
+        let removed = false;
+        api.on('GET /pipeline', (request) => {
+            if (asked(request).cursor) return recorded('get-pipeline/cursor-not-found');
+            return removed
+                ? answer([...range(1, 24), lead(26)], counts(25))
+                : answer(range(1, 25), { nextCursor: cursor, ...counts(26) });
+        });
+        await page.goto(LIST);
+        await expect(names(page)).toHaveCount(25);
+        removed = true;
+        await more(page).focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('link', { name: 'Lead 26' })).toBeFocused();
+        await expect(more(page)).toHaveCount(0);
+    });
+
+    test('says that all are shown when the last page only repeats leads', async ({ page, api }) => {
+        api.on('GET /pipeline', (request) =>
+            asked(request).cursor
+                ? answer([lead(24)], counts(25))
+                : answer(range(1, 25), { nextCursor: cursor, ...counts(25) }),
+        );
+        await page.goto(LIST);
+        await more(page).focus();
+        await page.keyboard.press('Enter');
+        await expect(more(page)).toHaveCount(0);
+        await expect(names(page).last()).toBeFocused();
+        await expect(status(page, 'All leads are shown.')).toHaveCount(1);
+    });
+
+    test('pressed during an update that finds no further page, stays at the end', async ({ page, api }) => {
+        const { opened, open } = gate();
+        let updating = false;
+        api.on('GET /pipeline', async () => {
+            if (!updating) return answer(range(1, 25), { nextCursor: cursor, ...counts(26) });
+            await opened;
+            return answer(range(1, 25), counts(25));
+        });
+        await page.goto(LIST);
+        await expect(names(page)).toHaveCount(25);
+        updating = true;
+        await refresh(page);
+        await expect(page.getByText('Updating…')).toBeVisible();
+        await more(page).focus();
+        await page.keyboard.press('Enter');
+        open();
+        await expect(more(page)).toHaveCount(0);
+        await expect(names(page).last()).toBeFocused();
+        await expect(status(page, 'All leads are shown.')).toHaveCount(1);
+        expect(questions(api)).toEqual([{}, {}]);
+    });
+
+    test('leaves the focus where the person moved it', async ({ page, api }) => {
+        const { opened, open } = gate();
+        api.on('GET /pipeline', async (request) => {
+            if (!asked(request).cursor) return answer(range(1, 25), { nextCursor: cursor, ...counts(26) });
+            await opened;
+            return answer([lead(26)], counts(26));
+        });
+        await page.goto(LIST);
+        await more(page).click();
+        await page.getByRole('searchbox').focus();
+        open();
+        await expect(names(page)).toHaveCount(26);
+        await expect(page.getByRole('searchbox')).toBeFocused();
+    });
+
+    test('a filter chosen while more is loading gives only its own rows', async ({ page, api }) => {
+        const { opened, open } = gate();
+        api.on('GET /pipeline', async (request) => {
+            const { cursor: at, due } = asked(request);
+            if (at) await opened;
+            if (at) return answer([lead(26)], counts(26));
+            return due ? echo(request) : answer(range(1, 25), { nextCursor: cursor, ...counts(26) });
+        });
+        await page.goto(LIST);
+        await more(page).click();
+        await expect.poll(() => questions(api).length).toBe(2);
+        const due = page.getByRole('button', { name: 'Next action due' });
+        await due.focus();
+        await page.keyboard.press('Enter');
+        await expect(names(page)).toHaveText(['Everything']);
+        open();
+        await page.waitForTimeout(300);
+        await expect(names(page)).toHaveText(['Everything']);
+        await expect(due).toBeFocused();
+        expect(questions(api)).toEqual([{}, { cursor }, { due: '1' }]);
+    });
+
+    test('an update after a failed page is not called a failure', async ({ page, api }) => {
+        let updating = false;
+        api.on('GET /pipeline', (request) => {
+            if (asked(request).cursor) return problem('server_error', 500);
+            return updating ? null : answer(range(1, 25), { nextCursor: cursor, ...counts(26) });
+        });
+        await page.goto(LIST);
+        await more(page).click();
+        await expect(page.getByRole('alert')).toContainText('More leads did not load');
+        updating = true;
+        await refresh(page);
+        await expect(page.getByText('Updating…')).toBeVisible();
+        await expect(page.getByText('The list could not be updated')).toHaveCount(0);
     });
 
     test('a cursor that stays refused ends in a plain message, not in a circle', async ({ page, api }) => {
@@ -284,6 +486,7 @@ test.describe('paging', () => {
         await page.goto(LIST);
         await more(page).click();
         await expect(page.getByRole('alert')).toContainText('More leads did not load');
+        await expect(page.getByRole('alert')).toContainText('The list changed in the meantime. Try again.');
         await expect(names(page)).toHaveCount(25);
         expect(questions(api)).toHaveLength(4);
     });
@@ -376,8 +579,21 @@ test.describe('when there is nothing to show', () => {
         await context.setOffline(true);
         await page.getByRole('searchbox').fill('aster');
         await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible();
+        await expect(status(page, 'You are offline. The leads load as soon as you are connected again.')).toHaveCount(
+            1,
+        );
         await context.setOffline(false);
         await expect(names(page)).toHaveText(['Result for aster']);
+    });
+
+    test('offline is said above old rows too', async ({ page, api, context }) => {
+        api.on('GET /pipeline', echo);
+        await page.goto(LIST);
+        await expect(names(page)).toHaveText(['Everything']);
+        await context.setOffline(true);
+        await refresh(page);
+        await expect(status(page, 'You are offline. This list may be out of date.')).toHaveCount(1);
+        await expect(names(page)).toHaveText(['Everything']);
     });
 });
 
@@ -388,19 +604,46 @@ test('an update that fails keeps the old rows, and a slow one says so', async ({
     );
     await page.goto(LIST);
     await expect(names(page)).toHaveText(['Everything']);
-    // Older than 30 seconds when the window gets the focus again.
-    const refresh = async () => {
-        await page.clock.setFixedTime(new Date(NOW.getTime() + 60_000));
-        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
-    };
     mode = 'fails';
-    await refresh();
+    await refresh(page);
     await expect(page.getByRole('alert')).toContainText('The list could not be updated');
     await expect(names(page)).toHaveText(['Everything']);
     mode = 'slow';
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText('Updating…')).toBeVisible();
     await expect(names(page)).toHaveText(['Everything']);
+});
+
+test('the end of an announced load is announced once, without filters too', async ({ page, api }) => {
+    const { opened, open } = gate();
+    let total = 1;
+    api.on('GET /pipeline', async (request) => {
+        if (asked(request).sort) await opened;
+        return answer([lead(1)], counts(total));
+    });
+    await page.goto(`${LIST}?direction=asc`);
+    await expect(names(page)).toHaveCount(1);
+    await page.getByRole('combobox', { name: 'Order' }).click();
+    await page.getByRole('option', { name: 'Name, A to Z' }).click();
+    await expect(status(page, 'Loading leads')).toHaveCount(1);
+    open();
+    await expect(status(page, '1 open lead.')).toHaveCount(1);
+    // An update by itself says nothing.
+    total = 2;
+    await refresh(page);
+    await expect(page.getByText('2 open leads.')).toBeVisible();
+    await expect(status(page, 'open lead')).toHaveCount(0);
+});
+
+test('a stacked row says the names of its facts', async ({ page, api }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    api.on('GET /pipeline', 'get-pipeline/success');
+    await page.goto(LIST);
+    const row = page.getByRole('table', { name: 'Leads' }).getByRole('row').filter({ hasText: 'Aster Coffee' });
+    await expect(row.getByRole('rowheader', { name: 'Aster Coffee Contact: Ana Cruz' })).toBeVisible();
+    for (const name of ['Stage: Negotiating', 'Value: ₱25,000', /^Next: Sun 1 Feb/, 'Last activity: Today']) {
+        await expect(row.getByRole('cell', { name })).toBeVisible();
+    }
 });
 
 test('nothing makes the page scroll sideways', async ({ page, api }) => {
