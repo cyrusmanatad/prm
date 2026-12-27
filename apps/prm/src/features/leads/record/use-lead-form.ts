@@ -1,0 +1,78 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import type { FailedWrite } from '../api/writes';
+import type { Words } from '../lib/words';
+import { UNFINISHED_DATE } from './due';
+import { FIELDS, leadFormSchema, placeErrors, sameForm, type LeadForm } from './lead-form';
+import { refused, type Problem } from './problem';
+
+/** What adding and editing share: the fields, one save at a time, and where the errors go. */
+export function useLeadForm(start: LeadForm, words: Words) {
+    const form = useForm<LeadForm>({ defaultValues: start, resolver: zodResolver(leadFormSchema(words)) });
+    const { control, setError, setFocus, setValue, handleSubmit } = form;
+    const values = { ...start, ...useWatch({ control }) };
+    /** The saved values that the form is compared with. */
+    const [base, setBase] = useState(start);
+    const [problem, setProblem] = useState<Problem | null>(null);
+    const [pending, setPending] = useState(false);
+    const busy = useRef(false);
+    const problemRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (problem) problemRef.current?.focus();
+    }, [problem]);
+
+    /** `work` resolves to true when the form is finished. It then stays locked, so that Enter cannot send it again. */
+    async function submit(event: FormEvent<HTMLFormElement>, work: (values: LeadForm) => Promise<boolean>) {
+        event.preventDefault();
+        // A second click or Enter can come before the button has been drawn as working.
+        if (busy.current) return;
+        busy.current = true;
+        const due = event.currentTarget.elements.namedItem('next_action_due');
+        let finished = false;
+        await handleSubmit(async (typed) => {
+            if (due instanceof HTMLInputElement && due.validity.badInput) {
+                setError('next_action_due', { message: UNFINISHED_DATE }, { shouldFocus: true });
+                return;
+            }
+            setPending(true);
+            setProblem(null);
+            finished = await work(typed);
+        })(event);
+        if (finished) return;
+        busy.current = false;
+        setPending(false);
+    }
+
+    /** Shows why it was refused: at the fields, with the focus on the first, and above the form what has no field. */
+    function refuse(title: string, failure: FailedWrite) {
+        if (failure.error.code !== 'validation_failed') {
+            setProblem(refused(title, failure));
+            return;
+        }
+        const { fields, rest } = placeErrors(failure.error.fieldErrors);
+        for (const name of FIELDS) if (fields[name]) setError(name, { type: 'server', message: fields[name] });
+        const first = FIELDS.find((name) => fields[name]);
+        if (rest.length || !first) {
+            setProblem({ kind: 'error', title, text: rest.join(' ') || failure.error.message });
+        } else {
+            setFocus(first);
+        }
+    }
+
+    /** What went wrong, for a focus that could not go there at once. */
+    function focusResult() {
+        if (problemRef.current) return problemRef.current.focus();
+        const first = FIELDS.find((name) => form.getFieldState(name).error);
+        if (first) setFocus(first);
+    }
+
+    /** Continues from another saved version, with these values in the fields. */
+    function rebase(saved: LeadForm, next: LeadForm) {
+        setBase(saved);
+        for (const name of FIELDS) setValue(name, next[name]);
+    }
+
+    const isChanged = !sameForm(values, base);
+    return { form, base, isChanged, pending, problem, setProblem, problemRef, focusResult, submit, refuse, rebase };
+}

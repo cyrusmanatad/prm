@@ -41,7 +41,7 @@ Setup, tokens and the accent are in [packages/README.md](../README.md#using-the-
 
 ## Confirmation
 
-- Ask for what destroys a record, ends access, or takes shared content offline, even if it can be published again. That includes a save that unpublishes it. Do not ask for other saves, for leaving a page or for what can be undone.
+- Ask for what destroys a record, ends access, or takes shared content offline, even if it can be published again. That includes a save that unpublishes it. Ask too before someone leaves a page when what was typed there is then lost for good. Do not ask for other saves, for leaving a page that keeps what was typed, or for what can be undone.
 - The title names the record, the description says what happens to it, and the button repeats the verb: "End access for Jonas Weber?", "End access". Never "OK" or "Are you sure?".
 - `onConfirm` resolves with nothing when it is done, or with `{ message }` from the server when it was refused and can be tried again. Add `final: true` when a second try cannot help, such as after a version conflict, and let the message say what to do instead. `{ reasonError }` stands at the reason.
 - Let it reject only if the result is unknown, such as after a lost connection. The dialog then offers no second try.

@@ -96,3 +96,7 @@ The tests of the first version were written after the code; the planted faults s
 - A running Laravel with PostgreSQL, a real throttled answer, and a cursor refused by real data.
 - The page inside the shell of task 5.4, and the place in the list after Back once the shell or the router handles scrolling.
 - A physical phone, a screen reader, forced colours and text at 200%.
+
+## First run of the pull request in CI (2026-12-27)
+
+Two tests did not wait on the slower machine; the app is unchanged. One pressed a stage before its count was there. The other checked colours while rows were still fading in: all browser tests of leads now use one accessibility check, which first waits for animations that end.

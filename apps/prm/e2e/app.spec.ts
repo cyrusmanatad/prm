@@ -8,15 +8,17 @@ const SECRET = 'internal detail 4711';
  * so the app itself ships no switch for this.
  */
 async function throwWhenRendering(page: Page, ...texts: string[]) {
+    const found = new Set<string>();
     await page.route('**/assets/*.js', async (route) => {
         const response = await route.fetch();
         let body = await response.text();
         for (const text of texts) {
             const literal = new RegExp(`(["'\`])${text}\\1`, 'g');
-            // The build has several files, and a text is in one of them. The error screen shows whether it was found.
-            expect(body.match(literal) ?? [], `"${text}" occurs once in a file`).toHaveLength(
-                Number(literal.test(body)),
-            );
+            const count = body.match(literal)?.length ?? 0;
+            // The build has several scripts, and each text is in one of them.
+            if (count === 0) continue;
+            expect(count + Number(found.has(text)), `"${text}" occurs once in the build`).toBe(1);
+            found.add(text);
             body = body.replace(literal, `(()=>{throw new Error(${JSON.stringify(SECRET)})})()`);
         }
         // Without the original headers: their ETag would let the browser keep the changed script after a reload.

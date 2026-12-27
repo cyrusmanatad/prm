@@ -76,6 +76,8 @@ Found while building it, for the contract work before production:
 
 **Task 5.5, lead list (2026-12-27):** built and reviewed (no Critical or High finding). Tested with recorded answers; the check on a running Laravel follows when 5.4 and 5.6 are merged. [Evidence](task-5-5-evidence.md).
 
+**Task 5.6, lead page, create, edit and stage change (2026-12-27):** built and reviewed (no Critical or High finding). Tested with recorded answers; the check on a running Laravel follows when 5.4 and 5.5 are merged. [Evidence](task-5-6-evidence.md).
+
 **Lead order (2026-12-27):** `GET /api/app/pipeline` sorts by latest activity (default), date added, next action or brand, and every lead has `last_activity_at` ([contract](../m2/pipeline-contract.md)). No schema change; the Vue list keeps its order. With 2,000 leads in one workspace the default order took 0.9 s, half of it for the existing row check; a stored date would need a schema change.
 
 **CI (2026-12-26):** pull requests run the Vue browser suite in Chromium only, split in halves; WebKit runs on `main` ([rule](quality-and-delivery.md), cyrusmanatad/prm#234).
@@ -128,6 +130,7 @@ Found while building it, for the contract work before production:
 | [task-5-2-evidence](task-5-2-evidence.md) | Recorded contracts: scope, checks, deliberate breaks and open points | 5.2 |
 | [task-5-3-evidence](task-5-3-evidence.md) | HTTP client, error model, query defaults and session store: checks, planted faults and open points | 5.3 |
 | [task-5-5-evidence](task-5-5-evidence.md) | Lead list with filters, order and paging: checks, planted faults and open points | 5.5 |
+| [task-5-6-evidence](task-5-6-evidence.md) | Lead page, adding, editing and stage change: checks, planted faults and open points | 5.6 |
 | [phase-3-execution-plan](phase-3-execution-plan.md) | **Confirmed** order, agents and blockers up to the first visible interface | 2.5–4.3 |
 | [webkit-investigation](webkit-investigation.md) | Likely cause of the WebKit timeouts and options | 2.4 C |
 | [phase-2-evidence](phase-2-evidence.md) | CI exception, workspace CI controls and run times, WebKit instability, size baselines | 2.2–2.4 |

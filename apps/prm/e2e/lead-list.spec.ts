@@ -1,9 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page, Request } from '@playwright/test';
 import type { Lead, LeadList } from '../src/features/leads/api/schemas';
 import { changed, lead, leadId } from '../test/support/lead-lists';
 import { recorded, WORKSPACE } from '../test/support/recorded';
 import { expect, test, type FakeApi } from './support/api';
+import { expectAccessible } from './support/lead';
 
 const LIST = `/w/${WORKSPACE}/leads`;
 const NOW = new Date('2026-01-10T12:00:00Z');
@@ -32,12 +32,6 @@ async function expectNoSidewaysScroll(page: Page) {
         document.documentElement.clientWidth,
     ]);
     expect(widths[0], 'width of the page').toBeLessThanOrEqual(widths[1]!);
-}
-
-async function expectAccessible(page: Page) {
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    // The heading and landmarks of the placeholder frame belong to the page as well.
-    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' ')}`)).toEqual([]);
 }
 
 /** Holds answers back until it is opened. */
@@ -273,6 +267,8 @@ test.describe('a search that still waits', () => {
             await expect(names(page)).toHaveText(['Everything']);
             await page.getByRole('button', { name: 'Next action due' }).click();
             await expect(page).toHaveURL(`${LIST}?due=true`);
+            // The buttons have their counts again.
+            await expect(page.getByRole('button', { name: /^Lost\s*0$/ })).toBeVisible();
             await typeAnd(page, 'aster', next);
             await expect(page).toHaveURL(LIST + search);
             await expect(page.getByRole('searchbox')).toHaveValue('');
