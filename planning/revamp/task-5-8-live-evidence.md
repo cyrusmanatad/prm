@@ -53,11 +53,19 @@ python3 apps/prm/live/run.py node apps/prm/live/journeys.mjs webkit --only="two 
 
 - **Token cookie:** signing in and the authenticator check each bring another token, and each write sends the one of that moment. For this, the header `Sec-Fetch-Site` was removed on the way, so that Laravel had only the token to go by. Without the cookie Laravel refuses once, the typed text stays, and the next try is saved.
 - **Back after signing out, from the browser's page cache:** proved in Chromium at both sizes. It is a real restore (`pageshow` with `persisted`). The page shows nothing private at that moment and asks Laravel again: the same person goes on, an ended session leads to sign-in, and another person gets their own workspace. If another tab signs out, Chromium gives the kept page up and loads it anew. **Not possible in WebKit:** Playwright's WebKit keeps no pages, so this journey reports `NOT RUN` there.
-- **Hand-written shapes:** RESULT_SHAPES
+- **Hand-written shapes:** in one complete run 3,879 real answers of 30 kinds, all twelve requests of the client and their refusals, matched `contracts/answers.ts`. No difference was found.
 
 ## Commands and results
 
-RESULTS
+| Check                                                                                                                         | Result                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `run.py`, all 58 journeys in Chromium and WebKit, at 1440x900 and 390x844, round 1                                            | 230 passed, 2 not run (page cache in WebKit), 0 failed |
+| The same on a new stack, round 2                                                                                              | 230 passed, 2 not run, 0 failed                        |
+| `test:browser --workers=2`, four projects, recorded answers                                                                   | 628 passed                                             |
+| `pnpm test` in `apps/prm`                                                                                                     | 243 passed                                             |
+| `format:check`, `check:links`, `check:workspace`, `check:contracts`, `typecheck`, `lint`, `test`, `build`, `check-secrets.py` | passed                                                 |
+
+One round took 40 to 50 minutes. Earlier runs in WebKit found the fault below, a step without a time limit in the script (each journey now has two minutes), and checks that did not wait long enough for four tabs. One journey, "leaving with unsaved changes", failed once in WebKit right after signing in, before the failure report existed. It passed four times in a row afterwards, and in both rounds. The cause is taken to be the short limit, but was not seen.
 
 ## Faults found
 
