@@ -75,7 +75,31 @@ RESULTS
 
 Each was put into the app alone, ran in desktop Chromium, and was removed again.
 
-FAULTS
+| Fault | Failed in |
+|---|---|
+| A lead that comes twice is shown twice | `list` |
+| A refused cursor is not handled | `list` |
+| The usual order of names turned round | `list` |
+| "Next action due" is not sent | `list` |
+| Local time sent as UTC | `write` |
+| Money through a JavaScript number | `write` |
+| A field missing in a schema | `write` |
+| The form takes a newer version silently | `conflicts` |
+| A failed write is sent again by itself | `conflicts` |
+| No question before leaving | `conflicts` |
+| A viewer gets the actions | `access` |
+| A malformed ID looks different from an unknown one | `access` |
+| All tabs share one workspace in the header | `isolation`, T1 |
+| Cached lists do not name their workspace, are not removed and late answers count | `isolation`, T2 |
+| No lock across tabs | `isolation`, T2 and T8 |
+| The switch does not wait for a running write | `isolation`, T3 |
+| Signing out only in the browser | `isolation`, T9 |
+| The token of the first request is kept | `session` |
+| A page from the page cache is not checked | `session` |
+
+The cached lists were **not** found at first: the journey looked at B only after its list had come. It now looks while that list is held back, and fails. The journey with the late answer still passes with this fault, because the client also gives up the running read and waits for it before it switches.
+
+No fault was planted in Laravel or PostgreSQL.
 
 ## Not verified
 

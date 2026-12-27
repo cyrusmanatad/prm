@@ -33,6 +33,15 @@ async function inTime(work) {
     return Promise.race([work, end]).finally(() => clearTimeout(timer));
 }
 
+/** What each page showed when a journey failed, and its last requests. All accounts and leads are synthetic. */
+async function describe({ context, asked }) {
+    const pages = context.pages().map(async (page) => {
+        const text = await inTime(page.locator('body').innerText({ timeout: 2_000 })).catch(({ message }) => message);
+        return `Page ${page.url()}\n${text.slice(0, 600)}`;
+    });
+    return [...(await Promise.all(pages)), ...asked.slice(-12)].join('\n');
+}
+
 const journeys = [];
 for (const file of FILES) {
     const module = await import(`./journeys/${file}.mjs`);
@@ -58,7 +67,16 @@ for (const name of names.length ? names : ['chromium']) {
                     const { message } = error.error();
                     if (!isLeftBehind(message)) problems.push(message);
                 });
-                contexts.push({ context, compareAll: watchAnswers(context, problems) });
+                const asked = [];
+                const note = (request, end) => {
+                    const { pathname } = new URL(request.url());
+                    if (pathname.startsWith('/api/app/'))
+                        asked.push(`${Date.now() - start} ms ${request.method()} ${pathname} ${end}`);
+                };
+                context.on('request', (request) => note(request, 'sent'));
+                context.on('response', (response) => note(response.request(), response.status()));
+                context.on('requestfailed', (request) => note(request, request.failure()?.errorText));
+                contexts.push({ context, asked, compareAll: watchAnswers(context, problems) });
                 return context;
             };
             const start = Date.now();
@@ -71,6 +89,7 @@ for (const name of names.length ? names : ['chromium']) {
             } catch (error) {
                 failed++;
                 console.log(`FAILED  ${name} ${size}: ${title} (${took()})\n${[error.stack, ...problems].join('\n')}`);
+                for (const one of contexts) console.log(await describe(one).catch(String));
             }
             await releaseAll();
             for (const { context } of contexts) await inTime(context.close()).catch(() => {});
