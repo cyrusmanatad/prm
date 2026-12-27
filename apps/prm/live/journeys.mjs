@@ -1,16 +1,20 @@
 // The sign-in and workspace journeys of each role in a browser, against the real Laravel that run.py starts.
-// Arguments: the browsers, such as `chromium webkit`.
+// Arguments: the browsers, such as `chromium webkit`, and `phone` for the small screen as well.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { chromium, expect, webkit } from '@playwright/test';
 import { preview } from 'vite';
 
 const { users, orgs, run, password, totp, compose, folder } = JSON.parse(process.env.PRM_LIVE);
 const PORT = Number(process.env.PRM_TEST_PORT ?? 3154);
 const app = `http://localhost:${PORT}`;
-const names = process.argv.slice(2);
 const browsers = { chromium, webkit };
+const names = process.argv.slice(2).filter((name) => name in browsers);
+const desktop = { viewport: { width: 1440, height: 900 } };
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const sizes = process.argv.includes('phone') ? { desktop, phone } : { desktop };
 
 const docker = (...args) =>
     execFileSync(compose[0], [...compose.slice(1), 'exec', '-T', ...args], { cwd: folder, encoding: 'utf8' }).trim();
@@ -98,8 +102,13 @@ async function role(context, name, guarded) {
     await expectOpen(other, 'First');
     assert.equal(await status(page, '/pipeline', 'Second'), 200);
 
-    await page.getByRole('button', { name: `Account: ${name}` }).click();
-    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    if (page.viewportSize().width < 768) {
+        await page.getByRole('button', { name: 'More' }).click();
+        await page.getByRole('button', { name: 'Sign out' }).click();
+    } else {
+        await page.getByRole('button', { name: `Account: ${name}` }).click();
+        await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    }
     for (const tab of [page, other]) {
         await expect(tab.getByText('You are signed out.')).toBeVisible();
         await expect(heading(tab, 'Sign in to WeavDash')).toBeVisible();
@@ -222,6 +231,8 @@ const journeys = {
         await expect(page.getByText('Your session ended.')).toBeVisible();
         assert.equal(new URL(page.url()).searchParams.get('return'), new URL(leads('First')).pathname);
         await signIn(page, 'brand', true);
+        await expect(page.getByText('not available to this account')).toBeVisible();
+        await page.getByRole('link', { name: /Workspace Shop/ }).click();
         await expect(page).toHaveURL(`${app}/w/${orgs.Shop}`);
         await expect(heading(page, 'Brand pages are not here yet')).toBeVisible();
         await page.getByRole('button', { name: 'Open the current WeavDash' }).click();
@@ -231,25 +242,28 @@ const journeys = {
     },
 };
 
-const server = await preview({ preview: { port: PORT, strictPort: true } });
+const root = fileURLToPath(new URL('..', import.meta.url));
+const server = await preview({ root, preview: { port: PORT, strictPort: true } });
 let failed = 0;
 for (const name of names.length ? names : ['chromium']) {
     const browser = await browsers[name].launch();
-    for (const [title, journey] of Object.entries(journeys)) {
-        reset();
-        const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-        context.setDefaultTimeout(15_000);
-        const problems = [];
-        context.on('weberror', (error) => problems.push(error.error().message));
-        try {
-            await journey(context);
-            assert.deepEqual(problems, []);
-            console.log(`passed  ${name}: ${title}`);
-        } catch (error) {
-            failed++;
-            console.log(`FAILED  ${name}: ${title}\n${error.message}`);
+    for (const [size, options] of Object.entries(sizes)) {
+        for (const [title, journey] of Object.entries(journeys)) {
+            reset();
+            const context = await browser.newContext(options);
+            context.setDefaultTimeout(15_000);
+            const problems = [];
+            context.on('weberror', (error) => problems.push(error.error().message));
+            try {
+                await journey(context);
+                assert.deepEqual(problems, []);
+                console.log(`passed  ${name} ${size}: ${title}`);
+            } catch (error) {
+                failed++;
+                console.log(`FAILED  ${name} ${size}: ${title}\n${error.message}`);
+            }
+            await context.close();
         }
-        await context.close();
     }
     await browser.close();
 }

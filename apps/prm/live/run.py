@@ -8,12 +8,14 @@ gets the address of the server in PRM_API_TARGET and the accounts as JSON in PRM
 Accounts and Compose helpers come from src/scripts/check-api-surface.py.
 """
 import base64
+import fcntl
 import importlib.util
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import signal
 import subprocess
 import sys
 import tempfile
@@ -62,12 +64,21 @@ def accounts(s):
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
+    # `finally` below then also runs when this is stopped.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    # Both checks as in check-api-surface.py. Held until the end, so that a second run cannot remove this one.
+    lock = open(Path(tempfile.gettempdir()) / f'{PROJECT}.lock', 'w')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit(f'The project {PROJECT} is in use by another run.')
+    for resource in ('ps -a', 'volume ls'):
+        if subprocess.run(['docker', *resource.split(), '-q', '--filter', f'label=com.docker.compose.project={PROJECT}'], check=True, capture_output=True, text=True).stdout.strip():
+            sys.exit(f'Refusing to reuse the project {PROJECT}. Remove it first.')
     with tempfile.TemporaryDirectory(prefix='weavdash-54-') as directory:
         folder = Path(directory)
         copy(folder)
         s = helpers(folder)
-        if s.compose('ps', '-aq').strip():
-            sys.exit(f'The project {PROJECT} is in use.')
         try:
             s.compose('build', 'app', 'migrate')
             s.compose('up', '-d', '--wait', 'postgres', 'redis')
@@ -79,7 +90,10 @@ def main():
             print('Server ready', flush=True)
             result = subprocess.run(sys.argv[1:], env={**s.ENVIRONMENT, 'PRM_API_TARGET': f'http://localhost:{PORT}', 'PRM_LIVE': json.dumps(live)})
         finally:
-            s.compose('down', '--volumes', '--remove-orphans', '--rmi', 'local', fail=False)
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            down = subprocess.run([*s.COMPOSE, 'down', '--volumes', '--remove-orphans', '--rmi', 'local'], cwd=folder, env=s.ENVIRONMENT, capture_output=True, text=True)
+            if down.returncode:
+                sys.exit(f'The project {PROJECT} could not be removed:\n{down.stderr}')
     return result.returncode
 
 
