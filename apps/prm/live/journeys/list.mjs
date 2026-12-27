@@ -199,6 +199,21 @@ export const journeys = {
         await expect(page.locator(`[data-row="${back[2]}"]`)).toContainText('Aardvark Works');
     },
 
+    'a lead that moves above the pages already read': async (context) => {
+        const { page, org } = await start(context);
+        const ids = idsOf(org, LATEST);
+        await expectShown(page, ids.slice(0, 25));
+        const [moved] = ids.slice(-1);
+        sql(`UPDATE pipeline_activities SET occurred_at=now() WHERE pipeline_entry_id='${moved}'`);
+        await showAll(page);
+        // It stands above the place where reading went on. The next reading of the list brings it.
+        assert.ok(!(await shown(page)).includes(moved));
+        await page.clock.install({ time: Date.now() + 31_000 });
+        await refocus(page);
+        await expectShown(page, idsOf(org, LATEST));
+        assert.equal((await shown(page))[0], moved);
+    },
+
     'a list that someone else changes': async (context) => {
         const { page, org } = await start(context, [{ name: 'First Studio' }, { name: 'Second Studio' }]);
         await expect.poll(async () => (await shown(page)).length).toBe(2);

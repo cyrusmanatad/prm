@@ -23,6 +23,16 @@ const timezoneId = 'Asia/Kolkata';
 /** WebKit says this when a page is left while it still asks, as in e2e/support/api.ts. */
 const isLeftBehind = (text) => /\/localhost:\d+\/api\/app\/\S* due to access control checks\.$/.test(text);
 
+/** A step without a time limit of its own must not stop everything. The longest journey takes about half a minute. */
+const LIMIT = 120_000;
+async function inTime(work) {
+    let timer;
+    const end = new Promise((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error(`It did not end within ${LIMIT / 1000} s.`)), LIMIT);
+    });
+    return Promise.race([work, end]).finally(() => clearTimeout(timer));
+}
+
 const journeys = [];
 for (const file of FILES) {
     const module = await import(`./journeys/${file}.mjs`);
@@ -54,8 +64,8 @@ for (const name of names.length ? names : ['chromium']) {
             const start = Date.now();
             const took = () => `${((Date.now() - start) / 1000).toFixed(0)} s`;
             try {
-                const reason = await run(await open(), { open, engine: name });
-                for (const { compareAll } of contexts) await compareAll();
+                const reason = await inTime(run(await open(), { open, engine: name }));
+                for (const { compareAll } of contexts) await inTime(compareAll());
                 assert.deepEqual(problems, []);
                 console.log(`${reason ? 'NOT RUN' : 'passed '} ${name} ${size}: ${title} (${reason ?? took()})`);
             } catch (error) {
@@ -63,7 +73,7 @@ for (const name of names.length ? names : ['chromium']) {
                 console.log(`FAILED  ${name} ${size}: ${title} (${took()})\n${[error.stack, ...problems].join('\n')}`);
             }
             await releaseAll();
-            for (const { context } of contexts) await context.close();
+            for (const { context } of contexts) await inTime(context.close()).catch(() => {});
         }
     }
     await browser.close();
