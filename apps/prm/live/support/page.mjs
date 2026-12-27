@@ -1,7 +1,10 @@
 // What a person does and sees in the browser. All of it goes through the user interface.
 import { createHmac } from 'node:crypto';
-import { expect } from '@playwright/test';
+import { expect as base } from '@playwright/test';
 import { orgs, password, run, sql, totp, users } from './stack.mjs';
+
+/** A real Laravel with several tabs needs longer than the five seconds that suit recorded answers. */
+export const expect = base.configure({ timeout: 15_000 });
 
 export const PORT = Number(process.env.PRM_TEST_PORT ?? 3154);
 export const app = `http://localhost:${PORT}`;

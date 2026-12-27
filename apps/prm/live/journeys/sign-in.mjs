@@ -1,9 +1,9 @@
 // Signing in, authenticator, workspaces and signing out, for each role.
 import assert from 'node:assert/strict';
-import { expect } from '@playwright/test';
 import {
     app,
     code,
+    expect,
     expectOpen,
     heading,
     leads,

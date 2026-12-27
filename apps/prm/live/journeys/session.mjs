@@ -1,11 +1,12 @@
 // What the browser itself does with a session: the token cookie, and pages that it keeps to show them again.
 import assert from 'node:assert/strict';
-import { chromium, expect } from '@playwright/test';
+import { chromium } from '@playwright/test';
 import {
     add,
     app,
     code,
     enter,
+    expect,
     expectMessage,
     heading,
     leads,

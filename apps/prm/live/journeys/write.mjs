@@ -1,11 +1,11 @@
 // Adding, editing and moving a lead, with the result checked in PostgreSQL.
 import assert from 'node:assert/strict';
-import { expect } from '@playwright/test';
 import {
-    backToList,
     add,
+    backToList,
     choose,
     enter,
+    expect,
     expectMessage,
     heading,
     leads,

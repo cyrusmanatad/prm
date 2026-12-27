@@ -1,11 +1,11 @@
 // The lead list with real leads on three pages. What it shows is compared with what PostgreSQL has.
 import assert from 'node:assert/strict';
-import { expect } from '@playwright/test';
 import {
-    backToList,
     app,
+    backToList,
     choose,
     enter,
+    expect,
     expectShown,
     heading,
     isPhone,

@@ -29,6 +29,7 @@ python3 apps/prm/live/run.py node apps/prm/live/journeys.mjs webkit --only="two 
 - What a journey writes is read from PostgreSQL by an observer outside the application: fields, version, history and audit entries.
 - Slow requests are held by locks in PostgreSQL. Where an answer is late or lost, Laravel's real answer is held or cut on the way. No answer is made up.
 - Every answer that a browser gets is compared with the hand-written schemas, in all journeys. An unknown field or a changed value fails. Only the four fields that Laravel adds to a refusal in debug mode are left out.
+- A journey that fails prints what each page showed and its last requests. The limit for a check is 15 s, because four tabs at a real Laravel need more than the usual five.
 - The browser runs in the time zone of India, half an hour off the full hour from the server.
 
 ## T1 to T10
@@ -63,6 +64,7 @@ RESULTS
 | Fault | State |
 |---|---|
 | **A promised message that never comes.** Leaving for another workspace while a lead is being saved said "You will see a message when that is known." A message never crosses to another workspace, on purpose, so a refused save was lost without a word | Fixed for both forms: on the way out of the workspace the question says that there is no message and where to look. Two tests in `e2e/lead-form.spec.ts` failed before |
+| **In WebKit a request without an answer never ended.** `src/lib/http/transport.ts` gave the signal only inside the `Request`. WebKit forgets that one when it collects garbage, a plain page without the app shows the same. The 20 s limit then did nothing and the form said "Adding…" for ever; a cancelled read went on, too, and a change of workspace waits for it. Unit tests and recorded answers could not show it | Fixed: the signal is given to `fetch` as well. A test in `e2e/lead-form.spec.ts` failed in both WebKit projects before and passed in Chromium |
 | **Typed text is lost when the role changes.** Laravel refuses the save, the session learns of the new role and opens the workspace anew, and the form is gone. The same happens when the window gets the focus again, and also when the person gets **more** rights. Nothing wrong is stored | Open, see below |
 
 ## Assumption / Open

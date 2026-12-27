@@ -1,14 +1,14 @@
 // The scenarios T1 to T9 of planning/revamp/api-and-security.md with this client: two tabs, two workspaces, and requests
 // that PostgreSQL really holds back. src/scripts/check-api-surface.py proves the side of the server. T10 has no part in a browser.
 import assert from 'node:assert/strict';
-import { expect } from '@playwright/test';
 import {
-    backToList,
     add,
     app,
+    backToList,
     choose,
     code,
     enter,
+    expect,
     expectMessage,
     heading,
     leads,

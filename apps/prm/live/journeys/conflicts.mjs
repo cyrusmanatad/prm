@@ -1,10 +1,10 @@
 // Two people at one lead, leaving with unsaved changes, and a connection that breaks. No answer is made up: a request
 // reaches Laravel or it does not, and only the way back is cut.
 import assert from 'node:assert/strict';
-import { expect } from '@playwright/test';
 import {
     add,
     enter,
+    expect,
     expectMessage,
     heading,
     isPhone,
