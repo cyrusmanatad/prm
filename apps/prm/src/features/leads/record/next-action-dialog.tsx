@@ -109,7 +109,7 @@ function NextActionForm({
             const state = latest ? nextActionIs(latest, now) : 'The latest version could not be loaded.';
             setProblem({
                 kind: isConflict ? 'conflict' : 'error',
-                title: isConflict ? 'Someone else changed this first' : 'We do not know whether this was saved',
+                title: isConflict ? 'It was changed in the meantime' : 'We do not know whether this was saved',
                 text: `${state} What you chose is still here. Save again if you want it.`,
             });
             return;

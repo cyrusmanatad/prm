@@ -5,6 +5,8 @@ import type { Lead, LeadList, LeadStage } from './schemas.ts';
 export type LeadPages = InfiniteData<LeadList> & {
     /** Leads that changed since the last read, as they are counted now, by their id. A read leaves it out. */
     known?: Record<string, Lead>;
+    /** The ones that came into the list since then. Their place is only a guess. */
+    guessed?: string[];
 };
 
 /** Each lead once. One that changed between two pages comes twice, and the page read last knows it better. */
@@ -34,6 +36,7 @@ export function withLead(data: LeadPages, lead: Lead, before?: Lead): LeadPages 
     return {
         ...data,
         known: { ...data.known, [lead.id]: lead },
+        ...(comesIn && { guessed: [...(data.guessed ?? []), lead.id] }),
         pages: data.pages.map((page, index) => {
             const others = fits(old) ? add(page, old, -1) : page;
             const { counts, totals } = fits(lead) ? add(others, lead, 1) : others;

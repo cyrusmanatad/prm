@@ -4,6 +4,8 @@ export interface Order<Search> {
     search: Search;
     /** How often the data of the list changed. */
     reads: number;
+    /** How many pages it covers. */
+    pages: number;
     /** A change made here is known, and the read that follows it is still to come. */
     follows: boolean;
     /** Also leads that are gone: one that was moved away and comes back finds its place. */
@@ -31,18 +33,21 @@ export function keepOrder<Lead extends WithId>(ids: string[], leads: Lead[]): Le
  */
 export function orderAfter<Search>(
     before: Order<Search> | null,
-    /** `isStale`: a change made here asks for a new read. `isNextPage`: the last read only added a page. */
-    now: { search: Search; reads: number; isStale: boolean; isNextPage: boolean },
+    /** `isStale`: a change made here asks for a new read. `last`: the leads of the last page. */
+    now: { search: Search; reads: number; pages: number; isStale: boolean; last: string[] },
     leads: WithId[],
 ): Order<Search> {
-    const { search, reads, isStale, isNextPage } = now;
+    const { search, reads, pages, isStale, last } = now;
     const natural = leads.map(({ id }) => id);
-    if (before?.search !== search) return { search, reads, follows: isStale, ids: natural };
+    if (before?.search !== search) return { search, reads, pages, follows: isStale, ids: natural };
     if (reads === before.reads && (before.follows || !isStale)) return before;
     // The change itself. A lead that it brings has only a guessed place, which the read corrects.
     if (isStale) return { ...before, reads, follows: true };
-    const keeps = before.follows || isNextPage;
-    return { search, reads, follows: false, ids: keeps ? remember(before.ids, leads) : natural };
+    const hasMore = pages > before.pages;
+    if (!before.follows && !hasMore) return { search, reads, pages, follows: false, ids: natural };
+    // A lead that left the screen, or changed, can come with the new page. Then that page knows its place.
+    const kept = hasMore ? before.ids.filter((id) => !last.includes(id)) : before.ids;
+    return { search, reads, pages, follows: false, ids: remember(kept, leads) };
 }
 
 /** The new order, with each lead that is gone still behind the one that it followed. */

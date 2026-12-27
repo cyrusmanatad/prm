@@ -1,4 +1,5 @@
 import { clearMessage, currentMessage, showMessage, type Message } from '../../../components/messages/messages';
+import { count } from '../../../lib/format';
 import type { LeadDetail } from '../api/schemas.ts';
 import type { WriteResult } from '../api/writes';
 import { isUnclear, reasonOf } from './problem';
@@ -11,7 +12,7 @@ interface Part {
     message: Message;
 }
 
-/** The results in the message that has this id. */
+/** The results that belong to the message with this id. It shows the last ones. */
 let told: { id: number; parts: Part[] } | null = null;
 
 /**
@@ -60,41 +61,50 @@ function shownParts(): Part[] {
     return told?.id === message.id ? told.parts : [{ lead: null, message }];
 }
 
-function makeRoom({ id }: Lead): void {
+const without = (parts: Part[], { id }: Lead) => parts.filter(({ lead }) => lead?.id !== id);
+
+function makeRoom(lead: Lead): void {
     const shown = shownParts();
-    const others = shown.filter(({ lead }) => lead?.id !== id);
+    const others = without(shown, lead);
     if (!others.some(isFailure)) clearMessage();
     else if (others.length < shown.length) show(others);
 }
 
-/** A failure of another lead has perhaps not been read yet. It stays, and what is new is added to it. */
+/** The failure of another lead has perhaps not been read yet. It stays, and what is new is added to it. */
 function add(lead: Lead, message: Message): void {
-    const others = shownParts().filter((part) => part.lead?.id !== lead.id);
-    if (!others.some(isFailure)) others.length = 0;
-    // More than three results would cover a phone. The oldest success goes first, then the oldest failure.
-    while (others.length > 2)
-        others.splice(
-            Math.max(
-                0,
-                others.findIndex((part) => !isFailure(part)),
-            ),
-            1,
-        );
-    show([...others, { lead, message }]);
+    show([...without(shownParts(), lead).filter(isFailure), { lead, message }]);
 }
 
-/** Several results have no button, because it would belong to one of them only. Each says which lead it is about. */
+/** Shows the last three results, because more would cover a phone. Each says which lead it is about. */
 function show(parts: Part[]): void {
-    const [first, ...others] = parts;
-    if (!first) return;
-    if (!others.length) {
-        showMessage(first.message);
+    const last = parts.at(-1);
+    if (!last) return;
+    if (parts.length === 1) {
+        showMessage(last.message);
     } else {
-        const says = others.flatMap((part) => [titleOf(part), part.message.text]);
+        const shown = parts.slice(-3);
+        const more = parts.length - shown.length;
+        const [title, ...says] = shown.flatMap((part, index) => {
+            const { text } = part.message;
+            // The same reason is said once, at the end.
+            return [titleOf(part), text === shown[index + 1]?.message.text ? '' : text];
+        });
+        const { action } = last.message;
         showMessage({
-            kind: parts.find(isFailure)?.message.kind ?? 'done',
-            title: titleOf(first),
-            text: [first.message.text, ...says].filter(Boolean).join(' '),
+            kind: shown.find(isFailure)?.message.kind ?? 'done',
+            title: title!,
+            text: [...says, more && `${count(more, 'more change')} had a problem.`].filter(Boolean).join(' '),
+            // The newest success can be undone, and its button names the lead. The failures are shown again.
+            ...(action &&
+                !isFailure(last) && {
+                    action: {
+                        label: action.label,
+                        run: () => {
+                            show(parts.slice(0, -1));
+                            action.run();
+                        },
+                    },
+                }),
         });
     }
     told = { id: currentMessage()!.id, parts };

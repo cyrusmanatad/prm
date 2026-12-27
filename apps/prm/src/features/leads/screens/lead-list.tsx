@@ -1,4 +1,5 @@
 import { getRouteApi } from '@tanstack/react-router';
+import { cn } from '@weavdash/ui/cn';
 import { Status } from '@weavdash/ui/status';
 import { Plus } from 'lucide-react';
 import { useRef } from 'react';
@@ -12,6 +13,7 @@ import { Filters } from '../list/filters';
 import { summaryOf, totalOf } from '../list/model';
 import { ReadOnlyNote } from '../list/read-only-note';
 import { useLeadList } from '../list/use-lead-list';
+import { useKept } from '../list/use-kept';
 import { useNews } from '../list/use-news';
 import { useRowFocus } from '../list/use-row-focus';
 import { useWide } from '../list/use-wide';
@@ -26,6 +28,9 @@ export function LeadList() {
     const list = useLeadList(search);
     const isRefreshing = useLate(list.isRefreshing);
     const isSaving = useLate(list.isSaving);
+    const doing = isSaving ? 'Saving…' : isRefreshing ? 'Updating…' : '';
+    /** Its room stays while a menu is open. Another line would move the rows. */
+    const room = useKept(doing, list.hasMenu);
     // The stages in a row need this much room.
     const [content, wide] = useWide(40);
     const heading = useRef<HTMLHeadingElement>(null);
@@ -80,8 +85,8 @@ export function LeadList() {
                     // Its height stays while it is empty, so that the list below does not jump.
                     <p className="mt-1 min-h-6 wrap-anywhere text-foreground-soft tabular-nums">
                         {summary}
-                        {(isSaving || isRefreshing) && (
-                            <span className="text-foreground-muted">{isSaving ? ' Saving…' : ' Updating…'}</span>
+                        {room && (
+                            <span className={cn('text-foreground-muted', !doing && 'invisible')}> {doing || room}</span>
                         )}
                     </p>
                 )}

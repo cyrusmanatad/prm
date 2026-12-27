@@ -109,7 +109,7 @@ export function LeadTable({
     loading: boolean;
     canWrite: boolean;
     /** The menu of a row opened or closed. */
-    onMenu: (isOpen: boolean) => void;
+    onMenu: (id: string, isOpen: boolean) => void;
 }) {
     const { move, isMoving } = useMove();
     return (
@@ -135,7 +135,7 @@ export function LeadTable({
                             lead={lead}
                             pending={pending}
                             align="end"
-                            onOpen={onMenu}
+                            onOpen={(isOpen) => onMenu(lead.id, isOpen)}
                             onMove={(stage) => void move(lead, stage)}
                         >
                             <Button

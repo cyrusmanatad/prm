@@ -95,7 +95,7 @@ export function EditLead({
         const { latest } = failure;
         const unclear = isUnclear(failure);
         const kind = unclear ? 'error' : 'conflict';
-        const title = unclear ? 'We do not know whether this was saved' : 'Someone else changed this first';
+        const title = unclear ? 'We do not know whether this was saved' : 'It was changed in the meantime';
         if (!latest) {
             const text = 'The latest version could not be loaded. What you typed is still here. Try again in a moment.';
             setProblem({ kind, title, text });

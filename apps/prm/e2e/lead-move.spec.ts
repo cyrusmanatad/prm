@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { Lead } from '../src/features/leads/api/schemas';
 import { lead, leadId } from '../test/support/lead-lists';
 import { recorded, WORKSPACE } from '../test/support/recorded';
@@ -498,6 +498,25 @@ test.describe('the order of the rows', () => {
         await expect(names(page).nth(9)).toHaveText('Lead 9');
     });
 
+    test('stays when "Show more" is pressed while the list is still read after a move', async ({ page, api }) => {
+        const server = new LeadServer(api, some(57));
+        await page.goto(LIST);
+        await expect(names(page)).toHaveCount(25);
+        const late = held(() => recorded('get-pipeline/success'));
+        api.on(READ, async (request) => {
+            await late.answer();
+            return server.list(request);
+        });
+        // The second one is the last of the page, where the next page begins.
+        await moveTo(page, 4, 'Active');
+        await expect(message(page)).toContainText('Lead 4 moved to Active.');
+        await moveTo(page, 25, 'Active');
+        await expect(message(page)).toContainText('Lead 25 moved to Active.');
+        await page.getByRole('button', { name: 'Show more' }).click();
+        late.release();
+        await expect(names(page)).toHaveText(Array.from({ length: 50 }, (_, index) => `Lead ${index + 1}`));
+    });
+
     test('gives a lead that left the loaded page its place at the end when the next page comes', async ({
         page,
         api,
@@ -537,6 +556,32 @@ test.describe('the order of the rows', () => {
             await expect(names(page).nth(8)).toHaveText('Lead 9');
         });
     }
+
+    test('does not keep a place that was only guessed', async ({ page, api }) => {
+        const [first] = some(1);
+        const server = new LeadServer(
+            api,
+            [2, 4, 5, 6, 8].map((n) => ({
+                ...first!,
+                ...lead(n, { stage: n === 5 ? 'pitched' : 'active', version: 1 }),
+            })),
+        );
+        await page.goto(`${LIST}?stage=active&sort=brand`);
+        await expect(names(page)).toHaveText(['Lead 2', 'Lead 4', 'Lead 6', 'Lead 8']);
+        await goInApp(page, `${LIST}?stage=pitched`);
+        await moveTo(page, 5, 'Active');
+        await expect(message(page)).toContainText('Lead 5 moved to Active.');
+        const late = held(() => recorded('get-pipeline/success'));
+        api.on(READ, async (request) => {
+            await late.answer();
+            return server.list(request);
+        });
+        await page.goBack();
+        // Nobody knows its place until Laravel says it, but it is there.
+        await expect(names(page)).toHaveCount(5);
+        late.release();
+        await expect(names(page)).toHaveText(['Lead 2', 'Lead 4', 'Lead 5', 'Lead 6', 'Lead 8']);
+    });
 
     test('is that of Laravel when a refresh works at the second try', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
@@ -698,6 +743,64 @@ test.describe('while the list is being read', () => {
         expect(bodyOf(api.sent(MOVE)[0])).toEqual({ stage: 'active', version: 1 });
     });
 
+    test('nothing moves when one menu opens straight after another', async ({ page, api, hasTouch }) => {
+        // Room for the menu below its button, so that it does not cover the row above.
+        await page.setViewportSize({ ...page.viewportSize()!, height: 1600 });
+        const server = new LeadServer(api, some(4));
+        await page.goto(LIST);
+        const press = (number: number) =>
+            hasTouch ? moveButton(page, number).tap() : moveButton(page, number).click();
+        await press(3);
+        await expect(page.getByText('Move Lead 3 to')).toBeVisible();
+        // What came while the first menu was open waits for the end of the second one, too.
+        server.change(leadId(4), {});
+        await refresh(page);
+        await expect.poll(() => api.sent(READ).length).toBe(2);
+        await press(2);
+        await expect(page.getByText('Move Lead 2 to')).toBeVisible();
+        await expect(page.getByRole('menu')).toHaveCount(1);
+        await expectStill(page);
+        const place = await page.getByRole('menuitemradio', { name: 'Active' }).boundingBox();
+        await page.waitForTimeout(400);
+        await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3', 'Lead 4']);
+        expect(await page.getByRole('menuitemradio', { name: 'Active' }).boundingBox()).toEqual(place);
+        await page.keyboard.press('Escape');
+        await expect(names(page)).toHaveText(['Lead 4', 'Lead 1', 'Lead 2', 'Lead 3']);
+    });
+
+    test('an open menu holds the rows, but not what is said about the list', async ({ page, api }) => {
+        const server = new LeadServer(api, some(3));
+        const late = held(() => recorded('post-pipeline-entry-stage/success'));
+        api.on(MOVE, async (request) => {
+            await late.answer();
+            return server.move(request);
+        });
+        await page.goto(LIST);
+        await moveTo(page, 1, 'Lost');
+        await expect(page.locator('main p').filter({ hasText: 'Saving…' })).toBeVisible();
+        await page.getByRole('menu').waitFor({ state: 'detached' });
+        await moveButton(page, 2).click();
+        await expectStill(page);
+        const active = page.getByRole('menuitemradio', { name: 'Active' });
+        const place = await active.boundingBox();
+        late.release();
+        await expect(message(page)).toContainText('Lead 1 moved to Lost.');
+        await expect(page.getByText('Saving…').filter({ visible: true })).toHaveCount(0);
+        await expect(page.getByRole('status').filter({ hasText: 'Saving…' })).toHaveCount(0);
+
+        // A notice comes where it moves no row, and stands above them once the menu is closed.
+        await expect.poll(() => api.sent(READ).length).toBe(2);
+        api.on(READ, 'post-login/rate-limited');
+        await refresh(page);
+        const notice = page.getByText('The list could not be updated');
+        await expect(notice).toBeVisible();
+        expect(await active.boundingBox()).toEqual(place);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('menu')).toHaveCount(0);
+        const top = async (part: Locator) => (await part.boundingBox())!.y;
+        expect(await top(notice)).toBeLessThan(await top(rowOf(page, 1)));
+    });
+
     test('a lead that is gone stays until its menu is closed, and then the focus goes on', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
         await page.goto(LIST);
@@ -740,8 +843,8 @@ for (const [where, address] of [
         await expect(message(page)).toContainText('Lead 2 moved to Active.');
         await expect(message(page)).toContainText('Lead 1 was not moved');
         await expect(message(page)).toContainText('Too many attempts');
-        // A message about two leads has no button for one of them.
-        await expect(message(page).getByRole('button')).toHaveCount(1);
+        // Only the newest success has a button, and it names its lead.
+        await expect(message(page).getByRole('button')).toHaveText(['Move Lead 2 back', '']);
         await expect(rowOf(page, 1)).toContainText('Pitched');
     });
 }
@@ -763,7 +866,7 @@ test('a new move takes away only what was said about the same lead', async ({ pa
     await expect(message(page)).toContainText('Lead 2 was not moved');
 });
 
-test('successes never push the reason of a failure out of the message', async ({ page, api }) => {
+test('the newest success stands beside the reasons of failures, and can be undone', async ({ page, api }) => {
     const server = new LeadServer(api, some(4));
     api.on(MOVE, (request) =>
         request.url().includes(leadId(1)) ? recorded('post-login/rate-limited') : server.move(request),
@@ -774,11 +877,36 @@ test('successes never push the reason of a failure out of the message', async ({
     for (const number of [2, 3, 4]) {
         await moveTo(page, number, 'Active');
         await expect(message(page)).toContainText(`Lead ${number} moved to Active.`);
+        await expect(message(page)).toContainText('Lead 1 was not moved');
+        await expect(message(page)).toContainText('Too many attempts');
     }
+    await expect(message(page)).not.toContainText('Lead 3 moved');
+    await message(page).getByRole('button', { name: 'Move Lead 4 back' }).click();
+    await expect(message(page)).toContainText('Lead 4 moved to Pitched.');
+    // The undo takes away only its own result.
     await expect(message(page)).toContainText('Lead 1 was not moved');
-    await expect(message(page)).toContainText('Too many attempts');
-    // More than three results would cover a phone.
-    await expect(message(page)).not.toContainText('Lead 2 moved');
+    await expect(rowOf(page, 4)).toContainText('Pitched');
+});
+
+test('many refusals have one reason, and say how many more there are', async ({ page, api }) => {
+    const server = new LeadServer(api, some(5));
+    let works = false;
+    api.on(MOVE, (request) => (works ? server.move(request) : recorded('post-login/rate-limited')));
+    await page.goto(LIST);
+    for (const number of [1, 2, 3, 4, 5]) {
+        await moveTo(page, number, 'Lost');
+        await expect(message(page)).toContainText(`Lead ${number} was not moved`);
+    }
+    await expect(message(page).getByRole('alert')).toHaveText(
+        /^Lead 3 was not moved\.Lead 4 was not moved\. Lead 5 was not moved\. Too many attempts\.[^.]*\. 2 more changes had a problem\.$/,
+    );
+    await expect(message(page).getByRole('button')).toHaveCount(1);
+    // One that works now is no problem any more.
+    works = true;
+    await moveTo(page, 1, 'Lost');
+    await expect(message(page)).toContainText('Lead 1 moved to Lost.');
+    await expect(message(page)).toContainText('Lead 5 was not moved. Too many attempts.');
+    await expect(message(page)).toContainText('2 more changes had a problem.');
 });
 
 test('what is said about another lead names it, also on its own page', async ({ page, api }) => {
@@ -877,7 +1005,7 @@ test.describe('two leads moved at once, one of them refused', () => {
             await expect(message(page)).toContainText(/Too many attempts/);
             if (first === 'refused') {
                 await expect(message(page)).toContainText('Lead 2 moved to Lost.');
-                await expect(message(page).getByRole('button')).toHaveCount(1);
+                await expect(message(page).getByRole('button')).toHaveText(['Move Lead 2 back', '']);
             }
             expect(api.sent(MOVE)).toHaveLength(2);
             await expect.poll(() => api.sent(READ).length).toBe(2);

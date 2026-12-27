@@ -61,19 +61,21 @@ test('a message that replaces another keeps the focus, and takes no press that w
         const run = () => (document.body.dataset.undone = 'wrong');
         showMessage({ kind: 'done', title: 'Birch was saved.', action: { label: 'Undo', run } });
         await new Promise((next) => setTimeout(next, 50));
-        [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Undo')!.click();
+        const undo = [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Undo')!;
+        document.body.dataset.early = undo.getAttribute('aria-disabled') ?? 'no';
+        undo.click();
     }, FILE);
     await expect(page.locator('p').filter({ hasText: 'Birch was saved.' })).toBeVisible();
     await expect(page.locator('body')).not.toHaveAttribute('data-undone');
+    await expect(page.locator('body')).toHaveAttribute('data-early', 'true');
     await expect(page.locator('[data-message]')).toBeFocused();
     await expectSound(page);
     await page.keyboard.press('Tab');
     await expect(undo).toBeFocused();
-    // Once it can have been read, the button works.
-    await expect(async () => {
-        if (await undo.isVisible()) await undo.press('Enter');
-        await expect(page.locator('body')).toHaveAttribute('data-undone', 'wrong', { timeout: 100 });
-    }).toPass();
+    // Once it can have been read, the button works and says so.
+    await expect(undo).not.toHaveAttribute('aria-disabled');
+    await undo.press('Enter');
+    await expect(page.locator('body')).toHaveAttribute('data-undone', 'wrong');
 });
 
 test('a message goes with its page, or stays for the next one', async ({ page }) => {

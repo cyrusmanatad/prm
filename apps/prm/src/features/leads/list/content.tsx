@@ -8,6 +8,7 @@ import { AddLead } from './add-lead';
 import { LeadTable } from './lead-table';
 import { failureText, nothingFoundTitle } from './model';
 import { More } from './more';
+import { useKept } from './use-kept';
 import type { LeadListState } from './use-lead-list';
 
 /** The leads, or what stands in their place. */
@@ -33,7 +34,9 @@ export function Content({
     onClear: () => void;
     onRetry: () => void;
 }) {
-    const { leads, isLoading, isOffline, failure, refreshFailure } = list;
+    const { leads, isLoading, isOffline, failure, refreshFailure, hasMenu } = list;
+    const notice = isOffline ? 'offline' : refreshFailure;
+    const above = useKept(notice, hasMenu);
     if (failure !== null) {
         return (
             <Card>
@@ -93,25 +96,7 @@ export function Content({
     }
     return (
         <>
-            {isOffline && (
-                <Notice kind="paused" title="You are offline" className="mb-4">
-                    <p>This list may be out of date. It updates when you are connected again.</p>
-                </Notice>
-            )}
-            {refreshFailure !== null && !isOffline && (
-                <Notice
-                    kind="error"
-                    title="The list could not be updated"
-                    className="mb-4"
-                    actions={
-                        <Button variant="secondary" onClick={onRetry}>
-                            Try again
-                        </Button>
-                    }
-                >
-                    <p>{failureText(refreshFailure)}</p>
-                </Notice>
-            )}
+            {above !== null && <ListNotice about={above} onRetry={onRetry} className="mb-4" />}
             <LeadTable
                 label={words.Many}
                 leads={leads}
@@ -124,6 +109,8 @@ export function Content({
                 canWrite={list.latest?.canWrite !== false}
                 onMenu={list.onMenu}
             />
+            {/* Above the rows it would move them under the open menu. */}
+            {notice !== above && notice !== null && <ListNotice about={notice} onRetry={onRetry} className="mt-4" />}
             <More
                 // Another list knows nothing of what was loaded here.
                 key={JSON.stringify(search)}
@@ -136,6 +123,31 @@ export function Content({
                 onShow={list.showMore}
             />
         </>
+    );
+}
+
+/** Why the rows may be old: 'offline', or the error of an update. */
+function ListNotice({ about, onRetry, className }: { about: unknown; onRetry: () => void; className: string }) {
+    if (about === 'offline') {
+        return (
+            <Notice kind="paused" title="You are offline" className={className}>
+                <p>This list may be out of date. It updates when you are connected again.</p>
+            </Notice>
+        );
+    }
+    return (
+        <Notice
+            kind="error"
+            title="The list could not be updated"
+            className={className}
+            actions={
+                <Button variant="secondary" onClick={onRetry}>
+                    Try again
+                </Button>
+            }
+        >
+            <p>{failureText(about)}</p>
+        </Notice>
     );
 }
 

@@ -50,9 +50,9 @@ A running move is not in the cache. The screens put it on top of what Laravel sa
 | "Show more" is running | The page still comes, read again after the move |
 | Update is running | An answer from before the move is never shown |
 | Second move of the same lead | The button is busy until the first one has ended |
-| Two leads, one refused | Only that one goes back. Its reason stays, also when the next move starts, and the other result is added to the same message. Each result names its lead, and the message has no button, because it would belong to one of them only. At most three results are kept, failures before successes |
-| Open menu during an update | Nothing in the list changes until the menu is closed. A stage chosen then is sent with the version that the person saw, so a lead that changed meanwhile gives a conflict |
-| A message replaces another | If its button had the focus, the new message as a whole gets it. For half a second its buttons do nothing, because the press can be meant for the old ones |
+| Two leads, one refused | Only that one goes back. Its reason stays, also when the next move starts, and the newest result is added to the same message. Each result names its lead. A newest success keeps its "Move … back", which takes away only its own result. The message shows three results and says how many more changes had a problem. The same reason is said once |
+| Open menu during an update | Rows, numbers and order stay until the menu is closed, also when the menu of another row is opened straight after it. "Saving…", offline and a failed update are still told, at a place where they move no row. A stage chosen then is sent with the version that the person saw, so a lead that changed meanwhile gives a conflict |
+| A message replaces another | If its button had the focus, the new message as a whole gets it. For half a second its buttons do nothing and are marked as disabled, because the press can be meant for the old ones |
 | Lead opened, or Back pressed, while it moves | The new stage is shown there too |
 
 **Why lists wait for a move:** the numbers come with the last page. If that page is read while a move is being saved, it can already count the move although the row on an earlier page does not have it. The move would then count twice.
@@ -65,7 +65,7 @@ A running move is not in the cache. The screens put it on top of what Laravel sa
 - Laravel's order applies again after another filter or order, when the person comes to the list anew, and after a refresh that no change here caused.
 - No row changes its place while a menu in the list is open.
 
-How it is read: when the person comes back from a lead that they just changed, the rows that are kept from before stand at once, and the read that follows the change does not move them. "Show more" moves no row either. A lead that left the loaded pages comes with its page again, at its place there. The page does not scroll when rows change places (`overflow-anchor: none`).
+How it is read: when the person comes back from a lead that they just changed, the rows that are kept from before stand at once, and the read that follows the change does not move them. "Show more" moves no row either. A lead that left the loaded pages comes with its page again, at its place there. A lead that comes into a list that was loaded before stands first until Laravel gives it its place; the guess is never kept. The page does not scroll when rows change places (`overflow-anchor: none`).
 
 ## Choices
 
@@ -83,11 +83,11 @@ Node 24.18.0 and pnpm 11.29.1.
 |---|---|
 | `pnpm format:check`, `check:links`, `check:workspace`, `check:contracts`, secret scan | Pass |
 | `pnpm typecheck`, `lint`, `test`, `build`, each with `--force` | Pass. The app has 256 unit tests, 13 of them new |
-| `lead-move.spec.ts` (new), one project at a time with 2 workers | Pass: 54 tests in each of the four projects |
-| `lead-list`, `lead-record` with `messages`, `lead-form`, the same way | Pass: 37, 21 and 37 in each of the four projects |
+| `lead-move.spec.ts` (new), one project at a time with 2 workers | Pass: 59 tests in each of the four projects |
+| `lead-list`, `lead-record` with `messages`, `lead-form`, the same way | Pass: 37, 21 and 40 in each of the four projects |
 | All other specs, the same way | Pass: 60 in each of the four projects |
 
-**Size:** the first load (`index.html` with its scripts, gzip -9) was 197.6 kB before the task and is 196.6 kB. The changes after the UI review added 0.1 kB, for the focus and early presses in messages. The build divides shared parts differently now. The code of this task is in the files of the lead pages, which load later. The list is 20.1 kB (before 19.3) and the lead page 8.6 kB (8.3).
+**Size:** the first load (`index.html` with its scripts, gzip -9) was 197.6 kB before the task and is 196.7 kB. The changes after the two UI reviews added 0.2 kB, for the focus and early presses in messages. The build divides shared parts differently now. The code of this task is in the files of the lead pages, which load later. The list is 20.3 kB (before 19.3) and the lead page 8.6 kB (8.3).
 
 ## Planted faults
 
@@ -124,12 +124,17 @@ After the UI review, in the same way:
 | The browser scrolls after a moved row | 1, on the phone |
 | Rows change under an open menu | 3 |
 | The held rows stay for another list | 1 |
+| The end of one menu ends the hold of the next one | 1 in Chromium, 1 in WebKit on the phone |
+| A notice about the list moves the rows under the menu, or "Saving…" stays | 1 each |
+| A guessed place is kept | 1 |
+| The number of further problems is not said, or a shared reason comes twice | 1 each |
+| The newest success has no button, or its undo takes the failures away | 1 each |
+| The buttons do not say that they wait | 1 |
 | A lead that left the loaded pages returns to its old place with "Show more" | 1 |
 | A restart after a refused cursor moves rows | 1 |
 | A retry after a failed refresh keeps the old order | 1 |
 | A list does not know the lead that comes in, during or after the move | 1 each |
 | The next move clears the reason for another lead | 3 |
-| A message about two leads has a button | 2 |
 | A result about another lead does not name it | 1 |
 | "No longer shown" does not look at the open list | 2 |
 | Long names are not cut | 1, on the phone |
@@ -138,8 +143,35 @@ After the UI review, in the same way:
 
 Four of these were not caught at first. One test was made sharper, two guards were not needed and are gone, and one fault was planted wrongly at first. The limit of three results could drop the only failure; a test was added and it is mended.
 
+## Against a real Laravel
+
+`apps/prm/live/journeys/moves.mjs` has seven journeys, with the tools of [task 5.8](task-5-8-live-evidence.md). Stage, version and history are read from PostgreSQL.
+
+| Journey | What it proves |
+|---|---|
+| A lead moves from its row, and back | Two versions, two entries in the history with the right words, and the other leads stay as they are. The rows stay, and a reload brings Laravel's order |
+| Two people move one lead | A real conflict. Nothing is overwritten until the person presses "Move … to Active" |
+| A viewer | No menu. Whoever becomes a viewer while the menu is open stores nothing and loses it |
+| The list of one stage | The lead leaves, is in the other list, and comes back. The numbers are those of PostgreSQL |
+| Numbers and totals | Two currencies and all stages. What the page works out while a lock holds the save is what PostgreSQL has afterwards, and what Laravel says after a reload |
+| Several moves over more than one page | 57 leads: no row moves, "Show more" to the end has each lead once, and the next refresh has Laravel's order. The other way round, a moved lead comes with the last page |
+| A save is held while another lead is moved | Both wait at a lock, the first lead is deleted meanwhile, and each result is told apart |
+
+| Run | Result |
+|---|---|
+| The seven journeys, and "leads that change between two pages", in Chromium and WebKit at 1440x900 and 390x844 | 32 passed |
+| All 65 journeys in Chromium, 1440x900 | 65 passed |
+
+**Two faults that only this run found**, both with "Show more", and both mended:
+
+- A lead that someone else renamed, and that came again on a later page, kept its old place and pushed another row out of the order. Now the new page decides. A unit test failed before.
+- "Show more" pressed while the list was still read after a move brought Laravel's order for the rows above. A test in `lead-move.spec.ts` failed before.
+
+The journeys of others have the new labels and the new text for a conflict. `chooseStage` went from `list.mjs` to `support/page.mjs`.
+
 ## Changed tests of others
 
+- `lead-form.spec.ts` has the new text "It was changed in the meantime", which the edit form and the dialog for the next action now use too.
 - `lead-record.spec.ts` has the new labels and the new text for a conflict, and waits for the message before it looks at the requests, because the stage now changes before the answer.
 
 ## Visual check
@@ -148,6 +180,6 @@ The open menu at 1440x900 and 390 px, a running move at 1024 px and the result a
 
 ## Not verified
 
-- A running Laravel with PostgreSQL: the tests use its recorded answers.
+- The banner of the frame about a lost connection still pushes the whole page down, also under an open menu. The menu follows its button.
 - Physical devices, screen readers and hosted CI.
 - When the session finds another role, the workspace opens anew. The focus then starts at the top of the page, and the message about the move goes. That is how the frame treats every such change.

@@ -2,7 +2,7 @@ import { Button } from '@weavdash/ui/button';
 import { Notice } from '@weavdash/ui/notice';
 import { Status } from '@weavdash/ui/status';
 import { X } from 'lucide-react';
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { clearMessage, useMessage } from './messages';
 
@@ -17,26 +17,28 @@ export function MessageHost() {
 
     const host = useRef<HTMLDivElement>(null);
     const hasFocus = useRef(false);
-    const shown = useRef(0);
-    /** It has just taken the place of another message. A press can still be meant for the old one. */
-    const isEarly = useRef(false);
     const id = message?.id ?? 0;
+    /** It has just taken the place of another message. A press can still be meant for the old one. */
+    const [{ shown, isEarly }, setShown] = useState({ shown: id, isEarly: false });
+    if (shown !== id) setShown({ shown: id, isEarly: shown !== 0 && id !== 0 });
+
+    useEffect(() => {
+        if (!isEarly) return;
+        const timer = setTimeout(() => setShown({ shown: id, isEarly: false }), 500);
+        return () => clearTimeout(timer);
+    }, [id, isEarly]);
 
     useLayoutEffect(() => {
-        isEarly.current = shown.current !== 0 && shown.current !== id;
-        shown.current = id;
         // The button with the focus went with the old message.
         if (!id) hasFocus.current = false;
         else if (hasFocus.current && document.activeElement === document.body) {
             host.current?.focus({ preventScroll: true });
         }
-        const timer = setTimeout(() => (isEarly.current = false), 500);
-        return () => clearTimeout(timer);
     }, [id]);
 
     /** The page stays where it is, and the focus returns to it. */
     function dismiss(then?: () => void) {
-        if (isEarly.current) return;
+        if (isEarly) return;
         flushSync(clearMessage);
         const target = before.current?.isConnected
             ? before.current
@@ -45,6 +47,7 @@ export function MessageHost() {
         then?.();
     }
 
+    const early = isEarly && { 'aria-disabled': true };
     return (
         <div
             ref={host}
@@ -73,11 +76,17 @@ export function MessageHost() {
                     actions={
                         <>
                             {message.action && (
-                                <Button variant="ghost" onClick={() => dismiss(message.action?.run)}>
+                                <Button variant="ghost" {...early} onClick={() => dismiss(message.action?.run)}>
                                     {message.action.label}
                                 </Button>
                             )}
-                            <Button variant="ghost" size="icon" aria-label="Dismiss" onClick={() => dismiss()}>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Dismiss"
+                                {...early}
+                                onClick={() => dismiss()}
+                            >
                                 <X aria-hidden="true" />
                             </Button>
                         </>

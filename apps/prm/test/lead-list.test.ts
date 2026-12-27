@@ -69,6 +69,9 @@ describe('a list with what is known about a lead', () => {
         test('shows it at the start and counts it when it comes in, and once only', () => {
             const comes = withLead(list('active'), after, before);
             expect(comes.pages[0]).toMatchObject({ entries: [after], counts: counts({ active: 1 }) });
+            // Its place there is a guess, and one that was shown before has a real one.
+            expect(comes.guessed).toEqual([first.id]);
+            expect(withLead(list(), after).guessed).toBeUndefined();
             expect(comes.pages[0]!.totals).toEqual(totals(['PHP', '9007199254740993']));
             const stages = expect.arrayContaining(counts({ lost: 1, active: 1 })) as unknown;
             expect(comes.pages[0]!.stageCounts).toEqual(stages);
@@ -111,7 +114,7 @@ describe('the order of the rows', () => {
     const rows = (...numbers: number[]) => numbers.map((number) => ({ id: `${number}` }));
     const ids = (...numbers: number[]) => numbers.map(String);
     const search = {};
-    const now = { search, reads: 1, isStale: false, isNextPage: false };
+    const now = { search, reads: 1, pages: 1, isStale: false, last: [] as string[] };
     const start = orderAfter(null, now, rows(1, 2, 3));
     const shown = (order: Order<object>, ...numbers: number[]) =>
         keepOrder(order.ids, rows(...numbers)).map(({ id }) => Number(id));
@@ -144,8 +147,11 @@ describe('the order of the rows', () => {
         const back = orderAfter(null, { ...now, isStale: true }, rows(1, 2, 3));
         expect(orderAfter(back, { ...now, reads: 2 }, rows(3, 1, 2)).ids).toEqual(ids(1, 2, 3));
         const kept = { ...start, ids: ids(2, 1, 3) };
-        const more = orderAfter(kept, { ...now, reads: 2, isNextPage: true }, rows(1, 2, 3, 4));
+        const more = orderAfter(kept, { ...now, reads: 2, pages: 2, last: ids(4) }, rows(1, 2, 3, 4));
         expect(more.ids).toEqual(ids(2, 1, 3, 4));
+        // One that was shown comes again with that page, because it changed. It stands there, and no other row moves.
+        const again = orderAfter(kept, { ...now, reads: 2, pages: 2, last: ids(4, 2, 5) }, rows(1, 3, 4, 2, 5));
+        expect(again.ids).toEqual(ids(1, 3, 4, 2, 5));
     });
 
     test('is that of Laravel in another list', () => {
