@@ -59,7 +59,7 @@ A running move is not in the cache. The screens put it on top of what Laravel sa
 
 ## Order of the rows
 
-**Confirmed (decision after the UI review):**
+**Proposal (chosen after the UI review, for the owner to decide at G3):**
 
 - The read that follows a change made here (move, next action, edit) brings new facts and numbers, but the rows on the screen keep their order. New leads come in where Laravel has them, and leads that are gone leave.
 - Laravel's order applies again after another filter or order, when the person comes to the list anew, and after a refresh that no change here caused.

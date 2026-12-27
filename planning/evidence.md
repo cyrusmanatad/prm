@@ -1,10 +1,12 @@
+**Frontend rebuild task 5.7 (2026-12-27):** [stage change from the lead list, cache and invalidation in the React app: checks, planted faults, journeys on a running Laravel and open points](revamp/task-5-7-evidence.md).
+
 **Frontend rebuild task 5.8, live part (2026-12-27):** [lead screens and T1–T10 of the React app on a running Laravel: journeys, faults found, planted faults and open points](revamp/task-5-8-live-evidence.md).
 
 **Frontend rebuild task 5.4 (2026-12-27):** [shell, sign-in and route protection of the React app: checks, journeys on a running Laravel, planted faults and open points](revamp/task-5-4-evidence.md).
 
 **Frontend rebuild task 5.5 (2026-12-27):** [lead list with filters, order and paging in the React app: checks, planted faults and open points](revamp/task-5-5-evidence.md).
 
-**Frontend rebuild task 5.6 (2026-12-27):** [lead page, adding, editing and stage change in the React app: checks, planted faults and open points](revamp/task-5-6-evidence.md). Not checked on a running Laravel yet.
+**Frontend rebuild task 5.6 (2026-12-27):** [lead page, adding, editing and stage change in the React app: checks, planted faults and open points](revamp/task-5-6-evidence.md).
 
 **Frontend rebuild task 5.3 (2026-12-26):** [HTTP client, error model, query defaults and session store of the React app: checks, planted faults and open points](revamp/task-5-3-evidence.md). Not checked against a running Laravel.
 
