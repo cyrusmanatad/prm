@@ -63,3 +63,11 @@ test('the clean setup runs every part, and leaves out only WebKit for the answer
     assert.deepEqual(short, ['suites', ...halves(['desktop', 'mobile'])]);
     assert.deepEqual(full, [...short, ...halves(['webkit-desktop', 'webkit-mobile'])]);
 });
+
+test('every browser project of the PRM has its own job', () => {
+    const config = readFileSync(new URL('../apps/prm/playwright.config.ts', import.meta.url), 'utf8');
+    const projects = [...config.matchAll(/\{ name: '([\w-]+)'/g)].map(([, name]) => name);
+    assert.ok(projects.length > 0);
+    const job = read('workspace').jobs.get('browser').lines.join('\n');
+    assert.deepEqual(/^ {8}project: \[(.+)\]$/m.exec(job)[1].split(', '), projects);
+});
