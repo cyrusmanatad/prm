@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@weavdash/ui/button';
 import { Status } from '@weavdash/ui/status';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { showMessage } from '../../../components/messages/messages';
 import { useUnsavedChanges } from '../../../components/unsaved-changes/unsaved-changes';
 import { useServices, useWorkspace } from '../../../lib/session/context';
@@ -15,6 +15,7 @@ import { LeadFields } from './lead-fields';
 import { isUnclear, reasonOf, type Problem } from './problem';
 import { NameTaken, plain, SameNames, sameNamesQuery } from './same-names';
 import { ToList } from './states';
+import { useIsHere } from './use-is-here';
 import { useLeadForm } from './use-lead-form';
 
 export function NewLeadForm({ words }: { words: Words }) {
@@ -49,16 +50,10 @@ export function NewLeadForm({ words }: { words: Words }) {
             ? `The ${words.one} may still be added. You will see a message when that is known.`
             : `${unclear === null ? `The ${words.one} has not been added. ` : ''}Everything entered in this form will be lost.`,
     });
-    const isHere = useRef(false);
-    useEffect(() => {
-        isHere.current = true;
-        return () => {
-            isHere.current = false;
-        };
-    }, []);
+    const isHere = useIsHere();
 
     /** On this page it stands above the form. Whoever has gone on is told there. */
-    const tell = (next: Problem) => (isHere.current ? setProblem(next) : showMessage(next));
+    const tell = (next: Problem) => (isHere() ? setProblem(next) : showMessage(next));
 
     async function save(typed: LeadForm): Promise<boolean> {
         setUnclear(null);
@@ -67,7 +62,7 @@ export function NewLeadForm({ words }: { words: Words }) {
         if (result.kind === 'left') return true;
         if (result.kind === 'saved') {
             const message = { kind: 'done' as const, title: `${name} added.` };
-            if (!isHere.current) {
+            if (!isHere()) {
                 showMessage(message);
                 return true;
             }
@@ -84,7 +79,7 @@ export function NewLeadForm({ words }: { words: Words }) {
                 title: `We do not know whether ${name} was added`,
                 text: `There was no clear answer. Check that the ${words.one} is not there before you add it again.`,
             });
-        } else if (isHere.current) {
+        } else if (isHere()) {
             refuse('Not added', result);
         } else {
             showMessage({ kind: 'error', title: `${name} was not added`, text: reasonOf(result) });

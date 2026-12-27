@@ -9,7 +9,7 @@ import {
     SheetTitle,
 } from '@weavdash/ui/sheet';
 import { Status } from '@weavdash/ui/status';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { showMessage } from '../../../components/messages/messages';
 import { useUnsavedChanges } from '../../../components/unsaved-changes/unsaved-changes';
 import type { LeadDetail } from '../api/schemas.ts';
@@ -21,6 +21,7 @@ import { formOf, inputOf, labelsOf, mergeForm, sameForm, type LeadForm } from '.
 import { LeadFields } from './lead-fields';
 import { isUnclear, reasonOf } from './problem';
 import { ReadOnlyNote } from './states';
+import { useIsHere } from './use-is-here';
 import { useLeadForm } from './use-lead-form';
 
 /**
@@ -57,13 +58,7 @@ export function EditLead({
             ? 'Your changes may still be saved. You will see a message when that is known.'
             : `Your unsaved changes to ${from.brand_name} will be lost. Details already saved are not affected.`,
     });
-    const isHere = useRef(false);
-    useEffect(() => {
-        isHere.current = open;
-        return () => {
-            isHere.current = false;
-        };
-    }, [open]);
+    const isHere = useIsHere(open);
     const close = () => {
         if (!pending) leave(onClose);
     };
@@ -77,7 +72,7 @@ export function EditLead({
             showMessage({ kind: 'done', title: 'Changes saved.' });
             return true;
         }
-        if (!isHere.current) {
+        if (!isHere()) {
             const { brand_name: name } = from;
             showMessage(
                 isUnclear(result)

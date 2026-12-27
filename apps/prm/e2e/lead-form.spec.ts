@@ -23,6 +23,17 @@ const UPDATE = `PATCH /pipeline/${LEAD}`;
 const NEW_LEAD = '00000000-0000-4000-8000-000000000002';
 const question = (page: Page) => page.getByRole('alertdialog');
 
+/** Keeps the code of the list page back, as on a slow connection. The address then changes before the page does. */
+async function holdListPage(page: Page) {
+    let release = () => {};
+    const open = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/lead-list-[^/]*\.js$/, async (route) => {
+        await open;
+        await route.continue();
+    });
+    return { release: () => release() };
+}
+
 test.describe('adding a lead', () => {
     test.beforeEach(async ({ page, api }) => {
         api.on('GET /pipeline', 'get-pipeline/success');
@@ -246,6 +257,24 @@ test.describe('adding a lead', () => {
         await expect(page).toHaveURL(new RegExp('/leads$'));
     });
 
+    test('whoever has left is not brought back while the next page still loads', async ({ page, api }) => {
+        const list = await holdListPage(page);
+        await page.reload();
+        const late = held(recorded('post-pipeline/success'));
+        api.on(CREATE, late.answer);
+        await page.getByLabel('Brand name').fill('Dune Studio');
+        await add(page).click();
+        await page.getByRole('main').getByRole('link', { name: 'Cancel' }).click();
+        await question(page).getByRole('button', { name: 'Leave page' }).click();
+        await expect(page).toHaveURL(new RegExp('/leads$'));
+        late.release();
+        await expect(page.locator('[data-message]').getByText('Dune Studio added.').last()).toBeVisible();
+        await expect(page).toHaveURL(new RegExp('/leads$'));
+        list.release();
+        await expect(add(page)).toHaveCount(0);
+        await expect(page).toHaveURL(new RegExp('/leads$'));
+    });
+
     test('checks the amount again when its currency changes', async ({ page, api }) => {
         const value = page.getByLabel('Value');
         const choose = async (code: string) => {
@@ -465,6 +494,30 @@ test.describe('editing a lead', () => {
             }
         });
     }
+
+    test('whoever has left hears of a failed save while the next page still loads', async ({ page, api }) => {
+        serveLead(api);
+        const late = held(recorded('post-login/rate-limited'));
+        api.on(UPDATE, late.answer);
+        const list = await holdListPage(page);
+        await page.goto(NEW_PAGE);
+        await expect(page.getByLabel('Brand name')).toBeVisible();
+        await goInApp(page, LEADS_PAGE);
+        await goInApp(page, LEAD_PAGE);
+        await page.getByRole('button', { name: 'Edit' }).click();
+        await sheet(page).getByLabel('Private notes').fill('My notes');
+        await save(page).press('Enter');
+        await expect(save(page)).toHaveAttribute('aria-busy', 'true');
+        await page.evaluate(() => window.history.back());
+        await question(page).getByRole('button', { name: 'Leave page' }).click();
+        await expect(page).toHaveURL(new RegExp('/leads$'));
+        late.release();
+        const message = page.locator('[data-message]').getByText('Your changes to Aster Coffee were not saved');
+        await expect(message.last()).toBeVisible();
+        list.release();
+        await expect(page.getByRole('heading', { level: 1, name: 'Leads' })).toBeVisible();
+        await expect(message.last()).toBeVisible();
+    });
 
     test('typing during a save changes nothing', async ({ page, api }) => {
         serveLead(api);

@@ -102,3 +102,9 @@ Lead page, edit sheet with a conflict, and adding with an unclear result, at 144
 - That a write refreshes an open lead list. The list of task 5.5 is not here yet.
 - A switch of workspace with the real switcher. The tests use the history of the browser, and a change of role for late answers.
 - Firefox, physical devices, screen readers and hosted CI.
+
+## Found by CI on the first run of the pull request (2026-12-27)
+
+- **A person who had left was taken to the new lead.** The address changes at once, but the old page stays until the code of the next one has loaded. A save that ended in between still counted the form as open. In the edit form, the message about a failed save then went to the page that was about to go. Both forms now decide by the address (`record/use-is-here.ts`). Two tests hold the code of the list page back; the one for adding failed on the old code in the same way as in CI.
+- **A test pressed the menu button while the last menu was still fading out.** That menu takes the press as one outside and closes again. The test now waits until the menu is gone. A person would have to press again within about a tenth of a second, so the app is unchanged.
+- Both fixed tests and the new ones passed 80 of 80 runs in the four browser projects.

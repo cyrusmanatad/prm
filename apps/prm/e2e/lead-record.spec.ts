@@ -202,6 +202,8 @@ test('changes only the next action, in the local time zone', async ({ page, api 
         version: 1,
     });
 
+    // While the menu fades out, it takes a press on its button as one outside and closes again.
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await menu.click();
     await page.getByRole('menuitem', { name: 'Clear the next action' }).click();
     await expect(page.getByText('Nothing is planned.')).toBeVisible();
