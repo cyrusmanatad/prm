@@ -41,8 +41,8 @@ interface Write<Values, Answer> {
     request: (values: Values) => WriteRequest<Answer>;
     /** The lead that it changes. A new one is not known yet. */
     leadOf?: (values: Values) => string;
-    /** The lead after a success, in case it cannot be loaded again. */
-    expected?: (values: Values) => Lead;
+    /** The lead before a success, and after it in case it cannot be loaded again. */
+    change?: (values: Values) => { before: Lead; after: Lead };
     mutationKey?: readonly unknown[];
 }
 
@@ -55,7 +55,7 @@ const isOutdated = ({ code, isOutcomeUnknown }: ApiError) =>
  * success, and also when the lead on the screen turned out to be old. Then every list gets what is known of the lead,
  * and is read again: at once if it is shown, otherwise when it is shown next. A write is never repeated here.
  */
-function useWrite<Values, Answer>({ request, leadOf, expected, mutationKey }: Write<Values, Answer>) {
+function useWrite<Values, Answer>({ request, leadOf, change, mutationKey }: Write<Values, Answer>) {
     const { api, session, queryClient } = useServices();
     const { scope } = useWorkspace();
     const cache = scopedCache(queryClient, session, scope);
@@ -71,10 +71,10 @@ function useWrite<Values, Answer>({ request, leadOf, expected, mutationKey }: Wr
         );
     }
 
-    function updateLists(lead: Lead | null | undefined): void {
+    function updateLists(lead: Lead | null | undefined, before?: Lead): void {
         if (lead) {
             cache.change<LeadPages | LeadList>(leadKeys.lists, (list) =>
-                'pages' in list ? withLead(list, lead) : list,
+                'pages' in list ? withLead(list, lead, before) : list,
             );
         }
         void cache.invalidate(leadKeys.lists);
@@ -87,7 +87,8 @@ function useWrite<Values, Answer>({ request, leadOf, expected, mutationKey }: Wr
         try {
             const answer = await api.write(scope, request(values));
             const latest = await reload(leadId);
-            updateLists(latest ?? expected?.(values));
+            const known = change?.(values);
+            updateLists(latest ?? known?.after, known?.before);
             result = { kind: 'saved', answer, latest };
         } catch (error) {
             if (!(error instanceof ApiError)) throw error;
@@ -133,6 +134,6 @@ export const useMoveLead = () =>
             schema: done,
         }),
         leadOf: ({ lead }) => lead.id,
-        expected: moved,
+        change: (move) => ({ before: move.lead, after: moved(move) }),
         mutationKey: moveKey(useWorkspace().scope),
     });

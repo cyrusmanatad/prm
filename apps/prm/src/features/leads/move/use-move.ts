@@ -1,6 +1,9 @@
+import { useRouter } from '@tanstack/react-router';
 import { useMoves } from '../api/moves';
 import type { Lead, LeadStage } from '../api/schemas.ts';
 import { useMoveLead } from '../api/writes';
+import { leadSearch } from '../lib/search';
+import { shortName } from '../lib/short-name';
 import { stageName } from '../lib/stage-name';
 import { tell } from './tell';
 
@@ -14,23 +17,35 @@ const MEANING: Partial<Record<LeadStage, string>> = {
 export function useMove() {
     const { run } = useMoveLead();
     const moves = useMoves();
+    const router = useRouter();
 
-    /** `listed` is the stage whose list the lead was moved in. */
-    function move(lead: Lead, to: LeadStage, listed: LeadStage = to): Promise<void> {
-        const { brand_name: name, stage: from } = lead;
-        const text = [MEANING[to], listed !== to && `It is no longer shown under ${stageName(listed)}.`]
-            .filter(Boolean)
-            .join(' ');
-        return tell(run({ lead, stage: to }), {
-            done: (latest) => ({
-                title: `${name} moved to ${stageName(to)}.`,
-                ...(text && { text }),
-                ...(latest && { action: { label: 'Move back', run: () => void move(latest, from) } }),
-            }),
+    /** The person now looks at a list of this stage only. The address knows it before the page does. */
+    const isListed = (stage: LeadStage) => leadSearch.parse(router.latestLocation.search).stage === stage;
+
+    function move(lead: Lead, to: LeadStage): Promise<void> {
+        const { id, brand_name, stage: from } = lead;
+        const name = shortName(brand_name);
+        // It stands on a button.
+        const shorter = shortName(brand_name, 20);
+        return tell({ id, name }, run({ lead, stage: to }), {
+            done: (latest) => {
+                const isGone = to !== from && isListed(from);
+                const text = [MEANING[to], isGone && `It is no longer shown under ${stageName(from)}.`]
+                    .filter(Boolean)
+                    .join(' ');
+                return {
+                    title: `${name} moved to ${stageName(to)}.`,
+                    ...(text && { text }),
+                    ...(latest && { action: { label: `Move ${shorter} back`, run: () => void move(latest, from) } }),
+                };
+            },
             failed: `${name} was not moved`,
             unclear: `We do not know whether ${name} was moved`,
             now: ({ stage }) => `Its stage is now ${stageName(stage)}.`,
-            again: (latest) => ({ label: `Move to ${stageName(to)}`, run: () => void move(latest, to, listed) }),
+            again: (latest) => ({
+                label: `Move ${shorter} to ${stageName(to)}`,
+                run: () => void move(latest, to),
+            }),
         });
     }
 

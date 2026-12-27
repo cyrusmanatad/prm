@@ -86,7 +86,8 @@ export function DataTable<Row extends { id: string }>({
                     role="rowgroup"
                     inert={loading}
                     className={cn(
-                        'block transition-opacity @3xl:table-row-group',
+                        // The browser must not scroll after a row that changes its place.
+                        'block transition-opacity [overflow-anchor:none] @3xl:table-row-group',
                         loading && !showsSkeleton && 'opacity-60',
                     )}
                 >

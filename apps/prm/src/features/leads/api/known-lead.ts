@@ -2,7 +2,10 @@ import type { InfiniteData } from '@tanstack/react-query';
 import type { Lead, LeadList, LeadStage } from './schemas.ts';
 
 /** What `leadListQuery` keeps. */
-export type LeadPages = InfiniteData<LeadList>;
+export type LeadPages = InfiniteData<LeadList> & {
+    /** Leads that changed since the last read, as they are counted now, by their id. A read leaves it out. */
+    known?: Record<string, Lead>;
+};
 
 /** Each lead once. One that changed between two pages comes twice, and the page read last knows it better. */
 export function uniqueLeads(pages: Pick<LeadList, 'entries'>[]): Lead[] {
@@ -17,27 +20,41 @@ export function uniqueLeads(pages: Pick<LeadList, 'entries'>[]): Lead[] {
 /**
  * The list with what is known about one of its leads, until Laravel is asked again. The lead keeps its place, or leaves
  * the list of another stage, and the numbers change with it. A list that already has a newer version stays as it is.
+ *
+ * A list that does not show the lead needs to know how it was `before`. It then counts it in the new stage, and shows it
+ * at the start if it comes into the list.
  */
-export function withLead(data: LeadPages, lead: Lead): LeadPages {
+export function withLead(data: LeadPages, lead: Lead, before?: Lead): LeadPages {
     const shown = uniqueLeads(data.pages).find(({ id }) => id === lead.id);
-    if (!shown || shown.version > lead.version) return data;
+    const old = shown ?? data.known?.[lead.id] ?? before;
+    const filters = data.pages[0]?.filters;
+    if (!old || !filters || old.version > lead.version || (!shown && !isFound(lead, filters))) return data;
+    const fits = ({ stage }: Lead) => filters.stage === '' || filters.stage === stage;
+    const comesIn = !shown && !fits(old) && fits(lead);
     return {
         ...data,
-        pages: data.pages.map((page) => {
-            const fits = page.filters.stage === '' || page.filters.stage === lead.stage;
-            const others = add(page, shown, -1);
-            const { counts, totals } = fits ? add(others, lead, 1) : others;
+        known: { ...data.known, [lead.id]: lead },
+        pages: data.pages.map((page, index) => {
+            const others = fits(old) ? add(page, old, -1) : page;
+            const { counts, totals } = fits(lead) ? add(others, lead, 1) : others;
+            const entries = page.entries.flatMap((entry) =>
+                entry.id !== lead.id ? [entry] : fits(lead) ? [lead] : [],
+            );
             return {
                 ...page,
-                entries: page.entries.flatMap((entry) => (entry.id !== lead.id ? [entry] : fits ? [lead] : [])),
+                entries: comesIn && index === 0 ? [lead, ...entries] : entries,
                 counts,
                 totals,
                 // They cover every stage.
-                stageCounts: addCount(addCount(page.stageCounts, shown.stage, -1), lead.stage, 1),
+                stageCounts: addCount(addCount(page.stageCounts, old.stage, -1), lead.stage, 1),
             };
         }),
     };
 }
+
+/** As App\Services\Pipeline looks for them. The stage is no part of it. */
+const isFound = ({ brand_name, next_action_due: next }: Lead, { q, due }: LeadList['filters']) =>
+    brand_name.toLowerCase().includes(q.toLowerCase()) && (!due || (next !== null && new Date(next) <= new Date()));
 
 type Numbers = Pick<LeadList, 'counts' | 'totals'>;
 

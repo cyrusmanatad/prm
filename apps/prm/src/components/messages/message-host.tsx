@@ -2,7 +2,7 @@ import { Button } from '@weavdash/ui/button';
 import { Notice } from '@weavdash/ui/notice';
 import { Status } from '@weavdash/ui/status';
 import { X } from 'lucide-react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { clearMessage, useMessage } from './messages';
 
@@ -15,8 +15,28 @@ export function MessageHost() {
     /** What had the focus before the message took it. */
     const before = useRef<HTMLElement>(null);
 
+    const host = useRef<HTMLDivElement>(null);
+    const hasFocus = useRef(false);
+    const shown = useRef(0);
+    /** It has just taken the place of another message. A press can still be meant for the old one. */
+    const isEarly = useRef(false);
+    const id = message?.id ?? 0;
+
+    useLayoutEffect(() => {
+        isEarly.current = shown.current !== 0 && shown.current !== id;
+        shown.current = id;
+        // The button with the focus went with the old message.
+        if (!id) hasFocus.current = false;
+        else if (hasFocus.current && document.activeElement === document.body) {
+            host.current?.focus({ preventScroll: true });
+        }
+        const timer = setTimeout(() => (isEarly.current = false), 500);
+        return () => clearTimeout(timer);
+    }, [id]);
+
     /** The page stays where it is, and the focus returns to it. */
     function dismiss(then?: () => void) {
+        if (isEarly.current) return;
         flushSync(clearMessage);
         const target = before.current?.isConnected
             ? before.current
@@ -27,10 +47,17 @@ export function MessageHost() {
 
     return (
         <div
+            ref={host}
+            tabIndex={-1}
             data-message={message ? '' : undefined}
-            onFocus={({ currentTarget, relatedTarget }) => {
+            onFocus={({ target, currentTarget, relatedTarget }) => {
+                hasFocus.current = true;
+                // The effect above comes from nowhere.
+                if (target === currentTarget && !relatedTarget) return;
                 if (!currentTarget.contains(relatedTarget)) before.current = relatedTarget as HTMLElement | null;
             }}
+            // React does not call it for a button that is taken away.
+            onBlur={() => (hasFocus.current = false)}
             className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto w-fit max-w-xl md:bottom-6 [body:has([data-save-bar])_&]:bottom-[calc(8.25rem+env(safe-area-inset-bottom))] md:[body:has([data-save-bar])_&]:bottom-22"
         >
             <Status key={`said-${message?.id ?? 0}`}>

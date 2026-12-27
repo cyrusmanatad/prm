@@ -15,12 +15,15 @@ export function StageMenu({
     lead: { id, brand_name: name, stage },
     pending,
     align,
+    onOpen,
     onMove,
     children,
 }: {
     lead: Lead;
     pending: boolean;
     align?: 'start' | 'end';
+    /** It opened or closed. */
+    onOpen?: (isOpen: boolean) => void;
     onMove: (stage: LeadStage) => void;
     /** The button that opens it. */
     children: ReactElement;
@@ -28,7 +31,13 @@ export function StageMenu({
     const [open, setOpen] = useState(false);
     return (
         // The button keeps the focus during a save. A press then must not open the menu when the save ends.
-        <DropdownMenu open={open && !pending} onOpenChange={(next) => setOpen(next && !pending)}>
+        <DropdownMenu
+            open={open && !pending}
+            onOpenChange={(next) => {
+                setOpen(next && !pending);
+                onOpen?.(next && !pending);
+            }}
+        >
             <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
             <DropdownMenuContent align={align} data-menu-of={id}>
                 <DropdownMenuLabel className="max-w-64 truncate">Move {name} to</DropdownMenuLabel>

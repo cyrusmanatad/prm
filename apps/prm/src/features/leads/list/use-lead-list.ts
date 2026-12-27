@@ -1,12 +1,13 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useServices, useWorkspace } from '../../../lib/session/context';
-import { uniqueLeads, withLead } from '../api/known-lead';
-import { moved, useMoves } from '../api/moves';
+import { uniqueLeads } from '../api/known-lead';
+import { useMoves, withMove } from '../api/moves';
 import { leadListQuery } from '../api/queries';
 import type { LeadList } from '../api/schemas';
 import type { LeadSearch } from '../lib/search';
 import { firstNewLead, isRefusedCursor } from './model';
+import { keepOrder, orderAfter, type Order } from './order';
 
 /** What "Show more" brought. */
 export interface Arrival {
@@ -21,17 +22,32 @@ const hasNext = (data: { pages: Pick<LeadList, 'nextCursor'>[] } | undefined) =>
 
 /** The list for the filters and the order in the address. */
 export function useLeadList(search: LeadSearch) {
-    const { api } = useServices();
+    const { api, queryClient } = useServices();
     const { scope } = useWorkspace();
+    const options = leadListQuery(api, scope, search);
     const query = useInfiniteQuery({
-        ...leadListQuery(api, scope, search),
+        ...options,
         // Only to keep the frame of the page in place. Rows of other filters are never shown as the answer.
         placeholderData: keepPreviousData,
     });
     const { data: read, isPlaceholderData, isRefetching, fetchStatus } = query;
     const moves = useMoves();
-    const data = useMemo(() => read && moves.reduce((list, move) => withLead(list, moved(move)), read), [read, moves]);
-    const leads = useMemo(() => uniqueLeads(data?.pages ?? []), [data]);
+    const data = useMemo(() => read && moves.reduce(withMove, read), [read, moves]);
+
+    const [order, setOrder] = useState<Order<LeadSearch> | null>(null);
+    const state = queryClient.getQueryState(options.queryKey);
+    if (read && state && !isPlaceholderData) {
+        const now = {
+            search,
+            reads: state.dataUpdateCount,
+            // A read that failed marks the list too.
+            isStale: state.isInvalidated && state.error === null,
+            isNextPage: Boolean(state.fetchMeta?.fetchMore),
+        };
+        const next = orderAfter(order, now, uniqueLeads(read.pages));
+        if (next !== order) setOrder(next);
+    }
+    const leads = useMemo(() => keepOrder(order?.ids ?? [], uniqueLeads(data?.pages ?? [])), [data, order]);
 
     // Rows that stay for a moment keep their own time: the query of the new list has none yet.
     const [readAt, setReadAt] = useState(query.dataUpdatedAt);
@@ -53,6 +69,8 @@ export function useLeadList(search: LeadSearch) {
         const shown = leads.map(({ id }) => id);
         const loaded = read?.pages.length ?? 0;
         setAdding(search);
+        // A lead that has left the screen can come again with the next page, and then stands there.
+        setOrder((known) => known && { ...known, ids: shown });
         try {
             // Its cursors are newer. Loading the next page now would stop it.
             let result = isRefetching ? await query.refetch({ cancelRefetch: false }) : null;
@@ -60,7 +78,8 @@ export function useLeadList(search: LeadSearch) {
             if (!result || result.isError || hasNext(result.data)) {
                 result = await query.fetchNextPage();
                 if (!isLeft() && isRefusedCursor(result.error)) {
-                    // The same pages again from the first one, which gives a cursor that is valid now.
+                    // The same pages again from the first one, which gives a cursor that is valid now. No row moves.
+                    setOrder((known) => known && { ...known, follows: true });
                     result = await query.refetch();
                     if (!isLeft() && !result.isError && hasNext(result.data)) result = await query.fetchNextPage();
                 }
@@ -77,7 +96,7 @@ export function useLeadList(search: LeadSearch) {
     }
 
     const isAdding = adding === search;
-    return {
+    const list = {
         /** What Laravel says about the whole list, from the page read last. It can belong to the filters before. */
         latest: data?.pages.at(-1) ?? null,
         leads,
@@ -98,6 +117,14 @@ export function useLeadList(search: LeadSearch) {
         isAdding,
         showMore,
         retry: () => query.refetch(),
+    };
+
+    /** The list as it was when a menu opened in it. Nothing may move under the menu, so the rest waits for its end. */
+    const [held, setHeld] = useState<{ search: LeadSearch; list: typeof list } | null>(null);
+    if (held && held.search !== search) setHeld(null);
+    return {
+        ...(held ? held.list : list),
+        onMenu: (isOpen: boolean) => setHeld(isOpen ? { search, list } : null),
     };
 }
 

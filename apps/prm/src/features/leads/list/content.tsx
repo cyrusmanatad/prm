@@ -122,7 +122,7 @@ export function Content({
                 loading={isLoading}
                 // While it is not known, the table keeps room for the menus.
                 canWrite={list.latest?.canWrite !== false}
-                stage={search.stage}
+                onMenu={list.onMenu}
             />
             <More
                 // Another list knows nothing of what was loaded here.

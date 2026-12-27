@@ -2,6 +2,7 @@ import { useMutationState, type QueryClient } from '@tanstack/react-query';
 import { workspaceKey } from '../../../lib/http/queries';
 import type { WorkspaceScope } from '../../../lib/http/scope';
 import { useWorkspace } from '../../../lib/session/context';
+import { withLead, type LeadPages } from './known-lead';
 import type { Lead, LeadStage } from './schemas.ts';
 
 /** A lead as it is shown, and the stage it goes to. */
@@ -26,6 +27,8 @@ export function useMoves(): Move[] {
 }
 
 export const moved = ({ lead, stage }: Move): Lead => ({ ...lead, stage });
+/** The list as it is once the move is done. */
+export const withMove = (list: LeadPages, move: Move) => withLead(list, moved(move), move.lead);
 
 /**
  * Reads a page of a list while no lead is being moved, and again if a move began in the meantime. Otherwise the numbers

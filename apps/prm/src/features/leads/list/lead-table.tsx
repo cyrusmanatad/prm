@@ -4,7 +4,7 @@ import { Stage } from '@weavdash/ui/stage';
 import { ArrowRightLeft } from 'lucide-react';
 import { DataTable, type Column } from '../../../components/data-table/data-table';
 import { dueText, money } from '../../../lib/format';
-import type { Lead, LeadStage } from '../api/schemas';
+import type { Lead } from '../api/schemas';
 import { toggled, type LeadOrder, type LeadSort } from '../lib/search';
 import { StageMenu } from '../move/stage-menu';
 import { useMove } from '../move/use-move';
@@ -98,7 +98,7 @@ export function LeadTable({
     onOrder,
     loading,
     canWrite,
-    stage: listed,
+    onMenu,
 }: {
     label: string;
     leads: Lead[];
@@ -108,8 +108,8 @@ export function LeadTable({
     onOrder: (order: LeadOrder) => void;
     loading: boolean;
     canWrite: boolean;
-    /** The stage whose leads are listed. */
-    stage: LeadStage | undefined;
+    /** The menu of a row opened or closed. */
+    onMenu: (isOpen: boolean) => void;
 }) {
     const { move, isMoving } = useMove();
     return (
@@ -135,7 +135,8 @@ export function LeadTable({
                             lead={lead}
                             pending={pending}
                             align="end"
-                            onMove={(stage) => void move(lead, stage, listed)}
+                            onOpen={onMenu}
+                            onMove={(stage) => void move(lead, stage)}
                         >
                             <Button
                                 variant="ghost"

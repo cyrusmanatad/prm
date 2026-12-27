@@ -49,6 +49,33 @@ test('a message is shown and read out, runs its action once and gives the focus 
     await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('a message that replaces another keeps the focus, and takes no press that was meant for the old one', async ({
+    page,
+}) => {
+    await show(page, { kind: 'done', title: 'Aster was saved.' }, { undo: true });
+    const undo = page.getByRole('button', { name: 'Undo' });
+    await undo.focus();
+    // The next one comes, and in the same moment the press that was on its way.
+    await page.evaluate(async (file) => {
+        const { showMessage } = (await import(file)) as typeof import('../src/components/messages/messages');
+        const run = () => (document.body.dataset.undone = 'wrong');
+        showMessage({ kind: 'done', title: 'Birch was saved.', action: { label: 'Undo', run } });
+        await new Promise((next) => setTimeout(next, 50));
+        [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Undo')!.click();
+    }, FILE);
+    await expect(page.locator('p').filter({ hasText: 'Birch was saved.' })).toBeVisible();
+    await expect(page.locator('body')).not.toHaveAttribute('data-undone');
+    await expect(page.locator('[data-message]')).toBeFocused();
+    await expectSound(page);
+    await page.keyboard.press('Tab');
+    await expect(undo).toBeFocused();
+    // Once it can have been read, the button works.
+    await expect(async () => {
+        if (await undo.isVisible()) await undo.press('Enter');
+        await expect(page.locator('body')).toHaveAttribute('data-undone', 'wrong', { timeout: 100 });
+    }).toPass();
+});
+
 test('a message goes with its page, or stays for the next one', async ({ page }) => {
     await show(page, { kind: 'done', title: 'Aster was saved.' });
     await expect(saved(page)).toBeVisible();

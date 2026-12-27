@@ -1,4 +1,5 @@
 import { dayAndTime } from '../../../lib/format';
+import { shortName } from '../lib/short-name';
 import type { LeadDetail } from '../api/schemas.ts';
 import { useUpdateLead } from '../api/writes';
 import { tell } from '../move/tell';
@@ -11,13 +12,17 @@ export function useLeadActions(id: string) {
     const updating = useUpdateLead(id);
 
     function setNext(lead: LeadDetail, due: Date | null, now: Date): Promise<void> {
-        const { brand_name: name, version } = lead;
-        return tell(updating.run({ ...withNextAction(lead, due), version }), {
+        const { version } = lead;
+        const name = shortName(lead.brand_name);
+        return tell({ id, name }, updating.run({ ...withNextAction(lead, due), version }), {
             done: () => ({ title: nextActionSet(due, now) }),
             failed: `The next action of ${name} was not changed`,
             unclear: `We do not know whether the next action of ${name} was changed`,
             now: (latest) => nextActionIs(latest, now),
-            again: (latest) => ({ label: 'Change it anyway', run: () => void setNext(latest, due, now) }),
+            again: (latest) => ({
+                label: `Change ${shortName(lead.brand_name, 20)} anyway`,
+                run: () => void setNext(latest, due, now),
+            }),
         });
     }
 

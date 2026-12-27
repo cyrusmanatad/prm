@@ -140,7 +140,7 @@ test('moves a lead with the keyboard, and back with the new version', async ({ p
     // The new stage is shown at once, the message when it is saved.
     await expect(page.getByText('This does not send the onboarding form.', { exact: true })).toBeVisible();
     expect(bodyOf(api.sent(STAGE)[0])).toEqual({ stage: 'onboarded', version: 1 });
-    await page.getByRole('button', { name: 'Move back' }).click();
+    await page.getByRole('button', { name: 'Move Aster Coffee back' }).click();
     await expect(page.getByRole('button', { name: 'Stage: Negotiating. Change it' })).toBeVisible();
     await expect(page.locator('[data-message]')).toContainText('Aster Coffee moved to Negotiating.');
     expect(bodyOf(api.sent(STAGE)[1])).toEqual({ stage: 'negotiating', version: 2 });
@@ -156,12 +156,12 @@ test('a move that comes too late changes nothing until the person decides', asyn
     await page.getByRole('button', { name: stageButton }).click();
     await page.getByRole('menuitemradio', { name: 'Active' }).click();
 
-    await expect(page.getByText('Someone else changed it first. Its stage is now Lost.')).toBeVisible();
+    await expect(page.getByText('It was changed in the meantime. Its stage is now Lost.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Stage: Lost. Change it' })).toBeVisible();
     expect(api.sent(STAGE)).toHaveLength(1);
     await expectAccessible(page);
     api.on(STAGE, 'post-pipeline-entry-stage/success');
-    await page.getByRole('button', { name: 'Move to Active' }).click();
+    await page.getByRole('button', { name: 'Move Aster Coffee to Active' }).click();
     await expect(page.getByText('Aster Coffee moved to Active.', { exact: true }).last()).toBeVisible();
     expect(bodyOf(api.sent(STAGE)[1])).toEqual({ stage: 'active', version: 7 });
 });

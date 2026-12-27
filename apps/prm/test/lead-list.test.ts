@@ -3,8 +3,10 @@ import { uniqueLeads, withLead } from '../src/features/leads/api/known-lead';
 import { leadListQuery } from '../src/features/leads/api/queries';
 import { leadList, type Lead, type LeadList } from '../src/features/leads/api/schemas';
 import { orderOf, orderSearch, toggled, type LeadSearch } from '../src/features/leads/lib/search';
+import { shortName } from '../src/features/leads/lib/short-name';
 import { wordsFor } from '../src/features/leads/lib/words';
 import { activityDay, failureText, firstNewLead, isRefusedCursor, summaryOf } from '../src/features/leads/list/model';
+import { keepOrder, orderAfter, type Order } from '../src/features/leads/list/order';
 import { ApiError, type ErrorCode } from '../src/lib/errors/api-error';
 import { A, Backend, createBrowser } from './support/backend';
 import { changed, lead, leadId } from './support/lead-lists';
@@ -28,9 +30,9 @@ describe('a list with what is known about a lead', () => {
         const page = leadList.parse(
             changed('get-pipeline/first-page', () => ({
                 entries: shown,
-                counts: counts(stage === '' ? { pitched: 1, lost: 1 } : { [stage]: 1 }),
+                counts: counts(stage === '' ? { pitched: 1, lost: 1 } : shown[0] ? { [stage]: 1 } : {}),
                 stageCounts: counts({ pitched: 1, lost: 1 }),
-                totals: stage === 'lost' ? [] : totals(['PHP', '9007199254740993']),
+                totals: stage === 'lost' || !shown[0] ? [] : totals(['PHP', '9007199254740993']),
                 filters: { q: '', stage, due: false },
             })).body,
         );
@@ -59,6 +61,109 @@ describe('a list with what is known about a lead', () => {
         expect(withLead(data, { ...first, stage: 'lost', version: 1 })).toBe(data);
         expect(withLead(data, lead(9, { version: 9 }))).toBe(data);
     });
+
+    describe('that it does not show', () => {
+        const before = first;
+        const after: Lead = { ...first, stage: 'active' };
+
+        test('shows it at the start and counts it when it comes in, and once only', () => {
+            const comes = withLead(list('active'), after, before);
+            expect(comes.pages[0]).toMatchObject({ entries: [after], counts: counts({ active: 1 }) });
+            expect(comes.pages[0]!.totals).toEqual(totals(['PHP', '9007199254740993']));
+            const stages = expect.arrayContaining(counts({ lost: 1, active: 1 })) as unknown;
+            expect(comes.pages[0]!.stageCounts).toEqual(stages);
+            // The answer is known while the move still counts as running.
+            const known = withLead(list('active'), { ...after, version: 3 }, before);
+            expect(withLead(known, after, before)).toBe(known);
+            const gone = withLead(list('lost'), { ...after, version: 3 }, before);
+            expect(gone.pages[0]).toMatchObject({ entries: [second], counts: counts({ lost: 1 }) });
+            expect(gone.pages[0]!.stageCounts).toEqual(stages);
+            expect(withLead(gone, after, before)).toBe(gone);
+        });
+
+        test('counts one that is on a later page, and does not show it', () => {
+            const data = list();
+            const page = data.pages[0]!;
+            const loaded = { ...data, pages: [{ ...page, entries: [second], nextCursor: 'more' }] };
+            const next = withLead(loaded, after, before).pages[0]!;
+            expect(next.entries).toEqual([second]);
+            expect(next.counts).toEqual(expect.arrayContaining(counts({ lost: 1, active: 1 })));
+        });
+
+        test('leaves it out when the search or the time does not fit', () => {
+            const data = list('active');
+            const page = data.pages[0]!;
+            const listWith = (filters: Partial<LeadList['filters']>) => ({
+                ...data,
+                pages: [{ ...page, filters: { ...page.filters, ...filters } }],
+            });
+            for (const filters of [{ q: 'aster' }, { due: true }]) {
+                const other = listWith(filters);
+                expect(withLead(other, { ...after, next_action_due: null }, before)).toBe(other);
+            }
+            const due = { ...after, next_action_due: '2020-01-01T00:00:00+00:00' };
+            expect(withLead(listWith({ q: 'LEAD 1', due: true }), due, before).pages[0]!.entries).toEqual([due]);
+        });
+    });
+});
+
+describe('the order of the rows', () => {
+    const rows = (...numbers: number[]) => numbers.map((number) => ({ id: `${number}` }));
+    const ids = (...numbers: number[]) => numbers.map(String);
+    const search = {};
+    const now = { search, reads: 1, isStale: false, isNextPage: false };
+    const start = orderAfter(null, now, rows(1, 2, 3));
+    const shown = (order: Order<object>, ...numbers: number[]) =>
+        keepOrder(order.ids, rows(...numbers)).map(({ id }) => Number(id));
+
+    test('stays, and new leads stand where Laravel has them', () => {
+        expect(shown(start, 3, 1, 2)).toEqual([1, 2, 3]);
+        expect(shown(start, 9, 3, 1, 8, 2, 7)).toEqual([9, 1, 2, 8, 3, 7]);
+        expect(shown(start, 3, 9)).toEqual([3, 9]);
+        expect(shown(start)).toEqual([]);
+    });
+
+    test('has every lead once, whatever comes', () => {
+        const all = [1, 2, 3, 4, 5, 6];
+        for (let mask = 0; mask < 64; mask += 1) {
+            const known = all.filter((_, index) => mask & (1 << index)).reverse();
+            expect(shown({ ...start, ids: ids(...known, 9) }, ...all).sort()).toEqual(all);
+        }
+    });
+
+    test('is kept by the read after a change here, and only by that one', () => {
+        const changed = orderAfter(start, { ...now, reads: 2, isStale: true }, rows(1, 2, 3));
+        expect(changed).toMatchObject({ follows: true, ids: ids(1, 2, 3) });
+        const read = orderAfter(changed, { ...now, reads: 3 }, rows(2, 9, 1, 3));
+        expect(read).toMatchObject({ follows: false, ids: ids(1, 9, 2, 3) });
+        expect(orderAfter(read, { ...now, reads: 3 }, rows(2, 9, 1, 3))).toBe(read);
+        expect(orderAfter(read, { ...now, reads: 4 }, rows(2, 9, 1, 3)).ids).toEqual(ids(2, 9, 1, 3));
+    });
+
+    test('is kept when the change was made on another page, and by a next page', () => {
+        const back = orderAfter(null, { ...now, isStale: true }, rows(1, 2, 3));
+        expect(orderAfter(back, { ...now, reads: 2 }, rows(3, 1, 2)).ids).toEqual(ids(1, 2, 3));
+        const kept = { ...start, ids: ids(2, 1, 3) };
+        const more = orderAfter(kept, { ...now, reads: 2, isNextPage: true }, rows(1, 2, 3, 4));
+        expect(more.ids).toEqual(ids(2, 1, 3, 4));
+    });
+
+    test('is that of Laravel in another list', () => {
+        const other = orderAfter(start, { ...now, search: { q: 'a' }, reads: 5 }, rows(3, 2));
+        expect(other.ids).toEqual(ids(3, 2));
+    });
+
+    test('has a place for a lead that left and comes back', () => {
+        const left = orderAfter({ ...start, follows: true }, { ...now, reads: 2 }, rows(3, 1));
+        expect(shown(left, 3, 1)).toEqual([1, 3]);
+        expect(shown(left, 2, 3, 1)).toEqual([1, 2, 3]);
+    });
+});
+
+test('a long name is cut between letters', () => {
+    expect(shortName('Aster Coffee')).toBe('Aster Coffee');
+    expect(shortName('Aster Coffee', 6)).toBe('Aster…');
+    expect(shortName('🌱🌱🌱', 2)).toBe('🌱🌱…');
 });
 
 describe('the summary', () => {
