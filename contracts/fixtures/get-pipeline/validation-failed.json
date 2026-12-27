@@ -1,0 +1,30 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/pipeline?stage=unknown&cursor=x",
+        "workspace": "00000000-0000-4000-8000-000000000001"
+    },
+    "response": {
+        "body": {
+            "code": "validation_failed",
+            "errors": {
+                "cursor": [
+                    "The cursor field must be a valid UUID."
+                ],
+                "stage": [
+                    "The selected stage is invalid."
+                ]
+            },
+            "message": "The selected stage is invalid. (and 1 more error)"
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000002",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 422
+    }
+}

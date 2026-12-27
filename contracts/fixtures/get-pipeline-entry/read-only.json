@@ -1,0 +1,68 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/pipeline/00000000-0000-4000-8000-000000000001",
+        "workspace": "00000000-0000-4000-8000-000000000002"
+    },
+    "response": {
+        "body": {
+            "canWrite": false,
+            "entry": {
+                "activities": [
+                    {
+                        "body": "Asked for rates.",
+                        "id": "00000000-0000-4000-8000-000000000003",
+                        "kind": "note",
+                        "occurred_at": "2026-01-10T10:01:00+00:00"
+                    },
+                    {
+                        "body": "Lead captured.",
+                        "id": "00000000-0000-4000-8000-000000000004",
+                        "kind": "created",
+                        "occurred_at": "2026-01-10T10:00:00+00:00"
+                    }
+                ],
+                "brand_name": "Aster Coffee",
+                "contact_email": "ana@example.test",
+                "contact_name": "Ana Cruz",
+                "currency": "PHP",
+                "id": "00000000-0000-4000-8000-000000000001",
+                "next_action_due": "2026-02-01T09:00:00+00:00",
+                "notes": "Met at a fair.",
+                "onboarding": {
+                    "created_at": "2026-01-12T08:00:00+00:00",
+                    "id": "00000000-0000-4000-8000-000000000005",
+                    "status": "draft"
+                },
+                "sharing": [
+                    {
+                        "brand_name": "Sample Brand",
+                        "campaign": {
+                            "id": "00000000-0000-4000-8000-000000000006",
+                            "title": "Spring launch"
+                        },
+                        "paused": false,
+                        "registered_at": "2026-01-09T08:00:00+00:00"
+                    }
+                ],
+                "stage": "negotiating",
+                "updated_at": "2026-01-05T08:01:00+00:00",
+                "value_minor": "2500000",
+                "version": 1
+            },
+            "workspace": {
+                "id": "00000000-0000-4000-8000-000000000002",
+                "name": "Sample Studio"
+            }
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000007",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000002"
+        },
+        "status": 200
+    }
+}

@@ -16,13 +16,16 @@
         "lint": "turbo run lint",
         "test": "turbo run test",
         "audit:check": "pnpm audit --audit-level=high",
-        "format": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern apps packages scripts package.json turbo.json pnpm-workspace.yaml .prettierrc.json",
-        "format:check": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern apps packages scripts package.json turbo.json pnpm-workspace.yaml .prettierrc.json",
+        "format": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern apps packages scripts contracts/schemas contracts/*.json package.json turbo.json pnpm-workspace.yaml .prettierrc.json",
+        "format:check": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern apps packages scripts contracts/schemas contracts/*.json package.json turbo.json pnpm-workspace.yaml .prettierrc.json",
         "check:workspace": "node --test 'scripts/*.test.mjs' && node scripts/check-workspace.mjs && node scripts/check-tests.mjs",
+        "check:contracts": "tsc --project contracts && node scripts/check-contracts.mjs",
         "check:links": "node scripts/check-links.mjs"
     },
     "devDependencies": {
         "prettier": "catalog:",
-        "turbo": "catalog:"
+        "turbo": "catalog:",
+        "typescript": "catalog:",
+        "zod": "catalog:"
     }
 }

@@ -1,0 +1,26 @@
+{
+    "request": {
+        "body": null,
+        "method": "POST",
+        "path": "/api/app/account/authenticator/verify",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "code": "validation_failed",
+            "errors": {
+                "code": [
+                    "The code field is required."
+                ]
+            },
+            "message": "The code field is required."
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 422
+    }
+}

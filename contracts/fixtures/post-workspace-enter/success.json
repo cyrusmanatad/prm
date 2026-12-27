@@ -1,0 +1,31 @@
+{
+    "request": {
+        "body": {
+            "workspace_id": "00000000-0000-4000-8000-000000000001"
+        },
+        "method": "POST",
+        "path": "/api/app/workspace/enter",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "next": "app",
+            "workspace": {
+                "experience": "partner",
+                "id": "00000000-0000-4000-8000-000000000001",
+                "kind": "creator",
+                "name": "Sample Studio",
+                "plan": null,
+                "role": "owner"
+            }
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000002",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 200
+    }
+}

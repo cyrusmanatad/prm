@@ -1,4 +1,4 @@
-# Used only by src/scripts/check-api-surface.py, which starts and removes its own project.
+# Used by src/scripts/check-api-surface.py and check-contracts.py, which start and remove their own projects.
 services:
   app:
     ports: !override

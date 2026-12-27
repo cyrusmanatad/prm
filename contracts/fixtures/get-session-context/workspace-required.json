@@ -1,0 +1,21 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/session/context",
+        "workspace": "not-a-workspace"
+    },
+    "response": {
+        "body": {
+            "code": "workspace_required",
+            "message": "Name the workspace of this request."
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 422
+    }
+}

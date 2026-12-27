@@ -1,0 +1,22 @@
+{
+    "request": {
+        "body": {
+            "org_id": "00000000-0000-4000-8000-000000000001"
+        },
+        "method": "POST",
+        "path": "/api/app/workspace/select",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "message": "Workspace selected"
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000002"
+        },
+        "status": 200
+    }
+}
