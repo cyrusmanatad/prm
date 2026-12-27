@@ -49,10 +49,13 @@ export const goInApp = (page: Page, address: string) =>
 export const bodyOf = (request: Request | undefined) => request?.postDataJSON() as Record<string, unknown>;
 
 export async function expectAccessible(page: Page) {
-    // The colours of a layer are only right when it has come in.
-    await page.evaluate(() =>
-        Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))),
-    );
+    // Colours are only right when a layer or a row has come in. A spinner never ends, and one that is cancelled is over.
+    await page.evaluate(() => {
+        const ending = document
+            .getAnimations()
+            .filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity);
+        return Promise.all(ending.map((animation) => animation.finished.catch(() => {})));
+    });
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
 }
