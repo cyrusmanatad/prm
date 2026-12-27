@@ -18,7 +18,11 @@ async function throwWhenRendering(page: Page, ...texts: string[]) {
         let body = await response.text();
         for (const text of texts) {
             const literal = new RegExp(`(["'\`])${text}\\1`, 'g');
-            if (literal.test(body)) found.add(text);
+            const count = body.match(literal)?.length ?? 0;
+            // The build has several scripts, and each text is in one of them.
+            if (count === 0) continue;
+            expect(count + Number(found.has(text)), `"${text}" occurs once in the build`).toBe(1);
+            found.add(text);
             body = body.replace(literal, `(()=>{throw new Error(${JSON.stringify(SECRET)})})()`);
         }
         // Without the original headers: their ETag would let the browser keep the changed script after a reload.
@@ -59,7 +63,8 @@ test('an error on the start page shows the route error screen', async ({ page, a
 
 test('an error in a screen leaves the shell in place', async ({ page, api }) => {
     api.expectedErrors = new RegExp(SECRET);
-    const expectFound = await throwWhenRendering(page, 'Add a ');
+    api.on('GET /pipeline', 'get-pipeline/success');
+    const expectFound = await throwWhenRendering(page, 'A name is enough.');
     await page.goto(`/w/${WORKSPACE}/leads/new`);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expectErrorScreen(page, 'This page could not be shown');

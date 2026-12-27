@@ -53,8 +53,9 @@ type ConfirmDialogProps = {
 
 /**
  * Asks before something is destroyed, someone loses access or shared content goes offline, even if it can be published
- * again. That includes a save that unpublishes it. Do not use it for other saves, for leaving a page or for what can be
- * undone. Keep it outside forms and menus, and open it by state.
+ * again. That includes a save that unpublishes it, and leaving a page when what was typed there is then lost for good.
+ * Do not use it for other saves, for leaving a page that keeps what was typed, or for what can be undone. Keep it outside
+ * forms and menus, and open it by state.
  */
 export function ConfirmDialog({ open, onOpenChange, onCloseAutoFocus, ...props }: ConfirmDialogProps) {
     const busyRef = useRef(false);

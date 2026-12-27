@@ -45,7 +45,13 @@ export function WorkspaceFrame({ workspaceId }: { workspaceId: string }) {
             ) : (
                 // A new generation is a new visit: no screen keeps anything of the one before.
                 <Fragment key={`${open.id}:${open.scope.generation}`}>
-                    {open.kind === 'brand' ? <BrandInVue workspace={open} /> : <Outlet />}
+                    {open.kind === 'brand' ? (
+                        <BrandInVue workspace={open} />
+                    ) : (
+                        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-8 lg:px-8">
+                            <Outlet />
+                        </div>
+                    )}
                 </Fragment>
             )}
         </Shell>

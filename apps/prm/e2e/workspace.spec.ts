@@ -8,9 +8,11 @@ const UNKNOWN = '00000000-0000-4000-8000-000000000777';
 for (const [address, name] of [
     ['leads', 'Leads'],
     ['leads/new', 'Add a lead'],
-    [`leads/${OTHER}`, 'Lead'],
+    [`leads/${OTHER}`, 'Aster Coffee'],
 ] as const) {
     test(`the address of a workspace opens /${address}`, async ({ page, api }) => {
+        api.on('GET /pipeline', 'get-pipeline/success');
+        api.on('GET /pipeline/*', 'get-pipeline-entry/success');
         await page.goto(`/w/${WORKSPACE}/${address}`);
         await expect(heading(page, name)).toBeVisible();
         expect(api.sent('GET /session/context')[0]?.headers()['x-workspace-id']).toBe(WORKSPACE);

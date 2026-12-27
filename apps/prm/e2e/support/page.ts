@@ -12,11 +12,11 @@ export async function expectArrival(page: Page, name: string) {
 /** No axe violation, and nothing wider than the screen. An open menu stands outside the landmarks of the page. */
 export async function expectSound(page: Page, { menu = false } = {}) {
     await page.evaluate(() => {
-        // A spinner never ends.
+        // A spinner never ends, and one that is cancelled is over too.
         const ending = document
             .getAnimations()
             .filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity);
-        return Promise.all(ending.map((animation) => animation.finished));
+        return Promise.all(ending.map((animation) => animation.finished.catch(() => {})));
     });
     const { violations } = await new AxeBuilder({ page }).disableRules(menu ? ['region'] : []).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`)).toEqual([]);

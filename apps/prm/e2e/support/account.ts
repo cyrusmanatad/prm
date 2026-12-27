@@ -27,6 +27,10 @@ export class Account {
         api.on('POST /logout', () => this.#step('post-logout/success', 'sign_in'));
         api.on('POST /workspace/enter', (request) => this.enter(request));
         api.on('POST /workspace/select', 'post-workspace-select/success');
+        // The first page of a workspace. The tests of the shell only need it to load.
+        api.on('GET /pipeline', (request) =>
+            recorded('get-pipeline/success', request.headers()['x-workspace-id'] ?? WORKSPACE),
+        );
     }
 
     #step(name: string, next: NextStep): Recorded {

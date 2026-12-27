@@ -100,3 +100,9 @@ Looked at in 1440x900, 1024x800 and 390x844, with both accents, the menus open, 
 - The web server must send the Vue addresses to Laravel on the same origin. The development proxy does it for `/api/app` only.
 - "Lead redirects tested" in the [roadmap](roadmap.md) (task 5.4) is not built: which old address leads where is not decided.
 - The size leaves almost nothing of the proposed budget.
+
+## Merged with the lead screens (2026-12-27)
+
+- The frame gives every page the container of the prototype (`max-w-6xl` and its padding); the screens bring none.
+- The tests of the shell prepare the answers of the real lead screens instead of the placeholders.
+- First run of the pull request in CI: four WebKit tests stopped because an animation that the accessibility check waited for was cancelled. A cancelled one now counts as over. The app is unchanged by this.
