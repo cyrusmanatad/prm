@@ -14,15 +14,15 @@ python3 apps/prm/live/run.py node apps/prm/live/journeys.mjs webkit --only="two 
 
 `run.py` starts a disposable Compose project with PostgreSQL, Redis and synthetic accounts, and removes it afterwards. Each journey makes its own people, workspaces and leads, so any selection can run.
 
-| File in `apps/prm/live` | Journeys | Content |
-|---|---|---|
-| `journeys/sign-in.mjs` | 12 | The journeys of task 5.4, unchanged |
-| `journeys/list.mjs` | 7 | 57 leads on three pages: all eight orders to the end, every filter alone and together, signs such as `%` and `_`, Back, reload, a link opened by a colleague, leads that change or go between two pages, empty and no-result states |
-| `journeys/write.mjs` | 9 | Every field, only a name, amounts up to 18 digits with and without decimals, a refusal that only Laravel gives, a taken name, editing, every stage with "Move back", next action in New York and India, a Professional with and without a plan |
-| `journeys/conflicts.mjs` | 8 | Two people at one lead, a lead deleted meanwhile, every way out of a changed form, a lost answer, a request that never arrives, offline, a save slower than the 20 s of the client |
-| `journeys/access.mjs` | 9 | Viewer, a role or membership that ends before and during a write, leads of other workspaces |
-| `journeys/isolation.mjs` | 11 | T1 to T5, T8 and T9 with two tabs or two workspaces |
-| `journeys/session.mjs` | 2 | The token cookie as the only proof, pages that the browser kept |
+| File in `apps/prm/live`  | Journeys | Content                                                                                                                                                                                                                                        |
+| ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `journeys/sign-in.mjs`   | 12       | The journeys of task 5.4, unchanged                                                                                                                                                                                                            |
+| `journeys/list.mjs`      | 7        | 57 leads on three pages: all eight orders to the end, every filter alone and together, signs such as `%` and `_`, Back, reload, a link opened by a colleague, leads that change or go between two pages, empty and no-result states            |
+| `journeys/write.mjs`     | 9        | Every field, only a name, amounts up to 18 digits with and without decimals, a refusal that only Laravel gives, a taken name, editing, every stage with "Move back", next action in New York and India, a Professional with and without a plan |
+| `journeys/conflicts.mjs` | 8        | Two people at one lead, a lead deleted meanwhile, every way out of a changed form, a lost answer, a request that never arrives, offline, a save slower than the 20 s of the client                                                             |
+| `journeys/access.mjs`    | 9        | Viewer, a role or membership that ends before and during a write, leads of other workspaces                                                                                                                                                    |
+| `journeys/isolation.mjs` | 11       | T1 to T5, T8 and T9 with two tabs or two workspaces                                                                                                                                                                                            |
+| `journeys/session.mjs`   | 2        | The token cookie as the only proof, pages that the browser kept                                                                                                                                                                                |
 
 **How it is checked**
 
@@ -36,18 +36,18 @@ python3 apps/prm/live/run.py node apps/prm/live/journeys.mjs webkit --only="two 
 
 `src/scripts/check-api-surface.py` proves the side of the server with a client in Python. This is what the browser adds.
 
-| ID | What the browser adds | Where |
-|---|---|---|
-| T1 | A form for A, filled before another tab opened B and a Vue tab chose B, still writes to A only. The other tab writes to B | `isolation` |
-| T2 | No lead of A under B: with a read held in PostgreSQL, and with the answer for A delivered after B is open. The switch in one tab waits for the read of another | `isolation`, 3 journeys |
-| T3 | The switch waits for the write, in the same tab and across tabs. One row in A. **In the same tab the result is not reported**, see below | `isolation`, 2 journeys |
-| T4 | A closed tab, a lost answer and a save slower than the client waits: complete or nothing, no second row, and the page finds out by reading again | `isolation`, `conflicts` |
-| T5 | Four tabs, two for A and two for B, add and read at the same time while Vue tabs choose workspaces: 16 leads, each once and in its workspace. The large number of requests stays with the Python client | `isolation` |
-| T6 | A foreign workspace, an unknown one and a lead of another workspace look like unknown ones, word for word, and offer no form. Malformed headers cannot come from this client | `access`, `sign-in` |
-| T7 | A role reduced or a membership ended before a write: nothing is stored and the screen follows. Ended during a write: the write is stored first, then the workspace closes | `access`, 7 journeys |
-| T8 | The authenticator check waits for the slow read of another tab. Both tabs go on in one session. Invitation and Google steps are in Vue only | `isolation` |
-| T9 | Signing out does not wait for a slow read or write. The late answer brings back no session, Back shows nothing private, and nothing private is in browser storage | `isolation`, 2 journeys; `session` |
-| T10 | Nothing: a browser cannot see database connections. The Python client proves it | – |
+| ID  | What the browser adds                                                                                                                                                                                   | Where                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| T1  | A form for A, filled before another tab opened B and a Vue tab chose B, still writes to A only. The other tab writes to B                                                                               | `isolation`                        |
+| T2  | No lead of A under B: with a read held in PostgreSQL, and with the answer for A delivered after B is open. The switch in one tab waits for the read of another                                          | `isolation`, 3 journeys            |
+| T3  | The switch waits for the write, in the same tab and across tabs. One row in A. **In the same tab the result is not reported**, see below                                                                | `isolation`, 2 journeys            |
+| T4  | A closed tab, a lost answer and a save slower than the client waits: complete or nothing, no second row, and the page finds out by reading again                                                        | `isolation`, `conflicts`           |
+| T5  | Four tabs, two for A and two for B, add and read at the same time while Vue tabs choose workspaces: 16 leads, each once and in its workspace. The large number of requests stays with the Python client | `isolation`                        |
+| T6  | A foreign workspace, an unknown one and a lead of another workspace look like unknown ones, word for word, and offer no form. Malformed headers cannot come from this client                            | `access`, `sign-in`                |
+| T7  | A role reduced or a membership ended before a write: nothing is stored and the screen follows. Ended during a write: the write is stored first, then the workspace closes                               | `access`, 7 journeys               |
+| T8  | The authenticator check waits for the slow read of another tab. Both tabs go on in one session. Invitation and Google steps are in Vue only                                                             | `isolation`                        |
+| T9  | Signing out does not wait for a slow read or write. The late answer brings back no session, Back shows nothing private, and nothing private is in browser storage                                       | `isolation`, 2 journeys; `session` |
+| T10 | Nothing: a browser cannot see database connections. The Python client proves it                                                                                                                         | –                                  |
 
 ## Left by task 5.3
 
@@ -61,11 +61,11 @@ RESULTS
 
 ## Faults found
 
-| Fault | State |
-|---|---|
-| **A promised message that never comes.** Leaving for another workspace while a lead is being saved said "You will see a message when that is known." A message never crosses to another workspace, on purpose, so a refused save was lost without a word | Fixed for both forms: on the way out of the workspace the question says that there is no message and where to look. Two tests in `e2e/lead-form.spec.ts` failed before |
-| **In WebKit a request without an answer never ended.** `src/lib/http/transport.ts` gave the signal only inside the `Request`. WebKit forgets that one when it collects garbage, a plain page without the app shows the same. The 20 s limit then did nothing and the form said "Adding…" for ever; a cancelled read went on, too, and a change of workspace waits for it. Unit tests and recorded answers could not show it | Fixed: the signal is given to `fetch` as well. A test in `e2e/lead-form.spec.ts` failed in both WebKit projects before and passed in Chromium |
-| **Typed text is lost when the role changes.** Laravel refuses the save, the session learns of the new role and opens the workspace anew, and the form is gone. The same happens when the window gets the focus again, and also when the person gets **more** rights. Nothing wrong is stored | Open, see below |
+| Fault                                                                                                                                                                                                                                                                                                                                                                                                                       | State                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A promised message that never comes.** Leaving for another workspace while a lead is being saved said "You will see a message when that is known." A message never crosses to another workspace, on purpose, so a refused save was lost without a word                                                                                                                                                                    | Fixed for both forms: on the way out of the workspace the question says that there is no message and where to look. Two tests in `e2e/lead-form.spec.ts` failed before |
+| **In WebKit a request without an answer never ended.** `src/lib/http/transport.ts` gave the signal only inside the `Request`. WebKit forgets that one when it collects garbage, a plain page without the app shows the same. The 20 s limit then did nothing and the form said "Adding…" for ever; a cancelled read went on, too, and a change of workspace waits for it. Unit tests and recorded answers could not show it | Fixed: the signal is given to `fetch` as well. A test in `e2e/lead-form.spec.ts` failed in both WebKit projects before and passed in Chromium                          |
+| **Typed text is lost when the role changes.** Laravel refuses the save, the session learns of the new role and opens the workspace anew, and the form is gone. The same happens when the window gets the focus again, and also when the person gets **more** rights. Nothing wrong is stored                                                                                                                                | Open, see below                                                                                                                                                        |
 
 ## Assumption / Open
 
@@ -77,27 +77,27 @@ RESULTS
 
 Each was put into the app alone, ran in desktop Chromium, and was removed again.
 
-| Fault | Failed in |
-|---|---|
-| A lead that comes twice is shown twice | `list` |
-| A refused cursor is not handled | `list` |
-| The usual order of names turned round | `list` |
-| "Next action due" is not sent | `list` |
-| Local time sent as UTC | `write` |
-| Money through a JavaScript number | `write` |
-| A field missing in a schema | `write` |
-| The form takes a newer version silently | `conflicts` |
-| A failed write is sent again by itself | `conflicts` |
-| No question before leaving | `conflicts` |
-| A viewer gets the actions | `access` |
-| A malformed ID looks different from an unknown one | `access` |
-| All tabs share one workspace in the header | `isolation`, T1 |
-| Cached lists do not name their workspace, are not removed and late answers count | `isolation`, T2 |
-| No lock across tabs | `isolation`, T2 and T8 |
-| The switch does not wait for a running write | `isolation`, T3 |
-| Signing out only in the browser | `isolation`, T9 |
-| The token of the first request is kept | `session` |
-| A page from the page cache is not checked | `session` |
+| Fault                                                                            | Failed in              |
+| -------------------------------------------------------------------------------- | ---------------------- |
+| A lead that comes twice is shown twice                                           | `list`                 |
+| A refused cursor is not handled                                                  | `list`                 |
+| The usual order of names turned round                                            | `list`                 |
+| "Next action due" is not sent                                                    | `list`                 |
+| Local time sent as UTC                                                           | `write`                |
+| Money through a JavaScript number                                                | `write`                |
+| A field missing in a schema                                                      | `write`                |
+| The form takes a newer version silently                                          | `conflicts`            |
+| A failed write is sent again by itself                                           | `conflicts`            |
+| No question before leaving                                                       | `conflicts`            |
+| A viewer gets the actions                                                        | `access`               |
+| A malformed ID looks different from an unknown one                               | `access`               |
+| All tabs share one workspace in the header                                       | `isolation`, T1        |
+| Cached lists do not name their workspace, are not removed and late answers count | `isolation`, T2        |
+| No lock across tabs                                                              | `isolation`, T2 and T8 |
+| The switch does not wait for a running write                                     | `isolation`, T3        |
+| Signing out only in the browser                                                  | `isolation`, T9        |
+| The token of the first request is kept                                           | `session`              |
+| A page from the page cache is not checked                                        | `session`              |
 
 The cached lists were **not** found at first: the journey looked at B only after its list had come. It now looks while that list is held back, and fails. The journey with the late answer still passes with this fault, because the client also gives up the running read and waits for it before it switches.
 
