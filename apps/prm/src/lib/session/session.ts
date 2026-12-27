@@ -14,6 +14,7 @@ import type { ScopeOwner } from '../http/client';
 import type { RequestGate } from '../http/request-gate';
 import type { AccountScope, Scope, WorkspaceScope } from '../http/scope';
 import type { ApiRequest, Send } from '../http/transport';
+import { isWorkspaceId } from './address';
 import type { Tabs } from './tabs';
 
 export type EndReason = 'signed_out' | 'session_ended' | 'account_suspended' | 'user_changed';
@@ -27,8 +28,10 @@ export type OpenWorkspace = Workspace & { scope: WorkspaceScope };
 export interface SignedIn extends Pick<SessionContext, 'user' | 'next' | 'workspaces' | 'features' | 'platformAccess'> {
     status: 'signed_in';
     workspace: OpenWorkspace | null;
-    /** Why the last workspace was closed. */
+    /** Why a workspace is not open. */
     problem: WorkspaceProblem | null;
+    /** The workspace that `problem` is about. */
+    problemWorkspaceId: string | null;
     /** The workspace that was open last in this tab, to offer it again. It may be out of reach. */
     lastWorkspaceId: string | null;
 }
@@ -107,7 +110,7 @@ export class Session implements ScopeOwner {
     async start(workspaceId: string | null = null): Promise<void> {
         this.#publish({ status: 'loading' });
         // Laravel refuses a malformed ID. An unknown one is answered with a problem.
-        const named = workspaceId !== null && UUID.test(workspaceId) ? workspaceId : null;
+        const named = workspaceId !== null && isWorkspaceId(workspaceId) ? workspaceId : null;
         const id = named ?? this.#workspace?.id ?? null;
         await this.#options.gate.pass(() => this.#load(id));
     }
@@ -267,10 +270,10 @@ export class Session implements ScopeOwner {
             else if (this.#state.status !== 'signed_in') this.#publish({ status: 'failed', error });
             return;
         }
-        if (this.isCurrent(scope)) this.#apply(context);
+        if (this.isCurrent(scope)) this.#apply(context, workspaceId);
     }
 
-    #apply(context: SessionContext): void {
+    #apply(context: SessionContext, askedFor: string | null): void {
         if (this.#userId !== null && this.#userId !== context.user.id) {
             this.#end('user_changed');
             return;
@@ -283,7 +286,8 @@ export class Session implements ScopeOwner {
         const access = (of: Workspace) => [of.id, of.role, of.kind, of.experience].join();
         if (open && (!workspace || access(open) !== access(workspace))) this.#closeWorkspace();
         if (workspace) this.#open(workspace);
-        this.#publishSignedIn(context, context.next, context.workspaceProblem, lastWorkspaceId);
+        const problem = context.workspaceProblem && { code: context.workspaceProblem, workspaceId: askedFor };
+        this.#publishSignedIn(context, context.next, problem, lastWorkspaceId);
     }
 
     #publishSignedIn(
@@ -294,7 +298,7 @@ export class Session implements ScopeOwner {
             platformAccess,
         }: Pick<SignedIn, 'user' | 'workspaces' | 'features' | 'platformAccess'>,
         next: NextStep,
-        problem: WorkspaceProblem | null,
+        problem: { code: WorkspaceProblem; workspaceId: string | null } | null,
         lastWorkspaceId: string | null,
     ): void {
         const workspace = this.#workspace;
@@ -308,7 +312,12 @@ export class Session implements ScopeOwner {
             platformAccess,
             workspace,
             // Kept until another workspace is open, so that the person can read why the last one closed.
-            problem: workspace ? null : (problem ?? previous?.problem ?? null),
+            problem: workspace ? null : (problem?.code ?? previous?.problem ?? null),
+            problemWorkspaceId: workspace
+                ? null
+                : problem
+                  ? problem.workspaceId
+                  : (previous?.problemWorkspaceId ?? null),
             lastWorkspaceId: workspace?.id ?? lastWorkspaceId ?? previous?.lastWorkspaceId ?? null,
         });
     }
@@ -324,9 +333,10 @@ export class Session implements ScopeOwner {
     }
 
     #leaveWorkspace(problem: WorkspaceProblem): void {
-        const id = this.#workspace?.id ?? null;
+        const workspaceId = this.#workspace?.id ?? null;
         this.#closeWorkspace();
-        if (this.#state.status === 'signed_in') this.#publishSignedIn(this.#state, 'choose_workspace', problem, id);
+        if (this.#state.status !== 'signed_in') return;
+        this.#publishSignedIn(this.#state, 'choose_workspace', { code: problem, workspaceId }, workspaceId);
     }
 
     /** From here on, answers for the workspace are late. Removing a query also aborts its request. */
@@ -366,5 +376,3 @@ export class Session implements ScopeOwner {
         for (const listener of [...this.#listeners]) listener();
     }
 }
-
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;

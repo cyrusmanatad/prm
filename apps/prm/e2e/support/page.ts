@@ -1,0 +1,25 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page } from '@playwright/test';
+
+export const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name });
+
+/** The new page names itself, and the keyboard goes on at its heading. */
+export async function expectArrival(page: Page, name: string) {
+    await expect(heading(page, name)).toBeFocused();
+    await expect(page).toHaveTitle(new RegExp(`^${name} · `));
+}
+
+/** No axe violation, and nothing wider than the screen. An open menu stands outside the landmarks of the page. */
+export async function expectSound(page: Page, { menu = false } = {}) {
+    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    const { violations } = await new AxeBuilder({ page }).disableRules(menu ? ['region'] : []).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`)).toEqual([]);
+    const width = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(width, 'pixels wider than the screen').toBeLessThanOrEqual(0);
+}
+
+/** The browser tells the page that it is looked at again. */
+export const refocus = (page: Page) =>
+    page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));

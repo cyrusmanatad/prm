@@ -3,8 +3,9 @@ import { RouterProvider } from '@tanstack/react-router';
 import { TooltipProvider } from '@weavdash/ui/tooltip';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { workspaceInAddress } from '../lib/session/address';
 import { ServicesProvider } from '../lib/session/context';
-import { workspaceInAddress } from './address';
+import { addressAfterEnd } from './after-end';
 import { AppErrorBoundary } from './error-boundary';
 import { router } from './router';
 import { createServices } from './services';
@@ -14,7 +15,7 @@ const container = document.getElementById('root');
 if (!container) throw new Error('index.html has no #root element.');
 
 // A full page load, so that nothing of the ended session stays in memory.
-const services = createServices(() => window.location.assign('/'));
+const services = createServices((reason) => window.location.assign(addressAfterEnd(reason, window.location)));
 void services.session.start(workspaceInAddress(window.location.pathname));
 
 createRoot(container).render(

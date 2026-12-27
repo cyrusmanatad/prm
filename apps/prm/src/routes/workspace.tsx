@@ -1,9 +1,7 @@
-import { createRoute, Outlet, useLocation } from '@tanstack/react-router';
-import { LoadingRows, PageState } from '@weavdash/ui/page-state';
-import { useEffect } from 'react';
-import { MessageHost } from '../components/messages/message-host';
-import { arriveAt } from '../components/messages/messages';
-import { useSession } from '../lib/session/context';
+import { createRoute, Navigate } from '@tanstack/react-router';
+import { PageError } from '../app/error-boundary';
+import { NotFound } from '../app/not-found';
+import { WorkspaceFrame } from '../app/workspace-frame';
 import { rootRoute } from './root';
 
 /**
@@ -13,32 +11,14 @@ import { rootRoute } from './root';
 export const workspaceRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/w/$workspaceId',
-    component: WorkspaceFrame,
+    component: () => <WorkspaceFrame workspaceId={workspaceRoute.useParams().workspaceId} />,
+    notFoundComponent: () => <NotFound inWorkspace />,
+    errorComponent: PageError,
 });
 
-/** Placeholder for the shell and the guards of task 5.4. */
-function WorkspaceFrame() {
-    const { workspaceId } = workspaceRoute.useParams();
-    const page = useLocation({ select: ({ pathname }) => pathname });
-    const state = useSession();
-    useEffect(() => arriveAt(page), [page]);
-
-    if (state.status === 'loading') return <LoadingRows label="Opening the workspace" />;
-    const workspace = state.status === 'signed_in' ? state.workspace : null;
-    if (workspace?.id !== workspaceId) {
-        return (
-            <main>
-                <PageState kind="error" heading="h1" title="This workspace is not open" />
-            </main>
-        );
-    }
-    return (
-        <>
-            <MessageHost />
-            {/* A new generation is a new visit: no screen keeps anything of the one before. */}
-            <main id="main" tabIndex={-1} key={`${workspace.id}:${workspace.scope.generation}`}>
-                <Outlet />
-            </main>
-        </>
-    );
-}
+/** Home comes with a later wave. Until then the leads are the first page. */
+export const workspaceIndexRoute = createRoute({
+    getParentRoute: () => workspaceRoute,
+    path: '/',
+    component: () => <Navigate to="/w/$workspaceId/leads" params={workspaceIndexRoute.useParams()} replace />,
+});

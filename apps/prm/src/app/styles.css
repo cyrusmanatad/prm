@@ -1,1 +1,25 @@
 @import '@weavdash/ui/styles.css';
+
+@layer base {
+    /* Keeps what gets the focus clear of the bars that stick to the top and the bottom. */
+    html {
+        scroll-padding-block: 4.5rem calc(6rem + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 48rem) {
+        html {
+            scroll-padding-block: 7rem 5rem;
+        }
+    }
+    /* The app moves the focus here on a new page. Nothing can be done with it, so it shows no ring. */
+    #main,
+    #main h1 {
+        outline: none;
+    }
+}
+
+/* On a phone a message covers much of the screen, so the end of the page can be scrolled clear of it. */
+@media (max-width: 47.99rem) {
+    body:has([data-message]) #main {
+        padding-bottom: calc(16rem + env(safe-area-inset-bottom));
+    }
+}

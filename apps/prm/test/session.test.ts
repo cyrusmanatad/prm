@@ -277,7 +277,13 @@ test.each(['membership_revoked', 'workspace_suspended', 'workspace_mismatch', 'w
         tab.queryClient.setQueryData(['ws', A, 'leads'], ['private']);
         backend.on('GET /pipeline', () => refusal(code, code.startsWith('workspace_') ? 422 : 403));
         expect(await codeOf(tab.api.read(tab.open().scope, read))).toBe(code);
-        const closed = { next: 'choose_workspace', workspace: null, problem: code, lastWorkspaceId: A };
+        const closed = {
+            next: 'choose_workspace',
+            workspace: null,
+            problem: code,
+            problemWorkspaceId: A,
+            lastWorkspaceId: A,
+        };
         expect(tab.signedIn()).toMatchObject(closed);
         expect(tab.queryClient.getQueryCache().getAll()).toEqual([]);
         // The reason stays when the session is loaded again without a workspace.
@@ -285,7 +291,7 @@ test.each(['membership_revoked', 'workspace_suspended', 'workspace_mismatch', 'w
         expect(tab.signedIn()).toMatchObject(closed);
         expect(tab.onEnd).not.toHaveBeenCalled();
         await tab.session.enter(B);
-        expect(tab.signedIn().problem).toBeNull();
+        expect(tab.signedIn()).toMatchObject({ problem: null, problemWorkspaceId: null });
     },
 );
 
@@ -303,6 +309,17 @@ test('a workspace lost while the tab was idle is noticed at the next reload', as
     await tab.session.reload();
     expect(tab.signedIn()).toMatchObject({ workspace: null, problem: 'membership_revoked', lastWorkspaceId: A });
     expect(tab.queryClient.getQueryCache().getAll()).toEqual([]);
+});
+
+test('a workspace that is refused at the start is named with its problem', async () => {
+    backend.on('GET /session/context', () => json(context({ workspaceProblem: 'membership_revoked' })));
+    const tab = await signedInTab(B);
+    const refused = { workspace: null, problem: 'membership_revoked', problemWorkspaceId: B, lastWorkspaceId: null };
+    expect(tab.signedIn()).toMatchObject(refused);
+    // Asked again without a workspace, Laravel names no problem. The one we know stays.
+    backend.on('GET /session/context', () => json(context()));
+    await tab.session.reload();
+    expect(tab.signedIn()).toMatchObject(refused);
 });
 
 test('forbidden reloads the session, and only another role removes the data', async () => {
