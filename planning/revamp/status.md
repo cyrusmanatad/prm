@@ -74,6 +74,8 @@ Found while building it, for the contract work before production:
 
 **Shared base for tasks 5.4 to 5.6 (2026-12-27):** page addresses with the workspace in them, the API schemas inside the app, helpers for leads and formats, and browser tests that answer with the recorded contracts, in Chromium and WebKit. The three tasks then run in parallel, each on its own branch from `main`: 5.4 owns the frame and signing in, 5.5 the lead list, 5.6 the lead page and its forms. Conventions: [apps/prm](../../apps/prm/AGENTS.md).
 
+**Task 5.6, lead page, create, edit and stage change (2026-12-27):** built and reviewed (no Critical or High finding). Tested with recorded answers; the check on a running Laravel follows when 5.4 and 5.5 are merged. [Evidence](task-5-6-evidence.md).
+
 **Lead order (2026-12-27):** `GET /api/app/pipeline` sorts by latest activity (default), date added, next action or brand, and every lead has `last_activity_at` ([contract](../m2/pipeline-contract.md)). No schema change; the Vue list keeps its order. With 2,000 leads in one workspace the default order took 0.9 s, half of it for the existing row check; a stored date would need a schema change.
 
 **CI (2026-12-26):** pull requests run the Vue browser suite in Chromium only, split in halves; WebKit runs on `main` ([rule](quality-and-delivery.md), cyrusmanatad/prm#234).
@@ -125,6 +127,7 @@ Found while building it, for the contract work before production:
 | [task-5-1-evidence](task-5-1-evidence.md) | Suites, running-server check, negative controls and review findings | 5.1 |
 | [task-5-2-evidence](task-5-2-evidence.md) | Recorded contracts: scope, checks, deliberate breaks and open points | 5.2 |
 | [task-5-3-evidence](task-5-3-evidence.md) | HTTP client, error model, query defaults and session store: checks, planted faults and open points | 5.3 |
+| [task-5-6-evidence](task-5-6-evidence.md) | Lead page, adding, editing and stage change: checks, planted faults and open points | 5.6 |
 | [phase-3-execution-plan](phase-3-execution-plan.md) | **Confirmed** order, agents and blockers up to the first visible interface | 2.5–4.3 |
 | [webkit-investigation](webkit-investigation.md) | Likely cause of the WebKit timeouts and options | 2.4 C |
 | [phase-2-evidence](phase-2-evidence.md) | CI exception, workspace CI controls and run times, WebKit instability, size baselines | 2.2–2.4 |
