@@ -1,0 +1,30 @@
+{
+    "request": {
+        "body": {
+            "brand_name": "Dune Studio",
+            "contact_email": "dee@example.test",
+            "contact_name": "Dee Dune",
+            "currency": "PHP",
+            "next_action_due": "2099-01-01T09:00:00Z",
+            "notes": "Updated.",
+            "value_minor": "150000",
+            "version": 2
+        },
+        "method": "PATCH",
+        "path": "/api/app/pipeline/00000000-0000-4000-8000-000000000001",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "code": "workspace_required",
+            "message": "Name the workspace of this request."
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000002"
+        },
+        "status": 422
+    }
+}

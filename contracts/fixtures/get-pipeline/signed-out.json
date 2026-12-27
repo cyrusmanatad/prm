@@ -1,0 +1,21 @@
+{
+    "request": {
+        "body": null,
+        "method": "GET",
+        "path": "/api/app/pipeline",
+        "workspace": "00000000-0000-4000-8000-000000000001"
+    },
+    "response": {
+        "body": {
+            "code": "unauthenticated",
+            "message": "Unauthenticated."
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000002"
+        },
+        "status": 401
+    }
+}

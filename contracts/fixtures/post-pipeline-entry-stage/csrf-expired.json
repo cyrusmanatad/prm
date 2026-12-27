@@ -1,0 +1,24 @@
+{
+    "request": {
+        "body": {
+            "stage": "repeat-client",
+            "version": 2
+        },
+        "method": "POST",
+        "path": "/api/app/pipeline/00000000-0000-4000-8000-000000000001/stage",
+        "workspace": "00000000-0000-4000-8000-000000000002"
+    },
+    "response": {
+        "body": {
+            "code": "csrf_expired",
+            "message": "CSRF token mismatch."
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000003"
+        },
+        "status": 419
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "request": {
+        "body": {
+            "recovery_code": "AAAAA-AAAAA"
+        },
+        "method": "POST",
+        "path": "/api/app/account/authenticator/recover",
+        "workspace": null
+    },
+    "response": {
+        "body": {
+            "code": "account_suspended",
+            "message": "This account's access is suspended. Contact support."
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 403
+    }
+}

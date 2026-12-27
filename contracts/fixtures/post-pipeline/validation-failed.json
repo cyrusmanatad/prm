@@ -1,0 +1,46 @@
+{
+    "request": {
+        "body": {
+            "brand_name": "",
+            "contact_email": "not-an-address",
+            "currency": "php",
+            "next_action_due": "soon",
+            "value_minor": 5
+        },
+        "method": "POST",
+        "path": "/api/app/pipeline",
+        "workspace": "00000000-0000-4000-8000-000000000001"
+    },
+    "response": {
+        "body": {
+            "code": "validation_failed",
+            "errors": {
+                "brand_name": [
+                    "The brand name field is required."
+                ],
+                "contact_email": [
+                    "The contact email field must be a valid email address."
+                ],
+                "currency": [
+                    "The currency field format is invalid."
+                ],
+                "next_action_due": [
+                    "The next action due field must be a valid date.",
+                    "The next action due field format is invalid."
+                ],
+                "value_minor": [
+                    "The value minor field must be a string."
+                ]
+            },
+            "message": "The brand name field is required. (and 5 more errors)"
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000002",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 422
+    }
+}

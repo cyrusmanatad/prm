@@ -1,0 +1,31 @@
+{
+    "request": {
+        "body": {
+            "brand_name": "Dune Studio",
+            "currency": "PHP",
+            "value_minor": "150000"
+        },
+        "method": "POST",
+        "path": "/api/app/pipeline",
+        "workspace": "00000000-0000-4000-8000-000000000001"
+    },
+    "response": {
+        "body": {
+            "code": "quota_exceeded",
+            "errors": {
+                "quota": [
+                    "Workspace access is inactive or its record quota has been reached. Existing records remain available. Contact your administrator."
+                ]
+            },
+            "message": "Workspace access is inactive or its record quota has been reached. Existing records remain available. Contact your administrator."
+        },
+        "headers": {
+            "cache-control": "no-store, private",
+            "content-type": "application/json",
+            "referrer-policy": "no-referrer",
+            "x-request-id": "00000000-0000-4000-8000-000000000002",
+            "x-workspace-id": "00000000-0000-4000-8000-000000000001"
+        },
+        "status": 422
+    }
+}
