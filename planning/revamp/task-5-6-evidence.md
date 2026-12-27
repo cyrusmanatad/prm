@@ -20,6 +20,9 @@ In `apps/prm` only. No dependency was added, and Laravel, Vue, contracts and CI 
 - **Money:** text and BigInt only. After a conflict, amount and currency are kept or replaced together.
 - **Conflict:** the form holds the version it was opened with, also when the page behind it loads a newer one. It names what changed, keeps what was typed, and shows the saved value at fields that both changed.
 - **Unclear result:** the lead is loaded again. For a new lead, the page looks for the same name and lists what it finds.
+- **Name taken:** when the name field is left while adding, the page looks for the same name once and says with a link that it exists. It stops nothing, and a failed check says nothing.
+- **Leaving during a save:** the question says "Leave page", because the save cannot be taken back. It closes when the save ends, and the person stays on the page.
+- **Role changed meanwhile:** an open form stays with what was typed, says that it is read-only and cannot be saved.
 - **Not found:** missing, foreign and malformed IDs give the same page. A malformed one sends no request.
 
 ## Commands and results
@@ -29,10 +32,11 @@ Node 24.18.0 and pnpm 11.29.1.
 | Check | Result |
 |---|---|
 | `pnpm check:links`, `check:contracts`, `check:workspace`, `format:check`, secret scan | Pass |
-| `pnpm typecheck`, `lint`, `test`, `build`, each with `--force` | Pass. The app has 174 unit tests |
-| `pnpm --filter @weavdash/prm test:browser` | 176 passed with `--workers=3`. The run before, with 4 workers while two other checkouts were testing, had 1 failure of 176: in WebKit on a phone, the page was not there after 5 s. The same tests then passed 24 times in a row. The cause is not proven; a busy machine is likely |
+| `pnpm typecheck`, `lint`, `test`, `build`, each with `--force` | Pass. The app has 175 unit tests |
+| `pnpm --filter @weavdash/prm test:browser`, before the review fixes | 176 passed with `--workers=3`. The run before, with 4 workers while two other checkouts were testing, had 1 failure of 176: in WebKit on a phone, the page was not there after 5 s. The same tests then passed 24 times in a row. The cause is not proven; a busy machine is likely |
+| `lead-record.spec.ts` and `lead-form.spec.ts` after the review fixes, one project at a time with 2 workers | Pass: 208, 52 in each of the four projects |
 
-The browser tests cover Chromium and WebKit, desktop and phone, with keyboard use and axe checks.
+The full browser suite was not run again after the review fixes. The browser tests cover Chromium and WebKit, desktop and phone, with keyboard use and axe checks.
 
 **Size:** opening a lead loads about 227 kB of compressed JavaScript, of which 14.5 kB belong to that page only. The proposed budget is 200 KB for the first signed-in load. Task 5.8 measures it.
 
@@ -59,9 +63,27 @@ One more was **not** found: unlocking the form after a successful save. For a ne
 
 The tests were written together with the code and not strictly before it.
 
+## UI review
+
+Nine findings, all confirmed in the code and fixed. For the first six, tests with held answers failed before the change.
+
+| Finding | Now |
+|---|---|
+| M1: the button of the next action lost the focus during a save | Keeps it, and opens nothing |
+| M2: the focus was lost when the first date was set or someone else cleared it | Goes to "What comes next" |
+| M3: a press during a save opened the stage menu afterwards | Opens nothing |
+| L1: "Discard changes" during a save | See "Leaving during a save" |
+| L2: the sheet vanished when the role changed | Stays, as do the dialog of the next action and the form for a new lead |
+| L3: the error of the amount stayed after another currency | The amount is checked again after a first submit |
+| L4: too many digits had the wrong text | "Use 16 digits or fewer before the decimal point." |
+| L5: a button and a live region inside an alert | They stand below it |
+| L6: no word about a name that exists | See "Name taken" |
+
+The note of `ConfirmDialog` in `packages/ui` said not to use it for leaving a page. That held for the prototype, where drafts wait. Here the typed text is lost for good, so the note now names this case. `packages/ui/README.md` still has the old sentence.
+
 ## Visual check
 
-Lead page, edit sheet with a conflict, and adding with an unclear result, at 1440x900, 1024 and 390 px, with temporary images that are deleted. Nothing overlaps or scrolls sideways, also with very long texts. The pages have no outer margin until the shell of task 5.4 is there.
+Lead page, edit sheet with a conflict, and adding with an unclear result, at 1440x900, 1024 and 390 px, with temporary images that are deleted. After the review fixes, these were looked at again: the hint for a taken name (390 px), the unclear result (1440 px) and the read-only sheet (both). Nothing overlaps or scrolls sideways, also with very long texts. The pages have no outer margin until the shell of task 5.4 is there.
 
 ## Choices to confirm
 
@@ -69,7 +91,10 @@ Lead page, edit sheet with a conflict, and adding with an unclear result, at 144
 - Editing is a sheet without an address of its own.
 - A new lead starts with PHP, as in Vue.
 - Whether a person may add a lead comes from `canWrite` of `GET /pipeline`, which loads the first page of the list for it.
-- "Discard changes" uses the shared confirmation dialog, whose own note says not to use it for leaving a page. Vue asks the same way.
+
+## Left to task 5.4
+
+- When the session reports another role, the workspace is mounted anew and typed text is lost. The fix above only covers a role that a lead answer reports.
 
 ## Not verified
 
