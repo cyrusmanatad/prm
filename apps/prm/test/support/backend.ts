@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { vi } from 'vitest';
 import { createQueryClient } from '../../src/app/query-client';
-import type { SessionContext, Workspace } from '../../src/lib/contracts';
+import type { SessionContext, Workspace } from '../../src/lib/contracts/session.ts';
 import { createClient, type ApiClient } from '../../src/lib/http/client';
 import { RequestGate, type Locks } from '../../src/lib/http/request-gate';
 import { createTransport } from '../../src/lib/http/transport';

@@ -13,6 +13,8 @@ const RULES = [
     [/^scripts\/classify-changes\./, EVERYTHING],
     [/^src\//, { workspace: false, application: true }],
     [/^compose(?:\.[^/]+)?\.yaml$/, { workspace: false, application: true }],
+    // The client schemas are checked against the recorded answers and against a new recording.
+    [/^apps\/prm\/src\/(?:lib\/contracts\/|features\/[^/]+\/api\/schemas\.ts$)/, EVERYTHING],
     [/^(?:apps|packages|scripts)\//, { workspace: true, application: false }],
     [
         /^(?:package\.json|pnpm-workspace\.yaml|pnpm-lock\.yaml|turbo\.json|\.prettierrc\.json)$/,

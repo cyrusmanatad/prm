@@ -72,6 +72,8 @@ Found while building it, for the contract work before production:
 
 **Task 5.3, API client and session store (2026-12-26):** done, merged in cyrusmanatad/prm#235 (`99b4b1e0`). Not yet used against a running Laravel. [Evidence](task-5-3-evidence.md).
 
+**Shared base for tasks 5.4 to 5.6 (2026-12-27):** page addresses with the workspace in them, the API schemas inside the app, helpers for leads and formats, and browser tests that answer with the recorded contracts, in Chromium and WebKit. The three tasks then run in parallel, each on its own branch from `main`: 5.4 owns the frame and signing in, 5.5 the lead list, 5.6 the lead page and its forms. Conventions: [apps/prm](../../apps/prm/AGENTS.md).
+
 **CI (2026-12-26):** pull requests run the Vue browser suite in Chromium only, split in halves; WebKit runs on `main` ([rule](quality-and-delivery.md), cyrusmanatad/prm#234).
 
 **Authorized by the user on 2026-12-26:** the rest of Phase 5, tasks 5.2 to 5.8, up to gate G3. Two backend additions belong to it, before task 5.5: sorting the lead list on the server and the date of the last activity of each lead, for the API surface. The Vue application keeps its order.

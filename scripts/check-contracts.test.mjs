@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { answers } from '../contracts/schemas/index.ts';
+import { answers } from '../contracts/answers.ts';
 import { checkContracts, readFixtures, readManifest } from './check-contracts.mjs';
 
 const recorded = readFixtures(fileURLToPath(new URL('../contracts/fixtures', import.meta.url)));

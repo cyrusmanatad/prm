@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './support/api';
 
 const SECRET = 'internal detail 4711';
 
@@ -49,13 +50,15 @@ test('an unknown address shows the not-found screen', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'WeavDash workspace' })).toBeVisible();
 });
 
-test('an error in a route shows the route error screen', async ({ page }) => {
+test('an error in a route shows the route error screen', async ({ page, api }) => {
+    api.expectedErrors = new RegExp(SECRET);
     await throwWhenRendering(page, 'WeavDash workspace');
     await page.goto('/');
     await expectErrorScreen(page, 'This page could not be shown');
 });
 
-test('an error that no route handles shows the app error screen', async ({ page }) => {
+test('an error that no route handles shows the app error screen', async ({ page, api }) => {
+    api.expectedErrors = new RegExp(SECRET);
     await throwWhenRendering(page, 'WeavDash workspace', 'This page could not be shown');
     await page.goto('/');
     await expectErrorScreen(page, 'WeavDash stopped working');

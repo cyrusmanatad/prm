@@ -81,17 +81,17 @@ jobs:
       - name: Check the static export
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node scripts/check-static-export.mjs
-      - name: Install Chromium
-        id: chromium
+      - name: Install the browsers
+        id: browsers
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: pnpm --filter @weavdash/prm exec playwright install --with-deps chromium
+        run: pnpm --filter @weavdash/prm exec playwright install --with-deps chromium webkit
       - name: Run PRM browser tests
-        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/browser-report.json
         run: pnpm --filter @weavdash/prm test:browser --reporter=list,json
       - name: Require every browser test to pass
-        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         run: node scripts/browser-summary.mjs "$RUNNER_TEMP/browser-report.json" "$RUNNER_TEMP/browser-summary.json"
       - name: Check that the build changed no files
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -103,7 +103,7 @@ jobs:
         run: pnpm audit:check
       # The repository is public: only this summary may be uploaded, never traces, screenshots or page content.
       - name: Keep the sanitized browser summary
-        if: ${{ failure() && steps.chromium.outcome == 'success' }}
+        if: ${{ failure() && steps.browsers.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: workspace-browser-summary

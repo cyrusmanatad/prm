@@ -23,7 +23,6 @@ export const workspaceSummary = z.object({
     experience: z.enum(['partner', 'professional']),
     role: z.enum(['owner', 'admin', 'manager', 'member', 'viewer']),
 });
-export type WorkspaceSummary = z.infer<typeof workspaceSummary>;
 
 const plan = z.object({
     state: z.enum(['pending activation', 'scheduled', 'active', 'expired']),
@@ -42,7 +41,7 @@ const plan = z.object({
 
 /** `plan` is null outside Professional workspaces. */
 export const activeWorkspace = workspaceSummary.extend({ plan: plan.nullable() });
-export type ActiveWorkspace = z.infer<typeof activeWorkspace>;
+export type Workspace = z.infer<typeof activeWorkspace>;
 
 export const sessionContext = z.object({
     user: z.object({
@@ -63,11 +62,8 @@ export const sessionContext = z.object({
 export type SessionContext = z.infer<typeof sessionContext>;
 
 export const signedIn = z.object({ verified: z.boolean(), next: nextStep });
-export type SignedIn = z.infer<typeof signedIn>;
 
 /** Answer of signing out and of the authenticator check. */
 export const sessionStep = z.object({ message: message.min(1), next: nextStep });
-export type SessionStep = z.infer<typeof sessionStep>;
 
 export const enteredWorkspace = z.object({ workspace: activeWorkspace.nullable(), next: nextStep });
-export type EnteredWorkspace = z.infer<typeof enteredWorkspace>;

@@ -1,13 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query';
 import {
-    enterAnswerSchema,
-    messageSchema,
-    sessionContextSchema,
-    stepAnswerSchema,
+    enteredWorkspace,
+    sessionContext,
+    sessionStep,
+    signedIn,
     type NextStep,
     type SessionContext,
     type Workspace,
-} from '../contracts';
+} from '../contracts/session.ts';
+import { done } from '../contracts/shared.ts';
 import { ApiError, clientError } from '../errors/api-error';
 import type { ScopeOwner } from '../http/client';
 import type { RequestGate } from '../http/request-gate';
@@ -134,7 +135,7 @@ export class Session implements ScopeOwner {
 
     signIn(credentials: { email: string; password: string }): Promise<void> {
         return this.#step(async () => {
-            await this.#options.send(post('/login', stepAnswerSchema, credentials));
+            await this.#options.send(post('/login', signedIn, credentials));
             this.#forget();
             await this.#load(null);
         });
@@ -158,7 +159,7 @@ export class Session implements ScopeOwner {
     enter(workspaceId: string | null = null): Promise<void> {
         return this.#step(async () => {
             const body = workspaceId === null ? {} : { workspace_id: workspaceId };
-            const answer = await this.#options.send(post('/workspace/enter', enterAnswerSchema, body));
+            const answer = await this.#options.send(post('/workspace/enter', enteredWorkspace, body));
             if (workspaceId !== null && answer.workspace && answer.workspace.id !== workspaceId) {
                 throw clientError('unexpected_answer', 'POST', '/workspace/enter');
             }
@@ -175,7 +176,7 @@ export class Session implements ScopeOwner {
     selectForVue(scope: WorkspaceScope): Promise<void> {
         return this.#step(async () => {
             if (!this.isCurrent(scope)) throw clientError('workspace_changed', 'POST', '/workspace/select');
-            await this.#options.send(post('/workspace/select', messageSchema, { org_id: scope.workspaceId }));
+            await this.#options.send(post('/workspace/select', done, { org_id: scope.workspaceId }));
         });
     }
 
@@ -185,7 +186,7 @@ export class Session implements ScopeOwner {
         try {
             await this.#options.gate.inTurn(async () => {
                 try {
-                    await this.#options.send(post('/logout', stepAnswerSchema));
+                    await this.#options.send(post('/logout', sessionStep));
                 } catch (error) {
                     if (!(error instanceof ApiError && error.reaction === 'end_session')) throw error;
                 }
@@ -220,7 +221,7 @@ export class Session implements ScopeOwner {
 
     #prove(path: '/account/authenticator/verify' | '/account/authenticator/recover', body: object): Promise<void> {
         return this.#step(async () => {
-            await this.#options.send(post(path, stepAnswerSchema, body));
+            await this.#options.send(post(path, sessionStep, body));
             await this.#load(this.#workspace?.id ?? null);
         });
     }
@@ -252,7 +253,7 @@ export class Session implements ScopeOwner {
             context = await this.#options.send(
                 get({
                     path: '/session/context',
-                    schema: sessionContextSchema,
+                    schema: sessionContext,
                     workspaceId,
                     workspaceAnswer: 'optional',
                 }),
