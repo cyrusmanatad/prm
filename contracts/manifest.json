@@ -349,6 +349,12 @@
             "last-page": {
                 "status": 200
             },
+            "sorted": {
+                "status": 200
+            },
+            "sorted-first-page": {
+                "status": 200
+            },
             "read-only": {
                 "status": 200
             },
@@ -414,7 +420,7 @@
             "validation-failed": {
                 "status": 422,
                 "code": "validation_failed",
-                "fields": ["cursor", "stage"]
+                "fields": ["cursor", "direction", "sort", "stage"]
             },
             "workspace-required": {
                 "status": 422,

@@ -255,11 +255,13 @@ class ContractRecorderTest extends AcceptanceCase
         $list('empty', workspace: $this->workspace($this->owner, 'Empty Studio'));
         $cursor = $list('first-page', workspace: $paged)->json('nextCursor');
         $list('last-page', '?cursor='.$cursor, $paged);
-        $list('validation-failed', '?stage=unknown&cursor=x');
+        $list('sorted', '?sort=next_action&direction=desc');
+        $list('sorted-first-page', '?sort=brand', $paged);
+        $list('validation-failed', '?stage=unknown&cursor=x&sort=unknown&direction=up');
         $list('not-found', '?entry='.$unknown);
         $list('not-found-foreign', '?entry='.$this->foreignLead);
-        $list('cursor-not-found', '?cursor='.$unknown);
-        $list('cursor-not-found-foreign', '?cursor='.$this->foreignLead);
+        $list('cursor-not-found', '?cursor='.$unknown.'.MQ');
+        $list('cursor-not-found-foreign', '?cursor='.$this->foreignLead.'.MQ');
         $this->as($this->viewer);
         $list('read-only');
         $this->workspaceRefusals('GET pipeline', '/pipeline');
