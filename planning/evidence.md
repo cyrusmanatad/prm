@@ -1,3 +1,5 @@
+**Frontend rebuild task 5.5 (2026-12-27):** [lead list with filters, order and paging in the React app: checks, planted faults and open points](revamp/task-5-5-evidence.md).
+
 **Frontend rebuild task 5.6 (2026-12-27):** [lead page, adding, editing and stage change in the React app: checks, planted faults and open points](revamp/task-5-6-evidence.md). Not checked on a running Laravel yet.
 
 **Frontend rebuild task 5.3 (2026-12-26):** [HTTP client, error model, query defaults and session store of the React app: checks, planted faults and open points](revamp/task-5-3-evidence.md). Not checked against a running Laravel.
