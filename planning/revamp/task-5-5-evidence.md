@@ -1,0 +1,78 @@
+# Task 5.5 evidence: lead list
+
+Date: 2026-12-27. Branch `revamp/5-5-lead-list`, based on `main` at `2b0bb8a0`. Rules: [C2 to C5 and C8](architecture.md#c4-state-ownership), [design D3 and D4](design.md#d3-interaction-model), [order and cursor of the API](../m2/pipeline-contract.md).
+
+## Scope
+
+In `apps/prm` only. No dependency was added, and Laravel, Vue, contracts and CI are unchanged. The look follows the approved prototype; nothing is imported from it.
+
+| Place in `apps/prm/src` | Content |
+|---|---|
+| `components/data-table/` | `DataTable`, the only file that imports TanStack Table: a table from 48rem of its own width, stacked rows below, order by column, loading rows |
+| `features/leads/screens/lead-list.tsx`, `features/leads/list/` | The page and its parts: filters, order, table, "Show more", states |
+| `features/leads/lib/search.ts` | Order and "no filters" beside the existing address schema |
+| `features/leads/api/queries.ts` | `leadListQuery`: the loaded pages of one list under one key |
+
+**Not in this slice:** board and drag, bulk actions, contacts, onboarding start, Brand registration. The prototype changes the stage from a row menu; that needs the mutation of task 5.6 and follows in 5.7. There is no inactive control for any of them.
+
+## Behaviour that was chosen
+
+- **Loaded pages survive Back** for five minutes, in memory, with the place in the list. After 30 seconds they are read again from the first page while the old rows stay. A reload starts with the first page: the address holds filters and order, not the number of pages.
+- **A refused cursor** (404, or 422 for the cursor) loads the same number of pages again from the first one and then continues. Rows and place stay. A second refusal shows "More leads did not load" with a retry.
+- **A repeated lead** is shown once, as the page read last has it.
+- **Search:** the address follows 250 ms after typing. Starting a search adds one history entry, further letters replace it. Rows of the earlier filters fade at once and make room after 150 ms; they are never shown as the answer.
+- **Order:** column titles for name, next action and last activity, and a field with all eight orders, because stacked rows have no titles and "added" has no column.
+- **Totals and counts** come from Laravel. The client adds only the numbers of leads per stage, never amounts.
+
+## Commands and results
+
+Node 24.18.0 and pnpm 11.29.1.
+
+| Check | Result |
+|---|---|
+| `pnpm check:links`, `check:contracts`, `check:workspace`, `format:check`, `typecheck`, `lint`, `build` | Pass |
+| `pnpm test` | Pass. The app has 148 tests, 8 of them new |
+| `python3 src/scripts/check-secrets.py` | Pass |
+| `pnpm --filter @weavdash/prm test:browser`, Chromium and WebKit, desktop and phone | 124 passed with one worker. Earlier complete runs with 4 and 2 workers had 2 and 1 failures, see below |
+
+**Failures under load:** two other checkouts ran their browser tests on the same machine (load 15 to 30). Three WebKit tests then ran into a time limit, a different one each time and one of them on the start page; a targeted repeat of the first failures timed out twice more. The page snapshot of the last failure shows the complete list, so it had come too late. WebKit on desktop then passed twice with one worker. Starvation is the likely cause, not a proven one; repeat the suite with the default number of workers on a quiet machine.
+
+The browser tests use Laravel's recorded answers; changed ones pass through the API schema again. They cover keyboard use, focus, axe on five states, and sideways scrolling at 1440, 1024, 800, 390 and 320 px with long names and the largest amount.
+
+**Looked at:** list, empty, no result and loading at 1440x900, 1024 and 390 px in Chromium, without a shell around them. Two changes came from it: stage and order share a line on phones, and the columns no longer move while loading. The screenshots are not kept.
+
+**Size:** the list is 42.7 kB of compressed JavaScript in a file of its own; the proposed budget for a route is 80 KB.
+
+## Planted faults
+
+Each was put in alone, made at least one test fail, and was removed again.
+
+| Fault | Failing tests: unit, browser (desktop Chromium) |
+|---|---|
+| Rows of the earlier filters shown as the answer | 0, 2 |
+| Every search step is a history entry | 0, 1 |
+| The address resets the search field while typing | 0, 1 |
+| Refused cursor not handled | 0, 2 |
+| Repeated lead keeps its older copy | 1, 1 |
+| Cursor missing in the request | 1, 5 |
+| "Add a lead" shown to a viewer | 0, 1 |
+| Clearing the filters drops the order | 0, 1 |
+| Focus does not go to the first new row | 0, 2 |
+| A failed update removes the rows | 0, 4 |
+| Column titles lose the focus while loading | 0, 1 |
+| Long names do not break | 0, 1 |
+| Totals converted to numbers | 1, 1 |
+| Offline not said | 0, 1 |
+
+The tests were written after the code; the planted faults show that they can fail.
+
+## Changed tests of others
+
+- `e2e/app.spec.ts` expected one script file. The build now has several, so the planted render error is looked for in each.
+- `e2e/workspace.spec.ts` prepares an answer for the list.
+
+## Not verified
+
+- A running Laravel with PostgreSQL, a real throttled answer, and a cursor refused by real data.
+- The page inside the shell of task 5.4, and the place in the list after Back once the shell or the router handles scrolling.
+- A physical phone, a screen reader, forced colours and text at 200%.
