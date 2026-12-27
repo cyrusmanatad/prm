@@ -72,7 +72,7 @@ test('a message goes with its page, or stays for the next one', async ({ page })
 test('a message about a record of one workspace is never seen in another', async ({ page }) => {
     await show(page, { kind: 'done', title: 'Aster was saved.' }, { stays: true });
     await page.evaluate(() => {
-        const seen = () => location.pathname.includes('999') && document.body.innerText.includes('Aster');
+        const seen = () => location.pathname.includes('999') && document.body.innerText.includes('Aster was saved.');
         new MutationObserver(() => seen() && (document.body.dataset.leaked = 'yes')).observe(document.body, {
             childList: true,
             subtree: true,
@@ -82,6 +82,7 @@ test('a message about a record of one workspace is never seen in another', async
     await page.getByRole('menuitemradio', { name: /Second Studio/ }).click();
     await expect(page).toHaveURL(`/w/${OTHER}/leads`);
     await expect(heading(page, 'Leads')).toBeVisible();
+    await expect(page.locator('[data-row]').first()).toBeVisible();
     await expect(saved(page)).toHaveCount(0);
     await expect(page.locator('body')).not.toHaveAttribute('data-leaked');
 });

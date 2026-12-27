@@ -46,6 +46,12 @@ const nameOf = (request: Request) => `${request.method()} ${new URL(request.url(
 const fits = (route: string, name: string) => new RegExp(`^${route.replaceAll('*', '[^/]+')}$`).test(name);
 
 /**
+ * WebKit says this when a page is left while it still asks. It cannot be a real refusal, because the address is that of
+ * the page itself.
+ */
+const isLeftBehind = (text: string) => /\/localhost:\d+\/api\/app\/\S* due to access control checks\.$/.test(text);
+
+/**
  * Browser tests of screens without a server. Laravel's recorded answers stand in for it, so a screen is tested against
  * what the API really says. A request that no test prepared fails the test, and so does an error in the console.
  */
@@ -54,7 +60,9 @@ export const test = base.extend<{ api: FakeApi }>({
         async ({ page }, use) => {
             const api = new FakeApi();
             const errors: string[] = [];
-            page.on('pageerror', (error) => errors.push(error.message));
+            page.on('pageerror', ({ message }) => {
+                if (!isLeftBehind(message)) errors.push(message);
+            });
             page.on('console', (message) => {
                 // The browser itself reports every answer from 400 on.
                 if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {

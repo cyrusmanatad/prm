@@ -12,7 +12,8 @@ const START = 'Sign in to WeavDash';
  * so the app itself ships no switch for this.
  */
 async function throwWhenRendering(page: Page, ...texts: string[]) {
-    const found = new Set<string>();
+    /** Each text with the script that has it. */
+    const found = new Map<string, string>();
     await page.route('**/assets/*.js', async (route) => {
         const response = await route.fetch();
         let body = await response.text();
@@ -21,23 +22,27 @@ async function throwWhenRendering(page: Page, ...texts: string[]) {
             const count = body.match(literal)?.length ?? 0;
             // The build has several scripts, and each text is in one of them.
             if (count === 0) continue;
-            expect(count + Number(found.has(text)), `"${text}" occurs once in the build`).toBe(1);
-            found.add(text);
-            body = body.replace(literal, `(()=>{throw new Error(${JSON.stringify(SECRET)})})()`);
+            const script = route.request().url();
+            expect([count, found.get(text) ?? script], `"${text}" occurs once in the build`).toEqual([1, script]);
+            found.set(text, script);
+            body = body.replace(
+                literal,
+                `(()=>{if(sessionStorage.getItem('repaired'))return"${text}";throw new Error(${JSON.stringify(SECRET)})})()`,
+            );
         }
         // Without the original headers: their ETag would let the browser keep the changed script after a reload.
         await route.fulfill({ contentType: 'text/javascript', headers: { 'cache-control': 'no-store' }, body });
     });
-    return () => expect([...found].sort(), 'the texts are in the build').toEqual([...texts].sort());
+    return () => expect([...found.keys()].sort(), 'the texts are in the build').toEqual([...texts].sort());
 }
 
 async function expectErrorScreen(page: Page, title: string, then?: string) {
     await expect(heading(page, title)).toBeVisible();
     await expect(page.locator('body')).not.toContainText(SECRET);
-    // WebKit takes the script of a screen from its memory on a reload, and with it the planted error.
     if (!then) return;
 
-    await page.unroute('**/assets/*.js');
+    // WebKit takes a script from its memory on a reload, and with it the planted error. So that one ends by itself.
+    await page.evaluate(() => sessionStorage.setItem('repaired', 'yes'));
     await page.getByRole('button', { name: 'Reload page' }).click();
     await expect(heading(page, then)).toBeVisible();
 }
@@ -67,7 +72,7 @@ test('an error in a screen leaves the shell in place', async ({ page, api }) => 
     const expectFound = await throwWhenRendering(page, 'A name is enough.');
     await page.goto(`/w/${WORKSPACE}/leads/new`);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
-    await expectErrorScreen(page, 'This page could not be shown');
+    await expectErrorScreen(page, 'This page could not be shown', 'Add a lead');
     expectFound();
 });
 

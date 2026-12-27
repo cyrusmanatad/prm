@@ -11,6 +11,8 @@ export async function expectArrival(page: Page, name: string) {
 
 /** No axe violation, and nothing wider than the screen. An open menu stands outside the landmarks of the page. */
 export async function expectSound(page: Page, { menu = false } = {}) {
+    // The list names itself before its rows are there, and they fade in.
+    if (await heading(page, 'Leads').isVisible()) await expect(page.locator('[data-row]').first()).toBeVisible();
     await page.evaluate(() => {
         // A spinner never ends, and one that is cancelled is over too.
         const ending = document

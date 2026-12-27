@@ -106,3 +106,6 @@ Looked at in 1440x900, 1024x800 and 390x844, with both accents, the menus open, 
 - The frame gives every page the container of the prototype (`max-w-6xl` and its padding); the screens bring none.
 - The tests of the shell prepare the answers of the real lead screens instead of the placeholders.
 - First run of the pull request in CI: four WebKit tests stopped because an animation that the accessibility check waited for was cancelled. A cancelled one now counts as over. The app is unchanged by this.
+- Second run in CI, with the lead screens: seven WebKit tests failed, all because of the tests. The start page is now a script of its own, and WebKit kept the sabotaged copy over a reload; the planted error now ends by itself. WebKit reports a request that a page change interrupts as an access control error; that text is ignored for the API of the page's own address only. Colours were measured while the rows faded in; the check now waits for them.
+- The test that a message never shows in another workspace took the lead "Aster Coffee" for the message "Aster was saved." It now looks for the whole text, after the rows are there. With the protection removed on purpose it fails in Chromium and WebKit.
+- The 12 journeys on a running Laravel passed again on the joined app (Chromium, desktop size).
