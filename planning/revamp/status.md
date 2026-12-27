@@ -72,6 +72,8 @@ Found while building it, for the contract work before production:
 
 **Task 5.3, API client and session store (2026-12-26):** done, merged in cyrusmanatad/prm#235 (`99b4b1e0`). Not yet used against a running Laravel. [Evidence](task-5-3-evidence.md).
 
+**Lead order (2026-12-27):** `GET /api/app/pipeline` sorts by latest activity (default), date added, next action or brand, and every lead has `last_activity_at` ([contract](../m2/pipeline-contract.md)). No schema change; the Vue list keeps its order. With 2,000 leads in one workspace the default order took 0.9 s, half of it for the existing row check; a stored date would need a schema change.
+
 **CI (2026-12-26):** pull requests run the Vue browser suite in Chromium only, split in halves; WebKit runs on `main` ([rule](quality-and-delivery.md), cyrusmanatad/prm#234).
 
 **Authorized by the user on 2026-12-26:** the rest of Phase 5, tasks 5.2 to 5.8, up to gate G3. Two backend additions belong to it, before task 5.5: sorting the lead list on the server and the date of the last activity of each lead, for the API surface. The Vue application keeps its order.
