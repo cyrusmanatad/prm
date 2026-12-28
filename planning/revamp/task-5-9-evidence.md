@@ -13,7 +13,7 @@ In `apps/prm` only. Laravel, Vue, contracts and CI are unchanged. The approved `
 | `board/card.tsx`, `board/column.tsx`           | A card and a column. The second also draws the board while it loads                   |
 | `list/view-switch.tsx`, `list/stage-steps.tsx` | Board or table, and one stage at a time                                               |
 | `list/use-hold.ts`                             | Nothing moves under an open menu or a dragged card                                    |
-| `lib/last-list.ts`                             | How the list was left, for "← Leads"                                                  |
+| `src/lib/trail.ts` (for the whole app)         | The visits of this tab, for "← Leads"                                                 |
 
 ## What it does
 
@@ -48,27 +48,45 @@ In `apps/prm` only. Laravel, Vue, contracts and CI are unchanged. The approved `
 
 The time is the median of five openings with recorded answers from 700 leads, on this shared computer. It says nothing about Laravel. After a move the lead and the six lists are read, seven requests. A column with several pages loaded reads each of them again, as the table does since 5.5.
 
-**Proposal, not built:** one Laravel answer with the numbers and the first page of every column would replace six requests, and the whole list would no longer bring 25 rows that the board does not show. Worth it only if the measurement on a real Laravel shows a need.
+### On the real Laravel, with 1500 leads
+
+Medians from `live/journeys/board.mjs` in desktop Chromium: the committed Laravel with PostgreSQL in Docker on this shared computer. 1050 leads are in one column. "Together" ends when the last answer is there. The numbers on the screen move at once, before any answer.
+
+| Action                                       | Requests | As it is: each, together | With the proposal: each, together |
+| -------------------------------------------- | -------- | ------------------------ | --------------------------------- |
+| Open the wide board                          | 6        | 2.4 s, 4.4 s             | 0.30 s, 0.76 s                    |
+| One move, until all is read again            | 8        | 2.2 s, 6.2 s             | 0.20 s, 1.1 s                     |
+| "Show 25 more" in the column of 1050         | 1        | 3.1 s, 3.2 s             | 0.17 s, 0.29 s                    |
+| A move with four pages of that column loaded | 11       | 2.7 s, 14.7 s            | 0.20 s, 1.7 s                     |
+
+One request alone, without a browser page beside it: 0.12 s for a list with 2 leads, 2.7 s for one with 1500.
+
+**The cause is one line of two rules in the database.** The read rules of `pipeline_entries` and `pipeline_activities` call `app_has_membership(org_id)` for each row. One count over 1500 leads takes 600 ms, and a list runs several such queries. It is not the board: the table and the Vue list pay the same for each request.
+
+**Proposal, not built:** ask once for each query. The rules already demand `org_id = app_org()`, so `(SELECT app_has_membership(app_org()))` gives the same answer and PostgreSQL keeps it for the whole query. The count then takes 4 to 7 ms and the page of rows 24 ms instead of 1.3 s. It was tried only on the disposable test database. It changes the tenant rules, so it is a task of its own with a plan, the PostgreSQL suites and the tenancy review. An answer that joins the six requests is not needed after that.
 
 **A long column while dragging:** at first every card was drawn again at each step. With 300 cards the page stood still for about 900 ms when a card was picked up, and for 300 to 400 ms at each new column. Now only what changes is drawn: the longest frame is 64 ms with 300 cards and 50 ms with 25, and the median is 17 ms.
 
 ## Differences from the prototype
 
-| Difference                                                                                  | Reason                                                                                                                                                                        |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cards stand by last activity, not by newest first                                           | The rows of Laravel have no date of creation, so the app could not tell where a moved card belongs, and it would jump after the save. It is also the usual order of the table |
-| A second move of the same lead waits until the first one is saved                           | Rule of 5.7: one move of a lead at a time                                                                                                                                     |
-| Tab leaves a keyboard drag without a move                                                   | In the prototype the library drops the card there, so moving the focus would save something                                                                                   |
-| A press on the menu button or in the open menu never starts a drag                          | It moved the card by accident                                                                                                                                                 |
-| After Escape, letting the mouse go does not open the lead                                   | See above. The prototype does open it                                                                                                                                         |
-| The narrow board stays at its stage when the last lead leaves it                            | Otherwise the page changes under the person                                                                                                                                   |
-| A column can say "Not loaded" and has "Try again"                                           | The prototype has no server                                                                                                                                                   |
-| Messages and their buttons have the words of 5.7, such as "Move Aster Coffee back"          | They already existed, and name the lead because several moves can run                                                                                                         |
-| The page does not scroll after a move with the mouse. With the keyboard it follows the card | The rows should not move under the hand                                                                                                                                       |
-| The table keeps "Last activity", the order field, sortable titles and "Show more"           | Built and reviewed in 5.5. The order field now stands beside the switch, or beside the stage on a narrow screen                                                               |
-| Each filter is a step for Back                                                              | As in 5.5                                                                                                                                                                     |
-| "← Leads" opens the list at the top. Back returns to the old place                          | It is a normal link. View and filters are kept                                                                                                                                |
-| "Add a lead" is still a page                                                                | Task 5.10                                                                                                                                                                     |
+| Difference                                                                                                                                            | Reason                                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cards stand by last activity, not by newest first                                                                                                     | The rows of Laravel have no date of creation, so the app could not tell where a moved card belongs, and it would jump after the save. It is also the usual order of the table |
+| The table keeps "Last activity", the order field and sortable titles                                                                                  | The owner asked for them. The field stands beside the views, or beside the stages where that row is too short                                                                 |
+| Results are said in the words of 5.7: "was not moved" with the reason and the stage it has now, where the prototype says "is still in" or "is now in" | They already exist on the lead page and in the table, and also cover an unclear answer, which the prototype does not have                                                     |
+| "Saving…" and "Updating…" stand in the line of the numbers, and the menu button of a card turns while its move is saved                               | The prototype has no server, so nothing takes time there                                                                                                                      |
+| A second move of the same lead waits until the first one is saved                                                                                     | Rule of 5.7: one move of a lead at a time                                                                                                                                     |
+| Tab leaves a keyboard drag without a move                                                                                                             | In the prototype the library drops the card there, so moving the focus would save something                                                                                   |
+| A press on the menu button or in the open menu never starts a drag                                                                                    | It moved the card by accident                                                                                                                                                 |
+| After Escape, letting the mouse go does not open the lead                                                                                             | See above. The prototype does open it                                                                                                                                         |
+| The narrow board stays at its stage when the last lead leaves it                                                                                      | Otherwise the page changes under the person                                                                                                                                   |
+| A column can say "Not loaded" and has "Try again"                                                                                                     | The prototype has no server                                                                                                                                                   |
+| The table of one stage says "It is no longer shown under …"                                                                                           | The row leaves the list there. The board does not say it                                                                                                                      |
+| The table has "Show more", a column "Show 25 more"                                                                                                    | The table has it since 5.5                                                                                                                                                    |
+| Several results in one message, whose button then names the lead                                                                                      | Several moves can run at once. The prototype replaces the message                                                                                                             |
+| "Add a lead" is still a page                                                                                                                          | Task 5.10                                                                                                                                                                     |
+
+The stages of the table take two rows at 1024 px. The prototype does the same.
 
 **For the owner to decide:** the order of the cards. "Newest first" needs the date of creation in Laravel's rows.
 
@@ -78,26 +96,9 @@ The time is the median of five openings with recorded answers from 700 leads, on
 
 ## Commands and results
 
-Node 24.18.0 and pnpm 11.29.1.
+Node 24.18.0 and pnpm 11.29.1. All numbers here are of the final code, after the review and after no board test was skipped any more.
 
-| Check                                                                                                                                                           | Result                                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install --frozen-lockfile`, `format:check`, `check:links`, `check:workspace`, `check:contracts`, `typecheck`, `lint`, `test`, `build`, `check-secrets.py` | Pass. The app has 260 unit tests, 3 of them new                                                                                                                                                                                     |
-| All browser specs, phone in Chromium                                                                                                                            | 261 passed                                                                                                                                                                                                                          |
-| All browser specs, desktop in Chromium                                                                                                                          | 260 passed, 1 failed: `lead-form.spec.ts`, "another workspace is another page", because the add page did not load within 5 s. It passed in the run before and then 12 of 12 times. The cause is not proved; the computer was shared |
-| All browser specs, WebKit desktop and phone                                                                                                                     | 259 and 258 passed, none failed. 2 and 3 board tests were skipped there. They run everywhere since then, see the next line                                                                                                          |
-| `lead-board.spec.ts` three times, WebKit desktop and phone, 2 workers                                                                                           | 114 and 114 passed                                                                                                                                                                                                                  |
-
-An earlier WebKit run of the board failed 14 of 76 tests while the computer was out of memory, 12 of them because no card was there within 5 s. The runs above came later.
-
-**Size** (gzip -9):
-
-|                                                 | Before   | After    |
-| ----------------------------------------------- | -------- | -------- |
-| First load, `index.html` with its scripts       | 197.3 kB | 197.6 kB |
-| Lead list                                       | 20.3 kB  | 23.3 kB  |
-| Board with `@dnd-kit/core`, only with the board | –        | 16.7 kB  |
-| Lead page                                       | 8.6 kB   | 8.6 kB   |
+@@RESULTS@@
 
 ## Planted faults
 
@@ -133,24 +134,49 @@ Two of these were not caught at first, the dock and the order. Both tests were m
 
 The board tests were written before the code and failed on the old page. The test for the click after Escape came later, from the visual check, and failed before that was mended.
 
+## After the UI review
+
+| Finding                                                                                             | Now                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1: after a conflict or an unclear answer the card was in no column, and another lead had the focus | It stands in the column where it is now, before the lists are read again, with the focus. In the table of one stage the next lead has the focus, and a row that comes back after a refusal takes it again |
+| F2, D4: after a move with the mouse or the menu the focus was off the screen                        | The page follows the card                                                                                                                                                                                 |
+| F3: a message during a drag was hidden                                                              | It stands above the dock                                                                                                                                                                                  |
+| F4: large amounts were broken inside the number                                                     | They get a line of their own. Only one that is wider than the card is broken                                                                                                                              |
+| D1                                                                                                  | One stage of the board shows no last activity                                                                                                                                                             |
+| D2                                                                                                  | "← Leads" goes back to the same entry of the history, with its place and the focus on the lead. The browser's Back does the same. A lead that was opened directly has a plain link                        |
+| D3                                                                                                  | Search, stage, "Next action due", order and "Clear" replace the address, so Back leaves the list. The views and the two ends are steps, as in the prototype                                               |
+| D6                                                                                                  | "Clear" moves nothing into another row at 1024, 1280 and 1440 px                                                                                                                                          |
+| D7                                                                                                  | "Move back", "Move to Active". The name follows for screen readers, and stands on the button only beside other results                                                                                    |
+| D8                                                                                                  | The board does not say that a lead is no longer shown                                                                                                                                                     |
+| D11                                                                                                 | "Try again" after a rate limit, a fault of the server, an expired page or without a connection. Never after a conflict or an unclear answer                                                               |
+
+Each has a test that failed before the change, except the plain link, which worked already.
+
+**Found on the real Laravel:** a card was picked up before all columns had answered. The late columns did not come in until the drop, so nothing could be dropped there. A column that has no rows yet comes in during a drag now.
+
 ## Changed tests of others
 
-- `lead-list.spec.ts` and `lead-move.spec.ts` open the table by its address. What they check is unchanged. The live journeys of the list and of moves do the same.
+- `lead-list.spec.ts` and `lead-move.spec.ts` open the table by its address, and so do the tests about moves in `role-change.spec.ts`. What they check is unchanged. The live journeys of the list and of moves do the same.
+- New behaviour after the review: "live in the address" and "is no step in the history" in `lead-list.spec.ts` (filters were steps); "is cancelled by Back" goes to a real step first; the buttons of messages in `lead-move`, `lead-board`, `lead-record` and `role-change.spec.ts`; the end of "Back, reload and a shared link" in the live journeys.
 - `messages.spec.ts` waits for the first card. It uses the development server, which loads the page again when it finds a library that is new to it.
 - `shell.spec.ts` goes offline only after the leads are there. A narrow board reads two lists, one after the other.
+
+**`lead-form.spec.ts`, "another workspace is another page"** failed once, because the form was not there 5 s after the start of the first load. It is not the page: the form came with the entry, the script of the page, a shared script or either answer held back for 7 s, and also after a script or the list had failed once. If the session fails, the page says so and offers "Try again". The test counted the whole first load on a busy computer against the 5 s for one expectation. It now waits for the last answer that the form needs, and then the form has to stand. 40 of 40 passed with four at a time before that change.
 
 **A race in the keyboard test**, seen once in a full run and then in 1 of 20 runs under load: an arrow key was lost. The library listens for arrows only from its next timer on, a moment after Space. A person cannot be that quick. The test waits for that timer now, and passed 24 times under the same load.
 
 ## Live journeys
 
-`apps/prm/live/journeys/board.mjs` has eight journeys: columns against PostgreSQL, drag and back, keyboard, held saves, two people, a viewer, a small screen, and 1500 leads with the time of each request. **They have not been run**, and neither have the changed older journeys, because another task used the only Laravel stack.
+`apps/prm/live/journeys/board.mjs` has nine journeys: columns against PostgreSQL, drag and back, keyboard, held saves, two people, a viewer, a small screen, and two with 1500 leads and the times above.
+
+@@LIVE@@
 
 ## Visual check
 
-Prototype and app side by side in Chromium with the same leads at 1440x900, 1024 and 390 px: board, drag with the dock, after a move, table, and one end. Also long names and amounts, a message under the dock, and forced colours. Temporary images, deleted. Two faults were seen and mended: the order field pushed the stages into a second row, and columns kept room for a button that was not there. At 1024 px the stages of the table still take two rows, and with "Clear" the switch goes to a row of its own.
+Prototype and app side by side in Chromium with the same leads at 1440x900, 1024 and 390 px: board, drag with the dock, after a move, table, and one end. Also long names and amounts, a message under the dock, and forced colours. Temporary images, deleted. Two faults were seen and mended: the order field pushed the stages into a second row, and columns kept room for a button that was not there. After the review again at 1024, 1440 and 390 px: the amounts, "Clear", the order field and a message above the dock.
 
 ## Not verified
 
-- Anything on a real Laravel, also the time with many leads.
+- The times on other computers. The proposal for the database is only measured, not built or reviewed.
 - A long press in WebKit with a real finger. There the test makes the touch events itself. Physical devices and screen readers.
 - Hosted CI.

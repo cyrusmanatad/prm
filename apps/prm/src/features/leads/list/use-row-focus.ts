@@ -6,6 +6,15 @@ const controlOf = (row: string, kind: string) => {
     const place = document.querySelector<HTMLElement>(`[data-row="${row}"]`);
     return place?.querySelector<HTMLElement>(kind) ?? place?.querySelector<HTMLElement>('a') ?? null;
 };
+/** What stands above and below the page, in pixels, can cover a lead. */
+const EDGE = 80;
+/** With the page following it. WebKit does not always scroll for the focus alone. */
+function focusInView(target: HTMLElement | null, edge = EDGE) {
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    const { top, bottom } = target.getBoundingClientRect();
+    if (top < edge || bottom > window.innerHeight - edge) target.scrollIntoView({ block: 'center' });
+}
 /** What a row or a card can have the focus on, besides its link. */
 const CONTROLS = ['[data-grip]', '[aria-haspopup]'];
 
@@ -46,14 +55,14 @@ export function useRowFocus(
         if (wanted.current && shown.current.length) {
             const target = controlOf(wanted.current, 'a');
             wanted.current = null;
-            // The page itself puts the focus on the heading.
-            if (active === body || active === heading.current) target?.focus();
+            // The page itself puts the focus on the heading, and the place it was left at counts.
+            if (active === body || active === heading.current) focusInView(target, 0);
         }
 
         const { row: owner, kind: part, to } = lent.current ?? {};
         if (owner && shown.current.includes(owner)) {
             lent.current = null;
-            if (active === to) controlOf(owner, part!)?.focus();
+            if (active === to) focusInView(controlOf(owner, part!));
         } else if (!isSaving) lent.current = null;
 
         if (!last.current || last.current.control.isConnected) return;
@@ -63,7 +72,8 @@ export function useRowFocus(
         const next = row && [row, ...before.slice(before.indexOf(row) + 1)].find((id) => shown.current.includes(id));
         const target = next ? controlOf(next, next === row ? kind : 'a') : heading.current;
         // The page follows the lead, but it does not go to another one.
-        target?.focus({ preventScroll: next !== row });
+        if (row && next === row) focusInView(target);
+        else target?.focus({ preventScroll: true });
         if (row && next !== row && isSaving && target) lent.current = { row, kind, to: target };
     });
 
