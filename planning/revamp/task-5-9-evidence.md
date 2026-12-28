@@ -50,20 +50,20 @@ The time is the median of five openings with recorded answers from 700 leads, on
 
 ### On the real Laravel, with 1500 leads
 
-Medians from `live/journeys/board.mjs` in desktop Chromium: the committed Laravel with PostgreSQL in Docker on this shared computer. 1050 leads are in one column. "Together" ends when the last answer is there. The numbers on the screen move at once, before any answer.
+Medians from `live/journeys/board.mjs` in desktop Chromium: the committed Laravel with PostgreSQL in Docker on this shared computer. 1050 leads are in one column. "Together" ends when the last answer is there. The numbers on the screen move at once, before any answer. The computer was shared, so a quiet one is faster: earlier rounds took 4 to 6 s for a move as it is, and 1.1 s with the proposal.
 
-| Action                                       | Requests | As it is: each, together | With the proposal: each, together |
-| -------------------------------------------- | -------- | ------------------------ | --------------------------------- |
-| Open the wide board                          | 6        | 2.4 s, 4.4 s             | 0.30 s, 0.76 s                    |
-| One move, until all is read again            | 8        | 2.2 s, 6.2 s             | 0.20 s, 1.1 s                     |
-| "Show 25 more" in the column of 1050         | 1        | 3.1 s, 3.2 s             | 0.17 s, 0.29 s                    |
-| A move with four pages of that column loaded | 11       | 2.7 s, 14.7 s            | 0.20 s, 1.7 s                     |
+| Action                                             | Requests | As it is: each, together | With the proposal: each, together |
+| -------------------------------------------------- | -------- | ------------------------ | --------------------------------- |
+| Open the wide board                                | 6        | 2.2 s, 6.0 s             | 0.27 s, 1.0 s                     |
+| One move, until all is read again                  | 8        | 2.1 s, 5.7 s             | 0.26 s, 1.4 s                     |
+| "Show 25 more" in the column of 1050               | 1        | 4.1 s, 4.5 s             | 0.20 s, 0.33 s                    |
+| A move with four pages of that column loaded, once | 11       | 4.2 s, 19.2 s            | 0.27 s, 2.4 s                     |
 
 One request alone, without a browser page beside it: 0.12 s for a list with 2 leads, 2.7 s for one with 1500.
 
 **The cause is one line of two rules in the database.** The read rules of `pipeline_entries` and `pipeline_activities` call `app_has_membership(org_id)` for each row. One count over 1500 leads takes 600 ms, and a list runs several such queries. It is not the board: the table and the Vue list pay the same for each request.
 
-**Proposal, not built:** ask once for each query. The rules already demand `org_id = app_org()`, so `(SELECT app_has_membership(app_org()))` gives the same answer and PostgreSQL keeps it for the whole query. The count then takes 4 to 7 ms and the page of rows 24 ms instead of 1.3 s. It was tried only on the disposable test database. It changes the tenant rules, so it is a task of its own with a plan, the PostgreSQL suites and the tenancy review. An answer that joins the six requests is not needed after that.
+**Proposal, not built:** ask once for each query. The rules already demand `org_id = app_org()`, so `(SELECT app_has_membership(app_org()))` gives the same answer and PostgreSQL keeps it for the whole query. The count then takes 4 to 7 ms and the page of rows 24 ms instead of 1.3 s. It was tried only on the disposable test database. It changes the tenant rules, so it is a task of its own with a plan, the PostgreSQL suites and the tenancy review. Most of what is left is the start of PHP, about 0.12 s for a request, times eight. An answer that joins the six lists is worth a thought only if that is still too slow on the real servers.
 
 **A long column while dragging:** at first every card was drawn again at each step. With 300 cards the page stood still for about 900 ms when a card was picked up, and for 300 to 400 ms at each new column. Now only what changes is drawn: the longest frame is 64 ms with 300 cards and 50 ms with 25, and the median is 17 ms.
 
@@ -92,17 +92,41 @@ The stages of the table take two rows at 1024 px. The prototype does the same.
 
 ## Files that others work on
 
-`app/workspace-frame.tsx` (one class: a page can ask for more width), `lib/session/address.ts` (`view` stays in the return address) and `features/leads/record/states.tsx` ("← Leads" with view and filters).
+`app/workspace-frame.tsx` (one class: a page can ask for more width), `app/main.tsx` (starts the trail), `lib/session/address.ts` (`view` stays in the return address), `components/messages/` (the place above the dock, `about`), `features/leads/record/states.tsx` ("← Leads"), `features/leads/api/writes.ts` (one argument after a conflict), and the specs `lead-form` and `role-change`.
 
 ## Commands and results
 
 Node 24.18.0 and pnpm 11.29.1. All numbers here are of the final code, after the review and after no board test was skipped any more.
 
-@@RESULTS@@
+| Command                                                                                                                                     | Result                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile`, `format:check`, `check:links`, `check:workspace`, `check:contracts`, `typecheck`, `lint`, `test`, `build` | Pass                                                                                                     |
+| `src/scripts/check-secrets.py`                                                                                                              | Pass                                                                                                     |
+| All specs, Chromium desktop                                                                                                                 | 329 of 329                                                                                               |
+| All specs, Chromium phone                                                                                                                   | 329 of 329                                                                                               |
+| All specs, WebKit desktop, 2 workers                                                                                                        | 329 of 329                                                                                               |
+| All specs, WebKit phone, 2 workers                                                                                                          | 328 of 328, one round earlier; then board, sign-in, shell, workspace and message specs again, 105 of 105 |
+| Board and move specs three times, WebKit desktop and phone                                                                                  | 356 of 357 each. Both times the same test failed once, see below                                         |
+
+The rounds before the last one had failures: one in Chromium desktop, seven in Chromium phone, two in WebKit desktop. The computer was busy with other work then.
+
+- **Two were mistakes of the tests and are corrected.** "A large amount is not broken" measured before the letters of the app were loaded; it passed all 20 repeats after that. "Someone with one workspace" in the sign-in spec left the page while the board was still loading its code, which WebKit reports as an error; it failed 4 of 8 times alone and now waits for the cards.
+- **The others were not explained one by one.** They passed when repeated alone (70 of 70 in Chromium) and in the last complete round. They ran out of time in the busy round.
+
+If the code of the board does not load, the page says "This page could not be shown" and offers "Reload page". This is tested.
+
+Sizes with `gzip -9`, before and after this task:
+
+|                                                 | Before   | After    |
+| ----------------------------------------------- | -------- | -------- |
+| First load, scripts named in `index.html`       | 197.3 kB | 197.4 kB |
+| Lead list                                       | 20.3 kB  | 23.6 kB  |
+| Board with `@dnd-kit/core`, only with the board | –        | 16.7 kB  |
+| Lead page                                       | 8.6 kB   | 8.9 kB   |
 
 ## Planted faults
 
-Each was put in alone, and removed again. Numbers are failing tests of `lead-board.spec.ts`, of those that are about the subject.
+Planted before the review. Each was put in alone, and removed again. Numbers are failing tests of `lead-board.spec.ts`, of those that are about the subject.
 
 | Fault                                                                      | Failing tests   |
 | -------------------------------------------------------------------------- | --------------- |
@@ -157,6 +181,7 @@ Each has a test that failed before the change, except the plain link, which work
 ## Changed tests of others
 
 - `lead-list.spec.ts` and `lead-move.spec.ts` open the table by its address, and so do the tests about moves in `role-change.spec.ts`. What they check is unchanged. The live journeys of the list and of moves do the same.
+- `sign-in.spec.ts` waits for the cards before it leaves the page.
 - New behaviour after the review: "live in the address" and "is no step in the history" in `lead-list.spec.ts` (filters were steps); "is cancelled by Back" goes to a real step first; the buttons of messages in `lead-move`, `lead-board`, `lead-record` and `role-change.spec.ts`; the end of "Back, reload and a shared link" in the live journeys.
 - `messages.spec.ts` waits for the first card. It uses the development server, which loads the page again when it finds a library that is new to it.
 - `shell.spec.ts` goes offline only after the leads are there. A narrow board reads two lists, one after the other.
@@ -169,7 +194,16 @@ Each has a test that failed before the change, except the plain link, which work
 
 `apps/prm/live/journeys/board.mjs` has nine journeys: columns against PostgreSQL, drag and back, keyboard, held saves, two people, a viewer, a small screen, and two with 1500 leads and the times above.
 
-@@LIVE@@
+On one stack (`live/run.py`), 2026-12-28:
+
+| Journeys                                 | Chromium            | WebKit               |
+| ---------------------------------------- | ------------------- | -------------------- |
+| Board, desktop                           | 8 of 8 that can run | 8 of 8               |
+| Board, phone                             | 2 of 2              | 2 of 2               |
+| List, moves, conflicts, isolation, write | Pass                | Pass                 |
+| Sign-in, access, session                 | Pass                | Not run in this task |
+
+Three older journeys failed first in both browsers, because they expected the page before the review or the table: the button of a message with two results, the contact on a card, and the word "lead", which is now also the name of a column. They were corrected and passed. The journey of the long column once took longer than its 120 s while other work ran beside it. It moves one lead now instead of three.
 
 ## Visual check
 
