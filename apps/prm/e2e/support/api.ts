@@ -52,12 +52,18 @@ const fits = (route: string, name: string) => new RegExp(`^${route.replaceAll('*
 const isLeftBehind = (text: string) => /\/localhost:\d+\/api\/app\/\S* due to access control checks\.$/.test(text);
 
 /**
+ * A menu of Radix opened, and the news of its size had to wait for the next frame. WebKit rarely says so on a slow
+ * computer, and nothing is wrong. Chromium runs the same tests and may not say it, so a real loop is still found.
+ */
+const isLateSize = (text: string) => text === 'ResizeObserver loop completed with undelivered notifications.';
+
+/**
  * Browser tests of screens without a server. Laravel's recorded answers stand in for it, so a screen is tested against
  * what the API really says. A request that no test prepared fails the test, and so does an error in the console.
  */
 export const test = base.extend<{ api: FakeApi }>({
     api: [
-        async ({ page }, use) => {
+        async ({ page, browserName }, use) => {
             const api = new FakeApi();
             const errors: string[] = [];
             page.on('pageerror', ({ message }) => {
@@ -77,7 +83,9 @@ export const test = base.extend<{ api: FakeApi }>({
             });
             await use(api);
             base.expect(api.unexpected, 'requests without a prepared answer').toEqual([]);
-            const others = errors.filter((text) => !api.expectedErrors?.test(text));
+            const others = errors.filter(
+                (text) => !api.expectedErrors?.test(text) && !(browserName === 'webkit' && isLateSize(text)),
+            );
             base.expect(others, 'errors in the browser').toEqual([]);
         },
         { auto: true },

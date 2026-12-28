@@ -38,6 +38,7 @@ test('the shell is sound at every width, with its menus open and closed', async 
     await expect(page.getByRole('menuitemradio', { name: /Sample Studio/ })).toBeChecked();
     await expectSound(page, { menu: true });
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await page.getByRole('button', { name: 'Go to or create' }).click();
     await expectSound(page);
     await page.keyboard.press('Escape');

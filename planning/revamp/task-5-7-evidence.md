@@ -190,6 +190,11 @@ Three tests in WebKit failed on the slow machine of GitHub, always in the same w
 
 **Planted faults:** a write that does not mark the lists, or a mark that is ignored, fails all five tests with held drawing. Also caught: a next page that counts as Laravel's turn, no turn at all, a restart after a refused cursor that is not marked, and only the last of several new pages looked at.
 
+**The next run of hosted CI** had the rows right and failed twice for other reasons, both in WebKit:
+
+- `long-names.spec.ts` checked the page while the menu before was still closing. It now waits for the end of each menu, and so does `shell.spec.ts`.
+- "ResizeObserver loop completed with undelivered notifications", once, when the stage field opened on the phone. Not reproduced here in 50 runs, and its source is not proved. The one observer of the app cannot change anything at that width, so it is most likely the menu library. The browser only tells the news one frame later. The tests let this one text pass in WebKit. Chromium runs the same tests and still may not say it.
+
 **Other places that conclude something from one drawing to the next:**
 
 | Place | Can it miss something? |
