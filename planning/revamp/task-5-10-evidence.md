@@ -2,7 +2,7 @@
 
 Date: 2026-12-28. Branch `revamp/5-add-dialog`, cut from `3d9621c5`. The approved prototype (`apps/prototype/src/screens/leads/form.tsx`) is the contract. The review at gate G2 had decided for its dialog, and task 5.6 built a page instead.
 
-Only `apps/prm` changed, and one line in `packages/ui`. No dependency was added; Laravel, Vue, contracts and CI are unchanged.
+Only `apps/prm` and the shared dialog in `packages/ui` changed. No dependency was added; Laravel, Vue, contracts and CI are unchanged.
 
 ## As built
 
@@ -11,8 +11,12 @@ Only `apps/prm` changed, and one line in `packages/ui`. No dependency was added;
 - **The page behind** keeps its scroll position, filters and data. The focus goes back to the control that opened the dialog. If that is gone, it goes to the title of the page.
 - **Folded fields** open by themselves when one of them has an error, from the form or from Laravel.
 - **Draft:** Escape, a press outside, Close and another page keep what was typed, without a question. Cancel and adding throw it away. It lives in the memory of `CreateDialogHost`, which is keyed by the visit: another workspace, another person and every new start of the session end it.
-- **During a save** nothing closes the dialog. Leaving the page still asks, and the result comes as a message. A save that failed or stayed unclear after that waits for the next time, and says that it is unclear. While it runs, nothing is offered that could add the lead twice.
-- **Changed role:** the dialog stands beside the screens. The page behind is drawn anew for the new role and shows nothing of the old one. The form stays, locked until Laravel has said what the new role may do. The form no longer needs `useKeepForm`, which now only serves the lead page.
+- **During a save** Escape, Close, Cancel and a press outside do nothing, and Close looks disabled. Only another page closes the dialog, after a question. "Add a lead" in the command menu returns to the open dialog. The result then comes as a message.
+- **A result that is not clear** stands apart from the typed text, in a list of its own. Every form shows all of them, also one that was already open, until that lead is added or the person presses Cancel. A later refusal does not remove them.
+- **A form that was left** writes nothing more, except for the result of its save. Each form writes only to its own draft, so an empty form erases nothing.
+- **The name** is looked up 250 ms after the last key, and at once for a kept draft. Adding never waits for it. An answer that comes during a press is shown after it, so that the button does not move away.
+- **Errors** go away when their field is changed and are looked for again at the next submit, also in the edit form. There, an email without an ending can stay if it was saved like that.
+- **Changed role:** the dialog stands beside the screens. The page behind is drawn anew for the new role and shows nothing of the old one. The form stays, locked until Laravel has said what the new role may do. A save that was running is told as unclear, also when it succeeded, because its answer belongs to the old role. Another workspace or another visit learns nothing of it. The form no longer needs `useKeepForm`, which now only serves the lead page.
 - **Who may add** comes from a list that was already read for this role, or from `GET /pipeline`. The answer is a query of its own under the keys of the workspace.
 - **An edit form with changes under the dialog** (the command menu opens over it) is kept, and asked about before the new lead opens.
 - **Loading:** the form loads on demand. Until then the dialog shows rows, and after a failure "Reload page". An error in the form leaves the page behind alone.
@@ -25,12 +29,17 @@ WebKit keeps a failed `modulepreload` and uses it again, even after a reload, so
 
 | Prototype | Here | Reason |
 |---|---|---|
-| Limit of the plan, with a link | Left out | No data for it in this app yet. Laravel's refusal is shown in the form |
+| Limit of the plan, a line without a link | Left out | No data for it in this app yet. Laravel's refusal is shown in the form |
 | "Share with a connected Brand" | Left out | No data for it in this app yet |
-| "There is already a lead with this name" while typing | After the name field is left | It is a search in Laravel, not in memory. A press on a button of the dialog does not count as leaving, because the hint would move the button away |
+| "There is already a lead with this name" at every key | 250 ms after the last key | It is a search in Laravel, not in memory |
 | Next action: "The day this comes up on Home again." | "When it comes up again, in your local time." | There is no Home yet |
-| Currency: of the latest lead with a value, else EUR | The same, from the list that was read last, else PHP | PHP is the default in Vue. Over a lead that was opened directly, no list may be known yet |
-| Escape and Close also work while it is adding | They wait for the end of the save | An answer can take 20 seconds here, and may be a refusal |
+| Currency: of the latest lead with a value, else EUR | The same, from the lists that were read in this visit and role, else PHP. Over a lead that was opened directly it can change once, when the first answer comes, but never a chosen one or one beside an amount | PHP is the default in Vue. Not all leads are in memory |
+| Order of the currencies: EUR, USD, GBP, PHP and so on | PHP first | The order of Vue |
+| An error of the amount stays when the currency changes | It goes away | It is about the last currency |
+| Closes at once | Fades out in 120 ms | The shared dialog of this app |
+| After a refused save the focus stays | It goes to the notice | A screen reader then reads it |
+| The create menu has an entry for each area | One entry | The other areas do not exist yet |
+| Escape and Close also work while it is adding | They do nothing until the save has ended | An answer can take 20 seconds here, and may be a refusal |
 | Leaving never asks | It asks when leaving the workspace or closing the tab with text in the open dialog, and when leaving the page during a save | The draft ends with the visit |
 | - | "You cannot add leads", offline, the check of the role, unclear result, loading and failed form | States that only a real server has |
 
@@ -45,7 +54,18 @@ The tests of the page moved to the dialog. Two had to change their meaning:
 
 New: `e2e/add-dialog.spec.ts`, and "behind the dialog that adds a lead" in `e2e/role-change.spec.ts`. They cover heights down to 256 px and widths down to 320 px, which stand for a phone with an open keyboard and for 200% zoom. No real phone was used.
 
-**Planted faults:** 13 were tried one at a time, and 12 were caught: a draft that outlives the visit, Cancel that keeps it, a draft offered during a save, details that stay folded, closing during a save, no question during a save, a question inside the workspace, lost focus, saving before Laravel said who may, a hint that moves the button, a page that scrolls to the top, and a forgotten unclear result. The one not caught, a dialog that stays over another page, has two guards. Without both it is caught.
+**Planted faults, first round:** 13 were tried one at a time, and 12 were caught: a draft that outlives the visit, Cancel that keeps it, a draft offered during a save, details that stay folded, closing during a save, no question during a save, a question inside the workspace, lost focus, saving before Laravel said who may, a hint that moves the button, a page that scrolls to the top, and a forgotten unclear result. The one not caught, a dialog that stays over another page, has two guards. Without both it is caught.
+
+## After the two reviews
+
+A look at security found no fault of isolation, but unclear results that could get lost. A UI review found nine points. All are built. Each new test was run and seen failing before the change, except three. "Chosen again while it is open" and "Enter does not wait for the check of the name" were proved with a planted fault. "Nothing of it comes to another workspace" is a guard that also held before.
+
+- **Unclear results:** the answer during the fade-out, with a second form open (empty and with text), after Ctrl+K during a save, two results together, and a role change before the answer, for an admin and a viewer. Each counts one POST for each press of the button.
+- **UI:** the open dialog chosen again, the hint while typing, an old answer about a name, a press while the hint comes, the currency after a lead was added and over a lead opened directly, a double click at 60, 130 and 200 ms, Close during a save, the email texts, and errors that go away.
+
+**Planted faults, second round:** 13, one at a time, and 12 were caught. The hint for the last name was caught only after its test was made stricter. Not caught: a result told in another workspace. The app enters another workspace only after the running save has been answered, and clears the message then, so the check of the visit in the form is a second guard.
+
+**Found by the full run:** choosing a currency once did nothing, and the list stayed open. It came again once in 25 runs. The first version of the wait for the end of a press drew the form anew at every press. Now it does not, and the test passed 120 times in a row. That this was the cause is likely, not proven.
 
 ## Commands and results
 
@@ -53,17 +73,26 @@ Node 24.18.0 and pnpm 11.29.1, on the final code.
 
 | Check | Result |
 |---|---|
-| `pnpm format:check`, `check:links`, `check:workspace`, `check:contracts`, `typecheck`, `lint`, `test`, `build`, secret scan | Pass. The app has 261 unit tests |
-| `test:browser`, each project once, one after another with 2 workers | Pass: 294 in each of desktop, phone, webkit-desktop and webkit-phone |
+| `pnpm format:check`, `check:links`, `check:workspace`, `check:contracts`, `typecheck`, `lint`, `test`, `build`, secret scan | Pass. The app has 262 unit tests |
+| `test:browser`, each project once, 2 workers, 316 tests | phone: 316 pass. desktop: 315. webkit-desktop: 314. webkit-phone: 314 |
+| `add-dialog`, `lead-form` and `role-change` three times, 396 tests | webkit-phone: 396 pass. webkit-desktop: 395 |
 
-An earlier desktop run had one failure of 294, in "another workspace opened during a move" (`lead-move.spec.ts`), while other checkouts were testing. It then passed 8 times in a row and in the final run. A busy machine is likely, but not proven. A WebKit run at a load of 78 was stopped and is not counted.
+**No full run but that of phone was clean.** Another checkout was testing (load 10 to 18), and the computer was suspended for three hours during the run of webkit-phone. The failures:
 
-**Size** (gzip): the scripts of the first page went from 196,857 to 197,834 bytes, of a proposed 200 kB. The dialog loads another 3.0 kB, and 20.9 kB that it shares with the edit form.
+- desktop, `lead-list.spec.ts` "shows each lead with its facts": the text is found twice, on the page and in the copy for screen readers, if that copy comes early. This task did not change the test. It then passed 10 times.
+- webkit-desktop, "the newest success stands beside the reasons of failures" (`lead-move.spec.ts`) and a time limit in `long-names.spec.ts`. Each then passed 10 times on a quiet machine.
+- webkit-phone, two time limits in the specs of the dialog. Both tests passed in the three-fold run.
+- webkit-desktop, three-fold run: the script of the form had not loaded after 5 seconds. The test then passed 10 times on a quiet machine.
 
-**Looked at** beside the prototype, with temporary images that are deleted: 1440x900 and 390x844 folded and open, and the app alone at 320x640. Apart from the table above they match.
+That the load was the cause is likely, not proven. A WebKit run of the first round at a load of 78 was stopped and is not counted.
+
+**Size** (gzip): the scripts of the first page went from 196,857 bytes before the task to 197,834 in the first round and 198,211 now, of a proposed 200 kB. The dialog loads another 3.4 kB, and 20.9 kB that it shares with the edit form.
+
+**Looked at in the first round** beside the prototype, with temporary images that are deleted: 1440x900 and 390x844 folded and open, and the app alone at 320x640. Apart from the table above they match.
 
 ## Not proved
 
 - The live journeys in `apps/prm/live` that add a lead were adapted, but **not run**: another task had the only Laravel stack. Signing out with an open form is no longer in them, because the dialog covers that button.
 - A real phone and a real Safari.
+- The small changes of look in the second round (Close during a save, the hint while typing) were checked by tests, not by eye.
 - Together with the board of `revamp/5-lead-board`, which was built at the same time.
