@@ -1,7 +1,8 @@
+import { lazyRouteComponent } from '@tanstack/react-router';
 import { Button } from '@weavdash/ui/button';
 import { Notice } from '@weavdash/ui/notice';
 import { PageState } from '@weavdash/ui/page-state';
-import { lazy, Suspense, type ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import type { LeadStage } from '../api/schemas';
 import { WaitingBoard } from '../board/column';
 import type { Columns } from '../board/use-columns';
@@ -15,8 +16,8 @@ import { More } from './more';
 import { useKept } from './use-kept';
 import type { LeadListState } from './use-lead-list';
 
-/** What drags is loaded only with the board. */
-const Board = lazy(() => import('../board/board'));
+/** What drags is loaded only with the board. As for a screen, the page loads anew once if its file is not there. */
+const Board = lazyRouteComponent(() => import('../board/board'));
 
 /** The leads, or what stands in their place. */
 export function Content({

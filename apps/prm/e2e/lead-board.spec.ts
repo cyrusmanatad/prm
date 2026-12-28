@@ -895,7 +895,9 @@ test('a large amount is not broken in the middle at 1024 px', async ({ page, api
             range.selectNodeContents(element);
             return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
         });
-    expect(await lines()).toBe(1);
+    // Until the letters of the app are there, others stand for them, and those can be wider.
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(lines).toBe(1);
     // One that has no room even in a line of its own stays in its card.
     const huge = rowOf(page, 2).getByText('₱9,999');
     const over = await huge.evaluate(
@@ -957,6 +959,22 @@ test('a lead that two columns know stands only where it is now', async ({ page, 
     await expect(rowOf(page, 1)).toHaveCount(1);
     await expect(cards(page, 'Negotiating')).toHaveCount(0);
     await expect(column(page, 'Negotiating').getByRole('heading')).toHaveText('Negotiating0');
+});
+
+test('the page loads anew once if the code of the board did not load', async ({ page, api, browserName }) => {
+    new LeadServer(api, some());
+    api.expectedErrors = /./;
+    let loads = 0;
+    page.on('request', (request) => (loads += request.isNavigationRequest() ? 1 : 0));
+    await page.route(/assets\/board-[^/]*\.js$/, (route) => (loads < 2 ? route.abort() : route.fallback()));
+    await wide(page);
+    await page.goto(LEADS, { waitUntil: 'commit' });
+    await expect.poll(() => loads).toBe(2);
+    // WebKit remembers the failure and does not ask for the file again, as with the file of any screen.
+    const board = browserName === 'chromium' ? cards(page, 'Pitched').first() : heading(page, /./);
+    await expect(board).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(loads).toBe(2);
 });
 
 test('a column that does not load says so, and the others stay', async ({ page, api }) => {
