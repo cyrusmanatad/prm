@@ -286,7 +286,8 @@ export const journeys = {
         assert.equal(stored(org, 'Aster Coffee').length, 0);
         assert.deepEqual(state(org, 'Birch Studio'), { stage: 'lost', version: 2, history: ['created', 'stage'] });
         await expect(summary(page)).toHaveText('1 open lead worth ₱3,000. 1 lost.');
-        await page.getByRole('button', { name: 'Move back: Birch Studio' }).click();
+        // Beside the other result the button names its lead.
+        await page.getByRole('button', { name: 'Move Birch Studio back' }).click();
         await expect(row(page, ids[1])).not.toContainText('Lost');
         await expect(menuButton(page, ids[1])).not.toHaveAttribute('aria-busy');
         assert.deepEqual([state(org, 'Birch Studio').stage, state(org, 'Birch Studio').version], ['lead', 3]);

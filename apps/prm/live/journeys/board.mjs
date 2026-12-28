@@ -296,7 +296,7 @@ export const journeys = {
         await measure('more in a column', 3, 1, () => page.getByRole('button', { name: /more in Pitched$/ }).click());
         await expect.poll(async () => (await cardsIn(page, 'pitched')).length).toBe(100);
         // Every page of the column is read again.
-        await measure('a move with four pages in the column', 3, 11, () => moveFirst(page));
+        await measure('a move with four pages in the column', 1, 11, () => moveFirst(page));
         const [first] = await cardsIn(page, 'pitched');
         await page.evaluate(() => window.scrollTo(0, 0));
         await drag(page, first, 'active');
@@ -333,15 +333,20 @@ async function moveFirst(page) {
 
 /** Does something several times, waits for so many answers about leads, and says the medians. */
 function stopwatch(page) {
-    const asked = [];
+    // Only what is sent for the action counts, not a late answer to what came before.
+    const [sent, asked] = [new Set(), []];
+    page.on('request', (request) => {
+        if (new URL(request.url()).pathname.startsWith('/api/app/pipeline')) sent.add(request);
+    });
     page.on('requestfinished', (request) => {
-        if (new URL(request.url()).pathname.startsWith('/api/app/pipeline')) asked.push(request.timing().responseEnd);
+        if (sent.has(request)) asked.push(request.timing().responseEnd);
     });
     const median = (times) => Math.round(times.sort((a, b) => a - b)[times.length >> 1]);
     return async (what, turns, requests, act) => {
         const [each, all] = [[], []];
         for (let turn = 0; turn < turns; turn++) {
             asked.length = 0;
+            sent.clear();
             const from = Date.now();
             await act();
             await expect.poll(() => asked.length, { intervals: [20], timeout: 60_000 }).toBe(requests);

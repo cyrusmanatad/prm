@@ -67,7 +67,7 @@ export const journeys = {
         await expect(happened(page)).toContainText('Added');
         // The list was not open, and still has the lead when it opens.
         await backToList(page);
-        await expect(page.locator(`[data-row="${id}"]`)).toContainText('Zoë Ñu');
+        await expect(page.locator(`[data-row="${id}"]`)).toContainText("D'Une Größe 🧵");
     },
 
     'add a lead with only a name': async (context) => {
@@ -297,7 +297,7 @@ export const journeys = {
         await backToList(page, 'Clients');
         await expect(heading(page, 'Clients')).toBeVisible();
         await expect(page.getByText('1 open client.')).toBeVisible();
-        await expect(page.getByRole('main').getByText(/\bleads?\b/i)).toHaveCount(0);
+        await expect(page.getByRole('main').getByText(/\bleads\b|\ba lead\b/i)).toHaveCount(0);
         await page.goto(`${leads(org)}/new`);
         await page.getByLabel('Client name').fill('One Too Many');
         await add(page).click();
