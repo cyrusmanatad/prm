@@ -22,8 +22,15 @@ export type EndReason = 'signed_out' | 'session_ended' | 'account_suspended' | '
 export type WorkspaceProblem =
     'membership_revoked' | 'workspace_suspended' | 'workspace_mismatch' | 'workspace_required';
 
-/** The open workspace. Pass `scope` to the client, and use it as the key of the screens inside the workspace. */
-export type OpenWorkspace = Workspace & { scope: WorkspaceScope };
+/** The open workspace. Pass `scope` to the client. */
+export type OpenWorkspace = Workspace & {
+    scope: WorkspaceScope;
+    /**
+     * Rises whenever the workspace is opened anew, except when only the role changed. An open form may then stay
+     * (`open-forms.ts`), although the generation of the scope rises and all data is read again.
+     */
+    visit: number;
+};
 
 export interface SignedIn extends Pick<SessionContext, 'user' | 'next' | 'workspaces' | 'features' | 'platformAccess'> {
     status: 'signed_in';
@@ -79,6 +86,7 @@ export class Session implements ScopeOwner {
     #state: SessionState = { status: 'loading' };
     #identity = 0;
     #generation = 0;
+    #visit = 0;
     #userId: number | null = null;
     #workspace: OpenWorkspace | null = null;
     #entering: string | null = null;
@@ -312,8 +320,9 @@ export class Session implements ScopeOwner {
         const { workspace } = context;
         const open = this.#workspace;
         const lastWorkspaceId = open?.id ?? null;
-        const access = (of: Workspace) => [of.id, of.role, of.kind, of.experience].join();
-        if (open && (!workspace || access(open) !== access(workspace))) this.#closeWorkspace();
+        const place = (of: Workspace) => [of.id, of.kind, of.experience].join();
+        if (open && (!workspace || place(open) !== place(workspace))) this.#closeWorkspace();
+        else if (open && open.role !== workspace?.role) this.#closeWorkspace({ onlyRole: true });
         if (workspace) this.#open(workspace);
         const problem = context.workspaceProblem && { code: context.workspaceProblem, workspaceId: askedFor };
         this.#publishSignedIn(context, context.next, problem, lastWorkspaceId);
@@ -359,7 +368,7 @@ export class Session implements ScopeOwner {
             identity: this.#identity,
             generation: this.#generation,
         };
-        this.#workspace = { ...workspace, scope };
+        this.#workspace = { ...workspace, scope, visit: this.#visit };
     }
 
     #leaveWorkspace(problem: WorkspaceProblem): void {
@@ -370,9 +379,10 @@ export class Session implements ScopeOwner {
     }
 
     /** From here on, answers for the workspace are late. Removing a query also aborts its request. */
-    #closeWorkspace(): void {
+    #closeWorkspace({ onlyRole } = { onlyRole: false }): void {
         const { queryClient } = this.#options;
         this.#generation++;
+        if (!onlyRole) this.#visit++;
         this.#workspace = null;
         queryClient.removeQueries({ queryKey: ['ws'] });
         const mutations = queryClient.getMutationCache();

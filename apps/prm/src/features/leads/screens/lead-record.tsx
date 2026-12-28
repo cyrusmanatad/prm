@@ -8,6 +8,7 @@ import { useServices, useWorkspace } from '../../../lib/session/context';
 import { useMoves } from '../api/moves';
 import { leadQuery } from '../api/queries';
 import { wordsFor } from '../lib/words';
+import { accessOf } from '../record/access';
 import { RecordView } from '../record/record-view';
 import { NotFound, Waiting } from '../record/states';
 
@@ -29,15 +30,16 @@ function Lead({ id }: { id: string }) {
     const move = useMoves().find(({ lead }) => lead.id === id);
     const isGone = error instanceof ApiError && error.code === 'not_found';
 
-    if (!data) {
-        if (isGone) return <NotFound />;
-        return <Waiting query={query} label={`Loading the ${one}`} title={`This ${one} could not be loaded`} />;
-    }
-    // A move that is not settled yet is shown already, also one that began in the list.
-    const isMoving = move !== undefined && data.entry.version <= move.lead.version;
+    const waiting = <Waiting query={query} label={`Loading the ${one}`} title={`This ${one} could not be loaded`} />;
+    // A form has details of the lead in it. If this role may not see them, it goes too.
+    if (!data && isGone) return <NotFound />;
+    if (!data && error instanceof ApiError && error.code === 'forbidden') return waiting;
+    // A move that is not settled yet is shown already, also one that began in the list. One of another role is not.
+    const isMoving = data !== undefined && move !== undefined && data.entry.version <= move.lead.version;
+    const lead = isMoving ? { ...data.entry, stage: move.stage } : (data?.entry ?? null);
     return (
         <>
-            {error !== null && !isGone && (
+            {data && error !== null && !isGone && (
                 <div className="mb-6">
                     <Notice
                         kind="error"
@@ -53,8 +55,9 @@ function Lead({ id }: { id: string }) {
                 </div>
             )}
             <RecordView
-                lead={isMoving ? { ...data.entry, stage: move.stage } : data.entry}
-                canWrite={data.canWrite}
+                lead={lead}
+                instead={waiting}
+                access={accessOf(query, data?.canWrite)}
                 isGone={isGone}
                 // The words for days are those of the moment when it was loaded.
                 now={new Date(dataUpdatedAt)}
