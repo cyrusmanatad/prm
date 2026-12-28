@@ -73,7 +73,8 @@ const COLUMNS: Column<Row>[] = [
         ),
     },
 ];
-const ONE_STAGE = COLUMNS.filter(({ id }) => id !== 'stage');
+/** For one stage of the board, which has the facts of its cards. */
+const CARD = COLUMNS.filter(({ id }) => id !== 'stage' && id !== 'activity');
 const SORTS: Record<string, LeadSort> = { name: 'brand', next: 'next_action', activity: 'activity' };
 
 /** Late is said, not only coloured. */
@@ -95,7 +96,7 @@ export function LeadTable({
     leads,
     workspaceId,
     now,
-    showsStage = true,
+    isBoard = false,
     order,
     loading,
     canWrite,
@@ -105,8 +106,8 @@ export function LeadTable({
     leads: Lead[];
     workspaceId: string;
     now: Date;
-    /** Not if all leads are in the same stage. */
-    showsStage?: boolean;
+    /** It stands for one column of the board. */
+    isBoard?: boolean;
     /** Without it the columns have plain titles. */
     order?: { value: LeadOrder; onChange: (order: LeadOrder) => void };
     loading: boolean;
@@ -118,7 +119,7 @@ export function LeadTable({
     return (
         <DataTable<Row>
             label={label}
-            columns={showsStage ? COLUMNS : ONE_STAGE}
+            columns={isBoard ? CARD : COLUMNS}
             rows={leads.map((lead) => ({ ...lead, workspaceId, now }))}
             {...(order && {
                 orders: Object.fromEntries(

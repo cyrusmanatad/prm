@@ -2,12 +2,11 @@ import { getRouteApi } from '@tanstack/react-router';
 import { cn } from '@weavdash/ui/cn';
 import { Status } from '@weavdash/ui/status';
 import { Plus } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useLate } from '../../../components/data-table/use-late';
 import { useWorkspace } from '../../../lib/session/context';
 import type { LeadStage } from '../api/schemas';
 import { useColumns } from '../board/use-columns';
-import { leaveList } from '../lib/last-list';
 import { isFiltered, NO_FILTERS, orderSearch, queryOf, viewOf, type LeadQuery, type LeadSearch } from '../lib/search';
 import { wordsFor } from '../lib/words';
 import { AddLead } from '../list/add-lead';
@@ -24,8 +23,11 @@ import { useWidth } from '../list/use-width';
 
 const route = getRouteApi('/w/$workspaceId/leads');
 
-/** How much room, in rem, the five columns of the board need, and the stages of the table in a row. */
-const ROOM = { board: 52, table: 40 };
+/**
+ * How much room, in rem, the five columns of the board need, the stages of the table in a row, and the order beside the
+ * views.
+ */
+const ROOM = { board: 52, table: 40, order: 59 };
 
 export function LeadList() {
     const workspace = useWorkspace();
@@ -63,13 +65,11 @@ export function LeadList() {
     /** Its room stays while a menu is open. Another line would move the rows. */
     const room = useKept(doing, isHeld);
     const heading = useRef<HTMLHeadingElement>(null);
-    const onFocus = useRowFocus(heading);
+    const onFocus = useRowFocus(heading, { isSaving: list.isSaving, path: `/w/${workspace.id}/leads` });
 
-    const { scope } = workspace;
-    useEffect(() => leaveList(scope, search), [scope, search]);
-
-    const change = (next: LeadSearch, { replace } = { replace: false }) =>
-        void navigate({ search: (current) => ({ ...current, ...next }), replace, resetScroll: false });
+    /** The filters are no steps of their own, so that Back leaves the list. */
+    const change = (next: LeadSearch) =>
+        void navigate({ search: (current) => ({ ...current, ...next }), replace: true, resetScroll: false });
     // The buttons that call these two disappear, so the focus goes to the title.
     const clear = () => {
         change(NO_FILTERS);
@@ -134,6 +134,7 @@ export function LeadList() {
                         search={search}
                         counts={knowsCounts ? (latest?.stageCounts ?? null) : null}
                         wide={isWide}
+                        orderFirst={width !== null && width >= ROOM.order}
                         single={mode === 'steps' ? (single ?? undefined) : null}
                         onChange={change}
                         onClear={clear}

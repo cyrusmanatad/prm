@@ -151,7 +151,7 @@ export function Content({
                     leads={rows.leads}
                     workspaceId={workspaceId}
                     now={new Date(rows.readAt)}
-                    showsStage={!isBoard}
+                    isBoard={isBoard}
                     {...(!isBoard && { order: { value: orderOf(search), onChange: onOrder } })}
                     loading={rows.isLoading}
                     // While it is not known, the table keeps room for the menus.

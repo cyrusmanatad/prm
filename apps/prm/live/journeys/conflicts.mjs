@@ -99,7 +99,7 @@ export const journeys = {
         await expectMessage(mine, 'Aster Coffee was not moved');
         await expect(stageButton(mine, 'Lost')).toBeVisible();
         assert.equal(stored(org, 'Aster Coffee')[0].stage, 'lost');
-        await mine.getByRole('button', { name: 'Move Aster Coffee to Active' }).click();
+        await mine.getByRole('button', { name: 'Move to Active: Aster Coffee' }).click();
         await expectMessage(mine, 'Aster Coffee moved to Active.');
 
         const dialog = (page) => page.getByRole('dialog');

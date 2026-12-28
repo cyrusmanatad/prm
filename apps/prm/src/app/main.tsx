@@ -5,6 +5,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { workspaceInAddress } from '../lib/session/address';
 import { ServicesProvider } from '../lib/session/context';
+import { followTrail } from '../lib/trail';
 import { addressAfterEnd } from './after-end';
 import { AppErrorBoundary } from './error-boundary';
 import { router } from './router';
@@ -18,6 +19,7 @@ if (!container) throw new Error('index.html has no #root element.');
 const services = createServices((reason) => window.location.replace(addressAfterEnd(reason, window.location)));
 void services.session.start(workspaceInAddress(window.location.pathname));
 
+followTrail(router.history);
 createRoot(container).render(
     <StrictMode>
         <AppErrorBoundary>

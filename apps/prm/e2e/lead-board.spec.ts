@@ -338,7 +338,7 @@ test.describe('dragging with the mouse', () => {
         // The lead, the whole list and the five columns, each once.
         await expect.poll(() => reads(api, from).length).toBe(7);
         await expect(moveButton(page, 2)).not.toHaveAttribute('aria-busy');
-        await page.getByRole('button', { name: 'Move Lead 2 back' }).click();
+        await page.getByRole('button', { name: 'Move back: Lead 2' }).click();
         await expect(cards(page, 'Pitched')).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
         await expect(message(page)).toContainText('Lead 2 moved to Pitched.');
         expect(bodyOf(api.sent(MOVE)[1])).toEqual({ stage: 'pitched', version: 2 });
@@ -594,7 +594,7 @@ test.describe('a drop that Laravel refuses', () => {
         await expect(cards(page, 'Negotiating')).toHaveText(['Lead 2', 'Lead 4']);
         await expect(column(page, 'Pitched').getByRole('heading')).toHaveText('Pitched2');
         expect(api.sent(MOVE)).toHaveLength(1);
-        await page.getByRole('button', { name: 'Move Lead 2 to Active' }).click();
+        await page.getByRole('button', { name: 'Move to Active: Lead 2' }).click();
         await expect(cards(page, 'Active')).toHaveText(['Lead 2', 'Lead 5']);
         await expect(message(page)).toContainText('Lead 2 moved to Active.');
         expect(bodyOf(api.sent(MOVE)[1])).toEqual({ stage: 'active', version: 7 });
@@ -800,6 +800,114 @@ test.describe('while a card is dragged', () => {
     });
 });
 
+test.describe('after a move', () => {
+    /** Leads 1 to 24 are pitched, and the page has to scroll. */
+    const many = () => [
+        ...Array.from({ length: 24 }, (_, index) => make(index + 1, 'pitched')),
+        make(40, 'active'),
+        make(41, 'onboarded'),
+    ];
+
+    for (const how of ['mouse', 'menu'] as const) {
+        test(`the page follows the card, with the ${how}`, async ({ page, api }) => {
+            new LeadServer(api, many());
+            await openBoard(page);
+            await rowOf(page, 22).scrollIntoViewIfNeeded();
+            await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+            if (how === 'menu') {
+                await moveTo(page, 22, 'Active');
+            } else {
+                await pick(page, 22);
+                const box = (await column(page, 'Active').boundingBox())!;
+                await page.mouse.move(box.x + 60, 450, { steps: 8 });
+                await expect(said(page, 'Lead 22 is over Active.')).toBeAttached();
+                await page.mouse.up();
+            }
+            const card = page.getByRole('link', { name: 'Lead 22', exact: true });
+            await expect(cards(page, 'Active')).toHaveText(['Lead 22', 'Lead 40']);
+            await expect(card).toBeInViewport({ ratio: 1 });
+            await expect(how === 'menu' ? moveButton(page, 22) : card).toBeFocused();
+        });
+    }
+
+    for (const how of ['a conflict', 'an unclear answer'] as const) {
+        test(`the card stands where it is now after ${how}, while the columns load again`, async ({ page, api }) => {
+            const server = new LeadServer(api, some());
+            await openBoard(page);
+            server.change(leadId(2), { stage: 'onboarded' });
+            if (how === 'an unclear answer') {
+                api.on(MOVE, () => ({ status: 504, headers: { 'content-type': 'text/html' }, body: '' }));
+            }
+            const late = held(() => recorded('get-pipeline/success'));
+            api.on(READ, async (request) => {
+                await late.answer();
+                return server.list(request);
+            });
+            await drag(page, 2, 'Active');
+            await expect(message(page)).toContainText('Its stage is now Onboarded.');
+            await expect(cards(page, 'Onboarded')).toHaveText(['Lead 2']);
+            await expect(column(page, 'Onboarded').getByRole('heading')).toHaveText('Onboarded1');
+            await expect(cards(page, 'Active')).toHaveText(['Lead 5']);
+            await expect(cards(page, 'Pitched')).toHaveText(['Lead 1', 'Lead 3']);
+            const card = page.getByRole('link', { name: 'Lead 2', exact: true });
+            await expect(card).toBeFocused();
+            const from = reads(api).length;
+            late.release();
+            await expect.poll(() => page.getByRole('main').getByText('Updating…').count()).toBe(0);
+            expect(reads(api).length).toBe(from);
+            await expect(cards(page, 'Onboarded')).toHaveText(['Lead 2']);
+            await expect(card).toBeFocused();
+        });
+    }
+
+    test('a message that comes during a drag stands above the two ends', async ({ page, api }) => {
+        const server = new LeadServer(api, some());
+        const late = slowMoves(api, server);
+        await openBoard(page);
+        await moveTo(page, 1, 'Active');
+        await expect(page.getByRole('menu')).toHaveCount(0);
+        await pick(page, 3);
+        late.release();
+        await expect(message(page)).toContainText('Lead 1 moved to Active.');
+        const top = (await page.locator('[data-dock]').boundingBox())!.y;
+        await expect
+            .poll(async () => {
+                const box = (await message(page).boundingBox())!;
+                return box.y + box.height;
+            })
+            .toBeLessThanOrEqual(top);
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+    });
+});
+
+test('a large amount is not broken in the middle at 1024 px', async ({ page, api }) => {
+    new LeadServer(api, [
+        make(1, 'pitched', { value_minor: '123456789000' }),
+        make(2, 'pitched', { value_minor: '999999999999999999' }),
+    ]);
+    await openBoard(page);
+    await page.setViewportSize({ width: 1024, height: 800 });
+    const amount = rowOf(page, 1).getByText('₱1,234,567,890');
+    const lines = () =>
+        amount.evaluate((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+        });
+    expect(await lines()).toBe(1);
+    // One that has no room even in a line of its own stays in its card.
+    const huge = rowOf(page, 2).getByText('₱9,999');
+    const over = await huge.evaluate(
+        (element) => element.scrollWidth - element.clientWidth + element.getBoundingClientRect().right,
+    );
+    const card = (await rowOf(page, 2).boundingBox())!;
+    expect(over).toBeLessThanOrEqual(card.x + card.width);
+    expect((await huge.boundingBox())!.x).toBeGreaterThan(card.x);
+    await expectFits(page);
+    await expectSound(page);
+});
+
 test('nothing moves under an open menu on the board', async ({ page, api }) => {
     const server = new LeadServer(api, some());
     await openBoard(page);
@@ -908,8 +1016,24 @@ test.describe('one stage at a time on a narrow screen', () => {
         await page.getByRole('option', { name: 'Lost (1)' }).click();
         await expect(page.locator('[data-row] a')).toHaveText(['Lead 6']);
         await expect(next).toHaveAttribute('aria-disabled', 'true');
-        await page.goBack();
-        await expect(page.getByText('Leads that you move to Onboarded appear here.')).toBeVisible();
+    });
+
+    test('shows the name, the value and the next action, and no activity', async ({ page, api }) => {
+        new LeadServer(api, [make(1, 'pitched', { next_action_due: '2026-01-08T09:00:00+00:00' })]);
+        await page.goto(LEADS);
+        await expect(rowOf(page, 1)).toContainText('2 days late');
+        await expect(rowOf(page, 1)).toContainText('₱100');
+        await expect(page.getByRole('main')).not.toContainText('Last activity');
+        await page.getByRole('link', { name: 'Table', exact: true }).click();
+        await expect(rowOf(page, 1)).toContainText('Last activity');
+    });
+
+    test('says nothing about a list that the lead left', async ({ page, api }) => {
+        new LeadServer(api, some());
+        await page.goto(`${LEADS}?stage=pitched`);
+        await moveTo(page, 2, 'Active');
+        await expect(message(page)).toContainText('Lead 2 moved to Active.');
+        await expect(message(page)).not.toContainText('no longer shown');
     });
 
     test('moves with the menu, and stays at the stage that got empty', async ({ page, api }) => {
@@ -923,7 +1047,7 @@ test.describe('one stage at a time on a narrow screen', () => {
         late.release();
         await expect(message(page)).toContainText('Lead 1 moved to Active.');
         await expect(page.getByText('Leads that you move to Pitched appear here.')).toBeVisible();
-        await page.getByRole('button', { name: 'Move Lead 1 back' }).click();
+        await page.getByRole('button', { name: 'Move back: Lead 1' }).click();
         await expect(page.locator('[data-row] a')).toHaveText(['Lead 1']);
     });
 

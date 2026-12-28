@@ -114,7 +114,7 @@ test('a row shows the new stage at once, and the numbers with it', async ({ page
     await expectSound(page);
 
     // Back, with the new version.
-    await page.getByRole('button', { name: 'Move Lead 2 back' }).click();
+    await page.getByRole('button', { name: 'Move back: Lead 2' }).click();
     await expect(rowOf(page, 2)).toContainText('Pitched');
     await expect(message(page)).toContainText('Lead 2 moved to Pitched.');
     await expect(summary(page)).toHaveText('3 open leads worth ₱300.');
@@ -129,14 +129,22 @@ test('a viewer gets no menu', async ({ page, api }) => {
 });
 
 test.describe('a move that Laravel refuses', () => {
-    for (const [how, answer, reason] of [
-        ['a rate limit', 'post-login/rate-limited', /Too many attempts\. Try again in \d+ seconds?\./],
-        ['a wrong value', 'post-pipeline-entry-stage/validation-failed', 'The version field must be at least 1.'],
-        ['an old page', 'post-pipeline-entry-stage/csrf-expired', 'Your session was refreshed. Please try again.'],
+    /** With `+500` it is an answer of the server that failed, of which no one is recorded. */
+    const refusal = (name: string) => {
+        const { headers, ...answer } = recorded(name.replace('+500', ''));
+        if (!name.endsWith('+500')) return { headers, ...answer };
+        return { status: 500, headers, body: { code: 'server_error', message: '' } };
+    };
+
+    for (const [how, answer, reason, canRepeat] of [
+        ['a rate limit', 'post-login/rate-limited', /Too many attempts\. Try again in \d+ seconds?\./, true],
+        ['a fault of the server', 'post-login/rate-limited+500', 'Something went wrong. Please try again.', true],
+        ['a wrong value', 'post-pipeline-entry-stage/validation-failed', 'must be at least 1.', false],
+        ['an old page', 'post-pipeline-entry-stage/csrf-expired', 'Please try again.', true],
     ] as const) {
         test(`is taken back and explained: ${how}`, async ({ page, api }) => {
-            new LeadServer(api, some(3));
-            const late = held(() => recorded(answer));
+            const server = new LeadServer(api, some(3));
+            const late = held(() => refusal(answer));
             api.on(MOVE, late.answer);
             await page.goto(TABLE);
             await expect(names(page)).toHaveCount(3);
@@ -156,6 +164,17 @@ test.describe('a move that Laravel refuses', () => {
             expect(api.sent(MOVE)).toHaveLength(1);
             expect(api.sent(READ)).toHaveLength(1);
             expect(api.sent('GET /pipeline/*')).toHaveLength(0);
+
+            // Only the person does it again, and only if that can help.
+            const again = message(page).getByRole('button', { name: 'Try again: Lead 2' });
+            await expect(again).toHaveCount(canRepeat ? 1 : 0);
+            if (!canRepeat) return;
+            await expect(again).toHaveText('Try again');
+            api.on(MOVE, (request) => server.move(request));
+            await again.click();
+            await expect(message(page)).toContainText('Lead 2 moved to Lost.');
+            await expect(rowOf(page, 2)).toContainText('Lost');
+            expect(api.sent(MOVE)).toHaveLength(2);
         });
     }
 
@@ -172,6 +191,10 @@ test.describe('a move that Laravel refuses', () => {
         await context.setOffline(false);
         await page.waitForTimeout(300);
         expect(api.sent(MOVE)).toHaveLength(0);
+        await page.unroute('**/api/app/pipeline/**');
+        await message(page).getByRole('button', { name: 'Try again: Lead 2' }).click();
+        await expect(message(page)).toContainText('Lead 2 moved to Lost.');
+        expect(api.sent(MOVE)).toHaveLength(1);
     });
 
     test('because someone was faster: shows the lead as it is now, and the person decides', async ({ page, api }) => {
@@ -186,7 +209,7 @@ test.describe('a move that Laravel refuses', () => {
         await expect(rowOf(page, 2)).toContainText('₱999');
         await expect(summary(page)).toHaveText('2 open leads worth ₱200. 1 lost.');
         expect(api.sent(MOVE)).toHaveLength(1);
-        await page.getByRole('button', { name: 'Move Lead 2 to Active' }).click();
+        await page.getByRole('button', { name: 'Move to Active: Lead 2' }).click();
         await expect(message(page)).toContainText('Lead 2 moved to Active.');
         await expect(rowOf(page, 2)).toContainText('Active');
         await expect(summary(page)).toHaveText('3 open leads worth ₱1,199.');
@@ -259,6 +282,7 @@ test.describe('a move without a clear answer', () => {
             await page.waitForTimeout(300);
             expect(api.sent(MOVE)).toHaveLength(1);
             expect(api.sent('GET /pipeline/*')).toHaveLength(1);
+            await expect(message(page).getByRole('button', { name: /^Try again/ })).toHaveCount(0);
         });
     }
 
@@ -325,7 +349,7 @@ test.describe('in the list of one stage', () => {
         await expect(message(page)).toContainText('Lead 2 moved to Active.');
         await expect(message(page)).toContainText('It is no longer shown under Pitched.');
         await expect(names(page)).toHaveText(['Lead 1', 'Lead 3']);
-        await page.getByRole('button', { name: 'Move Lead 2 back' }).click();
+        await page.getByRole('button', { name: 'Move back: Lead 2' }).click();
         // Where it was before.
         await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
         await expect(message(page)).toContainText('Lead 2 moved to Pitched.');
@@ -360,7 +384,7 @@ test.describe('in the list of one stage', () => {
         expect((await seen()).filter((text) => text.includes('No lead is in this stage'))).toEqual([]);
 
         // The undo counts for the list that is shown now.
-        await page.getByRole('button', { name: 'Move Lead 2 back' }).click();
+        await page.getByRole('button', { name: 'Move back: Lead 2' }).click();
         await expect(message(page)).toContainText('Lead 2 moved to Pitched. It is no longer shown under Active.');
     });
 
@@ -422,10 +446,58 @@ test.describe('in the list of one stage', () => {
         await page.getByRole('menuitemradio', { name: 'Active' }).click();
         await expect(message(page)).toContainText('Lead 2 moved to Active.');
         await expect(message(page)).not.toContainText('no longer shown');
-        await page.getByRole('button', { name: 'Move Lead 2 back' }).click();
+        await page.getByRole('button', { name: 'Move back: Lead 2' }).click();
         await expect(message(page)).toContainText('Lead 2 moved to Pitched.');
         await expect(message(page)).not.toContainText('no longer shown');
     });
+
+    test('a row that comes back takes the focus again, unless the person went on', async ({ page, api }) => {
+        new LeadServer(api, some(3));
+        let late = held(() => recorded('post-login/rate-limited'));
+        api.on(MOVE, () => late.answer());
+        await page.goto(`${TABLE}&stage=pitched`);
+        await moveTo(page, 2, 'Active');
+        await expect(page.getByRole('link', { name: 'Lead 3' })).toBeFocused();
+        late.release();
+        await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
+        await expect(moveButton(page, 2)).toBeFocused();
+
+        late = held(() => recorded('post-login/rate-limited'));
+        await moveTo(page, 2, 'Active');
+        await expect(page.getByRole('link', { name: 'Lead 3' })).toBeFocused();
+        await page.getByRole('searchbox').focus();
+        late.release();
+        await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
+        await expect(page.getByRole('searchbox')).toBeFocused();
+    });
+
+    for (const how of ['a conflict', 'an unclear answer'] as const) {
+        test(`the row and the focus after ${how}, while the list loads again`, async ({ page, api }) => {
+            const server = new LeadServer(api, some(3));
+            await page.goto(`${TABLE}&stage=onboarded`);
+            await expect(page.getByRole('heading', { name: 'No lead is in this stage' })).toBeVisible();
+            await goInApp(page, `${TABLE}&stage=pitched`);
+            await expect(names(page)).toHaveCount(3);
+            server.change(leadId(2), { stage: 'onboarded' });
+            if (how === 'an unclear answer') {
+                api.on(MOVE, () => ({ status: 504, headers: { 'content-type': 'text/html' }, body: '' }));
+            }
+            const late = held(() => recorded('get-pipeline/success'));
+            api.on(READ, async (request) => {
+                await late.answer();
+                return server.list(request);
+            });
+            await moveTo(page, 2, 'Active');
+            await expect(message(page)).toContainText('Its stage is now Onboarded.');
+            await expect(names(page)).toHaveText(['Lead 1', 'Lead 3']);
+            await expect(page.getByRole('link', { name: 'Lead 3' })).toBeFocused();
+            await expectCount(page, 'Onboarded', 1);
+            // The list of the stage it is in now knows it before Laravel answers.
+            await goInApp(page, `${TABLE}&stage=onboarded`);
+            await expect(names(page)).toHaveText(['Lead 2']);
+            late.release();
+        });
+    }
 
     test('the only row leaves the title with the focus, and comes back when it is refused', async ({ page, api }) => {
         new LeadServer(api, some(1));
@@ -439,6 +511,7 @@ test.describe('in the list of one stage', () => {
         await expect(message(page)).toContainText('Lead 1 was not moved');
         await expect(names(page)).toHaveText(['Lead 1']);
         await expect(rowOf(page, 1)).toContainText('Pitched');
+        await expect(moveButton(page, 1)).toBeFocused();
         await expect(summary(page)).toHaveText('1 lead matches, worth ₱100.');
     });
 });
@@ -999,6 +1072,23 @@ for (const [where, address] of [
     });
 }
 
+test('the button names the lead only beside other results', async ({ page, api }) => {
+    const server = new LeadServer(api, some(3));
+    await page.goto(TABLE);
+    await moveTo(page, 1, 'Active');
+    const button = message(page).getByRole('button').first();
+    await expect(button).toHaveAccessibleName('Move back: Lead 1');
+    await expect(button).toHaveText('Move back');
+    api.on(MOVE, (request) =>
+        request.url().includes(leadId(2)) ? recorded('post-login/rate-limited') : server.move(request),
+    );
+    await moveTo(page, 2, 'Active');
+    await expect(message(page)).toContainText('Lead 2 was not moved');
+    await expect(button).toHaveAccessibleName('Try again: Lead 2');
+    await moveTo(page, 3, 'Active');
+    await expect(button).toHaveText('Move Lead 3 back');
+});
+
 test('a new move takes away only what was said about the same lead', async ({ page, api }) => {
     const server = new LeadServer(api, some(3));
     let works = false;
@@ -1089,7 +1179,7 @@ test('a very long name leaves room on a phone', async ({ page, api }) => {
     await page.getByRole('button', { name: /^Move Aster/ }).click();
     await page.getByRole('menuitemradio', { name: 'Lost' }).click();
     await expect(message(page)).toContainText('… moved to Lost.');
-    await expect(message(page).getByRole('button', { name: /^Move Aster .*… back$/ })).toBeInViewport({ ratio: 1 });
+    await expect(message(page).getByRole('button', { name: /^Move back: Aster .*…$/ })).toBeInViewport({ ratio: 1 });
     expect((await message(page).boundingBox())!.height).toBeLessThan(170);
 });
 
@@ -1164,6 +1254,48 @@ test.describe('two leads moved at once, one of them refused', () => {
 });
 
 test.describe('from the list to a lead and back', () => {
+    test('"← Leads" is the way back to the same place, with the focus on the lead', async ({ page, api }) => {
+        new LeadServer(api, some(40));
+        await page.goto(LIST.replace('/leads', '/leads/new'));
+        await goInApp(page, `${TABLE}&stage=pitched`);
+        await page.getByRole('button', { name: 'Show more' }).click();
+        await expect(names(page)).toHaveCount(40);
+        await page.getByRole('link', { name: 'Lead 33' }).scrollIntoViewIfNeeded();
+        const at = () => page.evaluate(() => Math.round(window.scrollY));
+        const before = await at();
+        const steps = await page.evaluate(() => history.length);
+        await page.getByRole('link', { name: 'Lead 33' }).click();
+        await expect(heading(page, 'Lead 33')).toBeVisible();
+        const back = page.getByRole('main').getByRole('link', { name: 'Leads', exact: true });
+        await expect(back).toHaveAttribute('href', `${TABLE}&stage=pitched`);
+        await back.click();
+        await expect(page).toHaveURL(`${TABLE}&stage=pitched`);
+        await expect(names(page)).toHaveCount(40);
+        await expect(page.getByRole('link', { name: 'Lead 33' })).toBeFocused();
+        await expect(page.getByRole('link', { name: 'Lead 33' })).toBeInViewport({ ratio: 1 });
+        await expect.poll(async () => Math.abs((await at()) - before)).toBeLessThanOrEqual(1);
+        // The same entry of the history: the page before it is the one from before the list.
+        expect(await page.evaluate(() => history.length)).toBe(steps + 1);
+        await page.goBack();
+        await expect(page).toHaveURL(/\/leads\/new$/);
+        // And Back of the browser does the same.
+        await page.goForward();
+        await page.getByRole('link', { name: 'Lead 33' }).click();
+        await expect(heading(page, 'Lead 33')).toBeVisible();
+        await page.goBack();
+        await expect(page.getByRole('link', { name: 'Lead 33' })).toBeFocused();
+    });
+
+    test('a lead that was opened by its address has a plain link to the list', async ({ page, api }) => {
+        new LeadServer(api, some(3));
+        await page.goto(`${LIST}/${leadId(2)}`);
+        await page.getByRole('main').getByRole('link', { name: 'Leads', exact: true }).click();
+        await expect(page).toHaveURL(LIST);
+        await expect(heading(page, 'Leads')).toBeFocused();
+        await page.goBack();
+        await expect(heading(page, 'Lead 2')).toBeVisible();
+    });
+
     test('a move on its page is there at once, in every list', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
         await page.goto(TABLE);

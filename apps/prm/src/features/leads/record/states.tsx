@@ -1,18 +1,37 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useRouter } from '@tanstack/react-router';
 import { Button } from '@weavdash/ui/button';
 import { Notice } from '@weavdash/ui/notice';
 import { LoadingRows, PageState } from '@weavdash/ui/page-state';
 import type { ReactNode } from 'react';
 import { ApiError } from '../../../lib/errors/api-error';
 import { useWorkspace } from '../../../lib/session/context';
-import { lastList } from '../lib/last-list';
+import { visitBefore } from '../../../lib/trail';
+import { leadSearch } from '../lib/search';
 import { wordsFor, type Words } from '../lib/words';
 
-/** To the list as it was left, with its view and filters. */
+/**
+ * To the list as it was left. It goes back to the visit from which the lead was opened, with its filters and its place.
+ * Without one it is a plain link.
+ */
 export function ToList({ children, className }: { children: ReactNode; className?: string }) {
-    const { id, scope } = useWorkspace();
+    const { id } = useWorkspace();
+    const { history, options } = useRouter();
+    const visit = () => visitBefore(`/w/${id}/leads`);
+    const search = visit()?.search;
     return (
-        <Link to="/w/$workspaceId/leads" params={{ workspaceId: id }} search={lastList(scope)} className={className}>
+        <Link
+            to="/w/$workspaceId/leads"
+            params={{ workspaceId: id }}
+            search={search ? leadSearch.parse(options.parseSearch(search)) : {}}
+            onClick={(event) => {
+                const { button, metaKey, ctrlKey, shiftKey, altKey } = event;
+                const earlier = visit();
+                if (!earlier || button !== 0 || metaKey || ctrlKey || shiftKey || altKey) return;
+                event.preventDefault();
+                history.go(-earlier.steps);
+            }}
+            className={className}
+        >
             {children}
         </Link>
     );

@@ -150,7 +150,7 @@ export const journeys = {
         await expectMessage(page, 'Aster Coffee moved to Lost.');
         await expect(row(page, ids[0])).toHaveCount(0);
         assert.equal(state(org, 'Aster Coffee').stage, 'lost');
-        await page.getByRole('button', { name: 'Move Aster Coffee back' }).click();
+        await page.getByRole('button', { name: 'Move back: Aster Coffee' }).click();
         await expectMessage(page, 'Aster Coffee moved to Pitched.');
         await expect(row(page, ids[0])).toBeVisible();
         assert.deepEqual(state(org, 'Aster Coffee'), {
@@ -235,7 +235,7 @@ export const journeys = {
         await expectMessage(mine, 'Aster Coffee was not moved');
         await expectIn(mine, 'onboarded', [ids[0]]);
         assert.deepEqual(state(org, 'Aster Coffee'), { stage: 'onboarded', version: 2, history: ['created', 'stage'] });
-        await mine.getByRole('button', { name: 'Move Aster Coffee to Active' }).click();
+        await mine.getByRole('button', { name: 'Move to Active: Aster Coffee' }).click();
         await expectMessage(mine, 'Aster Coffee moved to Active.');
         await expectIn(mine, 'active', [ids[0]]);
         assert.equal(state(org, 'Aster Coffee').version, 3);

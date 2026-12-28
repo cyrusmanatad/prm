@@ -3,7 +3,7 @@ import type { Lead, LeadList } from '../src/features/leads/api/schemas';
 import { changed, lead, leadId } from '../test/support/lead-lists';
 import { recorded, WORKSPACE } from '../test/support/recorded';
 import { expect, test, type FakeApi } from './support/api';
-import { expectAccessible } from './support/lead';
+import { expectAccessible, goInApp } from './support/lead';
 
 const LIST = `/w/${WORKSPACE}/leads`;
 const TABLE = `${LIST}?view=table`;
@@ -123,8 +123,12 @@ test('someone who may only read sees no way to add', async ({ page, api }) => {
 });
 
 test.describe('filters and order', () => {
-    test('live in the address and survive reload, Back and forward', async ({ page, api }) => {
+    const ELSEWHERE = `${LIST}/new`;
+
+    test('live in the address, survive a reload, and Back leaves the list', async ({ page, api }) => {
         api.on('GET /pipeline', echo);
+        await page.goto(ELSEWHERE);
+        await expect(page.getByLabel('Brand name')).toBeVisible();
         await page.goto(TABLE);
         await page.getByRole('button', { name: 'Next action due' }).click();
         await expect(page).toHaveURL(`${TABLE}&due=true`);
@@ -138,12 +142,12 @@ test.describe('filters and order', () => {
         await expect(page.getByRole('combobox', { name: 'Order' })).toHaveText('Name, Z to A');
         expect(questions(api).at(-1)).toEqual({ due: '1', sort: 'brand', direction: 'desc' });
 
+        // They are no steps of their own: Back leaves the list.
+        await page.getByRole('button', { name: 'Clear', exact: true }).click();
         await page.goBack();
-        await expect(page.getByRole('combobox', { name: 'Order' })).toHaveText('Latest activity');
-        await page.goBack();
-        await expect(page.getByRole('button', { name: 'Next action due' })).toHaveAttribute('aria-pressed', 'false');
+        await expect(page).toHaveURL(ELSEWHERE);
         await page.goForward();
-        await expect(page.getByRole('button', { name: 'Next action due' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(page).toHaveURL(`${TABLE}&sort=brand&direction=desc`);
     });
 
     test('a shared link with wrong values still opens the list', async ({ page, api }) => {
@@ -207,7 +211,7 @@ test.describe('filters and order', () => {
 });
 
 test.describe('the search', () => {
-    test('is one step in the history and asks once for what was typed', async ({ page, api }) => {
+    test('is no step in the history and asks once for what was typed', async ({ page, api }) => {
         api.on('GET /pipeline', echo);
         await page.goto(TABLE);
         await expect(names(page)).toHaveText(['Everything']);
@@ -220,13 +224,7 @@ test.describe('the search', () => {
         await expect(field).toHaveValue('aster coffee');
         await expect(field).toBeFocused();
         expect(questions(api)).toEqual([{}, { q: 'aster' }, { q: 'aster coffee' }]);
-        expect(await page.evaluate(() => history.length)).toBe(before + 1);
-
-        await page.goBack();
-        await expect(field).toHaveValue('');
-        await expect(names(page)).toHaveText(['Everything']);
-        await page.goForward();
-        await expect(field).toHaveValue('aster coffee');
+        expect(await page.evaluate(() => history.length)).toBe(before);
     });
 
     test('never shows the answer for an older text', async ({ page, api }) => {
@@ -266,8 +264,9 @@ test.describe('a search that still waits', () => {
             api.on('GET /pipeline', echo);
             await page.goto(TABLE);
             await expect(names(page)).toHaveText(['Everything']);
-            await page.getByRole('button', { name: 'Next action due' }).click();
-            await expect(page).toHaveURL(`${TABLE}&due=true`);
+            // A step of its own, unlike a press on the filter.
+            await goInApp(page, `${TABLE}&due=true`);
+            await expect(page.getByRole('button', { name: 'Next action due' })).toHaveAttribute('aria-pressed', 'true');
             // The buttons have their counts again.
             await expect(page.getByRole('button', { name: /^Lost\s*0$/ })).toBeVisible();
             await typeAnd(page, 'aster', next);
@@ -642,6 +641,32 @@ test('a stacked row says the names of its facts', async ({ page, api }) => {
         await expect(row.getByRole('cell', { name })).toBeVisible();
     }
 });
+
+for (const width of [1024, 1280, 1440])
+    test(`the order and the views stay in their rows when "Clear" comes, at ${width} px`, async ({ page, api }) => {
+        api.on('GET /pipeline', 'get-pipeline/success');
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(TABLE);
+        await expect(names(page)).toHaveCount(3);
+        const places = () =>
+            Promise.all(
+                [
+                    page.getByRole('navigation', { name: 'View' }),
+                    page.getByRole('combobox', { name: 'Order' }),
+                    page.getByRole('table'),
+                ].map(async (part) => (await part.boundingBox())!.y),
+            );
+        const before = await places();
+        expect(before[0]).toBe((await page.getByRole('searchbox').boundingBox())!.y);
+        await page.getByRole('button', { name: 'Next action due' }).click();
+        await expect(page.getByRole('button', { name: 'Clear', exact: true })).toBeVisible();
+        expect(await places()).toEqual(before);
+        if (width < 1440) return;
+        // The stages have one row where the prototype gives them one.
+        const stages = page.getByRole('group', { name: 'Stage' }).getByRole('button');
+        const rows = await stages.evaluateAll((all) => all.map((stage) => Math.round(stage.getBoundingClientRect().y)));
+        expect(new Set(rows).size).toBe(1);
+    });
 
 test('nothing makes the page scroll sideways', async ({ page, api }) => {
     const long = 'Unbrokennameofabrand'.repeat(8);

@@ -316,7 +316,7 @@ function Target({
 const Dock = () => (
     <div
         data-dock=""
-        className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-lg animate-rise-in gap-2 rounded-lg border border-border bg-surface p-2 shadow-float md:bottom-6"
+        className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-lg animate-rise-in gap-2 rounded-lg border border-border bg-surface p-2 shadow-float md:bottom-6"
     >
         {ENDS.map((stage) => (
             <DockTarget key={stage} stage={stage} />

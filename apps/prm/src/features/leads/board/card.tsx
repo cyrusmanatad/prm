@@ -141,16 +141,22 @@ export function CardText({
     return (
         <>
             <p className="text-sm wrap-anywhere">{children}</p>
-            <div className="flex min-h-9 items-start justify-between gap-1 text-sm">
-                <div className="min-w-0 pt-0.5">
+            {/* A number that has no room beside the menu gets a line of its own. */}
+            <div className="flex min-h-9 flex-wrap items-start justify-end gap-x-1 text-sm">
+                <div className="min-w-0 max-w-full flex-auto pt-0.5">
                     {lead.value_minor !== '0' && (
                         <p className="wrap-anywhere tabular-nums">
                             {money({ currency: lead.currency, amount_minor: lead.value_minor })}
                         </p>
                     )}
                     {due && (
-                        // Late is said, not only coloured.
-                        <p className={cn('text-xs', due < now ? 'font-semibold text-danger' : 'text-foreground-soft')}>
+                        // Late is said, not only coloured. Its length does not count: it may go on in a second line.
+                        <p
+                            className={cn(
+                                'w-0 min-w-full text-xs',
+                                due < now ? 'font-semibold text-danger' : 'text-foreground-soft',
+                            )}
+                        >
                             <span className="sr-only">Next action: </span>
                             {dueText(due, now).replace(/^Since/, 'Due since')}
                         </p>

@@ -1,4 +1,5 @@
 import { Button } from '@weavdash/ui/button';
+import { cn } from '@weavdash/ui/cn';
 import { CalendarClock } from 'lucide-react';
 import type { LeadList, LeadStage } from '../api/schemas';
 import { isFiltered, orderOf, orderSearch, viewOf, type LeadSearch } from '../lib/search';
@@ -16,6 +17,7 @@ export function Filters({
     search,
     counts,
     wide,
+    orderFirst,
     single,
     onChange,
     onClear,
@@ -26,9 +28,11 @@ export function Filters({
     counts: LeadList['stageCounts'] | null;
     /** The table has room for the stages in a row, or the board for all its columns. */
     wide: boolean;
+    /** The order has room beside the views. Otherwise it stands beside the stages. */
+    orderFirst: boolean;
     /** The one stage that the board shows, or null if it shows all of them. Undefined until it is known. */
     single: LeadStage | null | undefined;
-    onChange: (next: LeadSearch, options?: { replace: boolean }) => void;
+    onChange: (next: LeadSearch) => void;
     onClear: () => void;
 }) {
     const isTable = viewOf(search) === 'table';
@@ -38,12 +42,7 @@ export function Filters({
     return (
         <>
             <div className="mb-4 flex flex-wrap items-center gap-2">
-                <SearchField
-                    words={words}
-                    value={search.q ?? ''}
-                    // Starting a search is a step to go back from. Each further letter is not.
-                    onChange={(q) => onChange({ q: q || undefined }, { replace: Boolean(search.q) })}
-                />
+                <SearchField words={words} value={search.q ?? ''} onChange={(q) => onChange({ q: q || undefined })} />
                 <Button
                     variant="secondary"
                     aria-pressed={search.due ?? false}
@@ -59,13 +58,13 @@ export function Filters({
                         Clear
                     </Button>
                 )}
-                <div className="ml-auto flex flex-wrap justify-end gap-2">
-                    {isTable && wide && <div className="w-52">{order}</div>}
+                <div className="ml-auto flex gap-2">
+                    {isTable && orderFirst && <div className="w-52">{order}</div>}
                     <ViewSwitch workspaceId={workspaceId} search={search} />
                 </div>
             </div>
             {isTable && (
-                <div className="mb-4 flex flex-wrap items-center gap-2">
+                <div className={cn('mb-4 flex items-start gap-2', !wide && 'flex-wrap')}>
                     <div className="min-w-0 flex-1 basis-40">
                         <StageFilter
                             value={search.stage}
@@ -74,7 +73,7 @@ export function Filters({
                             onChange={(stage) => onChange({ stage })}
                         />
                     </div>
-                    {!wide && <div className="min-w-0 flex-1 basis-40">{order}</div>}
+                    {!orderFirst && <div className={wide ? 'w-52 shrink-0' : 'min-w-0 flex-1 basis-40'}>{order}</div>}
                 </div>
             )}
             {single !== null && !isTable && (

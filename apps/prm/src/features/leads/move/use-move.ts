@@ -2,7 +2,7 @@ import { useRouter } from '@tanstack/react-router';
 import { useMoves } from '../api/moves';
 import type { Lead, LeadStage } from '../api/schemas.ts';
 import { useMoveLead } from '../api/writes';
-import { leadSearch } from '../lib/search';
+import { leadSearch, viewOf } from '../lib/search';
 import { shortName } from '../lib/short-name';
 import { stageName } from '../lib/stage-name';
 import { tell } from './tell';
@@ -19,8 +19,11 @@ export function useMove() {
     const moves = useMoves();
     const router = useRouter();
 
-    /** The person now looks at a list of this stage only. The address knows it before the page does. */
-    const isListed = (stage: LeadStage) => leadSearch.parse(router.latestLocation.search).stage === stage;
+    /** The person now looks at a table of this stage only. The address knows it before the page does. */
+    const isListed = (stage: LeadStage) => {
+        const search = leadSearch.parse(router.latestLocation.search);
+        return search.stage === stage && viewOf(search) === 'table';
+    };
 
     function move(lead: Lead, to: LeadStage): Promise<void> {
         const { id, brand_name, stage: from } = lead;
@@ -36,16 +39,25 @@ export function useMove() {
                 return {
                     title: `${name} moved to ${stageName(to)}.`,
                     ...(text && { text }),
-                    ...(latest && { action: { label: `Move ${shorter} back`, run: () => void move(latest, from) } }),
+                    ...(latest && {
+                        action: {
+                            label: 'Move back',
+                            named: `Move ${shorter} back`,
+                            about: shorter,
+                            run: () => void move(latest, from),
+                        },
+                    }),
                 };
             },
             failed: `${name} was not moved`,
             unclear: `We do not know whether ${name} was moved`,
             now: ({ stage }) => `Its stage is now ${stageName(stage)}.`,
             again: (latest) => ({
-                label: `Move ${shorter} to ${stageName(to)}`,
+                label: `Move to ${stageName(to)}`,
+                about: shorter,
                 run: () => void move(latest, to),
             }),
+            repeat: () => void move(lead, to),
         });
     }
 

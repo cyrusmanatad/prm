@@ -25,6 +25,10 @@ export const refused = (title: string, failure: Pick<FailedWrite, 'error' | 'off
     text: `${reasonOf(failure)} ${KEPT}`,
 });
 
+/** Whether the same can work a moment later. Nothing was changed, and nobody else is the reason. */
+export const canRepeat = ({ error, offline }: Pick<FailedWrite, 'error' | 'offline'>) =>
+    offline || ['rate_limited', 'server_error', 'unavailable', 'csrf_expired'].includes(error.code);
+
 /** Whether the server may have saved it although it did not say so. */
 export const isUnclear = ({ error, offline }: Pick<FailedWrite, 'error' | 'offline'>) =>
     error.isOutcomeUnknown && !offline;

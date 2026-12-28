@@ -155,10 +155,15 @@ export const journeys = {
         await expect(page).toHaveURL(address);
         await expectShown(page, ids);
         await expect(last).toBeInViewport();
-        await page.goBack();
-        await expectShown(page, idsOf(org, LATEST, `stage='lead'`).slice(0, 25));
-        await page.goForward();
+        await expect(last).toBeFocused();
+        // The way back on the page is the same.
+        await last.click();
+        await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+        await page.getByRole('main').getByRole('link', { name: 'Leads', exact: true }).click();
+        await expect(page).toHaveURL(address);
         await expectShown(page, ids);
+        await expect(last).toBeInViewport();
+        await expect(last).toBeFocused();
         await page.reload();
         await expectShown(page, ids.slice(0, 25));
 
