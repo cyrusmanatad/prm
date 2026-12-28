@@ -1,6 +1,7 @@
 // The lead list with real leads on three pages. What it shows is compared with what PostgreSQL has.
 import assert from 'node:assert/strict';
 import {
+    addDialog,
     app,
     backToList,
     choose,
@@ -233,6 +234,7 @@ export const journeys = {
         await expect(page.getByRole('heading', { name: 'No leads yet' })).toBeVisible();
         await expect(page.getByRole('searchbox')).toHaveCount(0);
         await page.getByRole('link', { name: 'Add your first lead' }).click();
-        await expect(heading(page, 'Add a lead')).toBeVisible();
+        await expect(addDialog(page).getByLabel('Brand name')).toBeFocused();
+        await expect(page).toHaveURL(leads(org));
     },
 };

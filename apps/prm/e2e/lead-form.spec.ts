@@ -1,8 +1,10 @@
 import type { Page } from '@playwright/test';
-import { recorded } from '../test/support/recorded';
+import { recorded, WORKSPACE } from '../test/support/recorded';
 import { Account, OTHER } from './support/account';
-import { expect, test } from './support/api';
+import { expect, test, type FakeApi } from './support/api';
 import {
+    addButton as add,
+    addDialog,
     bodyOf,
     expectAccessible,
     expectFits,
@@ -14,7 +16,10 @@ import {
     leadWith,
     LONG,
     NEW_PAGE,
+    openAdd,
     serveLead,
+    sessionAs,
+    unfold,
 } from './support/lead';
 
 test.use({ timezoneId: 'Asia/Tokyo' });
@@ -35,16 +40,42 @@ async function holdListPage(page: Page) {
     return { release: () => release() };
 }
 
+/** The list, opened from a lead, so that Back is another page. */
+async function fromLead(page: Page) {
+    await page.goto(LEAD_PAGE);
+    await expect(page.getByRole('heading', { level: 1, name: 'Aster Coffee' })).toBeVisible();
+    await page.getByRole('main').getByRole('link', { name: 'Leads' }).click();
+    await page.getByRole('link', { name: 'Add a lead' }).click();
+    await expect(page.getByLabel('Brand name')).toBeFocused();
+}
+
+async function openFromMenu(page: Page) {
+    await page.getByRole('button', { name: 'New' }).click();
+    await page.getByRole('menuitem', { name: 'Add a lead' }).click();
+    await expect(addDialog(page)).toBeVisible();
+}
+
+async function leaveDuringSave(page: Page, api: FakeApi) {
+    serveLead(api);
+    await fromLead(page);
+    await page.getByLabel('Brand name').fill('Dune Studio');
+    await add(page).click();
+    await expect.poll(() => api.sent(CREATE).length).toBe(1);
+    await page.evaluate(() => window.history.back());
+    await question(page).getByRole('button', { name: 'Leave page' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Aster Coffee' })).toBeVisible();
+    await expect(addDialog(page)).toHaveCount(0);
+}
+
 test.describe('adding a lead', () => {
     test.beforeEach(async ({ page, api }) => {
         api.on('GET /pipeline', 'get-pipeline/success');
         api.on(CREATE, 'post-pipeline/success');
-        await page.goto(NEW_PAGE);
-        await expect(page.getByRole('heading', { level: 1, name: 'Add a lead' })).toBeVisible();
+        await openAdd(page);
     });
-    const add = (page: Page) => page.getByRole('button', { name: 'Add lead' });
 
     test('sends what was typed and opens the new lead', async ({ page, api }) => {
+        await unfold(page);
         serveLead(api, { id: NEW_LEAD, brand_name: 'Dune Studio' });
         await page.getByLabel('Brand name').fill(' Dune Studio ');
         await page.getByLabel('Value').fill('1,500.50');
@@ -58,7 +89,7 @@ test.describe('adding a lead', () => {
 
         await expect(page.getByRole('heading', { level: 1, name: 'Dune Studio' })).toBeVisible();
         await expect(page).toHaveURL(new RegExp(`/leads/${NEW_LEAD}$`));
-        await expect(page.locator('[data-message]').getByText('Dune Studio added.').last()).toBeVisible();
+        await expect(page.locator('[data-message]').getByText('Dune Studio is added.').last()).toBeVisible();
         expect(bodyOf(api.sent(CREATE)[0])).toEqual({
             brand_name: 'Dune Studio',
             contact_name: 'Dee Dune',
@@ -68,9 +99,11 @@ test.describe('adding a lead', () => {
             currency: 'EUR',
             next_action_due: '2026-12-28T00:30:00.000Z',
         });
-        // Nothing is unsaved any more.
+        // Nothing is unsaved any more, and nothing waits for the next time.
         await page.getByRole('main').getByRole('link', { name: 'Leads' }).click();
-        await expect(page).toHaveURL(new RegExp('/leads$'));
+        await page.getByRole('link', { name: 'Add a lead' }).click();
+        await expect(addDialog(page).getByLabel('Brand name')).toHaveValue('');
+        await expect(addDialog(page)).not.toContainText('last time');
     });
 
     test('a double click and Enter twice add one lead', async ({ page, api }) => {
@@ -129,6 +162,7 @@ test.describe('adding a lead', () => {
     });
 
     test('checks the shape before anything is sent', async ({ page, api }) => {
+        await unfold(page);
         await page.getByLabel('Value').fill('12.345');
         await add(page).press('Enter');
         const name = page.getByLabel('Brand name');
@@ -198,7 +232,7 @@ test.describe('adding a lead', () => {
         await page.getByLabel('Brand name').fill('aster coffee');
         await add(page).click();
         await expect(page.getByText('We do not know whether aster coffee was added')).toBeVisible();
-        await expect(page.getByRole('main').getByRole('link', { name: 'Aster Coffee' })).toBeVisible();
+        await expect(addDialog(page).getByRole('link', { name: 'Aster Coffee' })).toBeVisible();
         // What can be pressed or changes later stands beside the alert.
         await expect(page.getByRole('alert').locator('button, a, [role=status]')).toHaveCount(0);
         const search = new URL(api.sent('GET /pipeline').at(-1)?.url() ?? '').searchParams;
@@ -213,30 +247,27 @@ test.describe('adding a lead', () => {
         expect(api.sent(CREATE)).toHaveLength(1);
     });
 
-    test('asks before typed text is lost', async ({ page }) => {
-        const cancel = page.getByRole('main').getByRole('link', { name: 'Cancel' });
-        await page.getByLabel('Private notes').fill('Long thoughts');
-        await cancel.click();
-        await expect(question(page).getByRole('button', { name: 'Cancel' })).toBeFocused();
-        await expect(question(page)).toContainText('Discard this lead?');
-        await expectAccessible(page);
-        await page.keyboard.press('Escape');
-        await expect(cancel).toBeFocused();
-        await expect(page.getByLabel('Private notes')).toHaveValue('Long thoughts');
-        await cancel.click();
-        await question(page).getByRole('button', { name: 'Discard changes' }).click();
-        await expect(page).toHaveURL(new RegExp('/leads$'));
-    });
-
-    test('leaving during a save cannot take it back, and the question ends with it', async ({ page, api }) => {
-        serveLead(api, { id: NEW_LEAD, brand_name: 'Dune Studio' });
+    test('the list during a save: no way out but another page, and the question ends with the save', async ({
+        page,
+        api,
+    }) => {
+        serveLead(api);
         const late = held(recorded('post-pipeline/success'));
         api.on(CREATE, late.answer);
+        await fromLead(page);
+        serveLead(api, { id: NEW_LEAD, brand_name: 'Dune Studio' });
         await page.getByLabel('Brand name').fill('Dune Studio');
         await add(page).click();
-        await expect(add(page)).toBeFocused();
-        await page.getByRole('main').getByRole('link', { name: 'Cancel' }).click();
+        await expect(addDialog(page).getByRole('button', { name: 'Cancel' })).toBeDisabled();
+        await page.keyboard.press('Escape');
+        await addDialog(page).getByRole('button', { name: 'Close' }).click();
+        await page.mouse.click(2, 2);
+        await expect(addDialog(page)).toBeVisible();
+        await expect(question(page)).toHaveCount(0);
+
+        await page.evaluate(() => window.history.back());
         await expect(question(page)).toContainText('Leave while it is being saved?');
+        await expect(question(page)).toContainText('You will see a message when that is known.');
         await expect(question(page).getByRole('button', { name: 'Leave page' })).toBeVisible();
         await expect(question(page).getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
         late.release();
@@ -245,38 +276,79 @@ test.describe('adding a lead', () => {
         await expect(page).toHaveURL(new RegExp(`/leads/${NEW_LEAD}$`));
     });
 
-    test('whoever leaves during a save is told how it ended', async ({ page, api }) => {
+    test('whoever leaves during a save is told how it ended, and is not brought back', async ({ page, api }) => {
         const late = held(recorded('post-pipeline/success'));
         api.on(CREATE, late.answer);
-        await page.getByLabel('Brand name').fill('Dune Studio');
-        await add(page).click();
-        await page.getByRole('main').getByRole('link', { name: 'Cancel' }).click();
-        await question(page).getByRole('button', { name: 'Leave page' }).click();
-        await expect(page).toHaveURL(new RegExp('/leads$'));
+        await leaveDuringSave(page, api);
         late.release();
-        await expect(page.locator('[data-message]').getByText('Dune Studio added.').last()).toBeVisible();
-        await expect(page).toHaveURL(new RegExp('/leads$'));
+        await expect(page.locator('[data-message]').getByText('Dune Studio is added.').last()).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(LEAD));
+        // It is there, so it does not wait for the next time.
+        await openFromMenu(page);
+        await expect(page.getByLabel('Brand name')).toHaveValue('');
     });
 
     test('whoever has left is not brought back while the next page still loads', async ({ page, api }) => {
-        const list = await holdListPage(page);
-        await page.reload();
+        serveLead(api);
         const late = held(recorded('post-pipeline/success'));
         api.on(CREATE, late.answer);
+        let open = () => {};
+        const waiting = new Promise<void>((resolve) => (open = resolve));
+        await page.route('**/assets/lead-record*.js', async (route) => {
+            await waiting;
+            await route.continue();
+        });
+        // The page of the lead comes before the list in the history, and its code never arrived.
+        await page.goto(LEADS_PAGE);
+        await expect(page.getByRole('heading', { level: 1, name: 'Leads' })).toBeVisible();
+        await goInApp(page, LEAD_PAGE);
+        await goInApp(page, LEADS_PAGE);
+        await openFromMenu(page);
         await page.getByLabel('Brand name').fill('Dune Studio');
         await add(page).click();
-        await page.getByRole('main').getByRole('link', { name: 'Cancel' }).click();
+        await page.evaluate(() => window.history.back());
         await question(page).getByRole('button', { name: 'Leave page' }).click();
-        await expect(page).toHaveURL(new RegExp('/leads$'));
+        await expect(page).toHaveURL(new RegExp(LEAD));
+        // The dialog goes at once, before the page does.
+        await expect(addDialog(page)).toHaveCount(0);
         late.release();
-        await expect(page.locator('[data-message]').getByText('Dune Studio added.').last()).toBeVisible();
-        await expect(page).toHaveURL(new RegExp('/leads$'));
-        list.release();
-        await expect(add(page)).toHaveCount(0);
-        await expect(page).toHaveURL(new RegExp('/leads$'));
+        await expect(page.locator('[data-message]').getByText('Dune Studio is added.').last()).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(LEAD));
+        open();
+        await expect(page.getByRole('heading', { level: 1, name: 'Aster Coffee' })).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(LEAD));
     });
 
+    for (const [answer, said, unclear] of [
+        ['post-login/rate-limited', 'Dune Studio was not added', false],
+        [null, 'We do not know whether Dune Studio was added', true],
+    ] as const) {
+        test(`after leaving, a save that did not work waits for the next time: ${said}`, async ({ page, api }) => {
+            const late = held(
+                answer ? recorded(answer) : { status: 504, headers: { 'content-type': 'text/html' }, body: '' },
+            );
+            api.on(CREATE, late.answer);
+            await leaveDuringSave(page, api);
+            // Until it is known, nothing is offered that could add it twice.
+            await openFromMenu(page);
+            await expect(page.getByLabel('Brand name')).toHaveValue('');
+            await page.keyboard.press('Escape');
+            await expect(addDialog(page)).toHaveCount(0);
+            late.release();
+            await expect(page.locator('[data-message]').getByText(said).last()).toBeVisible();
+            await openFromMenu(page);
+            await expect(page.getByLabel('Brand name')).toHaveValue('Dune Studio');
+            await expect(addDialog(page).getByText('It is not added yet.')).toHaveCount(unclear ? 0 : 1);
+            await expect(addDialog(page).getByRole('alert')).toHaveCount(unclear ? 1 : 0);
+            await expect(addDialog(page).getByText('No lead with this name is there now.')).toHaveCount(
+                unclear ? 1 : 0,
+            );
+            expect(api.sent(CREATE)).toHaveLength(1);
+        });
+    }
+
     test('checks the amount again when its currency changes', async ({ page, api }) => {
+        await unfold(page);
         const value = page.getByLabel('Value');
         const choose = async (code: string) => {
             await page.getByLabel('Currency').click();
@@ -296,6 +368,7 @@ test.describe('adding a lead', () => {
     });
 
     test('says that the name is taken, and stops nothing', async ({ page, api }) => {
+        await unfold(page);
         const name = page.getByLabel('Brand name');
         const hint = page.getByText('There is already a lead with this name. You can add another.');
         const searches = () =>
@@ -317,18 +390,36 @@ test.describe('adding a lead', () => {
             'href',
             `${LEADS_PAGE}/${NEW_LEAD}`,
         );
-        await expect(page.getByLabel('Value')).toBeFocused();
         await expectAccessible(page);
         await expectFits(page);
         await name.focus();
         await name.press('Tab');
         expect(searches()).toEqual(['Aster', 'aster coffee']);
 
-        await page.getByRole('link', { name: 'Open Aster Coffee' }).click();
-        await expect(question(page)).toContainText('Discard this lead?');
-        await page.keyboard.press('Escape');
+        // The hint does not push the button away while it is pressed. That press sends the lead.
+        await name.fill('Aster');
+        await name.press('Tab');
+        await name.fill('aster coffee ');
+        await expect(hint).toHaveCount(0);
+        const button = (await add(page).boundingBox())!;
+        await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
+        await page.mouse.down();
+        await expect(name).toBeFocused();
+        await page.mouse.move(2, 2);
+        await page.mouse.up();
+        await name.press('Tab');
+        await expect(hint).toBeVisible();
+
+        // The link needs no question, because the text waits.
         serveLead(api, { id: NEW_LEAD });
+        await page.getByRole('link', { name: 'Open Aster Coffee' }).click();
+        await expect(page).toHaveURL(new RegExp(NEW_LEAD));
+        await expect(page.getByRole('heading', { level: 1, name: 'Aster Coffee' })).toBeFocused();
+        await expect(addDialog(page)).toHaveCount(0);
+        await openFromMenu(page);
+        await expect(name).toHaveValue('aster coffee ');
         await add(page).click();
+        await expect(addDialog(page)).toHaveCount(0);
         await expect(page).toHaveURL(new RegExp(NEW_LEAD));
         expect(api.sent(CREATE)).toHaveLength(1);
     });
@@ -345,6 +436,7 @@ test.describe('adding a lead', () => {
     });
 
     test('keeps what was typed when the role changes meanwhile', async ({ page, api }) => {
+        await unfold(page);
         await page.getByLabel('Private notes').fill('Long thoughts');
         api.on('GET /pipeline', 'get-pipeline/read-only');
         await page.clock.setFixedTime(Date.now() + 60_000);
@@ -352,22 +444,28 @@ test.describe('adding a lead', () => {
         await page.evaluate(() => new Promise((next) => setTimeout(next, 500)));
         await expect(page.getByLabel('Private notes')).toHaveValue('Long thoughts');
     });
-
-    test('nothing typed, nothing asked', async ({ page }) => {
-        await page.getByLabel('Private notes').fill('x');
-        await page.getByLabel('Private notes').fill('');
-        await page.getByRole('main').getByRole('link', { name: 'Cancel' }).click();
-        await expect(page).toHaveURL(new RegExp('/leads$'));
-    });
 });
 
-test('a viewer gets no form', async ({ page, api }) => {
+test('a viewer gets the list and no form', async ({ page, api }) => {
+    api.on('GET /session/context', () => sessionAs('viewer'));
     api.on('GET /pipeline', 'get-pipeline/read-only');
     await page.goto(NEW_PAGE);
-    await expect(page.getByRole('heading', { level: 1, name: 'You cannot add leads' })).toBeVisible();
-    await expect(page.getByRole('textbox')).toHaveCount(0);
-    await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('note')).toContainText('You are a viewer here.');
+    await expect(page).toHaveURL(LEADS_PAGE);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Add a lead' })).toHaveCount(0);
     await expectAccessible(page);
+});
+
+test('if Laravel says that nothing can be added, there is no form either', async ({ page, api }) => {
+    api.on('GET /pipeline', 'get-pipeline/read-only');
+    await page.goto(NEW_PAGE);
+    const dialog = page.getByRole('dialog', { name: 'You cannot add leads' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('textbox')).toHaveCount(0);
+    await expectAccessible(page);
+    await dialog.getByRole('button', { name: 'Close' }).first().click();
+    await expect(dialog).toHaveCount(0);
 });
 
 test.describe('editing a lead', () => {
@@ -501,8 +599,8 @@ test.describe('editing a lead', () => {
         const late = held(recorded('post-login/rate-limited'));
         api.on(UPDATE, late.answer);
         const list = await holdListPage(page);
-        await page.goto(NEW_PAGE);
-        await expect(page.getByLabel('Brand name')).toBeVisible();
+        await page.goto(`/w/${WORKSPACE}/leads/nothing`);
+        await expect(page.getByRole('heading', { level: 1, name: 'We could not find this lead' })).toBeVisible();
         await goInApp(page, LEADS_PAGE);
         await goInApp(page, LEAD_PAGE);
         await page.getByRole('button', { name: 'Edit' }).click();
@@ -632,18 +730,27 @@ test.describe('editing a lead', () => {
 
 test('another workspace is another page, so it asks too', async ({ page, api }) => {
     new Account(api);
-    await page.goto(NEW_PAGE);
+    await openAdd(page);
     const name = page.getByLabel('Brand name');
-    await expect(name).toBeVisible();
     await goInApp(page, `/w/${OTHER}/leads`);
     await expect(name).toHaveCount(0);
     await page.evaluate(() => window.history.back());
+    await expect(page).toHaveTitle(/Sample Studio/);
+    await openFromMenu(page);
     await name.fill('Dune Studio');
     await page.evaluate(() => window.history.forward());
     await expect(question(page)).toContainText('Discard this lead?');
     await question(page).getByRole('button', { name: 'Cancel' }).click();
     await expect(name).toHaveValue('Dune Studio');
-    await expect(page).toHaveURL(new RegExp(NEW_PAGE));
+    await expect(page).toHaveURL(LEADS_PAGE);
+    // What would be lost is gone with the workspace, also for whoever comes back.
+    await page.evaluate(() => window.history.forward());
+    await question(page).getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page).toHaveTitle(/Second Studio/);
+    await page.evaluate(() => window.history.back());
+    await expect(page).toHaveTitle(/Sample Studio/);
+    await openFromMenu(page);
+    await expect(name).toHaveValue('');
 });
 
 /** A message about a lead never shows in another workspace, so none may be promised there. */
@@ -685,9 +792,9 @@ test('a save without an answer ends after 20 seconds, also when the browser has 
     api.on('GET /pipeline', 'get-pipeline/empty');
     const never = held(recorded('post-pipeline/success'));
     api.on(CREATE, never.answer);
-    await page.goto(NEW_PAGE);
+    await openAdd(page);
     await page.getByLabel('Brand name').fill('Dune Studio');
-    await page.getByRole('button', { name: 'Add lead' }).click();
+    await add(page).click();
     await expect.poll(() => api.sent(CREATE).length).toBe(1);
     // WebKit forgets the signal of a request that nobody holds, once it collects what is not used any more.
     await page.evaluate(async () => {

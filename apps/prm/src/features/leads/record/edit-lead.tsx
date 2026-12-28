@@ -20,7 +20,7 @@ import { isUnclear, reasonOf } from '../move/problem';
 import { AccessNote, accessStatus, roleChanged, saveButton, type Access } from './access';
 import { FormProblem } from './form-problem';
 import { formOf, inputOf, labelsOf, mergeForm, sameForm, type LeadForm } from './lead-form';
-import { LeadFields } from './lead-fields';
+import { MoreFields, NameField } from './lead-fields';
 import { useIsHere } from './use-is-here';
 import { useLeadForm } from './use-lead-form';
 
@@ -142,13 +142,8 @@ export function EditLead({
                         <SheetBody className="flex flex-col gap-5">
                             <FormProblem problem={problem} ref={problemRef} />
                             <AccessNote access={access} words={words} />
-                            <LeadFields
-                                form={form}
-                                words={words}
-                                pending={pending}
-                                currency={from.currency}
-                                clashes={clashes}
-                            />
+                            <NameField {...{ form, words, pending, clashes }} />
+                            <MoreFields {...{ form, words, pending, clashes }} currency={from.currency} />
                             <Status>{pending ? 'Saving…' : accessStatus(access)}</Status>
                         </SheetBody>
                         <SheetFooter>

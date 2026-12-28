@@ -1,6 +1,6 @@
-import { Link } from '@tanstack/react-router';
 import { Button } from '@weavdash/ui/button';
 import type { ReactNode } from 'react';
+import { CreateLink } from '../../../components/shell/create-link';
 
 export function AddLead({
     workspaceId,
@@ -13,9 +13,7 @@ export function AddLead({
 }) {
     return (
         <Button asChild variant={variant}>
-            <Link to="/w/$workspaceId/leads/new" params={{ workspaceId }}>
-                {children}
-            </Link>
+            <CreateLink workspaceId={workspaceId}>{children}</CreateLink>
         </Button>
     );
 }

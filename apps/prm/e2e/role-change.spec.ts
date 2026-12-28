@@ -5,7 +5,17 @@ import { lead, leadId } from '../test/support/lead-lists';
 import { recorded, WORKSPACE, type Recorded } from '../test/support/recorded';
 import { Account, OTHER } from './support/account';
 import { expect, held, test, type FakeApi } from './support/api';
-import { bodyOf, expectAccessible, expectFits, goInApp, LEAD, LEAD_PAGE, leadWith, NEW_PAGE } from './support/lead';
+import {
+    addDialog,
+    bodyOf,
+    expectAccessible,
+    expectFits,
+    goInApp,
+    LEAD,
+    LEAD_PAGE,
+    LEADS_PAGE,
+    leadWith,
+} from './support/lead';
 import { holdDrawing, LeadServer, moveButton, moveTo, rowOf, trafficOf } from './support/leads';
 import { heading, refocus } from './support/page';
 
@@ -80,9 +90,12 @@ interface Form {
 
 const ADD: Form = {
     name: 'adding a lead',
-    page: NEW_PAGE,
+    page: LEADS_PAGE,
     write: CREATE,
-    open: async () => {},
+    open: async (page) => {
+        await page.getByRole('button', { name: 'New' }).click();
+        await page.getByRole('menuitem').click();
+    },
     field: (page) => page.getByLabel('Brand name'),
     typed: 'Dune Studio',
     save: (page) => page.getByRole('button', { name: 'Add lead' }),
@@ -113,6 +126,12 @@ const NEXT: Form = {
 const layer = (page: Page) => page.locator('form');
 const readOnly = (page: Page) => layer(page).getByText('You can look at leads, but not change them');
 const create = (page: Page) => page.locator('header').getByRole('button', { name: 'New', includeHidden: true });
+
+const cannotAdd = (page: Page) => page.getByRole('dialog', { name: 'You cannot add leads' });
+
+/** Marks the page that is drawn now. Another drawing from nothing has no mark. */
+const markPage = (page: Page) => page.locator('#main h1').evaluate((title) => title.setAttribute('data-old', ''));
+const marked = (page: Page) => page.locator('[data-old]');
 
 /** In a field of one line, where Enter submits. */
 const pressEnter = (page: Page) => layer(page).locator('input').first().press('Enter');
@@ -214,7 +233,7 @@ for (const form of [ADD, EDIT, NEXT]) {
             // As the browser submits it, without the button.
             await page.evaluate(() => document.querySelector('form')?.requestSubmit());
             // Nothing that the old role had read stands behind the form.
-            if (form !== ADD) await expect(page.locator('#main h1')).toHaveCount(0);
+            await expect(page.locator(form === ADD ? '[data-row] a' : '#main h1')).toHaveCount(0);
 
             api.on(route, 'post-login/rate-limited');
             late.release();
@@ -279,7 +298,7 @@ for (const form of [ADD, EDIT, NEXT]) {
             await expect(layer(page)).toHaveCount(0);
             api.on(RECORD, () => person.record());
             await page.evaluate(() => window.history.forward());
-            await expect(heading(page, form === ADD ? 'You cannot add leads' : 'Aster Coffee')).toBeVisible();
+            await expect(heading(page, form === ADD ? 'Leads' : 'Aster Coffee')).toBeVisible();
             await expect(page).toHaveTitle(/Sample Studio/);
             await expect(layer(page)).toHaveCount(0);
         });
@@ -289,9 +308,10 @@ for (const form of [ADD, EDIT, NEXT]) {
             await fill(page, form);
             person.change({ role: 'admin', experience: 'professional' });
             await refocus(page);
-            await expect(page.getByRole('main').getByRole('link', { name: 'Clients' })).toBeVisible();
-            if (form === ADD) await expect(form.field(page).or(page.getByLabel('Client name'))).toHaveValue('');
-            else await expect(layer(page)).toHaveCount(0);
+            await expect(
+                form === ADD ? heading(page, 'Clients') : page.getByRole('main').getByRole('link', { name: 'Clients' }),
+            ).toBeVisible();
+            await expect(layer(page)).toHaveCount(0);
 
             await page.reload();
             await form.open(page);
@@ -307,12 +327,17 @@ for (const form of [ADD, EDIT, NEXT]) {
 
 test('a form that nobody has typed in follows the role', async ({ page, api }) => {
     const person = new Person(api);
-    await page.goto(NEW_PAGE);
+    await page.goto(ADD.page);
+    await ADD.open(page);
     await expect(ADD.save(page)).toBeVisible();
     person.role = 'viewer';
     await refocus(page);
-    await expect(heading(page, 'You cannot add leads')).toBeVisible();
+    await expect(cannotAdd(page)).toBeVisible();
     await expect(layer(page)).toHaveCount(0);
+    // The button that opened it is gone with the right to add.
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(heading(page, 'Leads')).toBeFocused();
 });
 
 test('the form keeps the version it was opened with over changes of the role', async ({ page, api }) => {
@@ -450,12 +475,15 @@ for (const [name, form, end] of ENDS) {
         await fill(page, form);
         await end(page, api);
         await expect(page.getByRole('dialog')).toHaveCount(0);
-        // An untouched form follows the role, unless another one still counts as open.
-        await goInApp(page, NEW_PAGE);
-        await expect(ADD.save(page)).toBeVisible();
+        // A page without a form is drawn anew for another role, unless one still counts as open.
+        await goInApp(page, LEADS_PAGE);
+        await expect(page.locator('[data-row]').first()).toBeVisible();
+        await markPage(page);
         person.role = 'viewer';
         await refocus(page);
-        await expect(heading(page, 'You cannot add leads')).toBeVisible();
+        await expect(create(page).filter({ visible: true })).toHaveCount(0);
+        await expect(marked(page)).toHaveCount(0);
+        await expect(page.locator('#main h1')).toHaveText('Leads');
     });
 }
 
@@ -465,7 +493,99 @@ test('a new lead whose text was removed again does not count as open', async ({ 
     await ADD.field(page).fill('');
     person.role = 'viewer';
     await refocus(page);
-    await expect(heading(page, 'You cannot add leads')).toBeVisible();
+    await expect(cannotAdd(page)).toBeVisible();
+});
+
+/** Adding is a dialog beside the page, so the page behind it starts anew while the form stays. */
+test.describe('behind the dialog that adds a lead', () => {
+    for (const [what, address, old] of [
+        ['a list', LEADS_PAGE, '[data-row]'],
+        ['a lead', LEAD_PAGE, '#main h1'],
+    ] as const) {
+        test(`${what} is drawn anew, and shows nothing of the old role`, async ({ page, api }) => {
+            const person = new Person(api);
+            await page.goto(address);
+            await expect(page.locator(old).first()).toBeVisible();
+            await markPage(page);
+            await ADD.open(page);
+            await ADD.field(page).fill(ADD.typed);
+            const route = address === LEADS_PAGE ? 'GET /pipeline' : RECORD;
+            const late = held(() => (address === LEADS_PAGE ? recorded('get-pipeline/read-only') : person.record()));
+            api.on(route, late.answer);
+            person.role = 'viewer';
+            await refocus(page);
+            await expect(page.locator(old)).toHaveCount(0);
+            await expect(marked(page)).toHaveCount(0);
+            await expect(ADD.field(page)).toHaveValue(ADD.typed);
+            await expect(ADD.field(page)).toBeFocused();
+            await expect(ADD.save(page)).toBeDisabled();
+            late.release();
+            await expect(page.locator(old).first()).toBeAttached();
+            await expectReadOnly(page, ADD);
+            await expect(ADD.field(page)).toBeFocused();
+            await expect(page).toHaveURL(address);
+            await expect(page.locator('#main').getByText(/You can look at leads|You are a viewer/)).toHaveCount(1);
+            await addDialog(page).getByRole('button', { name: 'Cancel' }).click();
+            await expect(page.locator('#main h1')).toBeFocused();
+            expect(api.sent(CREATE)).toEqual([]);
+        });
+    }
+
+    test('what waits for the next time stays with another role, and goes with the workspace', async ({ page, api }) => {
+        const person = new Person(api);
+        await fill(page, ADD);
+        await page.keyboard.press('Escape');
+        await expect(addDialog(page)).toHaveCount(0);
+        person.role = 'admin';
+        await markPage(page);
+        await refocus(page);
+        await expect(marked(page)).toHaveCount(0);
+        await ADD.open(page);
+        await expect(ADD.field(page)).toHaveValue(ADD.typed);
+        await page.keyboard.press('Escape');
+        await expect(addDialog(page)).toHaveCount(0);
+
+        // Kept for this visit only: nobody finds it who comes here later.
+        await goInApp(page, `/w/${OTHER}/leads`);
+        await expect(page).toHaveTitle(/Second Studio/);
+        await ADD.open(page);
+        await expect(ADD.field(page)).toHaveValue('');
+        await page.keyboard.press('Escape');
+        await goInApp(page, LEADS_PAGE);
+        await expect(page).toHaveTitle(/Sample Studio/);
+        await ADD.open(page);
+        await expect(ADD.field(page)).toHaveValue('');
+    });
+
+    test('a save that was left, and whose role then changed, waits as unclear', async ({ page, api }) => {
+        const person = new Person(api);
+        await page.goto(LEADS_PAGE);
+        await page.locator('[data-row] a').first().click();
+        await expect(heading(page, 'Aster Coffee')).toBeVisible();
+        const late = held(() => recorded('post-pipeline/success'));
+        api.on(CREATE, late.answer);
+        await ADD.open(page);
+        await ADD.field(page).fill(ADD.typed);
+        await ADD.save(page).click();
+        await expect.poll(() => api.sent(CREATE).length).toBe(1);
+        await page.evaluate(() => window.history.back());
+        await page.getByRole('button', { name: 'Leave page' }).click();
+        await expect(heading(page, 'Leads')).toBeVisible();
+        await markPage(page);
+        person.role = 'admin';
+        await refocus(page);
+        await expect(marked(page)).toHaveCount(0);
+        const answered = page.waitForResponse((response) => response.request().method() === 'POST');
+        late.release();
+        await (await answered).finished();
+        await page.waitForTimeout(300);
+        await expect(page.locator('[data-message]')).toHaveCount(0);
+        await ADD.open(page);
+        await expect(ADD.field(page)).toHaveValue(ADD.typed);
+        await expect(page.getByRole('alert')).toContainText('We do not know whether Dune Studio was added');
+        await expect(page.getByRole('alert')).toContainText(CHANGED);
+        expect(api.sent(CREATE)).toHaveLength(1);
+    });
 });
 
 /** Moves of the old role, and what stands on the screen because of them. */

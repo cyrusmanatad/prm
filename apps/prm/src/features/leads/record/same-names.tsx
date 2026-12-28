@@ -28,7 +28,15 @@ export const sameNamesQuery = (api: ApiClient, scope: WorkspaceScope, name: stri
     });
 
 /** Under the name of a new lead: that the name is taken. Two leads may have the same name, so it is only said. */
-export function NameTaken({ lead, words }: { lead: LeadList['entries'][number] | undefined; words: Words }) {
+export function NameTaken({
+    lead,
+    words,
+    onOpen,
+}: {
+    lead: LeadList['entries'][number] | undefined;
+    words: Words;
+    onOpen: () => void;
+}) {
     const { id: workspaceId } = useWorkspace();
     const text = `There is already a ${words.one} with this name.`;
     return (
@@ -38,7 +46,11 @@ export function NameTaken({ lead, words }: { lead: LeadList['entries'][number] |
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-foreground-soft">
                     {text} You can add another.
                     <TextLink asChild className="inline-flex min-h-control min-w-0 items-center wrap-anywhere">
-                        <Link to="/w/$workspaceId/leads/$leadId" params={{ workspaceId, leadId: lead.id }}>
+                        <Link
+                            to="/w/$workspaceId/leads/$leadId"
+                            params={{ workspaceId, leadId: lead.id }}
+                            onClick={onOpen}
+                        >
                             Open {lead.brand_name}
                         </Link>
                     </TextLink>
@@ -49,7 +61,15 @@ export function NameTaken({ lead, words }: { lead: LeadList['entries'][number] |
 }
 
 /** After an unclear result: whether a lead with the name is there. The person decides what that means. */
-export function SameNames({ query, words }: { query: UseQueryResult<LeadList['entries']>; words: Words }) {
+export function SameNames({
+    query,
+    words,
+    onOpen,
+}: {
+    query: UseQueryResult<LeadList['entries']>;
+    words: Words;
+    onOpen: () => void;
+}) {
     const { id: workspaceId } = useWorkspace();
     const { data, dataUpdatedAt, error, isFetching, refetch } = query;
     const now = new Date(dataUpdatedAt);
@@ -72,6 +92,7 @@ export function SameNames({ query, words }: { query: UseQueryResult<LeadList['en
                                         <Link
                                             to="/w/$workspaceId/leads/$leadId"
                                             params={{ workspaceId, leadId: lead.id }}
+                                            onClick={onOpen}
                                         >
                                             {lead.brand_name}
                                         </Link>

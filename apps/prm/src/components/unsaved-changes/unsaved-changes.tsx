@@ -4,6 +4,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { workspaceInAddress } from '../../lib/session/address';
 import { useServices } from '../../lib/session/context';
 
+const isSameWorkspace = (a: { pathname: string }, b: { pathname: string }) =>
+    workspaceInAddress(a.pathname) === workspaceInAddress(b.pathname);
+
 /**
  * Asks before something typed is lost: by going to another page or workspace, by Back, and by closing the tab. For a
  * form in a layer, close the layer through `leave`, which asks as well. Draw `dialog` beside the form, not inside it.
@@ -17,6 +20,7 @@ export function useUnsavedChanges({
     title,
     text,
     textOutside = text,
+    waits = false,
 }: {
     /** Set it to false as soon as the changes are saved. */
     unsaved: boolean;
@@ -30,24 +34,24 @@ export function useUnsavedChanges({
     text: string;
     /** Instead of `text` on the way out of the workspace. Messages stay behind there, so none may be promised. */
     textOutside?: string;
+    /** What was typed waits inside the workspace, so only the way out of it asks. */
+    waits?: boolean;
 }): { leave: (then: () => void) => void; dialog: ReactNode } {
     const { session } = useServices();
-    const current = useRef(unsaved);
+    const current = useRef({ unsaved, waits });
     useLayoutEffect(() => {
-        current.current = unsaved;
-    }, [unsaved]);
+        current.current = { unsaved, waits };
+    }, [unsaved, waits]);
     // The session ends before the next drawing, so it is read at the moment of leaving.
-    const holds = useCallback(() => current.current && session.getState().status === 'signed_in', [session]);
+    const holds = useCallback(() => current.current.unsaved && session.getState().status === 'signed_in', [session]);
     const shouldBlockFn = useCallback(
         ({ current: from, next: to }: { current: { pathname: string }; next: { pathname: string } }) =>
-            from.pathname !== to.pathname && holds(),
+            from.pathname !== to.pathname && !(current.current.waits && isSameWorkspace(from, to)) && holds(),
         [holds],
     );
     const blocker = useBlocker({ shouldBlockFn, enableBeforeUnload: holds, withResolver: true });
     const [waiting, setWaiting] = useState<{ run: () => void } | null>(null);
-    const goesOutside =
-        blocker.status === 'blocked' &&
-        workspaceInAddress(blocker.next.pathname) !== workspaceInAddress(blocker.current.pathname);
+    const goesOutside = blocker.status === 'blocked' && !isSameWorkspace(blocker.next, blocker.current);
     const isSaving = unsaved && saving;
     const wasSaving = useRef(false);
     const endedBySave = useRef(false);

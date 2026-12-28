@@ -1257,23 +1257,22 @@ test.describe('what a write reads again', () => {
     test.beforeEach(async ({ page, api }) => {
         new LeadServer(api, some(3));
         api.on('POST /pipeline', 'post-pipeline/success');
-        // The add page asks who may add. No write touches that answer.
-        await page.goto(`${LIST}/new`);
-        await expect(page.getByLabel('Brand name')).toBeVisible();
+        await page.goto(LIST);
+        await expect(names(page)).toHaveCount(3);
         await goInApp(page, `${LIST}?stage=pitched`);
         await expect(names(page)).toHaveCount(3);
         await goInApp(page, LIST);
         await expect(summary(page)).toHaveText('3 open leads worth ₱300.');
     });
 
-    /** Every list once when it is shown again, and nothing for the page that asks who may add. */
+    /** Every list once when it is shown again, and nothing for the dialog, which knows from them who may add. */
     async function expectListsRead(page: Page, traffic: () => string[]) {
         const before = traffic().length;
         await goInApp(page, `${LIST}?sort=brand`);
         await expect.poll(() => traffic().slice(before)).toEqual(['GET ?sort=brand']);
         await goInApp(page, `${LIST}?stage=pitched`);
         await expect.poll(() => traffic().slice(before)).toEqual(['GET ?sort=brand', 'GET ?stage=pitched']);
-        await goInApp(page, `${LIST}/new`);
+        await page.getByRole('main').getByRole('link', { name: 'Add a lead' }).click();
         await expect(page.getByLabel('Brand name')).toBeVisible();
         await page.waitForTimeout(300);
         expect(traffic().slice(before)).toEqual(['GET ?sort=brand', 'GET ?stage=pitched']);
@@ -1338,15 +1337,22 @@ test.describe('what a write reads again', () => {
     test('a new lead', async ({ page, api }) => {
         const NEW_LEAD = '00000000-0000-4000-8000-000000000002';
         api.on(`GET /pipeline/${NEW_LEAD}`, 'get-pipeline-entry/success');
-        await goInApp(page, `${LIST}/new`);
+        await page.getByRole('main').getByRole('link', { name: 'Add a lead' }).click();
         await page.getByLabel('Brand name').fill('Dune Studio');
         const from = api.requests.length;
         const traffic = () => trafficOf(api, from);
         await page.getByLabel('Brand name').press('Enter');
         await expect(page).toHaveURL(new RegExp(`${NEW_LEAD}$`));
-        await expect.poll(traffic).toEqual(['POST list', 'GET 2']);
+        // The list stands behind the dialog, so it is read at once, and once.
+        // The list stands behind the dialog, so it is read at once. If the page of the lead comes before the answer,
+        // that read ends, and the list is read when it is shown again.
+        const others = () => traffic().filter((request) => request !== 'GET list');
+        await expect.poll(others).toEqual(['POST list', 'GET 2']);
         await goInApp(page, LIST);
-        await expect.poll(traffic).toEqual(['POST list', 'GET 2', 'GET list']);
+        await expect(names(page).first()).toBeVisible();
+        await page.waitForTimeout(300);
+        expect(others()).toHaveLength(2);
+        expect([1, 2]).toContain(traffic().length - 2);
         await expectListsRead(page, traffic);
     });
 });

@@ -57,7 +57,8 @@ export function LayerContent({
                 // Otherwise Radix goes on and tries the trigger.
                 if (event.defaultPrevented || !opener.current?.isConnected) return;
                 event.preventDefault();
-                opener.current.focus();
+                // As Radix does it. A control in a header that stays would otherwise scroll the page behind to the top.
+                opener.current.focus({ preventScroll: true });
             }}
         >
             {children}

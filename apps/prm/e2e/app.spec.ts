@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { WORKSPACE } from '../test/support/recorded';
 import { Account } from './support/account';
 import { expect, test } from './support/api';
+import { LEAD_PAGE, serveLead } from './support/lead';
 import { expectSound, heading } from './support/page';
 
 const SECRET = 'internal detail 4711';
@@ -69,10 +70,24 @@ test('an error on the start page shows the route error screen', async ({ page, a
 test('an error in a screen leaves the shell in place', async ({ page, api }) => {
     api.expectedErrors = new RegExp(SECRET);
     api.on('GET /pipeline', 'get-pipeline/success');
+    const expectFound = await throwWhenRendering(page, 'What happened');
+    serveLead(api);
+    await page.goto(LEAD_PAGE);
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expectErrorScreen(page, 'This page could not be shown', 'Aster Coffee');
+    expectFound();
+});
+
+test('an error in the dialog that adds a lead leaves the page behind it alone', async ({ page, api }) => {
+    api.expectedErrors = new RegExp(SECRET);
+    api.on('GET /pipeline', 'get-pipeline/success');
     const expectFound = await throwWhenRendering(page, 'A name is enough.');
     await page.goto(`/w/${WORKSPACE}/leads/new`);
-    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
-    await expectErrorScreen(page, 'This page could not be shown', 'Add a lead');
+    const dialog = page.getByRole('dialog', { name: 'Add a lead' });
+    await expect(dialog.getByText('The form could not be opened')).toBeVisible();
+    await expect(page.getByText(SECRET)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-row]').first()).toBeVisible();
     expectFound();
 });
 
