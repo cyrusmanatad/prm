@@ -10,10 +10,9 @@ import type { WorkspaceScope } from '../../../lib/http/scope';
 import { useWorkspace } from '../../../lib/session/context';
 import { leadKeys } from '../api/queries';
 import { leadList, type LeadList } from '../api/schemas.ts';
+import { plain } from '../lib/plain-name';
 import { stageName } from '../lib/stage-name';
 import type { Words } from '../lib/words';
-
-export const plain = (name: string) => name.trim().toLowerCase();
 
 /** Leads with exactly this name, the newest first. Laravel searches for a part of the name. */
 export const sameNamesQuery = (api: ApiClient, scope: WorkspaceScope, name: string) =>

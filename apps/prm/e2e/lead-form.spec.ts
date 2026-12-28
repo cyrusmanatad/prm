@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { recorded, WORKSPACE } from '../test/support/recorded';
+import { recorded, WORKSPACE, type Recorded } from '../test/support/recorded';
 import { Account, OTHER } from './support/account';
 import { expect, test, type FakeApi } from './support/api';
 import {
@@ -48,6 +48,8 @@ async function fromLead(page: Page) {
     await page.getByRole('link', { name: 'Add a lead' }).click();
     await expect(page.getByLabel('Brand name')).toBeFocused();
 }
+
+const inListAdd = (page: Page) => page.getByRole('main').getByRole('link', { name: 'Add a lead' }).click();
 
 async function openFromMenu(page: Page) {
     await page.getByRole('button', { name: 'New' }).click();
@@ -167,7 +169,7 @@ test.describe('adding a lead', () => {
         await add(page).press('Enter');
         const name = page.getByLabel('Brand name');
         await expect(name).toBeFocused();
-        await expect(name).toHaveAccessibleDescription('Enter the brand name.');
+        await expect(name).toHaveAccessibleDescription('Enter the name of the brand.');
         await expect(page.getByLabel('Value')).toHaveAccessibleDescription('Enter an amount such as 1200 or 1200.50.');
         await expectAccessible(page);
         await expectFits(page);
@@ -259,15 +261,17 @@ test.describe('adding a lead', () => {
         await page.getByLabel('Brand name').fill('Dune Studio');
         await add(page).click();
         await expect(addDialog(page).getByRole('button', { name: 'Cancel' })).toBeDisabled();
+        const cross = addDialog(page).getByRole('button', { name: 'Close' });
+        await expect(cross).toHaveAttribute('aria-disabled', 'true');
         await page.keyboard.press('Escape');
-        await addDialog(page).getByRole('button', { name: 'Close' }).click();
+        await cross.click({ force: true });
         await page.mouse.click(2, 2);
         await expect(addDialog(page)).toBeVisible();
         await expect(question(page)).toHaveCount(0);
 
         await page.evaluate(() => window.history.back());
         await expect(question(page)).toContainText('Leave while it is being saved?');
-        await expect(question(page)).toContainText('You will see a message when that is known.');
+        await expect(question(page)).toContainText('You will see a message about it.');
         await expect(question(page).getByRole('button', { name: 'Leave page' })).toBeVisible();
         await expect(question(page).getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
         late.release();
@@ -347,6 +351,159 @@ test.describe('adding a lead', () => {
         });
     }
 
+    test.describe('a result that is not clear', () => {
+        const NO_ANSWER: Recorded = { status: 504, headers: { 'content-type': 'text/html' }, body: '' };
+        const warning = (page: Page, name = 'Dune Studio') =>
+            addDialog(page)
+                .getByRole('alert')
+                .filter({ hasText: `We do not know whether ${name} was added` });
+        const field = (page: Page) => addDialog(page).getByLabel('Brand name');
+        const LAST_TIME = 'It is not added yet.';
+        const close = async (page: Page) => {
+            await page.keyboard.press('Escape');
+            await expect(addDialog(page)).toHaveCount(0);
+        };
+
+        test('is kept when it comes while the dialog fades out', async ({ page, api }) => {
+            const late = held(NO_ANSWER);
+            api.on(CREATE, late.answer);
+            serveLead(api);
+            await fromLead(page);
+            await page.addStyleTag({
+                content: '[role=dialog][data-state=closed] { animation-duration: 3s !important; }',
+            });
+            await field(page).fill('Dune Studio');
+            await add(page).click();
+            await expect.poll(() => api.sent(CREATE).length).toBe(1);
+            await page.evaluate(() => window.history.back());
+            await question(page).getByRole('button', { name: 'Leave page' }).click();
+            await expect(page).toHaveURL(new RegExp(LEAD));
+            late.release();
+            await expect(page.locator('[data-message]').getByText('We do not know').last()).toBeVisible();
+            // It was still there when the answer came.
+            await expect(page.locator('[role=dialog][data-state=closed]')).toHaveCount(1);
+            await expect(addDialog(page)).toHaveCount(0);
+            await openFromMenu(page);
+            await expect(warning(page)).toBeVisible();
+            await expect(addDialog(page).getByText('No lead with this name is there now.')).toBeVisible();
+            await expect(addDialog(page)).not.toContainText(LAST_TIME);
+            await expect(field(page)).toHaveValue('Dune Studio');
+            expect(api.sent(CREATE)).toHaveLength(1);
+        });
+
+        for (const [answer, said] of [
+            [NO_ANSWER, 'We do not know whether Dune Studio was added'],
+            [recorded('post-login/rate-limited'), 'Not added'],
+        ] as const) {
+            test(`belongs to the form that is saving, which the command menu does not replace: ${said}`, async ({
+                page,
+                api,
+            }) => {
+                const late = held(answer);
+                api.on(CREATE, late.answer);
+                await field(page).fill('Dune Studio');
+                await add(page).click();
+                await expect.poll(() => api.sent(CREATE).length).toBe(1);
+                await page.keyboard.press('ControlOrMeta+k');
+                await page.keyboard.type('add a');
+                await page.keyboard.press('Enter');
+                await expect(page.getByRole('combobox', { name: 'Go to or create' })).toHaveCount(0);
+                await expect(field(page)).toHaveValue('Dune Studio');
+                await expect(add(page)).toHaveAttribute('aria-busy', 'true');
+                late.release();
+                await expect(addDialog(page).getByRole('alert')).toContainText(said);
+                await expect(field(page)).toHaveValue('Dune Studio');
+                expect(api.sent(CREATE)).toHaveLength(1);
+            });
+        }
+
+        for (const typed of ['', 'Elm Press']) {
+            test(`comes to the next form, which has ${typed || 'nothing'} in it`, async ({ page, api }) => {
+                const late = held(NO_ANSWER);
+                api.on(CREATE, late.answer);
+                await leaveDuringSave(page, api);
+                await openFromMenu(page);
+                await field(page).fill(typed);
+                late.release();
+                await expect(warning(page)).toBeVisible();
+                await expect(addDialog(page).getByText('No lead with this name is there now.')).toBeVisible();
+                await expect(field(page)).toHaveValue(typed);
+                await expect(field(page)).toBeFocused();
+                await expectAccessible(page);
+                await close(page);
+                await openFromMenu(page);
+                await expect(warning(page)).toBeVisible();
+                await expect(field(page)).toHaveValue(typed || 'Dune Studio');
+                await expect(addDialog(page).getByText(LAST_TIME)).toHaveCount(typed ? 1 : 0);
+
+                await addDialog(page).getByRole('button', { name: 'Cancel' }).click();
+                await expect(addDialog(page)).toHaveCount(0);
+                await openFromMenu(page);
+                await expect(field(page)).toHaveValue('');
+                await expect(addDialog(page).getByRole('alert')).toHaveCount(0);
+                expect(api.sent(CREATE)).toHaveLength(1);
+            });
+        }
+
+        test('a refusal that comes to an empty form still leaves its text for the next time', async ({ page, api }) => {
+            const late = held(recorded('post-login/rate-limited'));
+            api.on(CREATE, late.answer);
+            await leaveDuringSave(page, api);
+            await openFromMenu(page);
+            late.release();
+            await expect(page.locator('[data-message]')).toContainText('Dune Studio was not added');
+            await close(page);
+            await openFromMenu(page);
+            await expect(field(page)).toHaveValue('Dune Studio');
+            await expect(addDialog(page).getByText(LAST_TIME)).toBeVisible();
+            expect(api.sent(CREATE)).toHaveLength(1);
+        });
+
+        test('two of them wait together', async ({ page, api }) => {
+            const late = held(NO_ANSWER);
+            api.on(CREATE, late.answer);
+            await leaveDuringSave(page, api);
+            await openFromMenu(page);
+            await field(page).fill('Elm Press');
+            await add(page).click();
+            await expect.poll(() => api.sent(CREATE).length).toBe(2);
+            late.release();
+            for (const name of ['Dune Studio', 'Elm Press']) await expect(warning(page, name)).toBeVisible();
+            await expect(add(page)).toBeEnabled();
+            await close(page);
+            await openFromMenu(page);
+            for (const name of ['Dune Studio', 'Elm Press']) await expect(warning(page, name)).toBeVisible();
+            await expectFits(page);
+            expect(api.sent(CREATE).map((request) => bodyOf(request).brand_name)).toEqual(['Dune Studio', 'Elm Press']);
+        });
+
+        test('stays after a later refusal, and goes with a success', async ({ page, api }) => {
+            api.on(CREATE, () => NO_ANSWER);
+            await field(page).fill('Dune Studio');
+            await add(page).click();
+            await expect(warning(page)).toBeVisible();
+            api.on(CREATE, 'post-login/rate-limited');
+            await add(page).click();
+            await expect(addDialog(page).getByRole('alert').filter({ hasText: 'Not added' })).toBeVisible();
+            await expect(page.locator(':focus')).toContainText('Not added');
+            await expect(warning(page)).toBeVisible();
+            await close(page);
+            await inListAdd(page);
+            await expect(warning(page)).toBeVisible();
+            await expect(addDialog(page)).not.toContainText(LAST_TIME);
+
+            api.on(CREATE, 'post-pipeline/success');
+            serveLead(api, { id: NEW_LEAD, brand_name: 'Dune Studio' });
+            await add(page).click();
+            await expect(page).toHaveURL(new RegExp(NEW_LEAD));
+            await expect(addDialog(page)).toHaveCount(0);
+            await openFromMenu(page);
+            await expect(field(page)).toHaveValue('');
+            await expect(addDialog(page).getByRole('alert')).toHaveCount(0);
+            expect(api.sent(CREATE)).toHaveLength(3);
+        });
+    });
+
     test('checks the amount again when its currency changes', async ({ page, api }) => {
         await unfold(page);
         const value = page.getByLabel('Value');
@@ -360,9 +517,12 @@ test.describe('adding a lead', () => {
         await page.getByLabel('Brand name').fill('Dune Studio');
         await add(page).click();
         await expect(value).toHaveAccessibleDescription('Enter a whole amount. JPY has no decimals.');
+        // Its text was about the other currency.
         await choose('EUR');
         await expect(value).toHaveAccessibleDescription('');
         await choose('JPY');
+        await expect(value).toHaveAccessibleDescription('');
+        await add(page).click();
         await expect(value).toHaveAccessibleDescription('Enter a whole amount. JPY has no decimals.');
         expect(api.sent(CREATE)).toHaveLength(0);
     });
@@ -377,37 +537,25 @@ test.describe('adding a lead', () => {
                 .map((request) => new URL(request.url()).searchParams.get('q'))
                 .filter((q) => q !== null);
         await name.fill('  ');
-        await name.press('Tab');
-        await name.fill('Aster');
-        await name.press('Tab');
+        await page.waitForTimeout(400);
+        // Laravel is asked after a pause, and not at every key.
+        await name.pressSequentially('Aster', { delay: 20 });
         await expect.poll(searches).toEqual(['Aster']);
         await expect(hint).toHaveCount(0);
         await name.fill('aster coffee ');
-        expect(searches()).toEqual(['Aster']);
-        await name.press('Tab');
         await expect(hint).toBeVisible();
+        await expect(name).toBeFocused();
         await expect(page.getByRole('link', { name: 'Open Aster Coffee' })).toHaveAttribute(
             'href',
             `${LEADS_PAGE}/${NEW_LEAD}`,
         );
         await expectAccessible(page);
         await expectFits(page);
-        await name.focus();
-        await name.press('Tab');
         expect(searches()).toEqual(['Aster', 'aster coffee']);
-
-        // The hint does not push the button away while it is pressed. That press sends the lead.
-        await name.fill('Aster');
-        await name.press('Tab');
+        // It goes as soon as the name is another one.
+        await name.press('x');
+        expect(await hint.count()).toBe(0);
         await name.fill('aster coffee ');
-        await expect(hint).toHaveCount(0);
-        const button = (await add(page).boundingBox())!;
-        await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
-        await page.mouse.down();
-        await expect(name).toBeFocused();
-        await page.mouse.move(2, 2);
-        await page.mouse.up();
-        await name.press('Tab');
         await expect(hint).toBeVisible();
 
         // The link needs no question, because the text waits.
@@ -418,16 +566,89 @@ test.describe('adding a lead', () => {
         await expect(addDialog(page)).toHaveCount(0);
         await openFromMenu(page);
         await expect(name).toHaveValue('aster coffee ');
+        await expect(hint).toBeVisible();
         await add(page).click();
         await expect(addDialog(page)).toHaveCount(0);
         await expect(page).toHaveURL(new RegExp(NEW_LEAD));
         expect(api.sent(CREATE)).toHaveLength(1);
     });
 
+    test('an answer about the last name is not shown for this one', async ({ page, api }) => {
+        const late = held(recorded('get-pipeline/success'));
+        api.on('GET /pipeline', async (request) =>
+            request.url().includes('q=Aster') ? late.answer() : recorded('get-pipeline/empty'),
+        );
+        const name = page.getByLabel('Brand name');
+        const asked = (q: string) => () => api.sent('GET /pipeline').some((request) => request.url().includes(q));
+        await name.fill('Aster Coffee');
+        await expect.poll(asked('q=Aster')).toBe(true);
+        await name.fill('Elm Press');
+        await expect.poll(asked('q=Elm')).toBe(true);
+        late.release();
+        await page.waitForTimeout(300);
+        await expect(page.getByText('already a lead')).toHaveCount(0);
+    });
+
+    test('Enter does not wait for the check of the name', async ({ page, api }) => {
+        serveLead(api, { id: NEW_LEAD });
+        await page.getByLabel('Brand name').fill('Aster Coffee');
+        await page.getByLabel('Brand name').press('Enter');
+        await expect(page).toHaveURL(new RegExp(NEW_LEAD));
+        expect(api.sent(CREATE)).toHaveLength(1);
+    });
+
+    for (const [what, target] of [
+        ['the folded part', (page: Page) => addDialog(page).getByRole('button', { name: /^Value, next action/ })],
+        ['the button that adds', add],
+    ] as const) {
+        test(`the hint waits for the end of a press on ${what}`, async ({ page, api }) => {
+            const late = held(recorded('get-pipeline/success'));
+            api.on('GET /pipeline', async (request) =>
+                request.url().includes('q=') ? late.answer() : recorded('get-pipeline/success'),
+            );
+            api.on(CREATE, 'post-login/rate-limited');
+            await page.getByLabel('Brand name').fill('Aster Coffee');
+            await expect.poll(() => api.sent('GET /pipeline').some((r) => r.url().includes('q='))).toBe(true);
+            const box = (await target(page).boundingBox())!;
+            // Near its edge, where the move of a line would lose it.
+            await page.mouse.move(box.x + 12, box.y + 4);
+            await page.mouse.down();
+            // A pressed button may look pressed, by a pixel.
+            const pressed = (await target(page).boundingBox())!.y;
+            const answered = page.waitForResponse((response) => response.url().includes('q='));
+            late.release();
+            await (await answered).finished();
+            await page.waitForTimeout(300);
+            expect((await target(page).boundingBox())!.y).toBeCloseTo(pressed, 0);
+            await page.mouse.up();
+            if (target === add) await expect.poll(() => api.sent(CREATE).length).toBe(1);
+            else await expect(target(page)).toHaveAttribute('aria-expanded', 'true');
+            await expect(page.getByText('There is already a lead with this name. You can add')).toBeVisible();
+        });
+    }
+
+    test('an error goes as soon as its field is changed, and comes again with the next try', async ({ page, api }) => {
+        await unfold(page);
+        const [name, email] = [page.getByLabel('Brand name'), page.getByLabel('Email')];
+        await email.fill('ana@brand');
+        await add(page).click();
+        await expect(name).toHaveAccessibleDescription('Enter the name of the brand.');
+        await expect(email).toHaveAccessibleDescription('Add an ending, such as name@brand.com.');
+        await email.press('End');
+        await email.press('x');
+        await expect(email).toHaveAccessibleDescription('');
+        await expect(name).toHaveAccessibleDescription('Enter the name of the brand.');
+        await name.fill(' ');
+        await expect(name).toHaveAccessibleDescription('');
+        await add(page).click();
+        await expect(name).toHaveAccessibleDescription('Enter the name of the brand.');
+        await expect(email).toHaveAccessibleDescription('Add an ending, such as name@brand.com.');
+        expect(api.sent(CREATE)).toHaveLength(0);
+    });
+
     test('a check of the name that fails stays quiet', async ({ page, api }) => {
         api.on('GET /pipeline', 'post-pipeline/validation-failed');
         await page.getByLabel('Brand name').fill('Dune Studio');
-        await page.getByLabel('Brand name').press('Tab');
         await expect
             .poll(() => api.sent('GET /pipeline').some((request) => request.url().includes('q=Dune')))
             .toBe(true);
@@ -477,6 +698,23 @@ test.describe('editing a lead', () => {
         await page.getByRole('button', { name: 'Edit' }).click();
         await expect(sheet(page).getByLabel('Brand name')).toBeFocused();
     }
+
+    test('an address without an ending can stay, but not be typed', async ({ page, api }) => {
+        serveLead(api, { contact_email: 'ana@localhost' });
+        api.on(UPDATE, 'patch-pipeline-entry/success');
+        await open(page);
+        const email = sheet(page).getByLabel('Email');
+        await sheet(page).getByLabel('Private notes').fill('My notes');
+        await email.fill('ana@brand');
+        await save(page).click();
+        await expect(email).toHaveAccessibleDescription('Add an ending, such as name@brand.com.');
+        expect(api.sent(UPDATE)).toHaveLength(0);
+        await email.fill('ana@localhost');
+        await expect(email).toHaveAccessibleDescription('');
+        await save(page).click();
+        await expect.poll(() => api.sent(UPDATE).length).toBe(1);
+        expect(bodyOf(api.sent(UPDATE)[0])).toMatchObject({ contact_email: 'ana@localhost', notes: 'My notes' });
+    });
 
     test('saves and shows the lead as Laravel has it', async ({ page, api }) => {
         const lead = serveLead(api);

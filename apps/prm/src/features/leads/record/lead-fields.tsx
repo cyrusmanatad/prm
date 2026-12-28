@@ -2,8 +2,8 @@ import { Field } from '@weavdash/ui/field';
 import { Input } from '@weavdash/ui/input';
 import { Select, SelectItem } from '@weavdash/ui/select';
 import { Textarea } from '@weavdash/ui/textarea';
-import type { FocusEvent, ReactNode } from 'react';
-import { Controller, type RegisterOptions, type UseFormReturn } from 'react-hook-form';
+import type { ReactNode } from 'react';
+import { Controller, type UseFormReturn } from 'react-hook-form';
 import type { Words } from '../lib/words';
 import { currenciesWith } from './amount';
 import { labelsOf, type FieldName, type LeadForm } from './lead-form';
@@ -17,27 +17,26 @@ interface FieldsProps {
     clashes?: Partial<LeadForm>;
 }
 
-function useParts({ form: { register, formState }, words, pending, clashes = {} }: FieldsProps) {
+function useParts({ form: { register, formState, clearErrors }, words, pending, clashes = {} }: FieldsProps) {
     const labels = labelsOf(words);
     const parts = (name: FieldName, hint?: ReactNode) => ({
         label: labels[name],
         error: formState.errors[name]?.message,
         hint: name in clashes ? <Clash name={name} value={clashes[name]} /> : hint,
     });
-    const input = (name: FieldName, options?: RegisterOptions<LeadForm, FieldName>) => ({
+    const input = (name: FieldName) => ({
         autoComplete: 'off',
         readOnly: pending,
-        ...register(name, options),
+        ...register(name, { onChange: () => clearErrors(name) }),
     });
     return { parts, input };
 }
 
-export function NameField({ onLeft, ...props }: FieldsProps & { onLeft?: (name: string) => void }) {
+export function NameField(props: FieldsProps) {
     const { parts, input } = useParts(props);
-    const onBlur = (event: FocusEvent<HTMLInputElement>) => onLeft?.(event.target.value);
     return (
         <Field {...parts('brand_name')} required>
-            <Input {...input('brand_name', { onBlur })} />
+            <Input {...input('brand_name')} />
         </Field>
     );
 }
@@ -46,11 +45,11 @@ export function MoreFields(
     props: FieldsProps & {
         /** The currency that the lead has. It is offered even if it is not a common one. */
         currency: string;
+        onCurrencyChosen?: () => void;
     },
 ) {
-    const { form, words, pending, currency: current } = props;
-    const { control, formState, trigger } = form;
-    const { isSubmitted } = formState;
+    const { form, words, pending, currency: current, onCurrencyChosen } = props;
+    const { control, clearErrors } = form;
     const { parts, input } = useParts(props);
     return (
         <>
@@ -71,8 +70,9 @@ export function MoreFields(
                                     // Radix reports an empty value when its hidden select is drawn anew.
                                     if (pending || !next) return;
                                     onChange(next);
-                                    // The currency decides what an amount can be.
-                                    if (isSubmitted) void trigger('amount');
+                                    onCurrencyChosen?.();
+                                    // What was wrong with the amount was about the last currency.
+                                    clearErrors(['amount', 'currency']);
                                 }}
                             >
                                 {[...new Set([...currenciesWith(current), value])].map((code) => (

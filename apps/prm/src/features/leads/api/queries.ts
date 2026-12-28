@@ -21,24 +21,48 @@ export const leadQuery = (api: ApiClient, scope: WorkspaceScope, id: string) =>
         schema: leadRecord,
     });
 
-/** The list of this visit that was read last, whatever its filters. */
-export function latestList(client: QueryClient, scope: WorkspaceScope) {
-    return client
+type Entries = LeadList['entries'];
+const accessKey = [...leadKeys.all, 'access'];
+
+/** The lists of leads that were read for this role, the newest first, whatever their filters. */
+const listsOf = (client: QueryClient, scope: WorkspaceScope) =>
+    client
         .getQueryCache()
         .findAll({ queryKey: workspaceKey(scope, ...leadKeys.lists) })
         .map(({ state }) => state)
-        .filter(({ data, isInvalidated }) => !isInvalidated && data !== undefined && 'pages' in (data as object))
+        .filter(({ data }) => data !== undefined && 'pages' in (data as object))
+        .map(({ data, ...state }) => ({ ...state, pages: (data as InfiniteData<LeadList>).pages }))
+        .sort((a, b) => b.dataUpdatedAt - a.dataUpdatedAt);
+
+/** That of the lead with the latest activity among those that have a value. */
+const currencyOf = (entries: Entries) =>
+    entries
+        .filter(({ value_minor }) => value_minor !== '0')
+        .reduce<Entries[number] | undefined>(
+            (latest, lead) =>
+                latest && Date.parse(latest.last_activity_at) >= Date.parse(lead.last_activity_at) ? latest : lead,
+            undefined,
+        )?.currency;
+
+/** The currency of the latest lead that was read. For a guess, a list that is marked as old is good enough. */
+export function latestCurrency(client: QueryClient, scope: WorkspaceScope): string | undefined {
+    const access = client.getQueryState<LeadList>(workspaceKey(scope, ...accessKey));
+    return [
+        ...listsOf(client, scope),
+        ...(access?.data ? [{ dataUpdatedAt: access.dataUpdatedAt, pages: [access.data] }] : []),
+    ]
         .sort((a, b) => b.dataUpdatedAt - a.dataUpdatedAt)
-        .map(({ data, dataUpdatedAt }) => ({ pages: (data as InfiniteData<LeadList>).pages, dataUpdatedAt }))[0];
+        .map(({ pages }) => currencyOf(pages.flatMap(({ entries }) => entries)))
+        .find((currency) => currency !== undefined);
 }
 
 /** Whether leads can be added. A list that was just read has said so already. */
 export function accessQuery(api: ApiClient, scope: WorkspaceScope, client: QueryClient) {
-    const known = latestList(client, scope);
+    const known = listsOf(client, scope).find(({ isInvalidated }) => !isInvalidated);
     return queryOptions({
-        ...workspaceQuery(api, scope, [...leadKeys.all, 'access'], { path: '/pipeline', schema: leadList }),
+        ...workspaceQuery(api, scope, accessKey, { path: '/pipeline', schema: leadList }),
         ...(known && { initialData: known.pages.at(-1), initialDataUpdatedAt: known.dataUpdatedAt }),
-        select: ({ canWrite }: LeadList) => canWrite,
+        select: ({ canWrite, entries }: LeadList) => ({ canWrite, currency: currencyOf(entries) }),
         // Laravel checks the role at every save.
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,

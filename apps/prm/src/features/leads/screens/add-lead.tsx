@@ -1,19 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@weavdash/ui/button';
 import { DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@weavdash/ui/dialog';
-import { useState, type RefObject } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useServices, useWorkspace } from '../../../lib/session/context';
-import { accessQuery } from '../api/queries';
+import { accessQuery, latestCurrency } from '../api/queries';
 import { wordsFor } from '../lib/words';
 import { accessOf } from '../record/access';
-import { NewLeadForm, type DraftBox } from '../record/new-lead-form';
+import { DEFAULT_CURRENCY } from '../record/amount';
+import type { Drafts } from '../record/drafts';
+import { NewLeadForm } from '../record/new-lead-form';
 
 /** What stands in the dialog that adds a lead. */
 export function AddLead(props: {
     /** What was typed and not added, for the next time. */
-    draft: DraftBox;
-    /** True while a save runs. */
-    busyRef: RefObject<boolean>;
+    drafts: Drafts;
+    /** False as soon as the dialog is closed or left, although it may still be drawn. */
+    isOpen: () => boolean;
+    /** Told when a save starts and ends. */
+    onBusy: (isBusy: boolean) => void;
     /** Closes the dialog, which then leads to the new lead. */
     onAdded: () => void;
 }) {
@@ -24,10 +28,13 @@ export function AddLead(props: {
     const [first] = useState(generation);
     // Only an answer about leads says who may change them. Another role brings another query.
     const query = useQuery(accessQuery(api, workspace.scope, queryClient));
-    const [isTyped, setIsTyped] = useState(() => props.draft.get() !== null);
+    const [known] = useState(() => latestCurrency(queryClient, workspace.scope));
+    const [isTyped, setIsTyped] = useState(() => props.drafts.next().form !== null);
 
-    // A form with something in it stays, so that it can be copied.
-    if (query.data === false && !isTyped) {
+    const unclear = useSyncExternalStore(props.drafts.subscribe, props.drafts.unclear);
+
+    // A form with something in it stays, so that it can be copied. It also shows what is not clear.
+    if (query.data?.canWrite === false && !isTyped && !unclear.length) {
         return (
             <>
                 <DialogHeader>
@@ -48,7 +55,10 @@ export function AddLead(props: {
         <NewLeadForm
             {...props}
             words={words}
-            access={accessOf(query, query.data, { isFirst: first === generation })}
+            // Most leads of one person are in one currency, so that of the latest one is the best guess.
+            currency={(query.isFetchedAfterMount ? query.data?.currency : undefined) ?? known ?? DEFAULT_CURRENCY}
+            unclear={unclear}
+            access={accessOf(query, query.data?.canWrite, { isFirst: first === generation })}
             onTyped={setIsTyped}
         />
     );

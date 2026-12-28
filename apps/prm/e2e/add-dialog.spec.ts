@@ -71,6 +71,8 @@ for (const [way, address, open, opener] of WAYS) {
         ]) {
             if ((await addDialog(page).count()) === 0) await open(page);
             await expect(name(page)).toBeFocused();
+            // A press outside counts once it cannot be the second one of a double click.
+            await page.waitForTimeout(600);
             await close();
             await expect(page.getByRole('dialog')).toHaveCount(0);
             await expect(opener(page)).toBeFocused();
@@ -234,6 +236,105 @@ test('the currency is that of the latest lead with a value', async ({ page, api 
     await inList(page).click();
     await unfold(page);
     await expect(addDialog(page).getByRole('combobox', { name: 'Currency' })).toHaveText('USD');
+});
+
+test('over a lead that was opened directly, the currency comes with the answer about who may add', async ({
+    page,
+    api,
+}) => {
+    const { body, ...answer } = recorded('get-pipeline/success');
+    const list = body as { entries: object[] };
+    const euro = {
+        ...answer,
+        body: { ...list, entries: list.entries.map((entry) => ({ ...entry, value_minor: '500', currency: 'EUR' })) },
+    };
+    const currency = addDialog(page).getByRole('combobox', { name: 'Currency' });
+    const open = async () => {
+        await page.goto(LEAD_PAGE);
+        await expect(heading(page, 'Aster Coffee')).toBeVisible();
+        const late = held(euro);
+        api.on('GET /pipeline', late.answer);
+        await page.getByRole('button', { name: 'New' }).click();
+        await page.getByRole('menuitem', { name: 'Add a lead' }).click();
+        await unfold(page);
+        await expect(currency).toHaveText('PHP');
+        return late;
+    };
+    let late = await open();
+    await name(page).fill('Dune');
+    late.release();
+    await expect(currency).toHaveText('EUR');
+    await expect(name(page)).toHaveValue('Dune');
+
+    // Not beside an amount.
+    late = await open();
+    await addDialog(page).getByLabel('Value').fill('5');
+    late.release();
+    await expect(addButton(page)).not.toHaveAttribute('aria-busy');
+    await page.waitForTimeout(200);
+    await expect(currency).toHaveText('PHP');
+
+    // Nor over a choice, also if it is the same one again.
+    late = await open();
+    for (const code of ['USD', 'PHP']) {
+        await currency.click();
+        await page.getByRole('option', { name: code }).click();
+        await expect(page.getByRole('listbox')).toHaveCount(0);
+    }
+    late.release();
+    await expect(addButton(page)).not.toHaveAttribute('aria-busy');
+    await page.waitForTimeout(200);
+    await expect(currency).toHaveText('PHP');
+});
+
+test('the currency is known right after a lead was added', async ({ page, api }) => {
+    const { body, ...answer } = recorded('get-pipeline/success');
+    const list = body as { entries: object[] };
+    const entries = list.entries.map((entry) => ({ ...entry, value_minor: '500', currency: 'EUR' }));
+    api.on('GET /pipeline', () => ({ ...answer, body: { ...list, entries } }));
+    serveLead(api, { id: '00000000-0000-4000-8000-000000000002', brand_name: 'Dune Studio' });
+    await page.goto(LEADS_PAGE);
+    await inList(page).click();
+    await name(page).fill('Dune Studio');
+    // From now on no list answers any more, so only what was read before can tell.
+    api.on('GET /pipeline', held(recorded('get-pipeline/success')).answer);
+    await addButton(page).click();
+    await expect(heading(page, 'Dune Studio')).toBeVisible();
+    await page.getByRole('button', { name: 'New' }).click();
+    await page.getByRole('menuitem', { name: 'Add a lead' }).click();
+    await unfold(page);
+    await expect(addDialog(page).getByRole('combobox', { name: 'Currency' })).toHaveText('EUR');
+});
+
+test('a double click opens it, and does not close it again', async ({ page }) => {
+    await page.goto(LEADS_PAGE);
+    for (const pause of [60, 130, 200]) {
+        const box = (await inList(page).boundingBox())!;
+        const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+        await page.mouse.click(...at);
+        await page.waitForTimeout(pause);
+        await page.mouse.click(...at);
+        await page.waitForTimeout(400);
+        await expect(addDialog(page), `${pause} ms`).toBeVisible();
+        await expect(name(page)).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(addDialog(page)).toHaveCount(0);
+    }
+});
+
+test('chosen again while it is open, it stays with what was typed', async ({ page, api }) => {
+    await openAdd(page);
+    await name(page).fill('Nettle');
+    await name(page).evaluate((input) => (input.dataset.same = 'yes'));
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.type('add a');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('combobox', { name: 'Go to or create' })).toHaveCount(0);
+    await expect(name(page)).toBeFocused();
+    await expect(name(page)).toHaveValue('Nettle');
+    await expect(name(page)).toHaveAttribute('data-same', 'yes');
+    await expect(addDialog(page)).not.toContainText(LAST_TIME);
+    expect(api.sent(CREATE)).toEqual([]);
 });
 
 test('typed text is only asked about where it would be lost', async ({ page, api }) => {

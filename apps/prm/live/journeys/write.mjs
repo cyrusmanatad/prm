@@ -161,9 +161,7 @@ export const journeys = {
         const field = page.getByLabel('Brand name');
         const hint = page.getByText('There is already a lead with this name. You can add another.');
         await field.fill('Aster');
-        await field.press('Tab');
         await field.fill(' aster COFFEE ');
-        await field.press('Tab');
         await expect(hint).toBeVisible();
         await expect(page.getByRole('link', { name: 'Open Aster Coffee' })).toHaveAttribute(
             'href',

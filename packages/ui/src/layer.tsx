@@ -11,11 +11,14 @@ import { cn } from './cn';
 /**
  * Dims the page behind a layer. It passes on the ref that the portal gives to its children: without it the portal
  * cannot see the closing animation and removes the element at once.
+ *
+ * A press on it does not take the focus out of a layer that stays open.
  */
 export function Scrim(props: ComponentProps<typeof Primitive.Overlay>) {
     return (
         <Primitive.Overlay
             {...props}
+            onMouseDown={(event) => event.preventDefault()}
             className="fixed inset-0 z-50 bg-foreground/45 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
         />
     );
@@ -36,11 +39,12 @@ function returnTarget(element: Element | null): HTMLElement | null {
  */
 export function LayerContent({
     closeButton = true,
+    closeDisabled = false,
     children,
     onFocusCapture,
     onCloseAutoFocus,
     ...props
-}: ComponentProps<typeof Primitive.Content> & { closeButton?: boolean }) {
+}: ComponentProps<typeof Primitive.Content> & { closeButton?: boolean; closeDisabled?: boolean }) {
     const entered = useRef(false);
     const opener = useRef<HTMLElement | null>(null);
     return (
@@ -65,7 +69,13 @@ export function LayerContent({
             {closeButton && (
                 <Primitive.Close
                     aria-label="Close"
-                    className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'absolute top-4 right-4')}
+                    // It keeps the focus, which a disabled button would lose.
+                    {...(closeDisabled && { 'aria-disabled': true, onClick: (event) => event.preventDefault() })}
+                    className={cn(
+                        buttonVariants({ variant: 'ghost', size: 'icon' }),
+                        'absolute top-4 right-4',
+                        'aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-foreground-muted/70',
+                    )}
                 >
                     <X aria-hidden="true" />
                 </Primitive.Close>

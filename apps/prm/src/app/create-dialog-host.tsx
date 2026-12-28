@@ -1,15 +1,18 @@
-import { useLocation } from '@tanstack/react-router';
+import { useLocation, useRouter } from '@tanstack/react-router';
 import { Dialog, DialogContent, DialogTitle } from '@weavdash/ui/dialog';
 import { LoadingRows, PageState } from '@weavdash/ui/page-state';
 import { Button } from '@weavdash/ui/button';
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createActionsFor } from '../components/shell/navigation';
-import { stopCreating, useCreating, type Creating } from '../components/shell/creating';
+import { isCreating, stopCreating, useCreating, type Creating } from '../components/shell/creating';
 import { findHeading } from '../components/shell/heading';
-import type { DraftBox, LeadDraft } from '../features/leads';
+import { Drafts } from '../features/leads';
 import type { OpenWorkspace } from '../lib/session/session';
 
 const AddLead = lazy(() => import('../features/leads/screens/add-lead').then(({ AddLead }) => ({ default: AddLead })));
+
+/** Systems take two presses within this time for a double click. In milliseconds. */
+const DOUBLE_CLICK = 500;
 
 /**
  * The dialog that adds a lead, over whatever page is open. It stands beside the screens, so that it stays when they are
@@ -17,17 +20,22 @@ const AddLead = lazy(() => import('../features/leads/screens/add-lead').then(({ 
  * in memory only, and belongs to that visit.
  */
 export function CreateDialogHost({ workspace }: { workspace: OpenWorkspace }) {
+    const { history } = useRouter();
     const creating = useCreating();
     const pathname = useLocation({ select: (location) => location.pathname });
-    const open = creating?.page === pathname;
+    const isShown = creating?.page === pathname;
     useEffect(() => {
         if (creating && creating.page !== pathname) stopCreating();
     }, [creating, pathname]);
     useEffect(() => stopCreating, []);
 
-    const [draft] = useState(draftBox);
+    const [drafts] = useState(() => new Drafts());
     /** A save is running, so nothing may close it. */
-    const busy = useRef(false);
+    const [isBusy, setIsBusy] = useState(false);
+    const openedAt = useRef(0);
+    useEffect(() => {
+        openedAt.current = performance.now();
+    }, [creating]);
     /** It leads to what was added, whose page then takes the focus. */
     const leaves = useRef(false);
     // Each opening is a new form, also one that comes while the last one still fades out.
@@ -36,15 +44,20 @@ export function CreateDialogHost({ workspace }: { workspace: OpenWorkspace }) {
     const label = createActionsFor(workspace)[0]?.label ?? 'Add a lead';
 
     return (
-        <Dialog open={open} onOpenChange={(next) => !next && !busy.current && stopCreating()}>
+        <Dialog open={isShown} onOpenChange={(next) => !next && !isBusy && stopCreating()}>
             <DialogContent
                 className="max-w-xl"
                 aria-describedby={undefined}
                 onOpenAutoFocus={() => {
                     leaves.current = false;
                 }}
+                closeDisabled={isBusy}
+                onPointerDownOutside={(event) => {
+                    // The second press of a double click on what opened it.
+                    if (performance.now() - openedAt.current < DOUBLE_CLICK) event.preventDefault();
+                }}
                 onCloseAutoFocus={(event) => {
-                    busy.current = false;
+                    setIsBusy(false);
                     if (leaves.current || window.location.pathname !== shown.creating?.page) event.preventDefault();
                     // If the control that opened it is still there, the dialog then gives it the focus.
                     else focusPage();
@@ -53,22 +66,20 @@ export function CreateDialogHost({ workspace }: { workspace: OpenWorkspace }) {
                 <Form
                     key={shown.count}
                     label={label}
-                    draft={draft}
-                    busyRef={busy}
+                    drafts={drafts}
+                    isOpen={() =>
+                        // The address counts at once, although the dialog fades out and the next page loads.
+                        isCreating(shown.creating) && shown.creating?.page === history.location.pathname
+                    }
+                    onBusy={setIsBusy}
                     onAdded={() => {
                         leaves.current = true;
-                        busy.current = false;
                         stopCreating();
                     }}
                 />
             </DialogContent>
         </Dialog>
     );
-}
-
-function draftBox(): DraftBox {
-    let kept: LeadDraft | null = null;
-    return { get: () => kept, set: (draft) => void (kept = draft) };
 }
 
 function focusPage() {

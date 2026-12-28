@@ -557,8 +557,8 @@ test.describe('behind the dialog that adds a lead', () => {
         await expect(ADD.field(page)).toHaveValue('');
     });
 
-    test('a save that was left, and whose role then changed, waits as unclear', async ({ page, api }) => {
-        const person = new Person(api);
+    /** A save that was left. Its answer is still on the way when the role changes. */
+    async function leaveSaving(page: Page, api: FakeApi, person: Person, role: Workspace['role'], again: boolean) {
         await page.goto(LEADS_PAGE);
         await page.locator('[data-row] a').first().click();
         await expect(heading(page, 'Aster Coffee')).toBeVisible();
@@ -569,22 +569,73 @@ test.describe('behind the dialog that adds a lead', () => {
         await ADD.save(page).click();
         await expect.poll(() => api.sent(CREATE).length).toBe(1);
         await page.evaluate(() => window.history.back());
+        await expect(page.getByRole('alertdialog')).toContainText('You will see a message about it.');
         await page.getByRole('button', { name: 'Leave page' }).click();
         await expect(heading(page, 'Leads')).toBeVisible();
+        await expect(addDialog(page)).toHaveCount(0);
         await markPage(page);
-        person.role = 'admin';
+        if (again) {
+            await ADD.open(page);
+            await expect(ADD.field(page)).toHaveValue('');
+        }
+        person.role = role;
         await refocus(page);
         await expect(marked(page)).toHaveCount(0);
+        return late;
+    }
+    const UNCLEAR = 'We do not know whether Dune Studio was added';
+
+    test('a save that was left, and whose role then changed, is told as unclear', async ({ page, api }) => {
+        const late = await leaveSaving(page, api, new Person(api), 'admin', false);
+        late.release();
+        await expect(page.locator('[data-message]')).toContainText(UNCLEAR);
+        await expect(page.locator('[data-message]')).toContainText(CHANGED);
+        await ADD.open(page);
+        await expect(ADD.field(page)).toHaveValue(ADD.typed);
+        await expect(addDialog(page).getByRole('alert')).toContainText(UNCLEAR);
+        await expect(addDialog(page).getByRole('alert')).toContainText(CHANGED);
+        expect(api.sent(CREATE)).toHaveLength(1);
+    });
+
+    test('it is told to someone who may not add any more', async ({ page, api }) => {
+        const late = await leaveSaving(page, api, new Person(api), 'viewer', false);
+        late.release();
+        await expect(page.locator('[data-message]')).toContainText(UNCLEAR);
+        await expect(create(page)).toHaveCount(0);
+        expect(api.sent(CREATE)).toHaveLength(1);
+    });
+
+    for (const role of ['admin', 'viewer'] as const) {
+        test(`it comes to a form that is open again: ${role}`, async ({ page, api }) => {
+            const late = await leaveSaving(page, api, new Person(api), role, true);
+            late.release();
+            const dialog = page.getByRole('dialog');
+            await expect(dialog.getByRole('alert').filter({ hasText: UNCLEAR })).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(dialog).toHaveCount(0);
+            await expect(page.locator('[data-message]')).toContainText(UNCLEAR);
+            expect(api.sent(CREATE)).toHaveLength(1);
+        });
+    }
+
+    test('nothing of it comes to another workspace', async ({ page, api }) => {
+        const late = await leaveSaving(page, api, new Person(api), 'admin', false);
+        await goInApp(page, `/w/${OTHER}/leads`);
+        await expect(page).toHaveTitle(/Second Studio/);
         const answered = page.waitForResponse((response) => response.request().method() === 'POST');
         late.release();
         await (await answered).finished();
+        // It is entered only now, after the running save.
+        await expect
+            .poll(() => api.sent('GET /pipeline').some((request) => request.headers()['x-workspace-id'] === OTHER))
+            .toBe(true);
         await page.waitForTimeout(300);
         await expect(page.locator('[data-message]')).toHaveCount(0);
         await ADD.open(page);
-        await expect(ADD.field(page)).toHaveValue(ADD.typed);
-        await expect(page.getByRole('alert')).toContainText('We do not know whether Dune Studio was added');
-        await expect(page.getByRole('alert')).toContainText(CHANGED);
-        expect(api.sent(CREATE)).toHaveLength(1);
+        await expect(ADD.field(page)).toHaveValue('');
+        await page.waitForTimeout(300);
+        await expect(page.getByText('Dune Studio')).toHaveCount(0);
+        await expect(addDialog(page).getByRole('alert')).toHaveCount(0);
     });
 });
 

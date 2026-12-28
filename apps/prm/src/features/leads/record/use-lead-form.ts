@@ -14,28 +14,27 @@ export function useLeadForm(
     canSave: boolean,
     {
         typed = start,
-        failure = null,
         reveal,
     }: {
         /** What is in the fields already. */
         typed?: LeadForm;
-        /** What had gone wrong with it. */
-        failure?: Problem | null;
         /** Shows these fields, before one of them gets the focus. */
         reveal?: (names: FieldName[]) => void;
     } = {},
 ) {
+    /** The saved values that the form is compared with. */
+    const [base, setBase] = useState(start);
     const form = useForm<LeadForm>({
         defaultValues: typed,
         // The first field with an error is focused below, once it can be seen.
         shouldFocusError: false,
-        resolver: zodResolver(leadFormSchema(words)),
+        resolver: zodResolver(leadFormSchema(words, base.contact_email)),
+        // An error goes with the next change of its field (`lead-fields.tsx`) and is looked for again at the next try.
+        reValidateMode: 'onSubmit',
     });
     const { control, setError, setFocus, setValue, handleSubmit } = form;
     const values = { ...typed, ...useWatch({ control }) };
-    /** The saved values that the form is compared with. */
-    const [base, setBase] = useState(start);
-    const [problem, setProblem] = useState(failure);
+    const [problem, setProblem] = useState<Problem | null>(null);
     const [pending, setPending] = useState(false);
     const busy = useRef(false);
     const problemRef = useRef<HTMLDivElement>(null);
@@ -91,11 +90,15 @@ export function useLeadForm(
         }
     }
 
-    /** What went wrong, for a focus that could not go there at once. */
-    function focusResult() {
-        if (problemRef.current) return problemRef.current.focus();
+    /** What went wrong, for a focus that could not go there at once. False if nothing of it stands here. */
+    function focusResult(): boolean {
+        if (problemRef.current) {
+            problemRef.current.focus();
+            return true;
+        }
         const first = FIELDS.find((name) => form.getFieldState(name).error);
         if (first) setFocus(first);
+        return first !== undefined;
     }
 
     /** Continues from another saved version, with these values in the fields. */

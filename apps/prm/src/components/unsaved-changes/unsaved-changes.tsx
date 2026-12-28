@@ -27,7 +27,7 @@ export function useUnsavedChanges({
     /** Leaving cannot take back a save that is running, so the button says so. The question ends with the save. */
     saving: boolean;
     /** Moves the focus to what went wrong with a save, if anything. An open question held the focus until then. */
-    focusResult: () => void;
+    focusResult: () => unknown;
     /** A question: "Discard your changes?" */
     title: string;
     /** What is lost and what is not. */

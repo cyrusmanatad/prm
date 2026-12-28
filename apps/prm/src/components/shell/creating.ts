@@ -16,7 +16,12 @@ const change = (next: Creating | null) => {
     listeners.forEach((listener) => listener());
 };
 
-export const startCreating = () => change({ page: window.location.pathname });
+export const isCreating = (creating: Creating | null) => creating !== null && creating === open;
+
+/** A dialog that is open stays as it is, with what is typed or being saved in it. */
+export const startCreating = () => {
+    if (!open) change({ page: window.location.pathname });
+};
 export const stopCreating = () => {
     if (open) change(null);
 };
