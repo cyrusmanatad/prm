@@ -69,6 +69,22 @@ export const journeys = {
         assert.deepEqual([lead.notes, lead.version], ['First notes', 1]);
     },
 
+    'what was typed is saved once the person may write again': async (context) => {
+        const { page, org, name, demote } = await start(context, 'member');
+        await openEdit(page);
+        await sheet(page).getByLabel('Private notes').fill('Long thoughts');
+        sql(demote);
+        await refocus(page);
+        await expect(save(page)).toBeDisabled();
+        sql(`UPDATE memberships SET role='manager' WHERE org_id='${org}' AND user_id=${users[name]}`);
+        await refocus(page);
+        await expect(save(page)).toBeEnabled();
+        await save(page).click();
+        await expect(sheet(page)).toHaveCount(0);
+        const [lead] = stored(org, 'Aster Coffee');
+        assert.deepEqual([lead.notes, lead.version], ['Long thoughts', 2]);
+    },
+
     'the role is reduced while a lead is added': async (context) => {
         const { page, org, demote } = await start(context, 'member', 'new');
         await page.getByLabel('Brand name').fill('Dune Studio');

@@ -1,10 +1,12 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import type { LeadDetail } from '../src/features/leads/api/schemas';
 import type { Workspace } from '../src/lib/contracts/session';
+import { lead, leadId } from '../test/support/lead-lists';
 import { recorded, WORKSPACE, type Recorded } from '../test/support/recorded';
 import { Account, OTHER } from './support/account';
 import { expect, held, test, type FakeApi } from './support/api';
 import { bodyOf, expectAccessible, expectFits, goInApp, LEAD, LEAD_PAGE, leadWith, NEW_PAGE } from './support/lead';
+import { holdDrawing, LeadServer, moveButton, moveTo, rowOf, trafficOf } from './support/leads';
 import { heading, refocus } from './support/page';
 
 const CREATE = 'POST /pipeline';
@@ -464,4 +466,188 @@ test('a new lead whose text was removed again does not count as open', async ({ 
     person.role = 'viewer';
     await refocus(page);
     await expect(heading(page, 'You cannot add leads')).toBeVisible();
+});
+
+/** Moves of the old role, and what stands on the screen because of them. */
+test.describe('moving leads', () => {
+    const LIST = `/w/${WORKSPACE}/leads`;
+    const PAGE = `${LIST}/${leadId(2)}`;
+    const MOVE = 'POST /pipeline/*/stage';
+    const LISTS = 'GET /pipeline';
+    const names = (page: Page) => page.locator('[data-row] a');
+    const message = (page: Page) => page.locator('[data-message]');
+    const stageButton = (page: Page, stage: string) =>
+        page.getByRole('button', { name: `Stage: ${stage}. Change it`, includeHidden: true });
+
+    /** Three leads. Lead 1 has the latest activity. */
+    function start(api: FakeApi) {
+        const person = new Person(api);
+        const leads = [1, 2, 3].map((number) =>
+            lead(number, { stage: 'pitched', version: 1, last_activity_at: `2026-01-10T10:00:0${9 - number}+00:00` }),
+        );
+        const server = new LeadServer(api, leads);
+        const become = (role: Workspace['role']) => {
+            server.canWrite = role !== 'viewer';
+            person.role = role;
+        };
+        return { server, become };
+    }
+
+    for (const role of ['viewer', 'admin'] as const) {
+        test(`a move from the list that is running is forgotten: ${role}`, async ({ page, api }) => {
+            const { become } = start(api);
+            const late = held(() => recorded('post-pipeline-entry-stage/success'));
+            api.on(MOVE, late.answer);
+            await page.goto(LIST);
+            await moveTo(page, 2, 'Lost');
+            await expect(rowOf(page, 2)).toContainText('Lost');
+            // The list is old now, and its next read waits for the end of the move.
+            await page.clock.setFixedTime(Date.now() + 120_000);
+            await refocus(page);
+            await expect.poll(() => api.sent('GET /session/context').length).toBe(2);
+            become(role);
+            await refocus(page);
+            await expect(rowOf(page, 2)).toContainText('Pitched');
+            await expect(page.getByText('Saving…')).toHaveCount(0);
+            await expect(moveButton(page, 2)).toHaveCount(role === 'viewer' ? 0 : 1);
+            const from = api.requests.length;
+            const answered = page.waitForResponse((response) => response.url().endsWith('/stage'));
+            late.release();
+            await (await answered).finished();
+            await page.waitForTimeout(300);
+            await expect(rowOf(page, 2)).toContainText('Pitched');
+            await expect(message(page)).toHaveCount(0);
+            expect(trafficOf(api, from)).toEqual([]);
+        });
+
+        test(`a menu that is open closes and sends nothing: ${role}`, async ({ page, api }) => {
+            const { server, become } = start(api);
+            for (const [address, button, route] of [
+                [LIST, moveButton(page, 2), LISTS],
+                [PAGE, stageButton(page, 'Pitched'), 'GET /pipeline/*'],
+            ] as const) {
+                become('member');
+                await page.goto(address);
+                await button.click();
+                await expect(page.getByRole('menuitemradio', { name: 'Active' })).toBeVisible();
+                const from = api.requests.length;
+                const late = held(() => (route === LISTS ? server.list(request!) : server.record(request!)));
+                let request: Request | undefined;
+                api.on(route, (asked) => {
+                    request = asked;
+                    return late.answer();
+                });
+                become(role);
+                await refocus(page);
+                await expect(page.getByRole('menu')).toHaveCount(0);
+                // Until Laravel has answered for the new role there is nothing to press.
+                await expect(button).toHaveCount(0);
+                late.release();
+                await expect(page.getByText(address === LIST ? 'Lead 3' : 'Private notes').first()).toBeVisible();
+                await expect(button).toHaveCount(role === 'viewer' ? 0 : 1);
+                await expect(page.getByRole('menu')).toHaveCount(0);
+                expect(trafficOf(api, from).filter((sent) => !sent.startsWith('GET'))).toEqual([]);
+            }
+        });
+
+        test(`a move cannot be taken back any more: ${role}`, async ({ page, api }) => {
+            const { server, become } = start(api);
+            await page.goto(LIST);
+            await moveTo(page, 2, 'Active');
+            await expect(page.getByRole('button', { name: 'Move Lead 2 back' })).toBeVisible();
+            let release = () => {};
+            const open = new Promise<void>((resolve) => (release = resolve));
+            api.on(LISTS, async (request) => (await open, server.list(request)));
+            become(role);
+            await refocus(page);
+            // It is gone before Laravel has said what the new role may do.
+            await expect(message(page)).toHaveCount(0);
+            await expect(page.locator('[data-row]')).toHaveCount(0);
+            release();
+            await expect(rowOf(page, 2)).toContainText('Active');
+            await expect(message(page)).toHaveCount(0);
+            expect(api.sent(MOVE)).toHaveLength(1);
+        });
+
+        test(`a running move of the lead does not stand behind its open form: ${role}`, async ({ page, api }) => {
+            const { become } = start(api);
+            const late = held(() => recorded('post-pipeline-entry-stage/success'));
+            api.on(MOVE, late.answer);
+            await page.goto(PAGE);
+            // On a slow device the form can be opened before the page has drawn that the lead is being moved.
+            await stageButton(page, 'Pitched').click();
+            await expect(page.getByRole('menuitemradio', { name: 'Active' })).toBeVisible();
+            const drawing = await holdDrawing(page);
+            await page.evaluate(() => {
+                const item = [...document.querySelectorAll<HTMLElement>('[role=menuitemradio]')].find(
+                    ({ textContent }) => textContent === 'Active',
+                );
+                item?.click();
+                [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Edit')?.click();
+            });
+            await expect.poll(() => api.sent(MOVE).length).toBe(1);
+            await drawing.draw();
+            await EDIT.field(page).fill(EDIT.typed);
+            const header = page.locator('#main header').last();
+            await expect(header).toContainText('Active');
+
+            become(role);
+            await refocus(page);
+            if (role === 'viewer') await expectReadOnly(page, EDIT);
+            else await expectReady(page, EDIT);
+            await expect(header).toContainText('Pitched');
+            await expect(header).not.toContainText('Active');
+            const from = api.requests.length;
+            const answered = page.waitForResponse((response) => response.url().endsWith('/stage'));
+            late.release();
+            await (await answered).finished();
+            await page.waitForTimeout(300);
+            await expect(header).toContainText('Pitched');
+            await expect(message(page)).toHaveCount(0);
+            await expect(EDIT.field(page)).toHaveValue(EDIT.typed);
+            expect(trafficOf(api, from)).toEqual([]);
+        });
+    }
+
+    test('the list starts anew with the order of Laravel, and then keeps it as before', async ({ page, api }) => {
+        const { server, become } = start(api);
+        await page.goto(LIST);
+        await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
+        await moveTo(page, 3, 'Active');
+        await expect(message(page)).toContainText('Lead 3 moved to Active.');
+        await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
+        become('admin');
+        await refocus(page);
+        await expect(names(page)).toHaveText(['Lead 3', 'Lead 1', 'Lead 2']);
+        // A mark of the old role would now let the rows move, or stay when they should not.
+        server.rename(leadId(1), 'Read again');
+        await moveTo(page, 2, 'Lost');
+        await expect(rowOf(page, 1)).toContainText('Read again');
+        await expect(names(page)).toHaveText(['Lead 3', 'Lead 1', 'Lead 2']);
+        server.rename(leadId(1), 'Read later');
+        await page.clock.setFixedTime(Date.now() + 120_000);
+        await refocus(page);
+        await expect(rowOf(page, 1)).toContainText('Read later');
+        await expect(names(page)).toHaveText(['Lead 2', 'Lead 3', 'Lead 1']);
+    });
+});
+
+test.describe('on a slow device, where answers come before anything is drawn', () => {
+    test('two changes of the role keep the form, and the last one counts', async ({ page, api }) => {
+        const person = new Person(api);
+        await fill(page, EDIT);
+        const drawing = await holdDrawing(page);
+        for (const [role, reads] of [
+            ['viewer', 2],
+            ['admin', 3],
+            ['viewer', 4],
+        ] as const) {
+            person.role = role;
+            await refocus(page);
+            await expect.poll(() => api.sent(RECORD).length).toBe(reads);
+        }
+        await drawing.draw();
+        await expectReadOnly(page, EDIT);
+        expect(api.sent(UPDATE)).toEqual([]);
+    });
 });
