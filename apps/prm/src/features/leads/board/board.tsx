@@ -21,7 +21,7 @@ import { Button } from '@weavdash/ui/button';
 import { cn } from '@weavdash/ui/cn';
 import { Stage, stages } from '@weavdash/ui/stage';
 import { ChevronRight } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLate } from '../../../components/data-table/use-late';
 import type { Lead, LeadList, LeadStage } from '../api/schemas.ts';
 import type { LeadSearch } from '../lib/search';
@@ -39,6 +39,18 @@ const ORDER = stages.map(({ value }) => value);
 const isEnd = (id: unknown) => (ENDS as readonly unknown[]).includes(id);
 const leadOf = ({ data }: Active) => (data.current as { lead: Lead }).lead;
 const stageOf = (over: Over | null) => (over?.id ?? null) as LeadStage | null;
+
+// Kept outside: with new ones at each drawing, the library makes new handlers for every card.
+/** A short way before it starts, so that a click on the link stays a click. */
+const MOUSE = { activationConstraint: { distance: 6 } };
+/** A long press, so that a finger can still scroll the page. */
+const TOUCH = { activationConstraint: { delay: 220, tolerance: 8 } };
+const KEYS = {
+    start: [KeyboardCode.Space, KeyboardCode.Enter],
+    end: [KeyboardCode.Space, KeyboardCode.Enter],
+    // By itself the library drops the card with Tab.
+    cancel: [KeyboardCode.Esc, KeyboardCode.Tab],
+};
 
 const INSTRUCTIONS =
     'Press Space to pick up the card. Use the left and right arrow keys to choose a stage, Space to move it there, and Escape to leave it where it was.';
@@ -71,30 +83,31 @@ export default function Board({
     /** The stage that the keyboard has reached. The pointer finds its own. */
     const reached = useRef<LeadStage | null>(null);
 
-    const coordinates: KeyboardCoordinateGetter = (event, { context, currentCoordinates }) => {
-        const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.code];
-        if (!by || !reached.current) return undefined;
-        event.preventDefault();
-        const next = ORDER[ORDER.indexOf(reached.current) + by];
-        const rect = next && context.droppableRects.get(next);
-        if (!rect) return currentCoordinates;
-        reached.current = next;
-        return { x: rect.left + 8, y: isEnd(next) ? rect.top : Math.max(rect.top + 56, 120) };
-    };
+    // Nothing here changes from one drawing to the next, so that a card is drawn again only when it changes itself.
+    // Otherwise a board with hundreds of cards stops for a moment at each column that the dragged card reaches.
+    const latest = useRef({ move, hold });
+    useEffect(() => {
+        latest.current = { move, hold };
+    });
+    const onMove = useCallback((lead: Lead, to: LeadStage) => void latest.current.move(lead, to), []);
+    const onMenu = useCallback((lead: Lead, isOpen: boolean) => latest.current.hold(lead.id, isOpen), []);
+    const keyboard = useMemo(() => {
+        const coordinateGetter: KeyboardCoordinateGetter = (event, { context, currentCoordinates }) => {
+            const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.code];
+            if (!by || !reached.current) return undefined;
+            event.preventDefault();
+            const next = ORDER[ORDER.indexOf(reached.current) + by];
+            const rect = next && context.droppableRects.get(next);
+            if (!rect) return currentCoordinates;
+            reached.current = next;
+            return { x: rect.left + 8, y: isEnd(next) ? rect.top : Math.max(rect.top + 56, 120) };
+        };
+        return { coordinateGetter, keyboardCodes: KEYS };
+    }, []);
     const sensors = useSensors(
-        // A short way before it starts, so that a click on the link stays a click.
-        useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-        // A long press, so that a finger can still scroll the page.
-        useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
-        useSensor(KeyboardSensor, {
-            coordinateGetter: coordinates,
-            keyboardCodes: {
-                start: [KeyboardCode.Space, KeyboardCode.Enter],
-                end: [KeyboardCode.Space, KeyboardCode.Enter],
-                // By itself the library drops the card with Tab.
-                cancel: [KeyboardCode.Esc, KeyboardCode.Tab],
-            },
-        }),
+        useSensor(MouseSensor, MOUSE),
+        useSensor(TouchSensor, TOUCH),
+        useSensor(KeyboardSensor, keyboard),
     );
     const collision: CollisionDetection = (args) => {
         if (args.pointerCoordinates) {
@@ -181,12 +194,10 @@ export default function Board({
                                 key={lead.id}
                                 lead={lead}
                                 workspaceId={workspaceId}
-                                now={new Date(columns[stage].readAt)}
+                                readAt={columns[stage].readAt}
                                 pending={isMoving(lead.id)}
-                                onMenu={(isOpen) => hold(lead.id, isOpen)}
-                                {...(columns[stage].latest?.canWrite && {
-                                    onMove: (to: LeadStage) => void move(lead, to),
-                                })}
+                                onMenu={onMenu}
+                                {...(columns[stage].latest?.canWrite && { onMove })}
                             />
                         )}
                     </Target>

@@ -56,6 +56,13 @@ async function pick(page: Page, number: number) {
     await page.mouse.move(box.x + 40, box.y + 40, { steps: 4 });
     await expect(said(page, `Lead ${number} is over`)).toBeAttached();
 }
+/** The same with the keyboard, from the handle that has the focus. */
+async function pickWithKey(page: Page, number: number) {
+    await page.keyboard.press('Space');
+    await expect(said(page, `Lead ${number} is over`)).toBeAttached();
+    // The library listens for arrows from its next timer on, and a test can be faster than that.
+    await page.evaluate(() => new Promise((next) => setTimeout(next)));
+}
 async function carryTo(page: Page, number: number, stage: string) {
     const target = ['Repeat Client', 'Lost'].includes(stage)
         ? page.locator('[data-dock]').getByText(stage)
@@ -68,6 +75,33 @@ async function drag(page: Page, number: number, stage: string) {
     await pick(page, number);
     await carryTo(page, number, stage);
     await page.mouse.up();
+}
+
+/** One finger. Only Chromium can be told where it is; elsewhere the page gets the events that it would make. */
+async function fingerOn(page: Page, browserName: string) {
+    type Kind = 'touchStart' | 'touchMove' | 'touchEnd';
+    if (browserName === 'chromium') {
+        const session = await page.context().newCDPSession(page);
+        return (type: Kind, x = 0, y = 0) =>
+            session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    }
+    return (type: Kind, x = 0, y = 0) =>
+        page.evaluate(
+            ([type, x, y]) => {
+                const own = window as unknown as { touched?: Element };
+                if (type === 'touchStart') own.touched = document.elementFromPoint(x, y)!;
+                const target = own.touched!;
+                const event = new TouchEvent(type.toLowerCase(), { bubbles: true, cancelable: true });
+                const touch = { identifier: 1, target, clientX: x, clientY: y };
+                // WebKit lets no script make a touch, so the event gets plain objects.
+                Object.defineProperties(event, {
+                    touches: { value: type === 'touchEnd' ? [] : [touch] },
+                    changedTouches: { value: [touch] },
+                });
+                target.dispatchEvent(event);
+            },
+            [type, x, y] as const,
+        );
 }
 
 /** The leads get the focus again when they are older than 30 seconds, so they are read again. */
@@ -199,6 +233,10 @@ test.describe('the view', () => {
         await expect(cards(page, 'Pitched')).toHaveCount(3);
         await page.getByRole('link', { name: 'Table', exact: true }).click();
         await expect(page.locator('[data-row] a').first()).toHaveText('Lead 6');
+        // One stage of the board has the order of its column.
+        await goInApp(page, `${LEADS}?stage=pitched&sort=brand&direction=desc`);
+        await expect(page.getByRole('combobox', { name: 'Stage' })).toContainText('Pitched (3)');
+        await expect(page.locator('[data-row] a')).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
     });
 
     test('and the filters are there again after a lead, with "← Leads" and with Back', async ({ page, api }) => {
@@ -309,18 +347,25 @@ test.describe('dragging with the mouse', () => {
     });
 
     test('reaches the stages without a column', async ({ page, api }) => {
-        new LeadServer(api, some());
+        // The columns are so long that they lie behind the dock.
+        new LeadServer(api, [...some(), ...Array.from({ length: 20 }, (_, index) => make(10 + index, 'onboarded'))]);
         await openBoard(page);
         await pick(page, 2);
         await carryTo(page, 2, 'Repeat Client');
         // The place that the card leaves is dimmed, and the card itself is under the pointer.
         await expectSound(page, { except: `[data-row="${leadId(2)}"]` });
         await carryTo(page, 2, 'Lost');
+        // The dock lies where a card scrolls the page. The page stays while the card is over it.
+        const at = await page.evaluate(() => window.scrollY);
+        await page.waitForTimeout(500);
+        expect(await page.evaluate(() => window.scrollY)).toBe(at);
+        const bottom = (box: { y: number; height: number } | null) => box!.y + box!.height;
+        expect(bottom(await column(page, 'Pitched').boundingBox())).toBeGreaterThan(900);
         await page.mouse.up();
         await expect(cards(page, 'Pitched')).toHaveText(['Lead 1', 'Lead 3']);
         await expect(page.getByRole('link', { name: 'Lost 2' })).toBeVisible();
         await expect(message(page)).toContainText('Its value no longer counts in your totals.');
-        await expect(summary(page)).toHaveText('4 open leads worth €100 and ₱200. 2 lost.');
+        await expect(summary(page)).toHaveText('24 open leads worth €100 and ₱2,200. 2 lost.');
         await expect(page.locator('[data-dock]')).toHaveCount(0);
         // The card left the board, so the focus goes to the next one.
         await expect(page.getByRole('link', { name: 'Lead 3', exact: true })).toBeFocused();
@@ -405,67 +450,69 @@ test.describe('dragging with the mouse', () => {
     });
 });
 
-test('a card moves with a long press, and a short one scrolls or opens', async ({
-    page,
-    api,
-    browserName,
-    hasTouch,
-}) => {
-    test.skip(browserName !== 'chromium' || !hasTouch, 'Only Chromium can be told where fingers are.');
-    new LeadServer(api, [...some(), ...Array.from({ length: 20 }, (_, index) => make(20 + index, 'pitched'))]);
-    await page.setViewportSize({ width: 1180, height: 820 });
-    await page.goto(LEADS);
-    await expect(rowOf(page, 1)).toBeVisible();
-    const session = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
-        session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-    // A finger that moves on scrolls the page.
-    const far = (await rowOf(page, 3).boundingBox())!;
-    await touch('touchStart', far.x + 30, far.y + 20);
-    for (let step = 1; step <= 8; step += 1) await touch('touchMove', far.x + 30, far.y + 20 - step * 20);
-    await touch('touchEnd');
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
-    await expect(page.locator('[data-dock]')).toHaveCount(0);
-    // The page goes on by itself for a moment, and a press then only stops it.
-    await page.goto(LEADS);
-    await expect(rowOf(page, 1)).toBeVisible();
+test.describe('with a finger', () => {
+    test.use({ hasTouch: true });
 
-    const from = (await rowOf(page, 1).boundingBox())!;
-    const to = (await column(page, 'Active').boundingBox())!;
-    await touch('touchStart', from.x + 30, from.y + 20);
-    await expect(said(page, 'Lead 1 is over Pitched.')).toBeAttached();
-    for (let step = 1; step <= 6; step += 1) {
-        await touch('touchMove', from.x + 30 + ((to.x + 60 - from.x - 30) * step) / 6, from.y + 20 + step * 4);
-    }
-    await expect(said(page, 'Lead 1 is over Active.')).toBeAttached();
-    await touch('touchEnd');
-    await expect(cards(page, 'Active')).toHaveText(['Lead 1', 'Lead 5']);
-    await expect(message(page)).toContainText('Lead 1 moved to Active.');
+    test('a card moves with a long press, and a short one scrolls or opens', async ({ page, api, browserName }) => {
+        new LeadServer(api, [...some(), ...Array.from({ length: 20 }, (_, index) => make(20 + index, 'pitched'))]);
+        await page.setViewportSize({ width: 1180, height: 820 });
+        await page.goto(LEADS);
+        await expect(rowOf(page, 1)).toBeVisible();
+        const touch = await fingerOn(page, browserName);
+        // A finger that moves on scrolls the page.
+        const far = (await rowOf(page, 3).boundingBox())!;
+        await touch('touchStart', far.x + 30, far.y + 20);
+        for (let step = 1; step <= 8; step += 1) await touch('touchMove', far.x + 30, far.y + 20 - step * 20);
+        await touch('touchEnd');
+        // Events that a test makes itself scroll nothing.
+        if (browserName === 'chromium') {
+            await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+        }
+        await expect(page.locator('[data-dock]')).toHaveCount(0);
+        // The page goes on by itself for a moment, and a press then only stops it.
+        await page.goto(LEADS);
+        await expect(rowOf(page, 1)).toBeVisible();
 
-    // A slow press on the menu opens the menu and picks nothing up.
-    const button = (await moveButton(page, 2).boundingBox())!;
-    await touch('touchStart', button.x + 15, button.y + 15);
-    await page.waitForTimeout(400);
-    await touch('touchEnd');
-    await expect(page.locator('[data-dock]')).toHaveCount(0);
+        const from = (await rowOf(page, 1).boundingBox())!;
+        const to = (await column(page, 'Active').boundingBox())!;
+        await touch('touchStart', from.x + 30, from.y + 20);
+        await expect(said(page, 'Lead 1 is over Pitched.')).toBeAttached();
+        for (let step = 1; step <= 6; step += 1) {
+            await touch('touchMove', from.x + 30 + ((to.x + 60 - from.x - 30) * step) / 6, from.y + 20 + step * 4);
+        }
+        await expect(said(page, 'Lead 1 is over Active.')).toBeAttached();
+        await touch('touchEnd');
+        await expect(cards(page, 'Active')).toHaveText(['Lead 1', 'Lead 5']);
+        await expect(message(page)).toContainText('Lead 1 moved to Active.');
+
+        // A slow press on the menu opens the menu and picks nothing up.
+        const button = (await moveButton(page, 2).boundingBox())!;
+        await touch('touchStart', button.x + 15, button.y + 15);
+        await page.waitForTimeout(400);
+        await expect(page.locator('[data-dock]')).toHaveCount(0);
+        await touch('touchEnd');
+    });
 });
 
 test('a card moves with the keyboard, and each step is said', async ({ page, api, hasTouch }) => {
-    test.skip(hasTouch, 'The handle is not there for fingers.');
     new LeadServer(api, some());
     await openBoard(page);
+    if (hasTouch) {
+        // A finger has the long press and the menu, so the handle is not there.
+        await expect(rowOf(page, 2)).toBeVisible();
+        await expect(rowOf(page, 2).locator('[data-grip]')).toBeHidden();
+        return;
+    }
     await grip(page, 2).focus();
     await expect(grip(page, 2)).toHaveAccessibleDescription(/Press Space to pick up the card\./);
-    await page.keyboard.press('Space');
-    await expect(said(page, 'Lead 2 is over Pitched.')).toBeAttached();
+    await pickWithKey(page, 2);
     await page.keyboard.press('ArrowRight');
     await expect(said(page, 'Lead 2 is over Negotiating.')).toBeAttached();
     await page.keyboard.press('Escape');
     await expect(said(page, 'Lead 2 stays where it was.')).toBeAttached();
     await expect(grip(page, 2)).toBeFocused();
     // Going on with Tab drops nothing.
-    await page.keyboard.press('Space');
-    await expect(said(page, 'Lead 2 is over Pitched.')).toBeAttached();
+    await pickWithKey(page, 2);
     await page.keyboard.press('ArrowRight');
     await expect(said(page, 'Lead 2 is over Negotiating.')).toBeAttached();
     await page.keyboard.press('Tab');
@@ -473,8 +520,7 @@ test('a card moves with the keyboard, and each step is said', async ({ page, api
     expect(api.sent(MOVE)).toHaveLength(0);
 
     await grip(page, 2).focus();
-    await page.keyboard.press('Space');
-    await expect(said(page, 'Lead 2 is over Pitched.')).toBeAttached();
+    await pickWithKey(page, 2);
     for (const stage of ['Negotiating', 'Onboarded', 'Active', 'Repeat Client', 'Lost']) {
         await page.keyboard.press('ArrowRight');
         await expect(said(page, `Lead 2 is over ${stage}.`)).toBeAttached();
@@ -886,8 +932,7 @@ test('long names, large amounts and many currencies fit', async ({ page, api }) 
     await expect(page.getByRole('main')).toBeVisible();
 });
 
-test('forced colours keep the columns and the target visible', async ({ page, api, browserName }) => {
-    test.skip(browserName !== 'chromium', 'WebKit has no forced colours.');
+test('forced colours keep the columns and the target visible', async ({ page, api }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     new LeadServer(api, some());
     await openBoard(page);

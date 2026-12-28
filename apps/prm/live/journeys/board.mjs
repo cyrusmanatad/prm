@@ -176,6 +176,8 @@ export const journeys = {
         await row(page, ids[0]).getByRole('button', { name: 'Drag Aster Coffee' }).focus();
         await page.keyboard.press('Space');
         await expect(page.locator('[data-dock]')).toBeVisible();
+        // The library listens for arrows from its next timer on.
+        await page.evaluate(() => new Promise((next) => setTimeout(next)));
         await page.keyboard.press('ArrowRight');
         await expect(page.getByRole('status').filter({ hasText: 'Aster Coffee is over Negotiating.' })).toBeAttached();
         await page.keyboard.press('Space');

@@ -290,7 +290,7 @@ test('another workspace opened during a move gets nothing of it', async ({ page,
     await page.goto(TABLE);
     await moveTo(page, 2, 'Lost');
     await expect(rowOf(page, 2)).toContainText('Lost');
-    await goInApp(page, `/w/${OTHER}/leads`);
+    await goInApp(page, `/w/${OTHER}/leads?view=table`);
     await expect(page.getByText('Opening Second Studio').first()).toBeAttached();
     const from = api.requests.length;
     late.release();

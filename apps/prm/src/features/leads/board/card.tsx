@@ -3,30 +3,26 @@ import { Link } from '@tanstack/react-router';
 import { Button } from '@weavdash/ui/button';
 import { cn } from '@weavdash/ui/cn';
 import { ArrowRightLeft, GripVertical } from 'lucide-react';
-import type { ReactNode, SyntheticEvent } from 'react';
+import { memo, type ReactNode, type SyntheticEvent } from 'react';
 import { dueText, money } from '../../../lib/format';
 import type { Lead, LeadStage } from '../api/schemas.ts';
 import { StageMenu } from '../move/stage-menu';
 
 type Listener = (event: SyntheticEvent) => void;
 
-/** A lead in its column. Without `onMove` it can only be opened. */
-export function Card({
-    lead,
-    workspaceId,
-    now,
-    pending,
-    onMenu,
-    onMove,
-}: {
+interface CardProps {
     lead: Lead;
     workspaceId: string;
-    now: Date;
+    readAt: number;
     /** It is being saved, and moves only once at a time. */
     pending: boolean;
-    onMenu: (isOpen: boolean) => void;
-    onMove?: (stage: LeadStage) => void;
-}) {
+    onMenu: (lead: Lead, isOpen: boolean) => void;
+    onMove?: (lead: Lead, stage: LeadStage) => void;
+}
+
+/** A lead in its column. Without `onMove` it can only be opened. The library draws it anew at each step of a drag. */
+export function Card(props: CardProps) {
+    const { lead, pending, onMove } = props;
     const { setNodeRef, setActivatorNodeRef, listeners, attributes, isDragging } = useDraggable({
         id: lead.id,
         data: { lead },
@@ -50,53 +46,85 @@ export function Card({
                 isDragging && 'opacity-40',
             )}
         >
-            <CardText
-                lead={lead}
-                now={now}
-                end={
-                    onMove && (
-                        <span className="relative -mr-2 -mb-2 flex shrink-0 self-end">
-                            <Button
-                                ref={setActivatorNodeRef}
-                                variant="ghost"
-                                size="icon"
-                                data-grip=""
-                                aria-label={`Drag ${lead.brand_name}`}
-                                aria-describedby={attributes['aria-describedby']}
-                                aria-disabled={pending || undefined}
-                                onKeyDown={onKeyDown}
-                                // It lies over the date while it is wanted, and takes no room otherwise.
-                                className="absolute top-0 right-full cursor-grab bg-surface opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden"
-                            >
-                                <GripVertical aria-hidden="true" />
-                            </Button>
-                            <StageMenu lead={lead} pending={pending} align="end" onOpen={onMenu} onMove={onMove}>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    pending={pending}
-                                    aria-label={`Move ${lead.brand_name}`}
-                                >
-                                    <ArrowRightLeft aria-hidden="true" />
-                                </Button>
-                            </StageMenu>
-                        </span>
-                    )
-                }
-            >
-                {/* The link covers its card. */}
-                <Link
-                    to="/w/$workspaceId/leads/$leadId"
-                    params={{ workspaceId, leadId: lead.id }}
-                    draggable={false}
-                    className="rounded-sm font-semibold wrap-anywhere underline-offset-4 after:absolute after:inset-0 hover:text-primary hover:underline"
-                >
-                    {lead.brand_name}
-                </Link>
-            </CardText>
+            <Inside
+                {...props}
+                gripRef={setActivatorNodeRef}
+                onGripKey={onKeyDown}
+                describedBy={attributes['aria-describedby']}
+            />
         </li>
     );
 }
+
+/** What stands in the card. It is drawn again only when something of it changes. */
+const Inside = memo(function Inside({
+    lead,
+    workspaceId,
+    readAt,
+    pending,
+    onMenu,
+    onMove,
+    gripRef,
+    onGripKey,
+    describedBy,
+}: CardProps & {
+    gripRef: (element: HTMLElement | null) => void;
+    onGripKey: Listener | undefined;
+    describedBy: string;
+}) {
+    return (
+        <CardText
+            lead={lead}
+            now={new Date(readAt)}
+            end={
+                onMove && (
+                    <span className="relative -mr-2 -mb-2 flex shrink-0 self-end">
+                        <Button
+                            ref={gripRef}
+                            variant="ghost"
+                            size="icon"
+                            data-grip=""
+                            aria-label={`Drag ${lead.brand_name}`}
+                            aria-describedby={describedBy}
+                            aria-disabled={pending || undefined}
+                            onKeyDown={onGripKey}
+                            // It lies over the date while it is wanted, and takes no room otherwise.
+                            className="absolute top-0 right-full cursor-grab bg-surface opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden"
+                        >
+                            <GripVertical aria-hidden="true" />
+                        </Button>
+                        <StageMenu
+                            lead={lead}
+                            pending={pending}
+                            align="end"
+                            onOpen={(isOpen) => onMenu(lead, isOpen)}
+                            onMove={(stage) => onMove(lead, stage)}
+                        >
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                pending={pending}
+                                aria-label={`Move ${lead.brand_name}`}
+                            >
+                                <ArrowRightLeft aria-hidden="true" />
+                            </Button>
+                        </StageMenu>
+                    </span>
+                )
+            }
+        >
+            {/* The link covers its card. */}
+            <Link
+                to="/w/$workspaceId/leads/$leadId"
+                params={{ workspaceId, leadId: lead.id }}
+                draggable={false}
+                className="rounded-sm font-semibold wrap-anywhere underline-offset-4 after:absolute after:inset-0 hover:text-primary hover:underline"
+            >
+                {lead.brand_name}
+            </Link>
+        </CardText>
+    );
+});
 
 export function CardText({
     lead,

@@ -59,7 +59,7 @@ export function Filters({
                         Clear
                     </Button>
                 )}
-                <div className="ml-auto flex gap-2">
+                <div className="ml-auto flex flex-wrap justify-end gap-2">
                     {isTable && wide && <div className="w-52">{order}</div>}
                     <ViewSwitch workspaceId={workspaceId} search={search} />
                 </div>
