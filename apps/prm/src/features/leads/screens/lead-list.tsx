@@ -2,39 +2,71 @@ import { getRouteApi } from '@tanstack/react-router';
 import { cn } from '@weavdash/ui/cn';
 import { Status } from '@weavdash/ui/status';
 import { Plus } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLate } from '../../../components/data-table/use-late';
 import { useWorkspace } from '../../../lib/session/context';
-import { isFiltered, NO_FILTERS, orderSearch, type LeadSearch } from '../lib/search';
+import type { LeadStage } from '../api/schemas';
+import { useColumns } from '../board/use-columns';
+import { leaveList } from '../lib/last-list';
+import { isFiltered, NO_FILTERS, orderSearch, queryOf, viewOf, type LeadQuery, type LeadSearch } from '../lib/search';
 import { wordsFor } from '../lib/words';
 import { AddLead } from '../list/add-lead';
 import { Content } from '../list/content';
 import { Filters } from '../list/filters';
-import { summaryOf, totalOf } from '../list/model';
+import { countOf, firstStage, summaryOf, totalOf } from '../list/model';
 import { ReadOnlyNote } from '../list/read-only-note';
-import { useLeadList } from '../list/use-lead-list';
+import { useHold } from '../list/use-hold';
 import { useKept } from '../list/use-kept';
+import { useLeadRead, useShownList } from '../list/use-lead-list';
 import { useNews } from '../list/use-news';
 import { useRowFocus } from '../list/use-row-focus';
-import { useWide } from '../list/use-wide';
+import { useWidth } from '../list/use-width';
 
 const route = getRouteApi('/w/$workspaceId/leads');
+
+/** How much room, in rem, the five columns of the board need, and the stages of the table in a row. */
+const ROOM = { board: 52, table: 40 };
 
 export function LeadList() {
     const workspace = useWorkspace();
     const words = wordsFor(workspace);
     const search = route.useSearch();
     const navigate = route.useNavigate();
-    const list = useLeadList(search);
-    const isRefreshing = useLate(list.isRefreshing);
+    const { q, due, stage } = search;
+    const isBoard = viewOf(search) === 'board';
+    const [content, width] = useWidth();
+    const isWide = width !== null && width >= ROOM[viewOf(search)];
+    const mode = !isBoard ? 'table' : isWide && !stage ? 'columns' : 'steps';
+    const { isHeld, hold } = useHold(JSON.stringify([search, mode]));
+
+    /** What the address asks for. On the board it brings the numbers of all stages. */
+    const list = useShownList(useLeadRead(useMemo(() => queryOf(search), [search])), isHeld);
+    const filters = useMemo(() => ({ q, due }), [q, due]);
+    const columns = useColumns(filters, mode === 'columns', isHeld);
+
+    // A narrow board starts with the first stage that has a lead. It stays there when the last one leaves.
+    const [first, setFirst] = useState<{ filters: LeadQuery; stage: LeadStage } | null>(null);
+    const needsFirst = mode === 'steps' && !stage && width !== null;
+    if (needsFirst && !list.isLoading && list.latest && first?.filters !== filters) {
+        setFirst({ filters, stage: firstStage(list.latest.stageCounts) });
+    }
+    const start = needsFirst && first?.filters === filters ? first.stage : null;
+    const started = useMemo(() => ({ ...filters, stage: start ?? undefined }), [filters, start]);
+    const ofStart = useShownList(useLeadRead(started, start !== null), isHeld);
+    const rows = start === null ? list : ofStart;
+    const single = mode === 'steps' ? (stage ?? start) : null;
+
+    const lists = mode === 'columns' ? [list, ...Object.values(columns)] : start === null ? [list] : [list, ofStart];
+    const isRefreshing = useLate(lists.some((one) => one.isRefreshing));
     const isSaving = useLate(list.isSaving);
     const doing = isSaving ? 'Saving…' : isRefreshing ? 'Updating…' : '';
     /** Its room stays while a menu is open. Another line would move the rows. */
-    const room = useKept(doing, list.hasMenu);
-    // The stages in a row need this much room.
-    const [content, wide] = useWide(40);
+    const room = useKept(doing, isHeld);
     const heading = useRef<HTMLHeadingElement>(null);
     const onFocus = useRowFocus(heading);
+
+    const { scope } = workspace;
+    useEffect(() => leaveList(scope, search), [scope, search]);
 
     const change = (next: LeadSearch, { replace } = { replace: false }) =>
         void navigate({ search: (current) => ({ ...current, ...next }), replace, resetScroll: false });
@@ -44,7 +76,7 @@ export function LeadList() {
         heading.current?.focus();
     };
     const retry = () => {
-        void list.retry();
+        for (const one of lists.filter((one) => one.failure ?? one.refreshFailure)) void one.retry();
         heading.current?.focus();
     };
 
@@ -58,7 +90,7 @@ export function LeadList() {
     const knowsCounts =
         answer !== null || (latest?.filters.q === (search.q ?? '') && latest.filters.due === (search.due ?? false));
     const news = useNews({
-        isLoading,
+        isLoading: lists.some((one) => one.isLoading && one.failure === null),
         isOffline: list.isOffline,
         answer,
         words,
@@ -67,7 +99,8 @@ export function LeadList() {
     });
 
     return (
-        <>
+        // The frame gives a page with this mark more room.
+        <div data-wide="">
             {latest?.canWrite === false && <ReadOnlyNote />}
             <header className="mb-5">
                 <div className="flex min-h-control items-center justify-between gap-x-6">
@@ -97,25 +130,38 @@ export function LeadList() {
                 {!isEmpty && (
                     <Filters
                         words={words}
+                        workspaceId={workspace.id}
                         search={search}
                         counts={knowsCounts ? (latest?.stageCounts ?? null) : null}
-                        wide={wide}
+                        wide={isWide}
+                        single={mode === 'steps' ? (single ?? undefined) : null}
                         onChange={change}
                         onClear={clear}
                     />
                 )}
                 <Content
                     list={list}
+                    rows={rows}
+                    columns={mode === 'columns' ? columns : null}
+                    notice={
+                        list.isOffline
+                            ? 'offline'
+                            : (lists.find((one) => one.refreshFailure !== null)?.refreshFailure ?? null)
+                    }
+                    single={single}
+                    isHeld={isHeld}
+                    hold={hold}
                     search={search}
                     words={words}
                     workspaceId={workspace.id}
-                    total={total}
+                    total={start === null ? total : countOf(latest?.stageCounts ?? [], start)}
                     isEmpty={isEmpty}
                     onOrder={(order) => change(orderSearch(order))}
                     onClear={clear}
                     onRetry={retry}
+                    onRetryColumn={(column) => void column.retry()}
                 />
             </div>
-        </>
+        </div>
     );
 }

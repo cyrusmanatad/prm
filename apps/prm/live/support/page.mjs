@@ -10,6 +10,8 @@ export const PORT = Number(process.env.PRM_TEST_PORT ?? 3154);
 export const app = `http://localhost:${PORT}`;
 /** The leads of a workspace, by its name in run.py or by its ID. */
 export const leads = (org) => `${app}/w/${orgs[org] ?? org}/leads`;
+/** The same list as a table. By itself it opens as a board. */
+export const table = (org) => `${leads(org)}?view=table`;
 export const isPhone = (page) => page.viewportSize().width < 768;
 
 export function code(name) {
@@ -82,6 +84,9 @@ export const status = (page, path, org) =>
         },
         [`/api/app${path}`, orgs[org] ?? org],
     );
+
+/** Chooses the board or the table. */
+export const view = (page, name) => page.getByRole('navigation', { name: 'View' }).getByRole('link', { name }).click();
 
 /** The way back to the list that stands in a page. */
 export const backToList = (page, name = 'Leads') =>

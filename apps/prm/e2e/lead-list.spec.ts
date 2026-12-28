@@ -6,6 +6,7 @@ import { expect, test, type FakeApi } from './support/api';
 import { expectAccessible } from './support/lead';
 
 const LIST = `/w/${WORKSPACE}/leads`;
+const TABLE = `${LIST}?view=table`;
 const NOW = new Date('2026-01-10T12:00:00Z');
 
 const asked = (request: Request) => Object.fromEntries(new URL(request.url()).searchParams);
@@ -69,7 +70,7 @@ test.beforeEach(({ page }) => page.clock.setFixedTime(NOW));
 
 test('shows each lead with its facts, and links to its page', async ({ page, api }) => {
     api.on('GET /pipeline', 'get-pipeline/success');
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await expect(page.getByText('2 open leads worth ₱25,000 and US$9,999,999,999,999,999.99. 1 lost.')).toBeVisible();
 
     const row = page.getByRole('row').filter({ hasText: 'Aster Coffee' });
@@ -90,7 +91,7 @@ test('shows each lead with its facts, and links to its page', async ({ page, api
 
 test('a next action in the past is said to be late', async ({ page, api }) => {
     api.on('GET /pipeline', () => answer([lead(1, { next_action_due: '2026-01-08T09:00:00+00:00' })], counts(1)));
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await expect(page.getByText('2 days late')).toBeVisible();
 });
 
@@ -101,7 +102,7 @@ test('a Professional reads of clients', async ({ page, api }) => {
         return { ...context, body: JSON.parse(text) as unknown };
     });
     api.on('GET /pipeline', 'get-pipeline/empty');
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await expect(page.getByRole('heading', { name: 'Clients', level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'No clients yet' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Add your first client' })).toBeVisible();
@@ -110,7 +111,7 @@ test('a Professional reads of clients', async ({ page, api }) => {
 
 test('someone who may only read sees no way to add', async ({ page, api }) => {
     api.on('GET /pipeline', 'get-pipeline/read-only');
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await expect(names(page)).toHaveCount(3);
     await expect(page.getByRole('link', { name: /add/i })).toHaveCount(0);
     await expect(page.getByRole('note')).toContainText('You are a viewer here.');
@@ -124,12 +125,12 @@ test('someone who may only read sees no way to add', async ({ page, api }) => {
 test.describe('filters and order', () => {
     test('live in the address and survive reload, Back and forward', async ({ page, api }) => {
         api.on('GET /pipeline', echo);
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await page.getByRole('button', { name: 'Next action due' }).click();
-        await expect(page).toHaveURL(`${LIST}?due=true`);
+        await expect(page).toHaveURL(`${TABLE}&due=true`);
         await page.getByRole('combobox', { name: 'Order' }).click();
         await page.getByRole('option', { name: 'Name, Z to A' }).click();
-        await expect(page).toHaveURL(`${LIST}?due=true&sort=brand&direction=desc`);
+        await expect(page).toHaveURL(`${TABLE}&due=true&sort=brand&direction=desc`);
         await expect.poll(() => questions(api).at(-1)).toEqual({ due: '1', sort: 'brand', direction: 'desc' });
 
         await page.reload();
@@ -147,7 +148,7 @@ test.describe('filters and order', () => {
 
     test('a shared link with wrong values still opens the list', async ({ page, api }) => {
         api.on('GET /pipeline', echo);
-        await page.goto(`${LIST}?stage=unknown&q=aster&sort=value`);
+        await page.goto(`${TABLE}&stage=unknown&q=aster&sort=value`);
         await expect(page.getByRole('searchbox')).toHaveValue('aster');
         await expect(names(page)).toHaveText(['Result for aster']);
         expect(questions(api)).toEqual([{ q: 'aster' }]);
@@ -155,7 +156,7 @@ test.describe('filters and order', () => {
 
     test('a stage is chosen with its number', async ({ page, api }) => {
         api.on('GET /pipeline', 'get-pipeline/success');
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
         if (isPhone(page)) {
             await page.getByRole('combobox', { name: 'Stage' }).click();
@@ -167,7 +168,7 @@ test.describe('filters and order', () => {
             await expect(stages.getByRole('button', { name: 'All 3' })).toHaveAttribute('aria-pressed', 'true');
             await stages.getByRole('button', { name: 'Pitched 1' }).click();
         }
-        await expect(page).toHaveURL(`${LIST}?stage=pitched`);
+        await expect(page).toHaveURL(`${TABLE}&stage=pitched`);
         await expect.poll(() => questions(api).at(-1)).toEqual({ stage: 'pitched' });
     });
 
@@ -175,15 +176,15 @@ test.describe('filters and order', () => {
         // A stacked list has no titles.
         await page.setViewportSize({ width: 1440, height: 900 });
         api.on('GET /pipeline', echo);
-        await page.goto(LIST);
+        await page.goto(TABLE);
         const title = page.getByRole('columnheader', { name: 'Name' });
         await title.getByRole('button').focus();
         await page.keyboard.press('Enter');
-        await expect(page).toHaveURL(`${LIST}?sort=brand`);
+        await expect(page).toHaveURL(`${TABLE}&sort=brand`);
         await expect(title).toHaveAttribute('aria-sort', 'ascending');
         await expect(title.getByRole('button')).toBeFocused();
         await page.keyboard.press('Enter');
-        await expect(page).toHaveURL(`${LIST}?sort=brand&direction=desc`);
+        await expect(page).toHaveURL(`${TABLE}&sort=brand&direction=desc`);
         await expect(title).toHaveAttribute('aria-sort', 'descending');
     });
 
@@ -193,13 +194,13 @@ test.describe('filters and order', () => {
                 ? changed('get-pipeline/empty', () => ({ filters: { q: 'zzz', stage: '', due: false } }))
                 : answer(range(1, 2), counts(2)),
         );
-        await page.goto(`${LIST}?q=zzz&sort=brand`);
+        await page.goto(`${TABLE}&q=zzz&sort=brand`);
         await expect(page.getByRole('heading', { name: 'No lead matches' })).toBeVisible();
         await expectNoSidewaysScroll(page);
         await expectAccessible(page);
         await page.getByRole('button', { name: 'Show all leads' }).click();
         await expect(names(page)).toHaveCount(2);
-        await expect(page).toHaveURL(`${LIST}?sort=brand`);
+        await expect(page).toHaveURL(`${TABLE}&sort=brand`);
         await expect(page.getByRole('searchbox')).toHaveValue('');
         await expect(page.getByRole('heading', { name: 'Leads', level: 1 })).toBeFocused();
     });
@@ -208,7 +209,7 @@ test.describe('filters and order', () => {
 test.describe('the search', () => {
     test('is one step in the history and asks once for what was typed', async ({ page, api }) => {
         api.on('GET /pipeline', echo);
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveText(['Everything']);
         const before = await page.evaluate(() => history.length);
         const field = page.getByRole('searchbox', { name: 'Search leads by name' });
@@ -235,7 +236,7 @@ test.describe('the search', () => {
             if (asked(request).q === 'as') await held;
             return echo(request);
         });
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveText(['Everything']);
         const field = page.getByRole('searchbox');
         await field.fill('as');
@@ -257,24 +258,24 @@ test.describe('a search that still waits', () => {
     for (const [how, next, search] of [
         ['Back', 'back', ''],
         ['Clear', 'Clear', ''],
-        ['another filter', 'Lost0', '?due=true&stage=lost'],
+        ['another filter', 'Lost0', '&due=true&stage=lost'],
     ] as const) {
         test(`is cancelled by ${how}`, async ({ page, api }) => {
             // The stages are buttons only where there is room.
             await page.setViewportSize({ width: 1440, height: 900 });
             api.on('GET /pipeline', echo);
-            await page.goto(LIST);
+            await page.goto(TABLE);
             await expect(names(page)).toHaveText(['Everything']);
             await page.getByRole('button', { name: 'Next action due' }).click();
-            await expect(page).toHaveURL(`${LIST}?due=true`);
+            await expect(page).toHaveURL(`${TABLE}&due=true`);
             // The buttons have their counts again.
             await expect(page.getByRole('button', { name: /^Lost\s*0$/ })).toBeVisible();
             await typeAnd(page, 'aster', next);
-            await expect(page).toHaveURL(LIST + search);
+            await expect(page).toHaveURL(TABLE + search);
             await expect(page.getByRole('searchbox')).toHaveValue('');
             // Longer than the pause.
             await page.waitForTimeout(500);
-            await expect(page).toHaveURL(LIST + search);
+            await expect(page).toHaveURL(TABLE + search);
             expect(questions(api).filter(({ q }) => q)).toEqual([]);
         });
     }
@@ -283,12 +284,12 @@ test.describe('a search that still waits', () => {
         api.on('GET /pipeline', (request) =>
             asked(request).stage ? changed('get-pipeline/empty', () => ({})) : echo(request),
         );
-        await page.goto(`${LIST}?stage=lost`);
+        await page.goto(`${TABLE}&stage=lost`);
         await expect(page.getByRole('heading', { name: 'No lead is in this stage' })).toBeVisible();
         await typeAnd(page, 'aster', 'Show all leads');
         await expect(names(page)).toHaveText(['Everything']);
         await page.waitForTimeout(500);
-        await expect(page).toHaveURL(LIST);
+        await expect(page).toHaveURL(TABLE);
         await expect(page.getByRole('searchbox')).toHaveValue('');
     });
 });
@@ -299,7 +300,7 @@ test('rows that fade keep their dates', async ({ page, api }) => {
         if (asked(request).due) await opened;
         return echo(request);
     });
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await expect(page.locator('[data-row]')).toContainText('Today');
     // Rows fade for a moment only, so every state of the page is recorded.
     await page.evaluate(() => {
@@ -331,7 +332,7 @@ test.describe('paging', () => {
                 ? answer([lead(24, { version: 2, brand_name: 'Lead 24 renamed' }), ...range(26, 27)], counts(27))
                 : answer(range(1, 25), { nextCursor: cursor, ...counts(27) }),
         );
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(page.getByText('25 of 27')).toBeVisible();
         await more(page).focus();
         await page.keyboard.press('Enter');
@@ -356,7 +357,7 @@ test.describe('paging', () => {
                 ? answer([...range(1, 24), lead(26)], { nextCursor: 'opaque.cursor-2', ...counts(29) })
                 : answer(range(1, 25), { nextCursor: cursor, ...counts(30) });
         });
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(25);
         removed = true;
         await more(page).click();
@@ -376,7 +377,7 @@ test.describe('paging', () => {
                 ? answer([...range(1, 24), lead(26)], counts(25))
                 : answer(range(1, 25), { nextCursor: cursor, ...counts(26) });
         });
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(25);
         removed = true;
         await more(page).focus();
@@ -391,7 +392,7 @@ test.describe('paging', () => {
                 ? answer([lead(24)], counts(25))
                 : answer(range(1, 25), { nextCursor: cursor, ...counts(25) }),
         );
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await more(page).focus();
         await page.keyboard.press('Enter');
         await expect(more(page)).toHaveCount(0);
@@ -407,7 +408,7 @@ test.describe('paging', () => {
             await opened;
             return answer(range(1, 25), counts(25));
         });
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(25);
         updating = true;
         await refresh(page);
@@ -428,7 +429,7 @@ test.describe('paging', () => {
             await opened;
             return answer([lead(26)], counts(26));
         });
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await more(page).click();
         await page.getByRole('searchbox').focus();
         open();
@@ -444,7 +445,7 @@ test.describe('paging', () => {
             if (at) return answer([lead(26)], counts(26));
             return due ? echo(request) : answer(range(1, 25), { nextCursor: cursor, ...counts(26) });
         });
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await more(page).click();
         await expect.poll(() => questions(api).length).toBe(2);
         const due = page.getByRole('button', { name: 'Next action due' });
@@ -464,7 +465,7 @@ test.describe('paging', () => {
             if (asked(request).cursor) return problem('server_error', 500);
             return updating ? null : answer(range(1, 25), { nextCursor: cursor, ...counts(26) });
         });
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await more(page).click();
         await expect(page.getByRole('alert')).toContainText('More leads did not load');
         updating = true;
@@ -479,7 +480,7 @@ test.describe('paging', () => {
                 ? recorded('get-pipeline/cursor-not-found')
                 : answer(range(1, 25), { nextCursor: cursor, ...counts(30) }),
         );
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await more(page).click();
         await expect(page.getByRole('alert')).toContainText('More leads did not load');
         await expect(page.getByRole('alert')).toContainText('The list changed in the meantime. Try again.');
@@ -493,7 +494,7 @@ test.describe('paging', () => {
             if (!asked(request).cursor) return answer(range(1, 25), { nextCursor: cursor, ...counts(26) });
             return works ? answer([lead(26)], counts(26)) : problem('server_error', 500);
         });
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await more(page).click();
         await expect(page.getByRole('alert')).toContainText('More leads did not load');
         await expect(names(page)).toHaveCount(25);
@@ -510,7 +511,7 @@ test.describe('paging', () => {
                 : answer(range(1, 25), { nextCursor: cursor, ...counts(50) }),
         );
         api.on('GET /pipeline/*', 'get-pipeline-entry/success');
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await more(page).click();
         await expect(names(page)).toHaveCount(50);
         await page.getByRole('link', { name: 'Lead 45' }).click();
@@ -530,7 +531,7 @@ const problem = (code: string, status: number, headers: Record<string, string> =
 test.describe('when there is nothing to show', () => {
     test('an empty workspace invites to add the first lead', async ({ page, api }) => {
         api.on('GET /pipeline', 'get-pipeline/empty');
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(page.getByRole('heading', { name: 'No leads yet' })).toBeVisible();
         await expect(page.getByRole('link', { name: 'Add your first lead' })).toHaveAttribute('href', `${LIST}/new`);
         await expect(page.getByRole('searchbox')).toHaveCount(0);
@@ -543,7 +544,7 @@ test.describe('when there is nothing to show', () => {
 
     test('loading is said, and the filters can be used already', async ({ page, api }) => {
         api.on('GET /pipeline', () => null);
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(page.getByRole('status').filter({ hasText: 'Loading leads' })).toHaveCount(1);
         await expect(page.getByRole('table', { name: 'Leads' })).toHaveAttribute('aria-busy', 'true');
         await expect(page.getByRole('searchbox')).toBeEnabled();
@@ -552,7 +553,7 @@ test.describe('when there is nothing to show', () => {
 
     test('a failure can be tried again and keeps the filters', async ({ page, api }) => {
         api.on('GET /pipeline', () => problem('server_error', 500));
-        await page.goto(`${LIST}?q=aster`);
+        await page.goto(`${TABLE}&q=aster`);
         await expect(page.getByRole('alert')).toContainText('Leads did not load');
         await expectAccessible(page);
         api.on('GET /pipeline', echo);
@@ -563,14 +564,14 @@ test.describe('when there is nothing to show', () => {
 
     test('a rate limit says how long to wait', async ({ page, api }) => {
         api.on('GET /pipeline', () => problem('rate_limited', 429, { 'Retry-After': '30' }));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(page.getByRole('alert')).toContainText('Try again in 30 seconds.');
         expect(questions(api)).toHaveLength(1);
     });
 
     test('offline waits for the connection', async ({ page, api, context }) => {
         api.on('GET /pipeline', echo);
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveText(['Everything']);
         await context.setOffline(true);
         await page.getByRole('searchbox').fill('aster');
@@ -584,7 +585,7 @@ test.describe('when there is nothing to show', () => {
 
     test('offline is said above old rows too', async ({ page, api, context }) => {
         api.on('GET /pipeline', echo);
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveText(['Everything']);
         await context.setOffline(true);
         await refresh(page);
@@ -598,7 +599,7 @@ test('an update that fails keeps the old rows, and a slow one says so', async ({
     api.on('GET /pipeline', (request) =>
         mode === 'first' ? echo(request) : mode === 'fails' ? problem('server_error', 500) : null,
     );
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await expect(names(page)).toHaveText(['Everything']);
     mode = 'fails';
     await refresh(page);
@@ -617,7 +618,7 @@ test('the end of an announced load is announced once, without filters too', asyn
         if (asked(request).sort) await opened;
         return answer([lead(1)], counts(total));
     });
-    await page.goto(`${LIST}?direction=asc`);
+    await page.goto(`${TABLE}&direction=asc`);
     await expect(names(page)).toHaveCount(1);
     await page.getByRole('combobox', { name: 'Order' }).click();
     await page.getByRole('option', { name: 'Name, A to Z' }).click();
@@ -634,7 +635,7 @@ test('the end of an announced load is announced once, without filters too', asyn
 test('a stacked row says the names of its facts', async ({ page, api }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     api.on('GET /pipeline', 'get-pipeline/success');
-    await page.goto(LIST);
+    await page.goto(TABLE);
     const row = page.getByRole('table', { name: 'Leads' }).getByRole('row').filter({ hasText: 'Aster Coffee' });
     await expect(row.getByRole('rowheader', { name: 'Aster Coffee Contact: Ana Cruz' })).toBeVisible();
     for (const name of ['Stage: Negotiating', 'Value: ₱25,000', /^Next: Sun 1 Feb/, 'Last activity: Today']) {
@@ -658,7 +659,7 @@ test('nothing makes the page scroll sideways', async ({ page, api }) => {
             },
         ),
     );
-    await page.goto(`${LIST}?q=${long}`);
+    await page.goto(`${TABLE}&q=${long}`);
     await expect(names(page)).toHaveCount(2);
     for (const width of [1440, 1024, 800, 390, 320]) {
         await page.setViewportSize({ width, height: 844 });

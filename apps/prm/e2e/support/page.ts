@@ -10,7 +10,7 @@ export async function expectArrival(page: Page, name: string) {
 }
 
 /** No axe violation, and nothing wider than the screen. An open menu stands outside the landmarks of the page. */
-export async function expectSound(page: Page, { menu = false } = {}) {
+export async function expectSound(page: Page, { menu = false, except = '' } = {}) {
     // The list names itself before its rows are there, and they fade in.
     if (await heading(page, 'Leads').isVisible()) await expect(page.locator('[data-row]').first()).toBeVisible();
     await page.evaluate(() => {
@@ -20,7 +20,8 @@ export async function expectSound(page: Page, { menu = false } = {}) {
             .filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity);
         return Promise.all(ending.map((animation) => animation.finished.catch(() => {})));
     });
-    const { violations } = await new AxeBuilder({ page }).disableRules(menu ? ['region'] : []).analyze();
+    const axe = new AxeBuilder({ page }).disableRules(menu ? ['region'] : []);
+    const { violations } = await (except ? axe.exclude(except) : axe).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ html }) => html).join(' | ')}`)).toEqual([]);
     const width = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

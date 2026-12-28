@@ -5,12 +5,14 @@ import { LoadingRows, PageState } from '@weavdash/ui/page-state';
 import type { ReactNode } from 'react';
 import { ApiError } from '../../../lib/errors/api-error';
 import { useWorkspace } from '../../../lib/session/context';
+import { lastList } from '../lib/last-list';
 import { wordsFor, type Words } from '../lib/words';
 
+/** To the list as it was left, with its view and filters. */
 export function ToList({ children, className }: { children: ReactNode; className?: string }) {
-    const { id } = useWorkspace();
+    const { id, scope } = useWorkspace();
     return (
-        <Link to="/w/$workspaceId/leads" params={{ workspaceId: id }} className={className}>
+        <Link to="/w/$workspaceId/leads" params={{ workspaceId: id }} search={lastList(scope)} className={className}>
             {children}
         </Link>
     );

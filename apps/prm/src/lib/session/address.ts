@@ -1,7 +1,7 @@
 const WORKSPACE_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const IN_WORKSPACE = /^\/w\/([^/]+)/;
 /** Choices of a list. Anything else, such as the text searched for, can name a person: it stays out of the address. */
-const KEPT = ['stage', 'due', 'sort', 'direction'];
+const KEPT = ['view', 'stage', 'due', 'sort', 'direction'];
 
 /** Laravel refuses any other form, so it is not asked about one. */
 export const isWorkspaceId = (text: string): boolean => WORKSPACE_ID.test(text);

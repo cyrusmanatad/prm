@@ -46,10 +46,14 @@ export class LeadServer {
     }
 
     list(request: Request): Recorded {
-        const { q = '', stage = '', sort = 'activity', direction, cursor } = asked(request);
+        const { q = '', stage = '', due, sort = 'activity', direction, cursor } = asked(request);
         const value = (lead: Lead) => (sort === 'brand' ? lead.brand_name : lead.last_activity_at);
         const sign = (direction ?? (sort === 'brand' ? 'asc' : 'desc')) === 'asc' ? 1 : -1;
-        const named = this.leads.filter(({ brand_name }) => brand_name.toLowerCase().includes(q.toLowerCase()));
+        const named = this.leads.filter(
+            ({ brand_name, next_action_due: next }) =>
+                brand_name.toLowerCase().includes(q.toLowerCase()) &&
+                (!due || (next !== null && next < '2026-01-10T12:00:00')),
+        );
         const found = named
             .filter((lead) => stage === '' || lead.stage === stage)
             .sort((a, b) => sign * value(a).localeCompare(value(b), 'en', { numeric: true }));
@@ -62,16 +66,12 @@ export class LeadServer {
             nextCursor: start + PAGE < found.length ? entries.at(-1)!.id : null,
             counts: countsOf(found),
             stageCounts: countsOf(named),
-            totals: open.length
-                ? [
-                      {
-                          currency: 'PHP',
-                          amount_minor: String(open.reduce((sum, lead) => sum + BigInt(lead.value_minor), 0n)),
-                          count: open.length,
-                      },
-                  ]
-                : [],
-            filters: { q, stage: stage as LeadList['filters']['stage'], due: false },
+            totals: [...new Set(open.map(({ currency }) => currency))].sort().map((currency) => {
+                const leads = open.filter((lead) => lead.currency === currency);
+                const sum = leads.reduce((sum, lead) => sum + BigInt(lead.value_minor), 0n);
+                return { currency, amount_minor: String(sum), count: leads.length };
+            }),
+            filters: { q, stage: stage as LeadList['filters']['stage'], due: Boolean(due) },
         }));
     }
 

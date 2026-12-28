@@ -9,13 +9,13 @@ import {
     expectShown,
     heading,
     isPhone,
-    leads,
     menuButton,
     moveInList,
     refocus,
     row,
     showAll,
     shown,
+    table,
 } from '../support/page.mjs';
 import { hold, person, rows, seed, settled, sql, stored, users, workspace } from '../support/stack.mjs';
 
@@ -34,7 +34,7 @@ async function start(context, list, role = 'member') {
     const name = person('mover');
     const org = workspace('Studio Moves', { [name]: role });
     const ids = seed(org, list);
-    const page = await enter(context, name, leads(org));
+    const page = await enter(context, name, table(org));
     await expect(heading(page, 'Leads')).toBeVisible();
     await expect(row(page, ids[0])).toBeVisible();
     return { page, org, ids, name };
@@ -132,7 +132,7 @@ export const journeys = {
         const { page: mine, org, ids } = await start(context, some());
         const colleague = person('colleague');
         sql(`INSERT INTO memberships(org_id,user_id,role) VALUES('${org}',${users[colleague]},'admin')`);
-        const theirs = await enter(await open(), colleague, leads(org));
+        const theirs = await enter(await open(), colleague, table(org));
         await moveInList(theirs, ids[0], 'Lost');
         await expectMessage(theirs, 'Aster Coffee moved to Lost.');
 

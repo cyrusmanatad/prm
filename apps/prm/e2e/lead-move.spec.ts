@@ -9,6 +9,7 @@ import { holdDrawing, LeadServer, moveButton, moveTo, rowOf, trafficOf } from '.
 import { expectSound, heading } from './support/page';
 
 const LIST = `/w/${WORKSPACE}/leads`;
+const TABLE = `${LIST}?view=table`;
 const NOW = new Date('2026-01-10T12:00:00Z');
 const MOVE = 'POST /pipeline/*/stage';
 const READ = 'GET /pipeline';
@@ -80,7 +81,7 @@ test('a row shows the new stage at once, and the numbers with it', async ({ page
         await late.answer();
         return server.move(request);
     });
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await expect(summary(page)).toHaveText('3 open leads worth ₱300.');
     const button = moveButton(page, 2);
     await button.focus();
@@ -122,7 +123,7 @@ test('a row shows the new stage at once, and the numbers with it', async ({ page
 
 test('a viewer gets no menu', async ({ page, api }) => {
     new LeadServer(api, some(2)).canWrite = false;
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await expect(names(page)).toHaveCount(2);
     await expect(page.getByRole('button', { name: /^Move/ })).toHaveCount(0);
 });
@@ -137,7 +138,7 @@ test.describe('a move that Laravel refuses', () => {
             new LeadServer(api, some(3));
             const late = held(() => recorded(answer));
             api.on(MOVE, late.answer);
-            await page.goto(LIST);
+            await page.goto(TABLE);
             await expect(names(page)).toHaveCount(3);
             const before = await page.getByRole('table').innerText();
             await moveTo(page, 2, 'Lost');
@@ -160,7 +161,7 @@ test.describe('a move that Laravel refuses', () => {
 
     test('offline, nothing is sent and the row goes back', async ({ page, api, context }) => {
         new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
         await page.route('**/api/app/pipeline/**', (route) => route.abort('internetdisconnected'));
         await context.setOffline(true);
@@ -175,7 +176,7 @@ test.describe('a move that Laravel refuses', () => {
 
     test('because someone was faster: shows the lead as it is now, and the person decides', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
         server.change(leadId(2), { stage: 'lost', value_minor: '99900', version: 7 });
         await moveTo(page, 2, 'Active');
@@ -194,7 +195,7 @@ test.describe('a move that Laravel refuses', () => {
 
     test('because the lead is gone: the row leaves and the focus goes on', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
         server.leads = server.leads.filter(({ id }) => id !== leadId(2));
         await moveTo(page, 2, 'Active');
@@ -206,7 +207,7 @@ test.describe('a move that Laravel refuses', () => {
 
     test('because the role allows it no more: the menus go away', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
         server.canWrite = false;
         await moveTo(page, 2, 'Active');
@@ -220,7 +221,7 @@ test.describe('a move that Laravel refuses', () => {
 
     test('because the session has another role now: the page opens anew for a viewer', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
         server.canWrite = false;
         api.on('GET /session/context', () => sessionAs('viewer'));
@@ -246,7 +247,7 @@ test.describe('a move without a clear answer', () => {
                 // What a web server says when the application behind it does not answer in time.
                 return { status: 504, headers: { 'content-type': 'text/html' }, body: '' };
             });
-            await page.goto(LIST);
+            await page.goto(TABLE);
             await moveTo(page, 2, 'Lost');
             await expect(message(page)).toContainText('We do not know whether Lead 2 was moved');
             await expect(message(page)).toContainText(`Its stage is now ${saved ? 'Lost' : 'Pitched'}.`);
@@ -263,7 +264,7 @@ test.describe('a move without a clear answer', () => {
 
     test('a saved move stays in the row although the lead cannot be loaded again', async ({ page, api }) => {
         new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
         api.on('GET /pipeline/*', 'post-login/rate-limited');
         api.on(READ, () => null);
@@ -286,7 +287,7 @@ test('another workspace opened during a move gets nothing of it', async ({ page,
         const id = request.headers()['x-workspace-id']!;
         return { ...answer, headers: { ...answer.headers, 'x-workspace-id': id } };
     });
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await moveTo(page, 2, 'Lost');
     await expect(rowOf(page, 2)).toContainText('Lost');
     await goInApp(page, `/w/${OTHER}/leads`);
@@ -311,7 +312,7 @@ test.describe('in the list of one stage', () => {
             await late.answer();
             return server.move(request);
         });
-        await page.goto(`${LIST}?stage=pitched`);
+        await page.goto(`${TABLE}&stage=pitched`);
         await expect(summary(page)).toHaveText('3 leads match, worth ₱300.');
         await moveTo(page, 2, 'Active');
         await expect(names(page)).toHaveText(['Lead 1', 'Lead 3']);
@@ -340,13 +341,13 @@ test.describe('in the list of one stage', () => {
             await late.answer();
             return server.move(request);
         });
-        await page.goto(`${LIST}?stage=active`);
+        await page.goto(`${TABLE}&stage=active`);
         await expect(page.getByRole('heading', { name: 'No lead is in this stage' })).toBeVisible();
-        await goInApp(page, `${LIST}?stage=pitched`);
+        await goInApp(page, `${TABLE}&stage=pitched`);
         await moveTo(page, 2, 'Active');
         await expect(names(page)).toHaveText(['Lead 1', 'Lead 3']);
         const seen = await watch(page, 'main');
-        await goInApp(page, `${LIST}?stage=active`);
+        await goInApp(page, `${TABLE}&stage=active`);
         await expect(names(page)).toHaveText(['Lead 2']);
         await expect(summary(page)).toHaveText(/^1 lead matches, worth ₱100\./);
         await expectCount(page, 'Active', 1);
@@ -367,11 +368,11 @@ test.describe('in the list of one stage', () => {
         new LeadServer(api, some(3));
         const late = held(() => recorded('post-login/rate-limited'));
         api.on(MOVE, () => late.answer());
-        await page.goto(`${LIST}?stage=active`);
+        await page.goto(`${TABLE}&stage=active`);
         await expect(page.getByRole('heading', { name: 'No lead is in this stage' })).toBeVisible();
-        await goInApp(page, `${LIST}?stage=pitched`);
+        await goInApp(page, `${TABLE}&stage=pitched`);
         await moveTo(page, 2, 'Active');
-        await goInApp(page, `${LIST}?stage=active`);
+        await goInApp(page, `${TABLE}&stage=active`);
         await expect(names(page)).toHaveText(['Lead 2']);
         late.release();
         await expect(message(page)).toContainText('Lead 2 was not moved');
@@ -384,9 +385,9 @@ test.describe('in the list of one stage', () => {
 
     test('an open menu does not hold the rows of the list before', async ({ page, api }) => {
         new LeadServer(api, [...some(2), { ...some(1)[0]!, ...lead(3, { stage: 'active' }) }]);
-        await page.goto(`${LIST}?stage=active`);
+        await page.goto(`${TABLE}&stage=active`);
         await expect(names(page)).toHaveText(['Lead 3']);
-        await goInApp(page, `${LIST}?stage=pitched`);
+        await goInApp(page, `${TABLE}&stage=pitched`);
         await expect(names(page)).toHaveText(['Lead 1', 'Lead 2']);
         await moveButton(page, 1).click();
         await expect(page.getByRole('menu')).toBeVisible();
@@ -403,9 +404,9 @@ test.describe('in the list of one stage', () => {
             await late.answer();
             return server.move(request);
         });
-        await page.goto(`${LIST}?stage=pitched`);
+        await page.goto(`${TABLE}&stage=pitched`);
         await moveTo(page, 2, 'Active');
-        await goInApp(page, LIST);
+        await goInApp(page, TABLE);
         await expect(names(page)).toHaveCount(0);
         late.release();
         await expect(message(page)).toContainText('Lead 2 moved to Active.');
@@ -415,7 +416,7 @@ test.describe('in the list of one stage', () => {
 
     test('a move on the page of a lead says nothing about a list', async ({ page, api }) => {
         new LeadServer(api, some(3));
-        await page.goto(`${LIST}?stage=pitched`);
+        await page.goto(`${TABLE}&stage=pitched`);
         await page.getByRole('link', { name: 'Lead 2' }).click();
         await page.getByRole('button', { name: /^Stage: / }).click();
         await page.getByRole('menuitemradio', { name: 'Active' }).click();
@@ -430,7 +431,7 @@ test.describe('in the list of one stage', () => {
         new LeadServer(api, some(1));
         const late = held(() => recorded('post-login/rate-limited'));
         api.on(MOVE, late.answer);
-        await page.goto(`${LIST}?stage=pitched`);
+        await page.goto(`${TABLE}&stage=pitched`);
         await moveTo(page, 1, 'Active');
         await expect(page.getByRole('heading', { name: 'No lead is in this stage' })).toBeVisible();
         await expect(heading(page, 'Leads')).toBeFocused();
@@ -452,7 +453,7 @@ test.describe('the order of the rows', () => {
             api,
         }) => {
             const server = new LeadServer(api, some(3));
-            await page.goto(`${LIST}${direction === 'asc' ? '?direction=asc' : ''}`);
+            await page.goto(`${TABLE}${direction === 'asc' ? '&direction=asc' : ''}`);
             await expect(names(page)).toHaveText([...before]);
             server.rename(leadId(1), 'Read again');
             await moveTo(page, 2, 'Active');
@@ -490,7 +491,7 @@ test.describe('the order of the rows', () => {
         test('a move here moves no row', async ({ page, api }) => {
             const server = new LeadServer(api, some(3));
             const late = slowMoves(api, server);
-            await page.goto(LIST);
+            await page.goto(TABLE);
             await expect(names(page)).toHaveCount(3);
             server.rename(leadId(1), 'Read again');
             await moveTo(page, 2, 'Active');
@@ -507,7 +508,7 @@ test.describe('the order of the rows', () => {
         test('two moves with one read after them move no row', async ({ page, api }) => {
             const server = new LeadServer(api, some(4));
             const late = slowMoves(api, server);
-            await page.goto(LIST);
+            await page.goto(TABLE);
             await expect(names(page)).toHaveCount(4);
             server.rename(leadId(1), 'Read again');
             await moveTo(page, 2, 'Active');
@@ -525,7 +526,7 @@ test.describe('the order of the rows', () => {
         test('a move during a refresh for another reason moves no row', async ({ page, api }) => {
             const server = new LeadServer(api, some(3));
             const late = slowMoves(api, server);
-            await page.goto(LIST);
+            await page.goto(TABLE);
             await expect(names(page)).toHaveCount(3);
             server.rename(leadId(1), 'Read again');
             const read = held(() => recorded('get-pipeline/success'));
@@ -552,7 +553,7 @@ test.describe('the order of the rows', () => {
 
         test('a move on the page of a lead moves no row after Back', async ({ page, api }) => {
             const server = new LeadServer(api, some(3));
-            await page.goto(LIST);
+            await page.goto(TABLE);
             await expect(names(page)).toHaveCount(3);
             server.rename(leadId(1), 'Read again');
             await page.getByRole('link', { name: 'Lead 2' }).click();
@@ -579,7 +580,7 @@ test.describe('the order of the rows', () => {
         test('"Show more" straight after a move misses no lead', async ({ page, api }) => {
             const server = new LeadServer(api, some(57));
             const late = slowMoves(api, server);
-            await page.goto(LIST);
+            await page.goto(TABLE);
             // The last one of the page, where the next page begins.
             await moveTo(page, 25, 'Active');
             await expect(rowOf(page, 25)).toContainText('Active');
@@ -602,7 +603,7 @@ test.describe('the order of the rows', () => {
 
     test('stays when the read after a move works only at the second try', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
         server.rename(leadId(1), 'Read again');
         let works = false;
@@ -618,13 +619,13 @@ test.describe('the order of the rows', () => {
 
     test('is that of Laravel again after another filter', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
         server.rename(leadId(1), 'Read again');
         await moveTo(page, 2, 'Active');
         await expect(rowOf(page, 1)).toContainText('Read again');
         await expect(names(page)).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
-        await goInApp(page, `${LIST}?sort=brand&direction=desc`);
+        await goInApp(page, `${TABLE}&sort=brand&direction=desc`);
         await expect(names(page)).toHaveText(['Lead 3', 'Lead 2', 'Lead 1']);
         await page.goBack();
         await expect(names(page)).toHaveText(['Lead 2', 'Lead 1', 'Lead 3']);
@@ -632,7 +633,7 @@ test.describe('the order of the rows', () => {
 
     test('has the leads of others where Laravel puts them, and loses none on the next page', async ({ page, api }) => {
         const server = new LeadServer(api, some(27));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(25);
         server.leads = [...server.leads, { ...some(1)[0]!, ...lead(28, { stage: 'pitched', version: 1 }) }];
         server.change(leadId(28), {});
@@ -649,7 +650,7 @@ test.describe('the order of the rows', () => {
 
     test('stays when "Show more" is pressed while the list is still read after a move', async ({ page, api }) => {
         const server = new LeadServer(api, some(57));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(25);
         const late = held(() => recorded('get-pipeline/success'));
         api.on(READ, async (request) => {
@@ -671,7 +672,7 @@ test.describe('the order of the rows', () => {
         api,
     }) => {
         new LeadServer(api, some(27));
-        await page.goto(`${LIST}?direction=asc`);
+        await page.goto(`${TABLE}&direction=asc`);
         await expect(names(page)).toHaveCount(25);
         await expect(names(page).nth(1)).toHaveText('Lead 26');
         await moveTo(page, 25, 'Active');
@@ -687,7 +688,7 @@ test.describe('the order of the rows', () => {
     for (const last of [26, 27]) {
         test(`stays when the list of ${last} has to start from the first page again`, async ({ page, api }) => {
             const server = new LeadServer(api, some(last));
-            await page.goto(LIST);
+            await page.goto(TABLE);
             await moveTo(page, 9, 'Active');
             await expect.poll(() => api.sent(READ).length).toBe(2);
             let isRefused = false;
@@ -715,9 +716,9 @@ test.describe('the order of the rows', () => {
                 ...lead(n, { stage: n === 5 ? 'pitched' : 'active', version: 1 }),
             })),
         );
-        await page.goto(`${LIST}?stage=active&sort=brand`);
+        await page.goto(`${TABLE}&stage=active&sort=brand`);
         await expect(names(page)).toHaveText(['Lead 2', 'Lead 4', 'Lead 6', 'Lead 8']);
-        await goInApp(page, `${LIST}?stage=pitched`);
+        await goInApp(page, `${TABLE}&stage=pitched`);
         await moveTo(page, 5, 'Active');
         await expect(message(page)).toContainText('Lead 5 moved to Active.');
         const late = held(() => recorded('get-pipeline/success'));
@@ -734,7 +735,7 @@ test.describe('the order of the rows', () => {
 
     test('is that of Laravel when a refresh works at the second try', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
         server.change(leadId(3), {});
         let works = false;
@@ -748,7 +749,7 @@ test.describe('the order of the rows', () => {
 
     test('changes without the page scrolling', async ({ page, api }) => {
         const server = new LeadServer(api, some(25));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(25);
         server.rename(leadId(1), 'Read again');
         await rowOf(page, 14).scrollIntoViewIfNeeded();
@@ -772,7 +773,7 @@ test.describe('the order of the rows', () => {
 test.describe('while the list is being read', () => {
     test('a page asked for with "Show more" still comes, with the move in it', async ({ page, api }) => {
         const server = new LeadServer(api, some(27));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(25);
         const late = held(() => recorded('get-pipeline/success'));
         api.on(READ, async (request) => {
@@ -802,7 +803,7 @@ test.describe('while the list is being read', () => {
             await late.answer();
             return recorded('post-pipeline-entry-stage/success');
         });
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await moveTo(page, 2, 'Lost');
         await expect(rowOf(page, 2)).toContainText('Lost');
         await page.getByRole('button', { name: 'Show more' }).click();
@@ -815,7 +816,7 @@ test.describe('while the list is being read', () => {
 
     test('a page that was asked for before the move and already counts it is read again', async ({ page, api }) => {
         const server = new LeadServer(api, some(27));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(25);
         const more = held(() => recorded('get-pipeline/success'));
         const late = held(() => recorded('post-pipeline-entry-stage/success'));
@@ -844,7 +845,7 @@ test.describe('while the list is being read', () => {
 
     test('an answer from before the move is not shown', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
         const late = held(() => recorded('get-pipeline/success'));
         api.on(READ, async (request) => {
@@ -871,7 +872,7 @@ test.describe('while the list is being read', () => {
 
     test('nothing moves under an open menu, and an older version is not overwritten unseen', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await moveButton(page, 2).click();
         const active = page.getByRole('menuitemradio', { name: 'Active' });
         await expectStill(page);
@@ -896,7 +897,7 @@ test.describe('while the list is being read', () => {
         // Room for the menu below its button, so that it does not cover the row above.
         await page.setViewportSize({ ...page.viewportSize()!, height: 1600 });
         const server = new LeadServer(api, some(4));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         const press = (number: number) =>
             hasTouch ? moveButton(page, number).tap() : moveButton(page, number).click();
         await press(3);
@@ -924,7 +925,7 @@ test.describe('while the list is being read', () => {
             await late.answer();
             return server.move(request);
         });
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await moveTo(page, 1, 'Lost');
         await expect(page.locator('main p').filter({ hasText: 'Saving…' })).toBeVisible();
         await page.getByRole('menu').waitFor({ state: 'detached' });
@@ -952,7 +953,7 @@ test.describe('while the list is being read', () => {
 
     test('a lead that is gone stays until its menu is closed, and then the focus goes on', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await moveButton(page, 2).click();
         await expect(page.getByRole('menu')).toBeVisible();
         server.leads = server.leads.filter(({ id }) => id !== leadId(2));
@@ -968,8 +969,8 @@ test.describe('while the list is being read', () => {
 });
 
 for (const [where, address] of [
-    ['the whole list', LIST],
-    ['the list of one stage', `${LIST}?stage=pitched`],
+    ['the whole list', TABLE],
+    ['the list of one stage', `${TABLE}&stage=pitched`],
 ] as const) {
     test(`an open menu stays in place when another move ends, in ${where}`, async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
@@ -1002,7 +1003,7 @@ test('a new move takes away only what was said about the same lead', async ({ pa
     const server = new LeadServer(api, some(3));
     let works = false;
     api.on(MOVE, (request) => (works ? server.move(request) : recorded('post-login/rate-limited')));
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await moveTo(page, 1, 'Lost');
     await expect(message(page)).toContainText('Lead 1 was not moved');
     await moveTo(page, 2, 'Lost');
@@ -1020,7 +1021,7 @@ test('the newest success stands beside the reasons of failures, and can be undon
     api.on(MOVE, (request) =>
         request.url().includes(leadId(1)) ? recorded('post-login/rate-limited') : server.move(request),
     );
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await moveTo(page, 1, 'Lost');
     await expect(message(page)).toContainText('Lead 1 was not moved');
     for (const number of [2, 3, 4]) {
@@ -1041,7 +1042,7 @@ test('many refusals have one reason, and say how many more there are', async ({ 
     const server = new LeadServer(api, some(5));
     let works = false;
     api.on(MOVE, (request) => (works ? server.move(request) : recorded('post-login/rate-limited')));
-    await page.goto(LIST);
+    await page.goto(TABLE);
     for (const number of [1, 2, 3, 4, 5]) {
         await moveTo(page, number, 'Lost');
         await expect(message(page)).toContainText(`Lead ${number} was not moved`);
@@ -1062,7 +1063,7 @@ test('what is said about another lead names it, also on its own page', async ({ 
     const server = new LeadServer(api, some(3, { next_action_due: '2026-01-09T09:00:00+00:00' }));
     const refusal = held(() => recorded('post-login/rate-limited'));
     api.on(MOVE, () => refusal.answer());
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await moveTo(page, 1, 'Lost');
     await page.getByRole('link', { name: 'Lead 2' }).click();
     await expect(heading(page, 'Lead 2')).toBeVisible();
@@ -1084,7 +1085,7 @@ test('a very long name leaves room on a phone', async ({ page, api }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const name = `Aster ${'Coffee '.repeat(22)}`.trim().slice(0, 160);
     new LeadServer(api, some(1, { brand_name: name }));
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await page.getByRole('button', { name: /^Move Aster/ }).click();
     await page.getByRole('menuitemradio', { name: 'Lost' }).click();
     await expect(message(page)).toContainText('… moved to Lost.');
@@ -1099,7 +1100,7 @@ test('a second move of the same lead waits for the first one', async ({ page, ap
         await late.answer();
         return server.move(request);
     });
-    await page.goto(LIST);
+    await page.goto(TABLE);
     await moveTo(page, 2, 'Active');
     const button = moveButton(page, 2);
     await expect(button).toHaveAttribute('aria-busy', 'true');
@@ -1129,7 +1130,7 @@ test.describe('two leads moved at once, one of them refused', () => {
                 await two.answer();
                 return server.move(request);
             });
-            await page.goto(LIST);
+            await page.goto(TABLE);
             await moveTo(page, 1, 'Lost');
             await moveTo(page, 2, 'Lost');
             await expect(summary(page)).toHaveText(/^1 open lead worth ₱100\. 2 lost\./);
@@ -1165,9 +1166,9 @@ test.describe('two leads moved at once, one of them refused', () => {
 test.describe('from the list to a lead and back', () => {
     test('a move on its page is there at once, in every list', async ({ page, api }) => {
         const server = new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
-        await goInApp(page, `${LIST}?stage=pitched`);
+        await goInApp(page, `${TABLE}&stage=pitched`);
         await expect(summary(page)).toHaveText('3 leads match, worth ₱300.');
         await page.getByRole('link', { name: 'Lead 2' }).click();
         await page.getByRole('button', { name: 'Stage: Pitched. Change it' }).click();
@@ -1197,7 +1198,7 @@ test.describe('from the list to a lead and back', () => {
 
     test('changed details are there at once', async ({ page, api }) => {
         new LeadServer(api, some(3));
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await page.getByRole('link', { name: 'Lead 2' }).click();
         await page.getByRole('button', { name: 'Edit' }).click();
         await page.getByLabel('Brand name').fill('Lead 2 renamed');
@@ -1218,7 +1219,7 @@ test.describe('from the list to a lead and back', () => {
         new LeadServer(api, some(3));
         const late = held(() => recorded('post-login/rate-limited'));
         api.on(MOVE, late.answer);
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await moveTo(page, 2, 'Lost');
         await expect(rowOf(page, 2)).toContainText('Lost');
         await page.getByRole('link', { name: 'Lead 2' }).click();
@@ -1237,7 +1238,7 @@ test.describe('from the list to a lead and back', () => {
             await late.answer();
             return server.move(request);
         });
-        await page.goto(LIST);
+        await page.goto(TABLE);
         await page.getByRole('link', { name: 'Lead 2' }).click();
         await page.getByRole('button', { name: 'Stage: Pitched. Change it' }).click();
         await page.getByRole('menuitemradio', { name: 'Lost' }).click();
@@ -1260,18 +1261,18 @@ test.describe('what a write reads again', () => {
         // The add page asks who may add. No write touches that answer.
         await page.goto(`${LIST}/new`);
         await expect(page.getByLabel('Brand name')).toBeVisible();
-        await goInApp(page, `${LIST}?stage=pitched`);
+        await goInApp(page, `${TABLE}&stage=pitched`);
         await expect(names(page)).toHaveCount(3);
-        await goInApp(page, LIST);
+        await goInApp(page, TABLE);
         await expect(summary(page)).toHaveText('3 open leads worth ₱300.');
     });
 
     /** Every list once when it is shown again, and nothing for the page that asks who may add. */
     async function expectListsRead(page: Page, traffic: () => string[]) {
         const before = traffic().length;
-        await goInApp(page, `${LIST}?sort=brand`);
+        await goInApp(page, `${TABLE}&sort=brand`);
         await expect.poll(() => traffic().slice(before)).toEqual(['GET ?sort=brand']);
-        await goInApp(page, `${LIST}?stage=pitched`);
+        await goInApp(page, `${TABLE}&stage=pitched`);
         await expect.poll(() => traffic().slice(before)).toEqual(['GET ?sort=brand', 'GET ?stage=pitched']);
         await goInApp(page, `${LIST}/new`);
         await expect(page.getByLabel('Brand name')).toBeVisible();
@@ -1345,7 +1346,7 @@ test.describe('what a write reads again', () => {
         await page.getByLabel('Brand name').press('Enter');
         await expect(page).toHaveURL(new RegExp(`${NEW_LEAD}$`));
         await expect.poll(traffic).toEqual(['POST list', 'GET 2']);
-        await goInApp(page, LIST);
+        await goInApp(page, TABLE);
         await expect.poll(traffic).toEqual(['POST list', 'GET 2', 'GET list']);
         await expectListsRead(page, traffic);
     });

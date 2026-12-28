@@ -1,8 +1,12 @@
 import { Button } from '@weavdash/ui/button';
 import { Notice } from '@weavdash/ui/notice';
 import { PageState } from '@weavdash/ui/page-state';
-import type { ReactNode } from 'react';
-import { orderOf, type LeadOrder, type LeadSearch } from '../lib/search';
+import { lazy, Suspense, type ReactNode } from 'react';
+import type { LeadStage } from '../api/schemas';
+import { WaitingBoard } from '../board/column';
+import type { Columns } from '../board/use-columns';
+import { orderOf, viewOf, type LeadOrder, type LeadSearch } from '../lib/search';
+import { stageName } from '../lib/stage-name';
 import type { Words } from '../lib/words';
 import { AddLead } from './add-lead';
 import { LeadTable } from './lead-table';
@@ -11,9 +15,18 @@ import { More } from './more';
 import { useKept } from './use-kept';
 import type { LeadListState } from './use-lead-list';
 
+/** What drags is loaded only with the board. */
+const Board = lazy(() => import('../board/board'));
+
 /** The leads, or what stands in their place. */
 export function Content({
     list,
+    rows,
+    columns,
+    notice,
+    single,
+    isHeld,
+    hold,
     search,
     words,
     workspaceId,
@@ -22,21 +35,35 @@ export function Content({
     onOrder,
     onClear,
     onRetry,
+    onRetryColumn,
 }: {
+    /** The leads for the filters in the address. */
     list: LeadListState;
+    /** The rows of the table. They are others if the board shows one stage of them. */
+    rows: LeadListState;
+    /** The board. Null if there is a table. */
+    columns: Columns | null;
+    /** Why the leads may be old: 'offline', or the error of an update. */
+    notice: unknown;
+    /** The one stage of the board that is shown. */
+    single: LeadStage | null;
+    /** A menu is open or a card is dragged. */
+    isHeld: boolean;
+    hold: (by: string, isOn: boolean) => void;
     search: LeadSearch;
     words: Words;
     workspaceId: string;
+    /** How many rows there are. */
     total: number;
     /** The workspace has no lead at all. */
     isEmpty: boolean;
     onOrder: (order: LeadOrder) => void;
     onClear: () => void;
     onRetry: () => void;
+    onRetryColumn: (column: LeadListState) => void;
 }) {
-    const { leads, isLoading, isOffline, failure, refreshFailure, hasMenu } = list;
-    const notice = isOffline ? 'offline' : refreshFailure;
-    const above = useKept(notice, hasMenu);
+    const above = useKept(notice, isHeld);
+    const failure = list.failure ?? rows.failure;
     if (failure !== null) {
         return (
             <Card>
@@ -50,7 +77,7 @@ export function Content({
             </Card>
         );
     }
-    if (isLoading && isOffline) {
+    if ((list.isLoading || rows.isLoading) && list.isOffline) {
         return (
             <Card>
                 <PageState kind="paused" title="You are offline">
@@ -75,7 +102,9 @@ export function Content({
             </Card>
         );
     }
-    if (!isLoading && leads.length === 0) {
+    /** A stage of the board that is only empty says what belongs there. */
+    const isEmptyStage = single !== null && !search.q && !search.due;
+    if (!list.isLoading && list.leads.length === 0 && !isEmptyStage) {
         return (
             <Card>
                 <PageState
@@ -94,34 +123,57 @@ export function Content({
             </Card>
         );
     }
+    const isBoard = viewOf(search) === 'board';
     return (
         <>
             {above !== null && <ListNotice about={above} onRetry={onRetry} className="mb-4" />}
-            <LeadTable
-                label={words.Many}
-                leads={leads}
-                workspaceId={workspaceId}
-                now={new Date(list.readAt)}
-                order={orderOf(search)}
-                onOrder={onOrder}
-                loading={isLoading}
-                // While it is not known, the table keeps room for the menus.
-                canWrite={list.latest?.canWrite !== false}
-                onMenu={list.onMenu}
-            />
+            {columns ? (
+                <Suspense fallback={<WaitingBoard label={`${words.Many} by stage`} />}>
+                    <Board
+                        // What is dragged belongs to these filters.
+                        key={JSON.stringify([search.q, search.due])}
+                        columns={columns}
+                        stageCounts={list.isLoading ? null : (list.latest?.stageCounts ?? null)}
+                        words={words}
+                        workspaceId={workspaceId}
+                        search={search}
+                        hold={hold}
+                        onRetry={onRetryColumn}
+                    />
+                </Suspense>
+            ) : single && !rows.isLoading && rows.leads.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border-control px-5 py-8 text-sm text-foreground-soft">
+                    {words.Many} that you move to {stageName(single)} appear here.
+                </p>
+            ) : (
+                <LeadTable
+                    label={words.Many}
+                    leads={rows.leads}
+                    workspaceId={workspaceId}
+                    now={new Date(rows.readAt)}
+                    showsStage={!isBoard}
+                    {...(!isBoard && { order: { value: orderOf(search), onChange: onOrder } })}
+                    loading={rows.isLoading}
+                    // While it is not known, the table keeps room for the menus.
+                    canWrite={rows.latest?.canWrite !== false}
+                    onMenu={hold}
+                />
+            )}
             {/* Above the rows it would move them under the open menu. */}
             {notice !== above && notice !== null && <ListNotice about={notice} onRetry={onRetry} className="mt-4" />}
-            <More
-                // Another list knows nothing of what was loaded here.
-                key={JSON.stringify(search)}
-                hasMore={list.hasMore}
-                shown={leads.length}
-                total={total}
-                pending={list.isAdding}
-                failure={list.moreFailure}
-                noun={words.many}
-                onShow={list.showMore}
-            />
+            {!columns && (
+                <More
+                    // Another list knows nothing of what was loaded here.
+                    key={JSON.stringify([search, single])}
+                    hasMore={rows.hasMore}
+                    shown={rows.leads.length}
+                    total={total}
+                    pending={rows.isAdding}
+                    failure={rows.moreFailure}
+                    noun={words.many}
+                    onShow={rows.showMore}
+                />
+            )}
         </>
     );
 }

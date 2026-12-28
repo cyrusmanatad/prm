@@ -11,7 +11,7 @@ import { compared, watchAnswers } from './support/answers.mjs';
 import { PORT } from './support/page.mjs';
 import { releaseAll, reset } from './support/stack.mjs';
 
-const FILES = ['sign-in', 'list', 'moves', 'write', 'conflicts', 'access', 'isolation', 'session'];
+const FILES = ['sign-in', 'list', 'board', 'moves', 'write', 'conflicts', 'access', 'isolation', 'session'];
 const browsers = { chromium, webkit };
 const names = process.argv.slice(2).filter((name) => name in browsers);
 const only = process.argv.flatMap((text) => (text.startsWith('--only=') ? [text.slice(7)] : []));

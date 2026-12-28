@@ -16,7 +16,7 @@ test.each([
     `/w/${A}`,
     `/w/${A}/leads`,
     `/w/${A}/leads/new`,
-    `/w/${A}/leads?stage=pitched&due=true&sort=brand&direction=asc`,
+    `/w/${A}/leads?view=table&stage=pitched&due=true&sort=brand&direction=asc`,
 ])('%s is a page to return to', (page) => {
     expect(safeReturnPath(page)).toBe(page);
     expect(entrySearch.parse({ return: page })).toEqual({ return: page });

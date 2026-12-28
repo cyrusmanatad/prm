@@ -15,6 +15,7 @@ import {
     refocus,
     showAll,
     shown,
+    table,
 } from '../support/page.mjs';
 import { change, person, seed, sql, workspace } from '../support/stack.mjs';
 
@@ -56,7 +57,7 @@ async function start(context, list = many()) {
     const name = person('reader');
     const org = workspace('Studio Long', { [name]: 'member' });
     const ids = seed(org, list);
-    const page = await enter(context, name, leads(org));
+    const page = await enter(context, name, table(org));
     await expect(heading(page, 'Leads')).toBeVisible();
     return { page, org, ids, name };
 }
@@ -109,7 +110,12 @@ export const journeys = {
         assert.ok(all.length > 0 && all.length <= 25);
         await expectShown(page, all);
         const address = new URL(page.url());
-        assert.deepEqual(Object.fromEntries(address.searchParams), { q: 'brand 0', stage: 'lead', due: 'true' });
+        assert.deepEqual(Object.fromEntries(address.searchParams), {
+            view: 'table',
+            q: 'brand 0',
+            stage: 'lead',
+            due: 'true',
+        });
 
         await page.getByRole('button', { name: 'Clear', exact: true }).click();
         await expectShown(page, idsOf(org, LATEST).slice(0, 25));

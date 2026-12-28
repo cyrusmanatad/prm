@@ -1,12 +1,26 @@
 import { InfiniteQueryObserver } from '@tanstack/react-query';
 import { describe, expect, test } from 'vitest';
-import { followed, uniqueLeads, withLead, type LeadPages } from '../src/features/leads/api/known-lead';
+import {
+    followed,
+    newestOf,
+    uniqueLeads,
+    withLead,
+    withNewer,
+    type LeadPages,
+} from '../src/features/leads/api/known-lead';
 import { leadListQuery } from '../src/features/leads/api/queries';
 import { leadList, type Lead, type LeadList } from '../src/features/leads/api/schemas';
 import { orderOf, orderSearch, toggled, type LeadSearch } from '../src/features/leads/lib/search';
 import { shortName } from '../src/features/leads/lib/short-name';
 import { wordsFor } from '../src/features/leads/lib/words';
-import { activityDay, failureText, firstNewLead, isRefusedCursor, summaryOf } from '../src/features/leads/list/model';
+import {
+    activityDay,
+    failureText,
+    firstNewLead,
+    firstStage,
+    isRefusedCursor,
+    summaryOf,
+} from '../src/features/leads/list/model';
 import { keepOrder, orderAfter, type Order } from '../src/features/leads/list/order';
 import { ApiError, type ErrorCode } from '../src/lib/errors/api-error';
 import { A, Backend, createBrowser, refusal } from './support/backend';
@@ -61,6 +75,18 @@ describe('a list with what is known about a lead', () => {
         const data = list();
         expect(withLead(data, { ...first, stage: 'lost', version: 1 })).toBe(data);
         expect(withLead(data, lead(9, { version: 9 }))).toBe(data);
+    });
+
+    test('gives up a lead that another column read later, and changes nothing else', () => {
+        const pitched = list('pitched');
+        const active = withLead(list('active'), { ...first, stage: 'active', version: 3 }, first);
+        const newest = newestOf([pitched, active, undefined]);
+        expect(newest.get(first.id)).toMatchObject({ stage: 'active', version: 3 });
+        const page = withNewer(pitched, newest).pages[0]!;
+        expect(page).toMatchObject({ entries: [], counts: [], totals: [] });
+        expect(withNewer(active, newest)).toBe(active);
+        // The same version is the same lead.
+        expect(withNewer(pitched, newestOf([pitched, list('active')]))).toBe(pitched);
     });
 
     describe('that it does not show', () => {
@@ -188,6 +214,11 @@ describe('the summary', () => {
         expect(say({}, { stage: 'pitched' })).toBe('No lead is in this stage.');
         expect(say({}, { stage: 'pitched', due: true })).toBe('No lead matches.');
     });
+});
+
+test('a narrow board starts with the first stage that has a lead', () => {
+    expect(firstStage(counts({ lost: 2, onboarded: 1, active: 3 }))).toBe('onboarded');
+    expect(firstStage([])).toBe('lead');
 });
 
 test('a lead that comes twice is shown once, as the later page has it', () => {

@@ -73,6 +73,7 @@ const COLUMNS: Column<Row>[] = [
         ),
     },
 ];
+const ONE_STAGE = COLUMNS.filter(({ id }) => id !== 'stage');
 const SORTS: Record<string, LeadSort> = { name: 'brand', next: 'next_action', activity: 'activity' };
 
 /** Late is said, not only coloured. */
@@ -94,8 +95,8 @@ export function LeadTable({
     leads,
     workspaceId,
     now,
+    showsStage = true,
     order,
-    onOrder,
     loading,
     canWrite,
     onMenu,
@@ -104,8 +105,10 @@ export function LeadTable({
     leads: Lead[];
     workspaceId: string;
     now: Date;
-    order: LeadOrder;
-    onOrder: (order: LeadOrder) => void;
+    /** Not if all leads are in the same stage. */
+    showsStage?: boolean;
+    /** Without it the columns have plain titles. */
+    order?: { value: LeadOrder; onChange: (order: LeadOrder) => void };
     loading: boolean;
     canWrite: boolean;
     /** The menu of a row opened or closed. */
@@ -115,17 +118,19 @@ export function LeadTable({
     return (
         <DataTable<Row>
             label={label}
-            columns={COLUMNS}
+            columns={showsStage ? COLUMNS : ONE_STAGE}
             rows={leads.map((lead) => ({ ...lead, workspaceId, now }))}
-            orders={Object.fromEntries(
-                Object.entries(SORTS).map(([column, sort]) => [
-                    column,
-                    {
-                        current: order.sort === sort ? order.direction : null,
-                        onToggle: () => onOrder(toggled(order, sort)),
-                    },
-                ]),
-            )}
+            {...(order && {
+                orders: Object.fromEntries(
+                    Object.entries(SORTS).map(([column, sort]) => [
+                        column,
+                        {
+                            current: order.value.sort === sort ? order.value.direction : null,
+                            onToggle: () => order.onChange(toggled(order.value, sort)),
+                        },
+                    ]),
+                ),
+            })}
             loading={loading}
             {...(canWrite && {
                 rowMenu: (lead) => {

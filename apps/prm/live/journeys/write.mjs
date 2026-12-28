@@ -119,10 +119,10 @@ export const journeys = {
             const [lead] = stored(org, name);
             assert.deepEqual([lead.value_minor, lead.currency, lead.version], [minor, currency, 2], amount);
         }
-        // The sum of two amounts is larger than any single one may be.
+        // The sum of two amounts is larger than any single one may be. The column on the board has it too.
         await backToList(page);
-        await expect(page.getByText('₱10,000,000,000,000,000.04')).toBeVisible();
-        await expect(page.getByText('JP¥1,000,000,000,000,004,999')).toBeVisible();
+        await expect(page.getByText('₱10,000,000,000,000,000.04').first()).toBeVisible();
+        await expect(page.getByText('JP¥1,000,000,000,000,004,999').first()).toBeVisible();
     },
 
     'what only Laravel refuses stands at its field': async (context) => {
