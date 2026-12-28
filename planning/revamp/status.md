@@ -82,7 +82,7 @@ Found while building it, for the contract work before production:
 
 **Task 5.7, stage change from the list, cache and invalidation (2026-12-27):** built, reviewed twice (every finding is fixed) and checked on a running Laravel. For the owner at G3: after a change made here the rows keep their order until the next filter, order or other refresh. [Evidence](task-5-7-evidence.md).
 
-**Task 5.8, live part (2026-12-27):** sign-in, lead list, lead page and T1–T9 pass on a running Laravel with PostgreSQL in Chromium and WebKit, at desktop and phone size, twice in a row; T10 is proved by the Python client. Two faults were found and fixed. Open: typed text is lost when the role of a person changes while a form is open. [Evidence](task-5-8-live-evidence.md).
+**Task 5.8, live part (2026-12-27):** sign-in, lead list, lead page and T1–T9 pass on a running Laravel with PostgreSQL in Chromium and WebKit, at desktop and phone size, twice in a row; T10 is proved by the Python client. Two faults were found and fixed. Since 2026-12-28 an open lead form also keeps its text when only the role of the person changes, with a security review. [Evidence](task-5-8-live-evidence.md).
 
 **Lead order (2026-12-27):** `GET /api/app/pipeline` sorts by latest activity (default), date added, next action or brand, and every lead has `last_activity_at` ([contract](../m2/pipeline-contract.md)). No schema change; the Vue list keeps its order. With 2,000 leads in one workspace the default order took 0.9 s, half of it for the existing row check; a stored date would need a schema change.
 

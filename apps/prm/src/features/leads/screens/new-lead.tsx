@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { PageState } from '@weavdash/ui/page-state';
 import { Button } from '@weavdash/ui/button';
+import { useState } from 'react';
 import { workspaceQuery } from '../../../lib/http/queries';
 import { useServices, useWorkspace } from '../../../lib/session/context';
 import { leadKeys } from '../api/queries';
 import { leadList } from '../api/schemas.ts';
 import { wordsFor } from '../lib/words';
+import { accessOf } from '../record/access';
 import { NewLeadForm } from '../record/new-lead-form';
 import { BackToList, ToList, Waiting } from '../record/states';
 
@@ -17,15 +19,19 @@ export function NewLead() {
     const query = useQuery({
         ...workspaceQuery(api, workspace.scope, [...leadKeys.all, 'access'], { path: '/pipeline', schema: leadList }),
         select: ({ canWrite }) => canWrite,
-        // Another answer would take the form away with what was typed. Laravel checks the role at every save.
+        // Another role brings another query. Laravel checks the role at every save.
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
     });
     const title = `Add a ${words.one}`;
 
-    if (query.data === undefined)
+    // A form that was opened stays: only the role can have changed.
+    const [isOpen, setIsOpen] = useState(false);
+    if (query.data && !isOpen) setIsOpen(true);
+
+    if (query.data === undefined && !isOpen)
         return <Waiting query={query} label="Opening the form" title="The form could not be opened" />;
-    if (!query.data) {
+    if (!query.data && !isOpen) {
         return (
             <PageState
                 kind="paused"
@@ -50,7 +56,7 @@ export function NewLead() {
                 </h1>
                 <p className="mt-1 text-foreground-soft">A name is enough.</p>
             </header>
-            <NewLeadForm words={words} />
+            <NewLeadForm words={words} access={accessOf(query, query.data)} />
         </>
     );
 }

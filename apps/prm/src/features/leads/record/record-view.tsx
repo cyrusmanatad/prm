@@ -4,13 +4,15 @@ import { TextLink } from '@weavdash/ui/link';
 import { Stage } from '@weavdash/ui/stage';
 import { Status } from '@weavdash/ui/status';
 import { ChevronDown, Pencil } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { money } from '../../../lib/format';
 import { useWorkspace } from '../../../lib/session/context';
+import { useKeepForm } from '../../../lib/session/open-forms';
 import type { LeadDetail } from '../api/schemas.ts';
 import { stageName } from '../lib/stage-name';
-import { wordsFor } from '../lib/words';
+import { wordsFor, type Words } from '../lib/words';
 import { StageMenu } from '../move/stage-menu';
+import type { Access } from './access';
 import { EditLead } from './edit-lead';
 import { historyOf } from './history';
 import { HistoryView } from './history-view';
@@ -21,28 +23,105 @@ import { BackToList, NotFound, ReadOnlyNote } from './states';
 import { THREAD } from './thread';
 import { useLeadActions } from './use-lead-actions';
 
-/** One relationship: who it is and where it stands, what comes next, and everything that happened. */
+/** A lead with its forms. They stay open while the page behind them reads the lead again for another role. */
 export function RecordView({
     lead,
-    canWrite,
+    instead,
+    access,
     isGone,
     now,
 }: {
-    lead: LeadDetail;
-    canWrite: boolean;
+    lead: LeadDetail | null;
+    /** Stands in place of a lead that is not there. */
+    instead: ReactNode;
+    access: Access;
     /** It was deleted while it was open. A form that is open stays, so that what was typed can be copied. */
     isGone: boolean;
     now: Date;
 }) {
     const words = wordsFor(useWorkspace());
-    const [edit, setEdit] = useState({ open: false, count: 0 });
-    const [choosing, setChoosing] = useState(false);
+    /** The forms hold on to the lead that they were opened with. */
+    const [edit, setEdit] = useState<{ open: boolean; count: number; lead: LeadDetail | null }>({
+        open: false,
+        count: 0,
+        lead: null,
+    });
+    const [next, setNext] = useState<{ open: boolean; lead: LeadDetail; now: Date } | null>(null);
     const title = useRef<HTMLHeadingElement>(null);
-    const next = useRef<HTMLHeadingElement>(null);
+    const nextTitle = useRef<HTMLHeadingElement>(null);
+    useKeepForm(edit.open || Boolean(next?.open));
+
+    if (isGone && !edit.open) {
+        // The dialog goes with the lead. Left open here, it would come back with the lead or with another role.
+        if (next) setNext(null);
+        return <NotFound />;
+    }
+    return (
+        <>
+            {lead ? (
+                <Page
+                    lead={lead}
+                    words={words}
+                    canWrite={access.canWrite === true}
+                    now={now}
+                    onEdit={() => setEdit(({ count }) => ({ open: true, count: count + 1, lead }))}
+                    onChoose={() => setNext({ open: true, lead, now })}
+                    title={title}
+                    next={nextTitle}
+                />
+            ) : (
+                instead
+            )}
+            {/* An open form stays when the role changes, so that what was typed can be copied. */}
+            {edit.lead && (
+                <EditLead
+                    key={edit.count}
+                    lead={edit.lead}
+                    words={words}
+                    access={access}
+                    open={edit.open}
+                    onClose={() => setEdit((last) => ({ ...last, open: false }))}
+                    // If the button is still there, the sheet then gives it the focus.
+                    onCloseAutoFocus={() => (title.current ?? document.getElementById('main'))?.focus()}
+                />
+            )}
+            {next && (
+                <NextActionDialog
+                    open={next.open}
+                    lead={next.lead}
+                    now={next.now}
+                    words={words}
+                    access={access}
+                    onClose={() => setNext({ ...next, open: false })}
+                    headingRef={nextTitle}
+                />
+            )}
+        </>
+    );
+}
+
+/** One relationship: who it is and where it stands, what comes next, and everything that happened. */
+function Page({
+    lead,
+    words,
+    canWrite,
+    now,
+    onEdit,
+    onChoose,
+    title,
+    next,
+}: {
+    lead: LeadDetail;
+    words: Words;
+    canWrite: boolean;
+    now: Date;
+    onEdit: () => void;
+    onChoose: () => void;
+    title: Ref<HTMLHeadingElement>;
+    next: RefObject<HTMLHeadingElement | null>;
+}) {
     const details = useRef<HTMLHeadingElement>(null);
     const { move, setNext, isPending } = useLeadActions(lead.id);
-
-    if (isGone && !edit.open) return <NotFound />;
     return (
         <>
             {!canWrite && (
@@ -65,11 +144,7 @@ export function RecordView({
                             Notes and onboarding
                         </Button>
                         {canWrite && (
-                            <Button
-                                variant="secondary"
-                                disabled={isPending}
-                                onClick={() => setEdit(({ count }) => ({ open: true, count: count + 1 }))}
-                            >
+                            <Button variant="secondary" disabled={isPending} onClick={onEdit}>
                                 <Pencil aria-hidden="true" />
                                 Edit
                             </Button>
@@ -112,7 +187,7 @@ export function RecordView({
                         canWrite={canWrite}
                         pending={isPending}
                         onSet={(due) => void setNext(lead, due, now)}
-                        onChoose={() => setChoosing(true)}
+                        onChoose={onChoose}
                         headingRef={next}
                     />
                     <div className="relative border-t border-border">
@@ -125,27 +200,6 @@ export function RecordView({
                 </div>
                 <RecordSide lead={lead} words={words} now={now} headingRef={details} />
             </div>
-
-            {/* An open form stays when the role changes, so that what was typed can be copied. */}
-            <EditLead
-                key={edit.count}
-                lead={lead}
-                words={words}
-                canWrite={canWrite}
-                open={edit.open}
-                onClose={() => setEdit(({ count }) => ({ open: false, count }))}
-                // If the button is still there, the sheet then gives it the focus.
-                onCloseAutoFocus={() => (title.current ?? document.getElementById('main'))?.focus()}
-            />
-            <NextActionDialog
-                open={choosing}
-                lead={lead}
-                now={now}
-                words={words}
-                canWrite={canWrite}
-                onClose={() => setChoosing(false)}
-                headingRef={next}
-            />
         </>
     );
 }

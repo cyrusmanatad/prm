@@ -20,7 +20,7 @@ python3 apps/prm/live/run.py node apps/prm/live/journeys.mjs webkit --only="two 
 | `journeys/list.mjs`      | 7        | 57 leads on three pages: all eight orders to the end, every filter alone and together, signs such as `%` and `_`, Back, reload, a link opened by a colleague, leads that change or go between two pages, empty and no-result states            |
 | `journeys/write.mjs`     | 9        | Every field, only a name, amounts up to 18 digits with and without decimals, a refusal that only Laravel gives, a taken name, editing, every stage with "Move back", next action in New York and India, a Professional with and without a plan |
 | `journeys/conflicts.mjs` | 8        | Two people at one lead, a lead deleted meanwhile, every way out of a changed form, a lost answer, a request that never arrives, offline, a save slower than the 20 s of the client                                                             |
-| `journeys/access.mjs`    | 9        | Viewer, a role or membership that ends before and during a write, leads of other workspaces                                                                                                                                                    |
+| `journeys/access.mjs`    | 10       | Viewer, a role or membership that ends before and during a write, leads of other workspaces                                                                                                                                                    |
 | `journeys/isolation.mjs` | 11       | T1 to T5, T8 and T9 with two tabs or two workspaces                                                                                                                                                                                            |
 | `journeys/session.mjs`   | 2        | The token cookie as the only proof, pages that the browser kept                                                                                                                                                                                |
 
@@ -73,11 +73,104 @@ One round took 40 to 50 minutes. Earlier runs in WebKit found the fault below, a
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **A promised message that never comes.** Leaving for another workspace while a lead is being saved said "You will see a message when that is known." A message never crosses to another workspace, on purpose, so a refused save was lost without a word                                                                                                                                                                    | Fixed for both forms: on the way out of the workspace the question says that there is no message and where to look. Two tests in `e2e/lead-form.spec.ts` failed before |
 | **In WebKit a request without an answer never ended.** `src/lib/http/transport.ts` gave the signal only inside the `Request`. WebKit forgets that one when it collects garbage, a plain page without the app shows the same. The 20 s limit then did nothing and the form said "Adding…" for ever; a cancelled read went on, too, and a change of workspace waits for it. Unit tests and recorded answers could not show it | Fixed: the signal is given to `fetch` as well. A test in `e2e/lead-form.spec.ts` failed in both WebKit projects before and passed in Chromium                          |
-| **Typed text is lost when the role changes.** Laravel refuses the save, the session learns of the new role and opens the workspace anew, and the form is gone. The same happens when the window gets the focus again, and also when the person gets **more** rights. Nothing wrong is stored                                                                                                                                | Open, see below                                                                                                                                                        |
+| **Typed text is lost when the role changes.** Laravel refuses the save, the session learns of the new role and opens the workspace anew, and the form is gone. The same happens when the window gets the focus again, and also when the person gets **more** rights. Nothing wrong is stored                                                                                                                                | Fixed, see [below](#typed-text-after-a-change-of-role)                                                                                                                 |
+
+## Typed text after a change of role
+
+Date: 2026-12-27. Branch `revamp/5-role-change`, from `main` at `0396e766`. In `apps/prm` only; Laravel, Vue, contracts, CI and dependencies are unchanged.
+
+**Rule:** if nothing but the role changed, an open form stays with what was typed. Every other change of the user, the workspace, its kind or experience, a lost membership and signing out start anew as before.
+
+| Part                                                   | What it does                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/session/session.ts`                               | For another role the generation still rises and the cached data is still removed, so late answers are refused as before. `visit` rises with every other change of the workspace, but not with the role alone                                                                                                                             |
+| `app/workspace-frame.tsx`, `lib/session/open-forms.ts` | A new generation draws the screens anew. Only a page with an open form stays, and only within the same visit. The list, and a page without an open form, start anew as before                                                                                                                                                            |
+| Lead page                                              | Reads the lead again. Until that answer is here, nothing of the old reading stands behind the form. The form itself keeps the typed text and the details and version it last took over, including what a conflict showed. If Laravel cannot be asked, it stays, locked, until it answers. It closes if the new role may not see the lead |
+| The three forms                                        | Cannot be saved until Laravel has said what the new role may do: then the read-only note, or saving again with the version it last took over. If Laravel cannot be asked, the form says so and offers "Check again"                                                                                                                      |
+| A save that was under way                              | The form stays locked until it has ended, so that nothing is sent twice. Its answer is not shown: the form says that the role changed and that the result is not known                                                                                                                                                                   |
+
+A form that was opened to add a lead and has nothing typed in it does not stay.
+
+**Tests:** three new ones in `test/session.test.ts`; "only another role removes the data" and all other existing tests are unchanged. `e2e/role-change.spec.ts` has 29 tests with held answers. Against the app before the change, 25 of the 29 failed; those of the edit form failed there because of a mistake in the test, so they count only through the first planted fault below.
+
+| Check                                                                                                                                                        | Result                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `test:browser --workers=2` for `role-change`, `lead-form`, `lead-record`, `lead-list`, `workspace`, `shell`, `sign-in` and `messages`, one project at a time | 179 passed in each of the four projects, 716 in all |
+| `format:check`, `check:links`, `check:workspace`, `check:contracts`, `typecheck`, `lint`, `test` (246 in the app), `build`, `check-secrets.py`               | Passed                                              |
+
+**Size:** the first download has 197.7 kB of compressed JavaScript, before 197.6 kB. The proposed budget is 200 KB.
+
+**Looked at** with temporary images, now deleted, at 1440x900 and 390x844: the edit sheet whose check failed, and the read-only form for a new lead. Nothing overlaps.
+
+**Planted faults,** each alone in desktop Chromium, then removed:
+
+| Fault                                             | Failed                                                                                                           |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Screens drawn anew for another role               | Unit 0, browser 16 or more                                                                                       |
+| Cached data kept                                  | Unit 2, browser 6 or more                                                                                        |
+| Generation does not rise                          | Unit 3, browser 6 or more                                                                                        |
+| Late read accepted by the client                  | Unit 1, browser 0: removing the query already gives up its answer                                                |
+| Result of a late save shown                       | Browser 6 or more                                                                                                |
+| Form stays on any change                          | Browser 3                                                                                                        |
+| Page stays without an open form                   | Browser 1                                                                                                        |
+| Save offered before the answer for the new role   | Browser 3                                                                                                        |
+| Save offered to a viewer                          | Browser 6 or more                                                                                                |
+| Old lead shown behind the form                    | Browser 3                                                                                                        |
+| Form stays although the role may not see the lead | Browser 1                                                                                                        |
+| Submitting past the button, lead forms and dialog | Browser 0 at first, because the button already stops Enter. The test now also submits the form directly: 2 and 1 |
+
+"Or more": the run was stopped after six failures.
+
+**Security review** (2026-12-27, of `cf40a998`): safe to merge after two small corrections, both made here. The dialog of the next action stayed registered as open when its lead was gone, and could come back after a change of the role; its state is now cleared. The wording of C7 did not say which details a form keeps and how long. Nine tests were added to `e2e/role-change.spec.ts`: the two for the dialog failed before, and seven show that no other way of taking a form off the screen leaves it registered. `role-change` and `lead-record` then passed again: 55 in each of the four projects, 220 in all.
+
+**Not verified:** partly typed dates and screen readers. The journeys against Laravel ran after the merge below.
+
+### Together with the stage change from the list
+
+Date: 2026-12-28. `main` at `fa6fbd90`, with [task 5.7](task-5-7-evidence.md), was merged into the branch. A running move is shown on top of the lead only when there is data of this role. The app needed no other change. The new tests therefore passed at once, and only the planted faults show that they can fail.
+
+| New test, for a viewer and for an admin unless noted                               | What it shows                                                                                                                              |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| A move from the list is running, and a read of the list waits for its end          | The old stage stands there again, there is no message, and the late answer sends nothing                                                   |
+| The menu is open, in the list and on the lead page                                 | It closes, nothing is sent, and there is no button until Laravel has answered for the new role                                             |
+| "Move … back" is shown                                                             | The message goes before Laravel has answered                                                                                               |
+| The edit form is open while the same lead is being moved                           | The typed text stays, the page behind it has the stage that Laravel says, and the late answer changes nothing                              |
+| The order of the list, one test                                                    | It starts with the order of Laravel. After that a move keeps the rows, and returning later orders them anew                                |
+| Three changes of the role while the screen hears nothing of the answers, one test  | The form stays, and the last role counts                                                                                                   |
+| `test/lead-writes.test.tsx`: the role changes while a save gives up a running read | Nothing is read or cached for the new role. Without the second check in `reload()` of `api/writes.ts` it fails: a failed read stays behind |
+
+**Between two drawings:** the session tells React at once, so each new role is drawn before the next answer can come. `Screens` compares visits and not single changes, so it would also be right if one were missed; no test can bring that about. A form counts as open once it has been drawn, and nobody can type in it before. If the lead is "not found" for a moment, the dialog of the next action goes, as decided in the review above.
+
+**Planted faults,** each alone, then removed. The browser tests are the ten new ones, in desktop Chromium:
+
+| Fault                                                              | Failed                                                                               |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Moves of an earlier role still count as running                    | 4                                                                                    |
+| The message stays when the role changes                            | 2                                                                                    |
+| Cached data kept                                                   | 6                                                                                    |
+| Page stays without an open form                                    | 3                                                                                    |
+| Result of a late save shown                                        | 4                                                                                    |
+| Second check in `reload()` missing                                 | Unit 1                                                                               |
+| Request sent although the role changed while it waited             | Unit 2, browser 0: a read that was given up is not sent anyway                       |
+| Form stays after one change of the role, but not after two at once | 0. Each change is drawn by itself, see above, so the test cannot show the difference |
+
+| Check                                                                                                                                          | Result                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `run.py` on one stack: the ten `access` journeys and "one who becomes a viewer" of `moves`, Chromium and WebKit, both sizes                    | 44 passed                                                                            |
+| The same stack: all 66 journeys, Chromium at 1440x900                                                                                          | 66 passed                                                                            |
+| `test:browser --workers=2`, all specs once                                                                                                     | desktop, phone and webkit-desktop 271 passed each; webkit-phone 270 passed, 1 failed |
+| `role-change` after the correction of that test, desktop and phone                                                                             | 48 passed each                                                                       |
+| `role-change` and `lead-move`, `--repeat-each=3`, webkit-phone                                                                                 | 339 passed                                                                           |
+| The same, webkit-desktop                                                                                                                       | First run 328 passed, **11 failed**; second run 339 passed                           |
+| `format:check`, `check:links`, `check:workspace`, `check:contracts`, `typecheck`, `lint`, `test` (261 in the app), `build`, `check-secrets.py` | Passed                                                                               |
+
+- **The failure in webkit-phone** was a mistake in a new test: it changed the role while the session was still being checked, and the next return to the page joined that check. The test now returns once. All specs together did not run again after that.
+- **The 11 failures in webkit-desktop** were in both specs, five of them in tests of task 5.7, and close together in time. Ten ran out of time at a first load, a click, or before the page existed; one still saw its form five seconds after "Save". Another session was building and testing on the same computer, and a load of 72 on 8 processors was seen during the run. The second run, with a load of 6 to 13, had none. That the load was the cause is likely but **not proved**. Hosted CI has not run.
+- A new journey shows that text typed before the role was reduced can be saved with a later role.
+- The first download has 196.9 kB of compressed JavaScript, `main` has 196.7 kB.
 
 ## Assumption / Open
 
-- **Typed text after a change of role.** Task 5.6 keeps an open form when a lead answer reports the new role. But the session is faster: [C7](api-and-security.md#session-and-access-events) says that a changed role removes the workspace data and draws the screens anew, and a unit test of task 5.3 holds it to that. The two rules contradict each other, and one of them is a reviewed security rule, so it was not changed here. **Proposal:** keep the screens mounted when only the role changed, still remove the cached data and refuse late answers, and let the forms show the read-only note of task 5.6. This touches the session, the frame and the three lead forms, and needs a security review.
 - **T3 expects the result under A.** After a switch in the same tab nobody is told how the save ended. Whoever goes back to A sees it in the list.
 - **A lead that moves up while someone pages.** With the order by last activity, a lead of a later page that gets a new activity stands above the pages already read. "Show more" does not bring it. The next reading of the list does, for example when the window gets the focus after 30 seconds.
 
