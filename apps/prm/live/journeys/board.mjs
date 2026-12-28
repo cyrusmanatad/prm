@@ -278,40 +278,77 @@ export const journeys = {
         assert.equal(state(org, 'Birch Studio').stage, 'negotiating');
     },
 
-    'hundreds of leads, with the time that it takes': async (context) => {
-        const list = Array.from({ length: 1500 }, (_, n) => ({
-            name: `Brand ${String(n).padStart(4, '0')}`,
-            stage: Object.keys(COLUMNS)[n % 10 < 6 ? 1 : n % 5],
-            value: '100000',
-            created: `now() - interval '${n + 1} minutes'`,
-        }));
-        const { page, org } = await start(context, list);
+    'the time to open and to move, with 1500 leads': async (context) => {
+        const { page, org } = await startMany(context);
         if (isPhone(page)) return NARROW;
-        await expectIn(page, 'pitched', latest(org, 'pitched').slice(0, 25));
-        await settled();
-        const asked = [];
-        page.on('requestfinished', (request) => {
-            if (new URL(request.url()).pathname === '/api/app/pipeline') asked.push(request.timing().responseEnd);
-        });
-        const from = Date.now();
-        await page.reload();
-        await expect.poll(() => asked.length).toBe(6);
-        const all = Date.now() - from;
-        await expect(column(page, 'active').locator('[data-row]').first()).toBeVisible();
-        console.log(
-            `        ${asked.map((time) => Math.round(time)).join(', ')} ms for each list, ${all} ms from the reload`,
-        );
+        const measure = stopwatch(page);
+        await measure('open the board', 5, 6, () => page.reload());
         assert.deepEqual(await headers(page), storedHeaders(org));
-        for (let count = 50; count <= 300; count += 25) {
-            await page.getByRole('button', { name: /more in Pitched$/ }).click();
-            await expect.poll(async () => (await cardsIn(page, 'pitched')).length).toBe(count);
-        }
+        // A move is sent, and then the lead and six lists are read.
+        await measure('a move', 5, 8, () => moveFirst(page));
+        assert.deepEqual(await headers(page), storedHeaders(org));
+    },
+
+    'the time of a long column, with 1500 leads': async (context) => {
+        const { page, org } = await startMany(context);
+        if (isPhone(page)) return NARROW;
+        const measure = stopwatch(page);
+        await measure('more in a column', 3, 1, () => page.getByRole('button', { name: /more in Pitched$/ }).click());
+        await expect.poll(async () => (await cardsIn(page, 'pitched')).length).toBe(100);
+        // Every page of the column is read again.
+        await measure('a move with four pages in the column', 3, 11, () => moveFirst(page));
         const [first] = await cardsIn(page, 'pitched');
         await page.evaluate(() => window.scrollTo(0, 0));
         await drag(page, first, 'active');
         await expectMessage(page, 'moved to Active.');
         await expect(column(page, 'active').locator(`[data-row="${first}"]`)).toBeVisible();
-        await settled();
-        assert.deepEqual(await headers(page), storedHeaders(org));
+        await expect.poll(() => headers(page)).toEqual(storedHeaders(org));
     },
 };
+
+/** A board with 1500 leads, 1050 of them in one column. */
+async function startMany(context) {
+    const list = Array.from({ length: 1500 }, (_, n) => ({
+        name: `Brand ${String(n).padStart(4, '0')}`,
+        stage: Object.keys(COLUMNS)[n % 10 < 6 ? 1 : n % 5],
+        value: '100000',
+        created: `now() - interval '${n + 1} minutes'`,
+    }));
+    // One command cannot take them all.
+    const { page, org } = await start(context, list.slice(0, 300));
+    if (!isPhone(page)) {
+        for (let from = 300; from < list.length; from += 300) seed(org, list.slice(from, from + 300));
+        await page.reload();
+        await expectIn(page, 'pitched', latest(org, 'pitched').slice(0, 25));
+        await settled();
+    }
+    return { page, org };
+}
+
+/** With the menu, because a drag has its own time. */
+async function moveFirst(page) {
+    const [first] = await cardsIn(page, 'pitched');
+    await moveInList(page, first, 'Active');
+}
+
+/** Does something several times, waits for so many answers about leads, and says the medians. */
+function stopwatch(page) {
+    const asked = [];
+    page.on('requestfinished', (request) => {
+        if (new URL(request.url()).pathname.startsWith('/api/app/pipeline')) asked.push(request.timing().responseEnd);
+    });
+    const median = (times) => Math.round(times.sort((a, b) => a - b)[times.length >> 1]);
+    return async (what, turns, requests, act) => {
+        const [each, all] = [[], []];
+        for (let turn = 0; turn < turns; turn++) {
+            asked.length = 0;
+            const from = Date.now();
+            await act();
+            await expect.poll(() => asked.length, { intervals: [20], timeout: 60_000 }).toBe(requests);
+            all.push(Date.now() - from);
+            each.push(...asked);
+            await settled();
+        }
+        console.log(`        ${what}: ${requests} requests, each ${median(each)} ms, together ${median(all)} ms`);
+    };
+}

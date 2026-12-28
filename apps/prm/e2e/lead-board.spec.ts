@@ -711,6 +711,25 @@ test.describe('while a card is dragged', () => {
         await expect(column(page, 'Pitched').getByRole('heading')).toHaveText('Pitched4');
     });
 
+    test('a column that was still loading comes in', async ({ page, api }) => {
+        const server = new LeadServer(api, some());
+        const late = held(() => recorded('get-pipeline/success'));
+        api.on(READ, async (request) => {
+            if (request.url().includes('stage=active')) await late.answer();
+            return server.list(request);
+        });
+        await openBoard(page);
+        await expect(cards(page, 'Pitched')).toHaveCount(3);
+        await pick(page, 2);
+        await expect(column(page, 'Active')).toHaveCount(0);
+        late.release();
+        await expect(cards(page, 'Active')).toHaveText(['Lead 5']);
+        await expect(page.locator('[data-dock]')).toBeVisible();
+        await carryTo(page, 2, 'Active');
+        await page.mouse.up();
+        await expect(cards(page, 'Active')).toHaveText(['Lead 2', 'Lead 5']);
+    });
+
     test('a refusal for another card waits with its place, and says so', async ({ page, api }) => {
         const server = new LeadServer(api, some());
         const late = held(() => recorded('post-login/rate-limited'));

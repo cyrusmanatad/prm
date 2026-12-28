@@ -39,7 +39,7 @@ export function useLeadRead(search: LeadQuery, isWanted = true) {
 export function useShownList(
     { search, options, query }: ReturnType<typeof useLeadRead>,
     /** A menu is open or a card is dragged. */
-    isHeld: boolean,
+    isScreenHeld: boolean,
     /** Leads that another list on the same screen may know better. */
     newest?: Map<string, Lead>,
 ) {
@@ -105,6 +105,12 @@ export function useShownList(
         }
     }
 
+    // Its first rows have nothing to move, so they come in also while a card of another column is dragged.
+    const isLoading = query.isPending || isPlaceholderData;
+    const [loaded, setLoaded] = useState<LeadQuery | null>(null);
+    if (!isLoading && loaded !== search) setLoaded(search);
+    const isHeld = isScreenHeld && loaded === search;
+
     const isAdding = adding === search;
     return {
         /** What Laravel says about the whole list, from the page read last. It can belong to the filters before. */
@@ -115,7 +121,7 @@ export function useShownList(
         /** When the shown rows were read. */
         readAt: useKept(readAt, isHeld),
         /** There are no rows for these filters yet. */
-        isLoading: query.isPending || isPlaceholderData,
+        isLoading,
         isRefreshing: isRefetching && !isPlaceholderData && !isAdding,
         isOffline: fetchStatus === 'paused',
         /** Null while rows are shown that only did not refresh. */
