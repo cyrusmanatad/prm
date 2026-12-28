@@ -1,7 +1,7 @@
 import { Button } from '@weavdash/ui/button';
 import { Notice } from '@weavdash/ui/notice';
 import type { Words } from '../lib/words';
-import type { Problem } from './problem';
+import type { Problem } from '../move/problem';
 import { ReadOnlyNote } from './states';
 
 /** Whether an open form can be saved, as the last answer about leads says. */

@@ -5,6 +5,7 @@ import { Notice } from '@weavdash/ui/notice';
 import { ApiError } from '../../../lib/errors/api-error';
 import { id } from '../../../lib/contracts/shared.ts';
 import { useServices, useWorkspace } from '../../../lib/session/context';
+import { useMoves } from '../api/moves';
 import { leadQuery } from '../api/queries';
 import { wordsFor } from '../lib/words';
 import { accessOf } from '../record/access';
@@ -26,12 +27,16 @@ function Lead({ id }: { id: string }) {
     const { one } = wordsFor(workspace);
     const query = useQuery(leadQuery(api, workspace.scope, id));
     const { data, dataUpdatedAt, error, refetch, isFetching } = query;
+    const move = useMoves().find(({ lead }) => lead.id === id);
     const isGone = error instanceof ApiError && error.code === 'not_found';
 
     const waiting = <Waiting query={query} label={`Loading the ${one}`} title={`This ${one} could not be loaded`} />;
     // A form has details of the lead in it. If this role may not see them, it goes too.
     if (!data && isGone) return <NotFound />;
     if (!data && error instanceof ApiError && error.code === 'forbidden') return waiting;
+    // A move that is not settled yet is shown already, also one that began in the list. One of another role is not.
+    const isMoving = data !== undefined && move !== undefined && data.entry.version <= move.lead.version;
+    const lead = isMoving ? { ...data.entry, stage: move.stage } : (data?.entry ?? null);
     return (
         <>
             {data && error !== null && !isGone && (
@@ -50,7 +55,7 @@ function Lead({ id }: { id: string }) {
                 </div>
             )}
             <RecordView
-                lead={data?.entry ?? null}
+                lead={lead}
                 instead={waiting}
                 access={accessOf(query, data?.canWrite)}
                 isGone={isGone}

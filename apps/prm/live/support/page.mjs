@@ -110,9 +110,28 @@ export async function moveTo(page, from, to) {
     await expect(page.getByRole('menu')).toHaveCount(0);
 }
 
+export const row = (page, id) => page.locator(`[data-row="${id}"]`);
+/** The button of a row in the list that opens the menu of the stages. */
+export const menuButton = (page, id) => row(page, id).getByRole('button', { name: /^Move / });
+export async function moveInList(page, id, to) {
+    await menuButton(page, id).click();
+    await page.getByRole('menuitemradio', { name: to, exact: true }).click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+}
+
 export async function openEdit(page) {
     await page.getByRole('button', { name: 'Edit' }).click();
     await expect(sheet(page).getByLabel(/^(Brand|Client) name/)).toBeFocused();
+}
+
+export async function chooseStage(page, label) {
+    if (isPhone(page))
+        return choose(page, 'Stage', new RegExp(`^${label === 'All' ? 'All stages' : label} \\(\\d+\\)$`));
+    const button = page
+        .getByRole('group', { name: 'Stage' })
+        .getByRole('button', { name: new RegExp(`^${label}\\s*\\d+$`) });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
 }
 
 /** The leads on the screen, from the top, by ID. */

@@ -3,6 +3,8 @@ import type { ApiClient } from '../../../lib/http/client';
 import { workspaceKey, workspaceQuery } from '../../../lib/http/queries';
 import type { WorkspaceScope } from '../../../lib/http/scope';
 import type { LeadSearch } from '../lib/search';
+import { received, type LeadPages } from './known-lead';
+import { betweenMoves } from './moves';
 import { leadList, leadRecord } from './schemas.ts';
 
 /** Keys below the workspace. `all` covers every list and every lead. */
@@ -26,13 +28,16 @@ export const leadQuery = (api: ApiClient, scope: WorkspaceScope, id: string) =>
 export const leadListQuery = (api: ApiClient, scope: WorkspaceScope, search: LeadSearch) =>
     infiniteQueryOptions({
         queryKey: workspaceKey(scope, ...leadKeys.list(search)),
-        queryFn: ({ pageParam, signal }) =>
-            api.read(scope, {
-                path: '/pipeline',
-                query: { ...search, cursor: pageParam },
-                schema: leadList,
-                signal,
-            }),
+        queryFn: ({ pageParam, signal, client }) =>
+            betweenMoves(client, scope, () =>
+                api.read(scope, {
+                    path: '/pipeline',
+                    query: { ...search, cursor: pageParam },
+                    schema: leadList,
+                    signal,
+                }),
+            ),
         initialPageParam: null as string | null,
+        structuralSharing: (before, now) => received(before as LeadPages | undefined, now as LeadPages),
         getNextPageParam: ({ nextCursor }) => nextCursor,
     });

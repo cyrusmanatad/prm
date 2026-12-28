@@ -69,7 +69,7 @@ export const journeys = {
 
         await save(mine).click();
         const problem = sheet(mine).getByRole('alert');
-        await expect(problem).toContainText('Someone else changed this first');
+        await expect(problem).toContainText('It was changed in the meantime');
         await expect(problem).toContainText('Changed: Contact; Private notes; Stage, now Pitched.');
         await expect(sheet(mine).getByLabel('Contact')).toHaveValue('Bo Reyes');
         await expect(sheet(mine).getByLabel('Private notes')).toHaveValue('My notes');
@@ -99,7 +99,7 @@ export const journeys = {
         await expectMessage(mine, 'Aster Coffee was not moved');
         await expect(stageButton(mine, 'Lost')).toBeVisible();
         assert.equal(stored(org, 'Aster Coffee')[0].stage, 'lost');
-        await mine.getByRole('button', { name: 'Move to Active' }).click();
+        await mine.getByRole('button', { name: 'Move Aster Coffee to Active' }).click();
         await expectMessage(mine, 'Aster Coffee moved to Active.');
 
         const dialog = (page) => page.getByRole('dialog');
@@ -113,7 +113,7 @@ export const journeys = {
         await dialog(mine).getByRole('button', { name: 'Save' }).click();
         await expect(dialog(mine)).toHaveCount(0);
         await dialog(theirs).getByRole('button', { name: 'Save' }).click();
-        await expect(dialog(theirs).getByRole('alert')).toContainText('Someone else changed this first');
+        await expect(dialog(theirs).getByRole('alert')).toContainText('It was changed in the meantime');
         await expect(dialog(theirs).getByRole('alert')).toContainText('Its next action is now Mon 1 Mar 2027, 10:00.');
         await dialog(theirs).getByRole('button', { name: 'Save' }).click();
         await expect(dialog(theirs)).toHaveCount(0);

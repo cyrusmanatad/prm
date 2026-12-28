@@ -4,6 +4,7 @@ import {
     app,
     backToList,
     choose,
+    chooseStage,
     enter,
     expect,
     expectShown,
@@ -60,15 +61,6 @@ async function start(context, list = many()) {
     return { page, org, ids, name };
 }
 
-async function chooseStage(page, label) {
-    if (isPhone(page))
-        return choose(page, 'Stage', new RegExp(`^${label === 'All' ? 'All stages' : label} \\(\\d+\\)$`));
-    const button = page
-        .getByRole('group', { name: 'Stage' })
-        .getByRole('button', { name: new RegExp(`^${label}\\s*\\d+$`) });
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-}
 const due = (page) => page.getByRole('button', { name: 'Next action due' });
 
 export const journeys = {

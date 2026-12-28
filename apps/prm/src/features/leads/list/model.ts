@@ -6,16 +6,6 @@ import type { Words } from '../lib/words';
 
 type Counts = LeadList['counts'];
 
-/** Each lead once. One that changed between two pages comes twice, and the page read last knows it better. */
-export function uniqueLeads(pages: Pick<LeadList, 'entries'>[]): Lead[] {
-    const leads = new Map<string, Lead>();
-    for (const lead of pages.flatMap(({ entries }) => entries)) {
-        leads.delete(lead.id);
-        leads.set(lead.id, lead);
-    }
-    return [...leads.values()];
-}
-
 /**
  * The first lead that was not shown before. New ones below the last known lead come first, because a reload can also
  * bring one at the top, and the person was at the end.

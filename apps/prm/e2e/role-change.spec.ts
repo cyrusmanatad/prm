@@ -324,7 +324,7 @@ test('the form keeps the version it was opened with over changes of the role', a
     await refocus(page);
     await expectReady(page, EDIT);
     await EDIT.save(page).click();
-    await expect(page.getByRole('alert')).toContainText('Someone else changed this first');
+    await expect(page.getByRole('alert')).toContainText('It was changed in the meantime');
     await expect(page.getByRole('alert')).toContainText('Changed: Contact.');
     await expectReady(page, EDIT);
     await EDIT.save(page).click();

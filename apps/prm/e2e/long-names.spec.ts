@@ -30,6 +30,12 @@ async function expectReachable(page: Page, role: 'menu' | 'dialog', last: Return
     expect(await layer.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
 }
 
+/** A layer that is still closing would count as a part of the page. */
+async function close(page: Page, role: 'menu' | 'dialog') {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole(role)).toHaveCount(0);
+}
+
 /** No part of the text is cut off. */
 const expectWhole = async (text: ReturnType<Page['locator']>) =>
     expect(await text.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
@@ -57,12 +63,12 @@ for (const appearance of ['purple', 'burgundy'] as const) {
 
             await page.getByRole('button', { name: /^Workspace:/ }).click();
             await expectReachable(page, 'menu', page.getByRole('menuitemradio').last());
-            await page.keyboard.press('Escape');
+            await close(page, 'menu');
 
             await page.getByRole('button', { name: 'Go to or create' }).click();
             await expectReachable(page, 'dialog', page.getByRole('option').last());
             await expectWhole(page.getByRole('option').last().getByText(LONG.slice(0, 20)));
-            await page.keyboard.press('Escape');
+            await close(page, 'dialog');
 
             await page.getByRole('button', { name: isPhone ? 'More' : /^Account:/ }).click();
             const signOut = isPhone
@@ -71,7 +77,7 @@ for (const appearance of ['purple', 'burgundy'] as const) {
             await expectReachable(page, isPhone ? 'dialog' : 'menu', signOut);
             // The address tells accounts with the same name apart, so it is there in full.
             await expectWhole(page.getByText(EMAIL));
-            await page.keyboard.press('Escape');
+            await close(page, isPhone ? 'dialog' : 'menu');
         }
     });
 }

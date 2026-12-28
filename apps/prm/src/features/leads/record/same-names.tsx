@@ -10,8 +10,8 @@ import type { WorkspaceScope } from '../../../lib/http/scope';
 import { useWorkspace } from '../../../lib/session/context';
 import { leadKeys } from '../api/queries';
 import { leadList, type LeadList } from '../api/schemas.ts';
+import { stageName } from '../lib/stage-name';
 import type { Words } from '../lib/words';
-import { stageName } from './history';
 
 export const plain = (name: string) => name.trim().toLowerCase();
 

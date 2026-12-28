@@ -30,6 +30,7 @@ export interface ColumnOrder {
 
 const ARROWS = { asc: ArrowUp, desc: ArrowDown };
 const LOADING_ROWS = 6;
+const MENU = '-mr-3 ml-auto self-start p-0 last:pr-0 sm:last:pr-0 @3xl:py-2 @3xl:pl-0 @3xl:last:pr-4';
 
 /**
  * A list that the server filters, orders and pages. Below 48rem of its own width each row is stacked. The first column
@@ -41,6 +42,7 @@ export function DataTable<Row extends { id: string }>({
     rows,
     orders = {},
     loading = false,
+    rowMenu,
 }: {
     label: string;
     /** Keep it outside the component, so that it is the same object each time. */
@@ -50,6 +52,8 @@ export function DataTable<Row extends { id: string }>({
     orders?: Record<string, ColumnOrder>;
     /** Other rows are on their way. The given ones fade at once and soon make room, but the head keeps the focus. */
     loading?: boolean;
+    /** The menu at the end of a row. */
+    rowMenu?: (row: Row) => ReactNode;
 }) {
     // It returns functions that change without the compiler noticing. This app does not use the React Compiler.
     // eslint-disable-next-line react-hooks/incompatible-library
@@ -71,13 +75,19 @@ export function DataTable<Row extends { id: string }>({
                                 {flexRender(column.columnDef.header, getContext())}
                             </HeadCell>
                         ))}
+                        {rowMenu && (
+                            <TableHead role="columnheader" className="w-0 py-1">
+                                <span className="sr-only">Actions</span>
+                            </TableHead>
+                        )}
                     </TableRow>
                 </TableHeader>
                 <TableBody
                     role="rowgroup"
                     inert={loading}
                     className={cn(
-                        'block transition-opacity @3xl:table-row-group',
+                        // The browser must not scroll after a row that changes its place.
+                        'block transition-opacity [overflow-anchor:none] @3xl:table-row-group',
                         loading && !showsSkeleton && 'opacity-60',
                     )}
                 >
@@ -100,6 +110,11 @@ export function DataTable<Row extends { id: string }>({
                                           </TableCell>
                                       ),
                                   )}
+                                  {rowMenu && (
+                                      <TableCell role="cell" className={cn(MENU, 'hidden @3xl:table-cell')}>
+                                          <span className="block size-control" />
+                                      </TableCell>
+                                  )}
                               </TableRow>
                           ))
                         : table.getRowModel().rows.map((row) => (
@@ -116,7 +131,7 @@ export function DataTable<Row extends { id: string }>({
                                           meta?.className,
                                       );
                                       return index ? (
-                                          <TableCell key={id} role="cell" className={className}>
+                                          <TableCell key={id} role="cell" className={cn('order-2', className)}>
                                               {!meta?.namesItself && (
                                                   <span className="sr-only @3xl:hidden">{String(header)}: </span>
                                               )}
@@ -127,12 +142,24 @@ export function DataTable<Row extends { id: string }>({
                                               key={id}
                                               scope="row"
                                               role="rowheader"
-                                              className={cn('min-w-0 basis-full', className)}
+                                              // Takes what the menu leaves of the first line. With large text that is too
+                                              // little for a word, so it gets a line of its own.
+                                              className={cn(
+                                                  'order-1 min-w-0 grow basis-full @2xs:order-none',
+                                                  rowMenu && '@2xs:basis-[calc(100%-var(--wd-control)-1rem)]',
+                                                  className,
+                                              )}
                                           >
                                               {flexRender(cell, getContext())}
                                           </TableHead>
                                       );
                                   })}
+                                  {rowMenu && (
+                                      <TableCell role="cell" className={MENU}>
+                                          {/* Above the link that covers the row. */}
+                                          <div className="relative">{rowMenu(row.original)}</div>
+                                      </TableCell>
+                                  )}
                               </TableRow>
                           ))}
                 </TableBody>

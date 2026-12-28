@@ -14,13 +14,13 @@ import { showMessage } from '../../../components/messages/messages';
 import { useUnsavedChanges } from '../../../components/unsaved-changes/unsaved-changes';
 import type { LeadDetail } from '../api/schemas.ts';
 import { useUpdateLead, type FailedWrite } from '../api/writes';
+import { stageName } from '../lib/stage-name';
 import type { Words } from '../lib/words';
+import { isUnclear, reasonOf } from '../move/problem';
 import { AccessNote, accessStatus, roleChanged, saveButton, type Access } from './access';
 import { FormProblem } from './form-problem';
-import { stageName } from './history';
 import { formOf, inputOf, labelsOf, mergeForm, sameForm, type LeadForm } from './lead-form';
 import { LeadFields } from './lead-fields';
-import { isUnclear, reasonOf } from './problem';
 import { useIsHere } from './use-is-here';
 import { useLeadForm } from './use-lead-form';
 
@@ -101,7 +101,7 @@ export function EditLead({
         const { latest } = failure;
         const unclear = isUnclear(failure);
         const kind = unclear ? 'error' : 'conflict';
-        const title = unclear ? 'We do not know whether this was saved' : 'Someone else changed this first';
+        const title = unclear ? 'We do not know whether this was saved' : 'It was changed in the meantime';
         if (!latest) {
             const text = 'The latest version could not be loaded. What you typed is still here. Try again in a moment.';
             setProblem({ kind, title, text });

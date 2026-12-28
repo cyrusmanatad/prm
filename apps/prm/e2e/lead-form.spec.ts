@@ -426,7 +426,7 @@ test.describe('editing a lead', () => {
 
         await save(page).click();
         const problem = sheet(page).getByRole('alert');
-        await expect(problem).toContainText('Someone else changed this first');
+        await expect(problem).toContainText('It was changed in the meantime');
         await expect(problem).toContainText('Changed: Contact; Private notes; Stage, now Active.');
         await expect(sheet(page).getByLabel('Contact')).toHaveValue('Bo Reyes');
         await expect(sheet(page).getByLabel('Private notes')).toHaveValue('My notes');
