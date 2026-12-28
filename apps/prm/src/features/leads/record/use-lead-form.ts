@@ -3,9 +3,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { FailedWrite } from '../api/writes';
 import type { Words } from '../lib/words';
+import { refused, type Problem } from '../move/problem';
 import { UNFINISHED_DATE } from './due';
 import { FIELDS, leadFormSchema, placeErrors, sameForm, type LeadForm } from './lead-form';
-import { refused, type Problem } from './problem';
 
 /** What adding and editing share: the fields, one save at a time, and where the errors go. */
 export function useLeadForm(start: LeadForm, words: Words) {

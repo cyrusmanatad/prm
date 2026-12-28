@@ -228,7 +228,7 @@ export const journeys = {
             await expectMessage(page, `Aster Coffee moved to ${labels[n]}.`);
             assert.deepEqual([stage().stage, stage().version], [values[n], n + 1]);
         }
-        await page.getByRole('button', { name: 'Move back' }).click();
+        await page.getByRole('button', { name: 'Move Aster Coffee back' }).click();
         await expect(stageButton(page, 'Repeat Client')).toBeVisible();
         await expectMessage(page, 'Aster Coffee moved to Repeat Client.');
         assert.deepEqual([stage().stage, stage().version], ['repeat-client', 8]);

@@ -37,6 +37,14 @@ export function scopedCache(queryClient: QueryClient, owner: Pick<ScopeOwner, 'i
         set: <T>(key: QueryKey, data: T): void => {
             if (owner.isCurrent(scope)) queryClient.setQueryData(inScope(key), data);
         },
+        /** Changes every loaded query below the key. They stay as old as they were. */
+        change: <T>(key: QueryKey, next: (data: T) => T): void => {
+            if (!owner.isCurrent(scope)) return;
+            for (const query of queryClient.getQueryCache().findAll({ queryKey: inScope(key) })) {
+                const { data, dataUpdatedAt } = query.state;
+                if (data !== undefined) query.setData(next(data as T), { updatedAt: dataUpdatedAt, manual: true });
+            }
+        },
         cancel: async (key: QueryKey): Promise<void> => {
             if (owner.isCurrent(scope)) await queryClient.cancelQueries({ queryKey: inScope(key) });
         },

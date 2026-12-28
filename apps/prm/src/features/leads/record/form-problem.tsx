@@ -1,6 +1,6 @@
 import { Notice } from '@weavdash/ui/notice';
 import type { Ref } from 'react';
-import type { Problem } from './problem';
+import type { Problem } from '../move/problem';
 
 /** What stands above a form after a save that did not work. It gets the focus, so that it comes into view. */
 export function FormProblem({ problem, ref }: { problem: Problem | null; ref?: Ref<HTMLDivElement> }) {

@@ -1,8 +1,6 @@
-import { stages } from '@weavdash/ui/stage';
 import { count, dayAndTime, dayName } from '../../../lib/format';
 import { leadStage, type LeadDetail, type LeadStage } from '../api/schemas.ts';
-
-export const stageName = (value: string) => stages.find((stage) => stage.value === value)?.label ?? value;
+import { stageName } from '../lib/stage-name';
 
 type Kind = LeadDetail['activities'][number]['kind'];
 /** What a person logs. Everything else is recorded by WeavDash. */
