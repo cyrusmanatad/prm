@@ -961,20 +961,14 @@ test('a lead that two columns know stands only where it is now', async ({ page, 
     await expect(column(page, 'Negotiating').getByRole('heading')).toHaveText('Negotiating0');
 });
 
-test('the page loads anew once if the code of the board did not load', async ({ page, api, browserName }) => {
+test('says so if the code of the board does not load, and offers to load the page again', async ({ page, api }) => {
     new LeadServer(api, some());
     api.expectedErrors = /./;
-    let loads = 0;
-    page.on('request', (request) => (loads += request.isNavigationRequest() ? 1 : 0));
-    await page.route(/assets\/board-[^/]*\.js$/, (route) => (loads < 2 ? route.abort() : route.fallback()));
+    await page.route(/assets\/board-[^/]*\.js$/, (route) => route.abort());
     await wide(page);
-    await page.goto(LEADS, { waitUntil: 'commit' });
-    await expect.poll(() => loads).toBe(2);
-    // WebKit remembers the failure and does not ask for the file again, as with the file of any screen.
-    const board = browserName === 'chromium' ? cards(page, 'Pitched').first() : heading(page, /./);
-    await expect(board).toBeVisible();
-    await page.waitForTimeout(500);
-    expect(loads).toBe(2);
+    await page.goto(LEADS);
+    await expect(heading(page, 'This page could not be shown')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reload page' })).toBeVisible();
 });
 
 test('a column that does not load says so, and the others stay', async ({ page, api }) => {
