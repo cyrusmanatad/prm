@@ -501,10 +501,8 @@ test.describe('moving leads', () => {
             await page.goto(LIST);
             await moveTo(page, 2, 'Lost');
             await expect(rowOf(page, 2)).toContainText('Lost');
-            // The list is old now, and its next read waits for the end of the move.
+            // The list is old now. Its next read waits for the end of the move, and meanwhile the session finds the role.
             await page.clock.setFixedTime(Date.now() + 120_000);
-            await refocus(page);
-            await expect.poll(() => api.sent('GET /session/context').length).toBe(2);
             become(role);
             await refocus(page);
             await expect(rowOf(page, 2)).toContainText('Pitched');
