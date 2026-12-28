@@ -47,4 +47,23 @@ New: `e2e/add-dialog.spec.ts`, and "behind the dialog that adds a lead" in `e2e/
 
 **Planted faults:** 13 were tried one at a time, and 12 were caught: a draft that outlives the visit, Cancel that keeps it, a draft offered during a save, details that stay folded, closing during a save, no question during a save, a question inside the workspace, lost focus, saving before Laravel said who may, a hint that moves the button, a page that scrolls to the top, and a forgotten unclear result. The one not caught, a dialog that stays over another page, has two guards. Without both it is caught.
 
-RESULTS
+## Commands and results
+
+Node 24.18.0 and pnpm 11.29.1, on the final code.
+
+| Check | Result |
+|---|---|
+| `pnpm format:check`, `check:links`, `check:workspace`, `check:contracts`, `typecheck`, `lint`, `test`, `build`, secret scan | Pass. The app has 261 unit tests |
+| `test:browser`, each project once, one after another with 2 workers | Pass: 294 in each of desktop, phone, webkit-desktop and webkit-phone |
+
+An earlier desktop run had one failure of 294, in "another workspace opened during a move" (`lead-move.spec.ts`), while other checkouts were testing. It then passed 8 times in a row and in the final run. A busy machine is likely, but not proven. A WebKit run at a load of 78 was stopped and is not counted.
+
+**Size** (gzip): the scripts of the first page went from 196,857 to 197,834 bytes, of a proposed 200 kB. The dialog loads another 3.0 kB, and 20.9 kB that it shares with the edit form.
+
+**Looked at** beside the prototype, with temporary images that are deleted: 1440x900 and 390x844 folded and open, and the app alone at 320x640. Apart from the table above they match.
+
+## Not proved
+
+- The live journeys in `apps/prm/live` that add a lead were adapted, but **not run**: another task had the only Laravel stack. Signing out with an open form is no longer in them, because the dialog covers that button.
+- A real phone and a real Safari.
+- Together with the board of `revamp/5-lead-board`, which was built at the same time.
