@@ -178,6 +178,21 @@ Each has a test that failed before the change, except the plain link, which work
 
 **Found on the real Laravel:** a card was picked up before all columns had answered. The late columns did not come in until the drop, so nothing could be dropped there. A column that has no rows yet comes in during a drag now.
 
+## After the first run on GitHub
+
+PR 247 failed there in two tests. Both were short moments of the page, and both are reproduced and fixed in the page.
+
+| Test                                             | Cause                                                                                                                                                                 | Proof                                                                                                                                    | Fix                                                                                               |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| "Nothing makes the page scroll sideways", WebKit | From 1440 px to 390 px in quick steps, the order field and the views were drawn once side by side, because the page had not measured itself again. They end at 405 px | With the measuring held back: 405 px in WebKit, 406 px in Chromium. The board did the same with the numbers of its columns, up to 420 px | These rows can wrap. The title line of a column wraps, and is cut only until the page is measured |
+| "Long names and 30 workspaces", phones           | The list came back from 60 % to full colour in a transition, while it could already be used                                                                           | Transition stopped at its start: 5 texts with too little contrast. While the list loads: none, as it is inert                            | The rows fade, but new ones have their full colour at once, in the table and on the board         |
+
+A person could see both for a moment: the first when a tablet is turned, the second after each change of a filter. The faded rows are hard to read, but they are the old ones, take no press and give way to grey bars after 150 ms.
+
+New tests in `lead-list.spec.ts` hold the measuring and stop the transition, each for board and table; without the fix each fails. `expectNoSidewaysScroll` is now shared in `support/page.ts` and names the element that reaches out the farthest. `expectSound` waits for rows that are no longer faded.
+
+After this change, 2026-12-29: all specs passed in the four projects, 333 of 333 in each. `long-names.spec.ts` ten times in both phone projects: 60 of 60. `lead-list.spec.ts` ten times in both WebKit projects: 880 of 880. The live journeys were not run again, as only classes changed in the page.
+
 ## Changed tests of others
 
 - `lead-list.spec.ts` and `lead-move.spec.ts` open the table by its address, and so do the tests about moves in `role-change.spec.ts`. What they check is unchanged. The live journeys of the list and of moves do the same.
