@@ -42,7 +42,8 @@ export function Column({
             )}
         >
             <header className="px-1.5 pt-1 pb-2.5">
-                <h2 className="flex items-center justify-between gap-2 font-sans">
+                {/* All of it fits. Only on a screen that just became narrow is it cut, until the page is measured. */}
+                <h2 className="flex flex-wrap items-center justify-between gap-x-2 overflow-x-clip font-sans">
                     <Stage stage={stage} className="font-semibold" />
                     <span className="text-sm tabular-nums">{count?.toLocaleString('en')}</span>
                 </h2>

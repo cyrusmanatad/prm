@@ -1,5 +1,4 @@
 import { Button } from '@weavdash/ui/button';
-import { cn } from '@weavdash/ui/cn';
 import { CalendarClock } from 'lucide-react';
 import type { LeadList, LeadStage } from '../api/schemas';
 import { isFiltered, orderOf, orderSearch, viewOf, type LeadSearch } from '../lib/search';
@@ -41,6 +40,7 @@ export function Filters({
     const isClearable = isFiltered(isTable ? search : { ...search, stage: undefined });
     return (
         <>
+            {/* The rows can always wrap: a screen that becomes narrow is drawn before it is measured. */}
             <div className="mb-4 flex flex-wrap items-center gap-2">
                 <SearchField words={words} value={search.q ?? ''} onChange={(q) => onChange({ q: q || undefined })} />
                 <Button
@@ -58,13 +58,13 @@ export function Filters({
                         Clear
                     </Button>
                 )}
-                <div className="ml-auto flex gap-2">
+                <div className="ml-auto flex flex-wrap justify-end gap-2">
                     {isTable && orderFirst && <div className="w-52">{order}</div>}
                     <ViewSwitch workspaceId={workspaceId} search={search} />
                 </div>
             </div>
             {isTable && (
-                <div className={cn('mb-4 flex items-start gap-2', !wide && 'flex-wrap')}>
+                <div className="mb-4 flex flex-wrap items-start gap-2">
                     <div className="min-w-0 flex-1 basis-40">
                         <StageFilter
                             value={search.stage}

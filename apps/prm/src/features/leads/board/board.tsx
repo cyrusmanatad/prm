@@ -288,8 +288,9 @@ function Target({
                     <ul
                         inert={isLoading}
                         className={cn(
-                            'flex flex-col gap-2 transition-opacity [overflow-anchor:none]',
-                            isLoading && 'opacity-60',
+                            'flex flex-col gap-2 [overflow-anchor:none]',
+                            // As in the table, new cards are there at once.
+                            isLoading && 'opacity-60 transition-opacity',
                         )}
                     >
                         {leads.map(children)}

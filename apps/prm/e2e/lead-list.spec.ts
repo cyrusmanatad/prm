@@ -4,6 +4,7 @@ import { changed, lead, leadId } from '../test/support/lead-lists';
 import { recorded, WORKSPACE } from '../test/support/recorded';
 import { expect, test, type FakeApi } from './support/api';
 import { expectAccessible, goInApp } from './support/lead';
+import { expectNoSidewaysScroll } from './support/page';
 
 const LIST = `/w/${WORKSPACE}/leads`;
 const TABLE = `${LIST}?view=table`;
@@ -26,14 +27,6 @@ const echo = (request: Request) => {
         filters: { q, due: due === '1', stage: stage as LeadList['filters']['stage'] },
     });
 };
-
-async function expectNoSidewaysScroll(page: Page) {
-    const widths = await page.evaluate(() => [
-        document.documentElement.scrollWidth,
-        document.documentElement.clientWidth,
-    ]);
-    expect(widths[0], 'width of the page').toBeLessThanOrEqual(widths[1]!);
-}
 
 /** Holds answers back until it is opened. */
 function gate() {
@@ -695,3 +688,77 @@ test('nothing makes the page scroll sideways', async ({ page, api }) => {
         expect(cut, `hidden part of the table at ${width}`).toBeLessThanOrEqual(0);
     }
 });
+
+for (const [view, address] of [
+    ['board', LIST],
+    ['table', TABLE],
+] as const)
+    test(`the ${view} fits a narrower screen before the page has measured itself`, async ({ page, api }) => {
+        const count = 1_234_567;
+        api.on('GET /pipeline', () =>
+            answer([lead(1)], { counts: [{ stage: 'lead', count }], stageCounts: [{ stage: 'lead', count }] }),
+        );
+        await page.addInitScript(() => {
+            const Real = window.ResizeObserver;
+            window.ResizeObserver = class extends Real {
+                constructor(tell: ResizeObserverCallback) {
+                    super((...news) => 'isHeld' in window || tell(...news));
+                }
+            };
+        });
+        for (const from of [1440, 800]) {
+            await page.setViewportSize({ width: from, height: 844 });
+            await page.goto(address);
+            await expect(names(page).first()).toBeVisible();
+            await page.evaluate(() => Object.assign(window, { isHeld: true }));
+            for (const width of [390, 320]) {
+                await page.setViewportSize({ width, height: 844 });
+                await expectNoSidewaysScroll(page);
+                // The stages do not reach into the order beside them.
+                const stages = page.getByRole('group', { name: 'Stage', exact: true });
+                if (!(await stages.count())) continue;
+                expect(await stages.evaluate((row) => row.scrollWidth - row.clientWidth)).toBeLessThanOrEqual(0);
+            }
+        }
+    });
+
+for (const [view, address] of [
+    ['board', LIST],
+    ['table', TABLE],
+] as const)
+    test(`the leads of another filter have their full colour at once on the ${view}`, async ({ page, api }) => {
+        const late = gate();
+        api.on('GET /pipeline', async (request) => {
+            if (asked(request).due) await late.opened;
+            return answer([lead(asked(request).due ? 2 : 1)], counts(1));
+        });
+        await page.goto(address);
+        await expect(names(page).first()).toBeVisible();
+        // The faded rows stay until the new ones come, as with a quick answer.
+        await page.evaluate(() => {
+            const real = window.setTimeout.bind(window);
+            window.setTimeout = ((run: () => void, delay = 0, ...rest: unknown[]) =>
+                delay === 150 ? 0 : real(run, delay, ...rest)) as typeof window.setTimeout;
+        });
+        // The way back to the full colour stops at its beginning, as in a slow moment.
+        await page.evaluate(() =>
+            document.addEventListener('transitionrun', ({ target, propertyName }) => {
+                if (propertyName !== 'opacity' || (target as HTMLElement).inert) return;
+                for (const change of (target as Element).getAnimations()) {
+                    change.pause();
+                    change.currentTime = 1;
+                }
+            }),
+        );
+        const due = page.getByRole('button', { name: 'Next action due' });
+        await due.click();
+        await expect(due).toHaveAttribute('aria-pressed', 'true');
+        await page.waitForFunction(() => {
+            const rows = document.querySelector('#main [inert]');
+            return rows !== null && Number(getComputedStyle(rows).opacity) < 0.9;
+        });
+        late.open();
+        const row = page.locator(`[data-row="${leadId(2)}"]`).first();
+        await expect(row).toBeVisible();
+        expect(await row.evaluate((element) => getComputedStyle(element.parentElement!).opacity)).toBe('1');
+    });
