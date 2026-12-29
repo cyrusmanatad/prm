@@ -1,3 +1,5 @@
+**Frontend rebuild task 5.10 (2026-12-29):** ["Add a lead" as a dialog in the React app: differences from the prototype, checks, planted faults and open points](revamp/task-5-10-evidence.md).
+
 **Frontend rebuild task 5.7 (2026-12-27):** [stage change from the lead list, cache and invalidation in the React app: checks, planted faults, journeys on a running Laravel and open points](revamp/task-5-7-evidence.md).
 
 **Frontend rebuild task 5.8, live part (2026-12-27):** [lead screens and T1–T10 of the React app on a running Laravel: journeys, faults found, planted faults and open points](revamp/task-5-8-live-evidence.md).

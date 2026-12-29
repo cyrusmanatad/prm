@@ -84,6 +84,8 @@ Found while building it, for the contract work before production:
 
 **Task 5.8, live part (2026-12-27):** sign-in, lead list, lead page and T1–T9 pass on a running Laravel with PostgreSQL in Chromium and WebKit, at desktop and phone size, twice in a row; T10 is proved by the Python client. Two faults were found and fixed. Since 2026-12-28 an open lead form also keeps its text when only the role of the person changes, with a security review. [Evidence](task-5-8-live-evidence.md).
 
+**Task 5.10, "Add a lead" as a dialog (2026-12-29):** as decided in the G2 review and as in the prototype, over the open page and with what was typed kept until the workspace is left. Compared with the prototype in a UI review and checked twice for data protection. Not yet run against Laravel; that follows together with the board. Left out until there is data for them: the plan limit and sharing with a Brand. [Evidence](task-5-10-evidence.md).
+
 **Lead order (2026-12-27):** `GET /api/app/pipeline` sorts by latest activity (default), date added, next action or brand, and every lead has `last_activity_at` ([contract](../m2/pipeline-contract.md)). No schema change; the Vue list keeps its order. With 2,000 leads in one workspace the default order took 0.9 s, half of it for the existing row check; a stored date would need a schema change.
 
 **CI (2026-12-26):** pull requests run the Vue browser suite in Chromium only, split in halves; WebKit runs on `main` ([rule](quality-and-delivery.md), cyrusmanatad/prm#234). Since 2026-12-27 the browser tests of the React app run in four jobs side by side, one for each browser project. All of them stay required through `workspace-gate`.
@@ -140,6 +142,7 @@ Found while building it, for the contract work before production:
 | [task-5-6-evidence](task-5-6-evidence.md) | Lead page, adding, editing and stage change: checks, planted faults and open points | 5.6 |
 | [task-5-7-evidence](task-5-7-evidence.md) | Stage change from the list: what each write reads again, order of the rows, checks and planted faults | 5.7 |
 | [task-5-8-live-evidence](task-5-8-live-evidence.md) | Lead screens and T1–T10 on a running Laravel: journeys, faults found, planted faults and open points | 5.8 |
+| [task-5-10-evidence](task-5-10-evidence.md) | "Add a lead" as a dialog: differences from the prototype, checks, planted faults and open points | 5.10 |
 | [phase-3-execution-plan](phase-3-execution-plan.md) | **Confirmed** order, agents and blockers up to the first visible interface | 2.5–4.3 |
 | [webkit-investigation](webkit-investigation.md) | Likely cause of the WebKit timeouts and options | 2.4 C |
 | [phase-2-evidence](phase-2-evidence.md) | CI exception, workspace CI controls and run times, WebKit instability, size baselines | 2.2–2.4 |
