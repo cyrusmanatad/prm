@@ -9,18 +9,18 @@ import { flushSync } from 'react-dom';
 import { showMessage } from '../../../components/messages/messages';
 import { stopCreating } from '../../../components/shell/creating';
 import { useUnsavedChanges } from '../../../components/unsaved-changes/unsaved-changes';
-import { useServices, useWorkspace } from '../../../lib/session/context';
+import { useIsSameVisit, useServices, useWorkspace } from '../../../lib/session/context';
 import { useCreateLead } from '../api/writes';
 import { plain } from '../lib/plain-name';
 import type { Words } from '../lib/words';
 import { isUnclear as isUnknown, reasonOf, type Problem } from '../move/problem';
 import { AccessNote, accessStatus, saveButton, type Access } from './access';
-import type { Drafts, Unclear } from './drafts';
+import type { Drafts, Saving, Unclear } from './drafts';
 import { FormProblem } from './form-problem';
 import { emptyForm, inputOf, sameForm, type LeadForm } from './lead-form';
 import { MoreFields, NameField } from './lead-fields';
 import { UnclearLead } from './unclear-lead';
-import { NameTaken, sameNamesQuery } from './same-names';
+import { NameOnItsWay, NameTaken, sameNamesQuery } from './same-names';
 import { useLeadForm } from './use-lead-form';
 import { useAfterPause, useSteady } from './use-pause';
 
@@ -30,6 +30,7 @@ export function NewLeadForm({
     access,
     currency,
     unclear,
+    saving,
     drafts,
     isOpen,
     onBusy,
@@ -42,17 +43,20 @@ export function NewLeadForm({
     currency: string;
     /** Leads that may have been added, also from another form. */
     unclear: readonly Unclear[];
+    /** Leads that are being added, also from another form. */
+    saving: readonly Saving[];
     drafts: Drafts;
     isOpen: () => boolean;
     onBusy: (isBusy: boolean) => void;
     onAdded: () => void;
     onTyped: (isTyped: boolean) => void;
 }) {
-    const { id: workspaceId, scope, visit } = useWorkspace();
-    const { api, session } = useServices();
+    const { id: workspaceId, scope } = useWorkspace();
+    const { api } = useServices();
+    const isSameVisit = useIsSameVisit();
     const navigate = useNavigate();
     const create = useCreateLead();
-    const [{ id: draft, form: kept }] = useState(() => drafts.next());
+    const [{ id: draft, form: kept, isUnsure }] = useState(() => drafts.next());
     /** The last one that is about this form. */
     const latest = unclear.filter((result) => result.draft === draft).at(-1);
     const isUnclear = latest !== undefined;
@@ -105,6 +109,10 @@ export function NewLeadForm({
     const isTaken =
         plain(values.brand_name) === plain(asked) && !unclear.some(({ name }) => plain(name) === plain(asked));
     const sameLead = useSteady(isTaken ? taken.data?.[0] : undefined);
+    // It only warns: two leads may have the same name.
+    const onItsWay = useSteady(
+        saving.find((other) => other.draft !== draft && plain(other.name) === plain(values.brand_name))?.name,
+    );
     const { dialog } = useUnsavedChanges({
         unsaved: isChanged && !saved,
         saving: pending,
@@ -113,7 +121,7 @@ export function NewLeadForm({
         title: pending ? 'Leave while it is being saved?' : `Discard this ${words.one}?`,
         text: pending
             ? `The ${words.one} may still be added. You will see a message about it.`
-            : `${isUnclear ? '' : `The ${words.one} has not been added. `}Everything entered in this form will be lost.`,
+            : `${isUnclear || isUnsure ? '' : `The ${words.one} has not been added. `}Everything entered in this form will be lost.`,
         ...(pending && {
             textOutside: `The ${words.one} may still be added, but you get no message after you have left this workspace. Look for it in the list when you come back.`,
         }),
@@ -121,16 +129,13 @@ export function NewLeadForm({
 
     async function save(typed: LeadForm): Promise<boolean> {
         const name = typed.brand_name.trim();
-        const result = await create.run(inputOf(typed));
-        /** Only the role changed. Another workspace, or another visit to this one, must learn nothing of it. */
-        const isSameVisit = () => {
-            const state = session.getState();
-            return state.status === 'signed_in' && state.workspace?.visit === visit;
-        };
+        const ended = drafts.startSaving({ draft, name });
+        const result = await create.run(inputOf(typed)).finally(ended);
+        // Another workspace, or another visit to this one, must learn nothing of it.
         if (result.kind === 'left' && !isSameVisit()) return true;
 
         if (result.kind === 'saved') {
-            drafts.added(draft);
+            drafts.added(draft, name);
             const message = { kind: 'done' as const, title: `${name} is added.`, text: 'Plan what comes next.' };
             if (!isOpen()) {
                 showMessage(message);
@@ -175,7 +180,8 @@ export function NewLeadForm({
                 <DialogBody className="flex flex-col gap-5">
                     {kept && !isUnclear && !problem && (
                         <p className="text-sm text-foreground-soft">
-                            This is what you typed last time. It is not added yet.
+                            This is what you typed last time.{' '}
+                            {isUnsure ? 'We do not know whether it was added.' : 'It is not added yet.'}
                         </p>
                     )}
                     <FormProblem problem={problem} ref={problemRef} />
@@ -191,6 +197,7 @@ export function NewLeadForm({
                     ))}
                     <div>
                         <NameField {...{ form, words, pending }} />
+                        <NameOnItsWay name={onItsWay} />
                         <NameTaken lead={sameLead} words={words} onOpen={stopCreating} />
                     </div>
                     <div>
@@ -221,7 +228,7 @@ export function NewLeadForm({
                         onClick={() => {
                             // Closed first, so that this form writes nothing more.
                             stopCreating();
-                            drafts.discard(draft);
+                            drafts.discard(draft, unclear);
                         }}
                     >
                         Cancel

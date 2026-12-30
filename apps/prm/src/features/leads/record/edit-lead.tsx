@@ -12,6 +12,7 @@ import { Status } from '@weavdash/ui/status';
 import { useState } from 'react';
 import { showMessage } from '../../../components/messages/messages';
 import { useUnsavedChanges } from '../../../components/unsaved-changes/unsaved-changes';
+import { useIsSameVisit } from '../../../lib/session/context';
 import type { LeadDetail } from '../api/schemas.ts';
 import { useUpdateLead, type FailedWrite } from '../api/writes';
 import { stageName } from '../lib/stage-name';
@@ -56,13 +57,14 @@ export function EditLead({
         focusResult,
         title: pending ? 'Leave while it is being saved?' : 'Discard your changes?',
         text: pending
-            ? 'Your changes may still be saved. You will see a message when that is known.'
+            ? 'Your changes may still be saved. You will see a message about it.'
             : `Your unsaved changes to ${from.brand_name} will be lost. Details already saved are not affected.`,
         ...(pending && {
             textOutside: `Your changes may still be saved, but you get no message after you have left this workspace. Look at the ${words.one} again when you come back.`,
         }),
     });
     const isHere = useIsHere(open);
+    const isSameVisit = useIsSameVisit();
     const close = () => {
         if (!pending) leave(onClose);
     };
@@ -71,9 +73,17 @@ export function EditLead({
         setClashes({});
         const result = await update.run({ ...inputOf(typed, from), version: from.version });
         if (result.kind === 'left') {
-            // Still here, so only the role changed. If it was saved, Laravel refuses the old version.
-            if (!isHere()) return true;
-            setProblem(roleChanged('We do not know whether this was saved', 'Look at it again before you save.'));
+            if (!isSameVisit()) return true;
+            // Only the role changed. If it was saved, Laravel refuses the old version.
+            if (isHere()) {
+                setProblem(roleChanged('We do not know whether this was saved', 'Look at it again before you save.'));
+            } else {
+                showMessage({
+                    kind: 'error',
+                    title: `We do not know whether your changes to ${from.brand_name} were saved`,
+                    text: 'Your role changed while it was being saved. Look at it again.',
+                });
+            }
             return false;
         }
         if (result.kind === 'saved') {

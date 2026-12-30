@@ -139,8 +139,15 @@ const pressEnter = (page: Page) => layer(page).locator('input').first().press('E
 async function fill(page: Page, form: Form) {
     await page.goto(form.page);
     await form.open(page);
+    await settled(page);
     await form.field(page).fill(form.typed);
 }
+
+/** The form has come in. The sheet comes from the side, and until then its buttons are not on the screen of a phone. */
+const settled = (page: Page) =>
+    page
+        .getByRole('dialog')
+        .evaluate((dialog) => Promise.all(dialog.getAnimations().map((motion) => motion.finished.catch(() => {}))));
 
 async function expectReadOnly(page: Page, form: Form) {
     await expect(readOnly(page)).toBeVisible();
@@ -189,6 +196,12 @@ for (const form of [ADD, EDIT, NEXT]) {
             await fill(page, form);
             const field = form.field(page);
             await expect(field).toBeFocused();
+            // It stands still, and does not come in again.
+            await page.getByRole('dialog').evaluate((dialog) => {
+                dialog.addEventListener('animationstart', ({ target }) => {
+                    if (target === dialog) dialog.setAttribute('data-moved', '');
+                });
+            });
             person.role = 'viewer';
             await refocus(page);
             await expectReadOnly(page, form);
@@ -201,6 +214,7 @@ for (const form of [ADD, EDIT, NEXT]) {
             await refocus(page);
             await expectReadOnly(page, form);
             await expect(field).toBeFocused();
+            await expect(page.locator('[data-moved]')).toHaveCount(0);
             expect(api.sent(form.write)).toEqual([]);
         });
 
@@ -324,6 +338,64 @@ for (const form of [ADD, EDIT, NEXT]) {
         });
     });
 }
+
+for (const form of [ADD, EDIT]) {
+    test(`${form.name}: a save that ends in another kind of workspace is told to nobody`, async ({ page, api }) => {
+        const person = new Person(api);
+        await fill(page, form);
+        const late = held(() => recorded(form === ADD ? 'post-pipeline/success' : 'patch-pipeline-entry/success'));
+        api.on(form.write, late.answer);
+        await form.save(page).click();
+        await expect.poll(() => api.sent(form.write).length).toBe(1);
+        // It opens at once, while the save is still running.
+        person.change({ experience: 'professional' });
+        await refocus(page);
+        await expect(
+            form === ADD ? heading(page, 'Clients') : page.getByRole('main').getByRole('link', { name: 'Clients' }),
+        ).toBeVisible();
+        const answered = page.waitForResponse((response) => response.request().method() !== 'GET');
+        late.release();
+        await (await answered).finished();
+        await page.waitForTimeout(300);
+        await expect(page.locator('[data-message]')).toHaveCount(0);
+        await expect(page.getByText('We do not know')).toHaveCount(0);
+        await page.getByRole('button', { name: 'New' }).click();
+        await page.getByRole('menuitem').click();
+        await expect(page.getByLabel('Client name')).toHaveValue('');
+        await expect(addDialog(page).getByRole('alert')).toHaveCount(0);
+        expect(api.sent(form.write)).toHaveLength(1);
+    });
+}
+
+test('changes that were left while they were saved are told as unclear after a change of the role', async ({
+    page,
+    api,
+}) => {
+    const person = new Person(api);
+    await page.goto(LEADS_PAGE);
+    await page.locator('[data-row] a').first().click();
+    await expect(heading(page, 'Aster Coffee')).toBeVisible();
+    const late = held(() => recorded('patch-pipeline-entry/success'));
+    api.on('PATCH /pipeline/*', late.answer);
+    await EDIT.open(page);
+    await settled(page);
+    await EDIT.field(page).fill(EDIT.typed);
+    await EDIT.save(page).click();
+    await expect.poll(() => api.sent('PATCH /pipeline/*').length).toBe(1);
+    await page.evaluate(() => window.history.back());
+    await expect(page.getByRole('alertdialog')).toContainText('You will see a message about it.');
+    await page.getByRole('button', { name: 'Leave page' }).click();
+    await expect(heading(page, 'Leads')).toBeVisible();
+    await markPage(page);
+    person.role = 'viewer';
+    await refocus(page);
+    await expect(marked(page)).toHaveCount(0);
+    late.release();
+    const message = page.locator('[data-message]');
+    await expect(message).toContainText('We do not know whether your changes to Aster Coffee were saved');
+    await expect(message).toContainText('Your role changed while it was being saved. Look at it again.');
+    await expect(message).not.toContainText('still here');
+});
 
 test('a form that nobody has typed in follows the role', async ({ page, api }) => {
     const person = new Person(api);

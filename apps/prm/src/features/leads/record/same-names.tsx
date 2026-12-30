@@ -26,6 +26,17 @@ export const sameNamesQuery = (api: ApiClient, scope: WorkspaceScope, name: stri
         select: ({ entries }: LeadList) => entries.filter((lead) => plain(lead.brand_name) === plain(name)),
     });
 
+/** Under the name of a new lead: that one with this name was sent before, from a form that was left. */
+export function NameOnItsWay({ name }: { name: string | undefined }) {
+    const text = name === undefined ? '' : `${name} is still being added.`;
+    return (
+        <>
+            <Status>{text}</Status>
+            {text && <p className="mt-1 text-sm wrap-anywhere text-foreground-soft">{text}</p>}
+        </>
+    );
+}
+
 /** Under the name of a new lead: that the name is taken. Two leads may have the same name, so it is only said. */
 export function NameTaken({
     lead,

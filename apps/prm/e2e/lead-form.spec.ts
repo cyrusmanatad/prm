@@ -359,6 +359,7 @@ test.describe('adding a lead', () => {
                 .filter({ hasText: `We do not know whether ${name} was added` });
         const field = (page: Page) => addDialog(page).getByLabel('Brand name');
         const LAST_TIME = 'It is not added yet.';
+        const UNSURE = 'We do not know whether it was added.';
         const close = async (page: Page) => {
             await page.keyboard.press('Escape');
             await expect(addDialog(page)).toHaveCount(0);
@@ -436,14 +437,64 @@ test.describe('adding a lead', () => {
                 await expect(field(page)).toHaveValue(typed || 'Dune Studio');
                 await expect(addDialog(page).getByText(LAST_TIME)).toHaveCount(typed ? 1 : 0);
 
-                await addDialog(page).getByRole('button', { name: 'Cancel' }).click();
-                await expect(addDialog(page)).toHaveCount(0);
-                await openFromMenu(page);
+                const cancel = async () => {
+                    await addDialog(page).getByRole('button', { name: 'Cancel' }).click();
+                    await expect(addDialog(page)).toHaveCount(0);
+                    await openFromMenu(page);
+                    await expect(addDialog(page).getByRole('alert')).toHaveCount(0);
+                };
+                await cancel();
+                if (typed) {
+                    // The form with Elm Press never showed this text, so it did not throw it away.
+                    await expect(field(page)).toHaveValue('Dune Studio');
+                    await expect(addDialog(page).getByText(UNSURE)).toBeVisible();
+                    await expect(addDialog(page)).not.toContainText(LAST_TIME);
+                    await cancel();
+                }
                 await expect(field(page)).toHaveValue('');
-                await expect(addDialog(page).getByRole('alert')).toHaveCount(0);
                 expect(api.sent(CREATE)).toHaveLength(1);
             });
         }
+
+        test('is awaited: the same name typed again is said to be on its way, and can be added', async ({
+            page,
+            api,
+        }) => {
+            const late = held(recorded('post-pipeline/success'));
+            api.on(CREATE, late.answer);
+            await leaveDuringSave(page, api);
+            await openFromMenu(page);
+            const hint = addDialog(page).getByText('Dune Studio is still being added.').filter({ visible: true });
+            await field(page).fill('Elm Press');
+            await expect(hint).toHaveCount(0);
+            await field(page).fill(' dune studio');
+            await expect(hint.first()).toBeVisible();
+            await expect(addDialog(page).getByRole('status').filter({ hasText: 'still being added' })).toHaveCount(1);
+            await expect(add(page)).toBeEnabled();
+            await expectAccessible(page);
+            await expectFits(page);
+            late.release();
+            await expect(hint).toHaveCount(0);
+            await expect(page.locator('[data-message]')).toContainText('Dune Studio is added.');
+            await expect(field(page)).toHaveValue(' dune studio');
+            expect(api.sent(CREATE)).toHaveLength(1);
+        });
+
+        test('stays when a lead with another name is added after it', async ({ page, api }) => {
+            api.on(CREATE, () => NO_ANSWER);
+            await field(page).fill('Dune Studio');
+            await add(page).click();
+            await expect(warning(page)).toBeVisible();
+            api.on(CREATE, 'post-pipeline/success');
+            serveLead(api, { id: NEW_LEAD, brand_name: 'Elm Press' });
+            await field(page).fill('Elm Press');
+            await add(page).click();
+            await expect(page).toHaveURL(new RegExp(NEW_LEAD));
+            await expect(addDialog(page)).toHaveCount(0);
+            await openFromMenu(page);
+            await expect(warning(page)).toBeVisible();
+            await expect(field(page)).toHaveValue('');
+        });
 
         test('a refusal that comes to an empty form still leaves its text for the next time', async ({ page, api }) => {
             const late = held(recorded('post-login/rate-limited'));

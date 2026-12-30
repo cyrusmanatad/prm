@@ -12,8 +12,9 @@ Only `apps/prm` and the shared dialog in `packages/ui` changed. No dependency wa
 - **Folded fields** open by themselves when one of them has an error, from the form or from Laravel.
 - **Draft:** Escape, a press outside, Close and another page keep what was typed, without a question. Cancel and adding throw it away. It lives in the memory of `CreateDialogHost`, which is keyed by the visit: another workspace, another person and every new start of the session end it.
 - **During a save** Escape, Close, Cancel and a press outside do nothing, and Close looks disabled. Only another page closes the dialog, after a question. "Add a lead" in the command menu returns to the open dialog. The result then comes as a message.
-- **A result that is not clear** stands apart from the typed text, in a list of its own. Every form shows all of them, also one that was already open, until that lead is added or the person presses Cancel. A later refusal does not remove them.
-- **A form that was left** writes nothing more, except for the result of its save. Each form writes only to its own draft, so an empty form erases nothing.
+- **A result that is not clear** stands apart from the typed text, in a list of its own. Every form shows all of them, also one that was already open, until a lead with that name is added or the person presses Cancel. A later refusal, or a lead with another name, does not remove them.
+- **A form that was left** writes nothing more, except for the result of its save. Each form writes only to its own draft, so an empty form erases nothing. Cancel throws away only the text of its own form and the warnings it showed. Text of an unclear save that comes back later says "We do not know whether it was added."
+- **A save that is still running** is named in a new form when the same name is typed: "Dune Studio is still being added." It warns and does not block.
 - **The name** is looked up 250 ms after the last key, and at once for a kept draft. Adding never waits for it. An answer that comes during a press is shown after it, so that the button does not move away.
 - **Errors** go away when their field is changed and are looked for again at the next submit, also in the edit form. There, an email without an ending can stay if it was saved like that.
 - **Changed role:** the dialog stands beside the screens. The page behind is drawn anew for the new role and shows nothing of the old one. The form stays, locked until Laravel has said what the new role may do. A save that was running is told as unclear, also when it succeeded, because its answer belongs to the old role. Another workspace or another visit learns nothing of it. The form no longer needs `useKeepForm`, which now only serves the lead page.
@@ -63,13 +64,22 @@ A look at security found no fault of isolation, but unclear results that could g
 - **Unclear results:** the answer during the fade-out, with a second form open (empty and with text), after Ctrl+K during a save, two results together, and a role change before the answer, for an admin and a viewer. Each counts one POST for each press of the button.
 - **UI:** the open dialog chosen again, the hint while typing, an old answer about a name, a press while the hint comes, the currency after a lead was added and over a lead opened directly, a double click at 60, 130 and 200 ms, Close during a save, the email texts, and errors that go away.
 
-**Planted faults, second round:** 13, one at a time, and 12 were caught. The hint for the last name was caught only after its test was made stricter. Not caught: a result told in another workspace. The app enters another workspace only after the running save has been answered, and clears the message then, so the check of the visit in the form is a second guard.
+**Planted faults, second round:** 13, one at a time, and 12 were caught. The hint for the last name was caught only after its test was made stricter. Not caught then: a result told in another workspace, because the app enters another workspace only after the running save has been answered. The check of the visit is still needed in one case, see the third round.
 
 **Found by the full run:** choosing a currency once did nothing, and the list stayed open. It came again once in 25 runs. The first version of the wait for the end of a press drew the form anew at every press. Now it does not, and the test passed 120 times in a row. That this was the cause is likely, not proven.
 
+## Third round
+
+- **The failure on GitHub** (phone, "editing a lead › cannot be saved until Laravel has said what the new role may do") was the test and not the page. Measured at every frame, also with a processor 8 times slower: when only the role changes, the sheet does not move and its opening motion does not play again. The sheet slides in for 200 ms after "Edit", and the test pressed "Save changes" during that. With the motion stretched to 8 seconds the old test failed with the same message, and the new one passed. The tests now wait until the form has come in, and one of them checks that it stands still when the role changes.
+- **The four low points** of the second look at security are built: the name that is still being added, the warning that stays when another name is added, Cancel, and the edit form. Changes that were left while they were being saved are now told as unclear after a change of the role. Each test was seen failing first.
+- **The check of the visit** (`useIsSameVisit`) is needed when the workspace changes from partner to professional: it opens at once as a new visit while the save is still running. That is tested for adding and editing. Both tests passed before, and both failed with the check planted away.
+- **Planted faults:** 4 more, all caught.
+- **Results** (`add-dialog`, `lead-form` and `role-change`, 137 tests): desktop, phone and webkit-phone pass. webkit-desktop had one failure, "a read of the old role that arrives late is never shown", while the board was tested in another checkout. It then passed 15 times. All other checks pass. The full suite follows after the board is merged, so the table below is that of the second round.
+- **Size:** the first page is now 198,402 bytes, and the dialog 3.5 kB.
+
 ## Commands and results
 
-Node 24.18.0 and pnpm 11.29.1, on the final code.
+Node 24.18.0 and pnpm 11.29.1, on the code of the second round.
 
 | Check | Result |
 |---|---|
@@ -86,7 +96,7 @@ Node 24.18.0 and pnpm 11.29.1, on the final code.
 
 That the load was the cause is likely, not proven. A WebKit run of the first round at a load of 78 was stopped and is not counted.
 
-**Size** (gzip): the scripts of the first page went from 196,857 bytes before the task to 197,834 in the first round and 198,211 now, of a proposed 200 kB. The dialog loads another 3.4 kB, and 20.9 kB that it shares with the edit form.
+**Size** (gzip): the scripts of the first page went from 196,857 bytes before the task to 197,834 in the first round and 198,211 in the second, of a proposed 200 kB. The dialog loads another 3.4 kB, and 20.9 kB that it shares with the edit form.
 
 **Looked at in the first round** beside the prototype, with temporary images that are deleted: 1440x900 and 390x844 folded and open, and the app alone at 320x640. Apart from the table above they match.
 

@@ -32,6 +32,7 @@ export function AddLead(props: {
     const [isTyped, setIsTyped] = useState(() => props.drafts.next().form !== null);
 
     const unclear = useSyncExternalStore(props.drafts.subscribe, props.drafts.unclear);
+    const saving = useSyncExternalStore(props.drafts.subscribe, props.drafts.saving);
 
     // A form with something in it stays, so that it can be copied. It also shows what is not clear.
     if (query.data?.canWrite === false && !isTyped && !unclear.length) {
@@ -58,6 +59,7 @@ export function AddLead(props: {
             // Most leads of one person are in one currency, so that of the latest one is the best guess.
             currency={(query.isFetchedAfterMount ? query.data?.currency : undefined) ?? known ?? DEFAULT_CURRENCY}
             unclear={unclear}
+            saving={saving}
             access={accessOf(query, query.data?.canWrite, { isFirst: first === generation })}
             onTyped={setIsTyped}
         />
