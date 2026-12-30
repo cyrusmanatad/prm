@@ -53,12 +53,13 @@ export function LeadList() {
         setFirst({ filters, stage: firstStage(list.latest.stageCounts) });
     }
     const start = needsFirst && first?.filters === filters ? first.stage : null;
-    const started = useMemo(() => ({ ...filters, stage: start ?? undefined }), [filters, start]);
-    const ofStart = useShownList(useLeadRead(started, start !== null), isHeld);
-    const rows = start === null ? list : ofStart;
     const single = mode === 'steps' ? (stage ?? start) : null;
+    // A list of its own, so that the rows before those of a stage are never the leads of all stages.
+    const ofSingle = useMemo(() => single && { ...filters, stage: single }, [filters, single]);
+    const step = useShownList(useLeadRead(ofSingle), isHeld);
+    const rows = mode === 'steps' ? step : list;
 
-    const lists = mode === 'columns' ? [list, ...Object.values(columns)] : start === null ? [list] : [list, ofStart];
+    const lists = mode === 'columns' ? [list, ...Object.values(columns)] : start === null ? [list] : [list, step];
     const isRefreshing = useLate(lists.some((one) => one.isRefreshing));
     const isSaving = useLate(list.isSaving);
     const doing = isSaving ? 'Saving…' : isRefreshing ? 'Updating…' : '';

@@ -758,7 +758,10 @@ for (const [view, address] of [
             return rows !== null && Number(getComputedStyle(rows).opacity) < 0.9;
         });
         late.open();
-        const row = page.locator(`[data-row="${leadId(2)}"]`).first();
-        await expect(row).toBeVisible();
-        expect(await row.evaluate((element) => getComputedStyle(element.parentElement!).opacity)).toBe('1');
+        // In one step: the colour at the first moment in which the new row can be used.
+        const opacity = await page.waitForFunction((id) => {
+            const rows = document.querySelector(`[data-row="${id}"]`)?.closest('tbody, ul');
+            return rows && !rows.closest('[inert]') && getComputedStyle(rows).opacity;
+        }, leadId(2));
+        expect(await opacity.jsonValue()).toBe('1');
     });

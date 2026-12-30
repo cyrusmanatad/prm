@@ -1063,6 +1063,44 @@ test.describe('one stage at a time on a narrow screen', () => {
         await expect(page.locator('[data-row] a')).toHaveText(['Lead 1']);
     });
 
+    test('never shows the leads of all stages, also not faded', async ({ page, api }) => {
+        const server = new LeadServer(api, some());
+        // Every frame counts, also the first one.
+        await page.addInitScript(() => {
+            const drawn: string[] = [];
+            Object.assign(window, { drawn });
+            const look = () => {
+                const now = [...document.querySelectorAll('[data-row] a')].map((name) => name.textContent).join(', ');
+                if (now && now !== drawn.at(-1)) drawn.push(now);
+                requestAnimationFrame(look);
+            };
+            look();
+        });
+        const drawn = () => page.evaluate(() => (window as unknown as { drawn: string[] }).drawn);
+        const PITCHED = 'Lead 1, Lead 2, Lead 3';
+        await page.goto(LEADS);
+        await expect.poll(drawn).toEqual([PITCHED]);
+        // The stage of the new filter is not known before the list of all stages has come.
+        const late = held(() => recorded('get-pipeline/success'));
+        api.on(READ, async (request) => {
+            const answer = server.list(request);
+            if (request.url().includes('stage=negotiating')) await late.answer();
+            return answer;
+        });
+        await page.getByRole('searchbox').fill('Lead 4');
+        await expect.poll(() => reads(api).at(-1)).toContain('stage=negotiating');
+        late.release();
+        await expect.poll(drawn).toEqual([PITCHED, 'Lead 4']);
+        await page.getByRole('button', { name: 'Next stage: Onboarded' }).click();
+        await expect(page).toHaveURL(/stage=onboarded/);
+        await page.getByRole('searchbox').fill('');
+        await expect(page).toHaveURL(`${LEADS}?stage=onboarded`);
+        await page.getByRole('button', { name: 'Previous stage: Negotiating' }).click();
+        await page.getByRole('button', { name: 'Previous stage: Pitched' }).click();
+        await expect.poll(async () => (await drawn()).at(-1)).toBe(PITCHED);
+        expect((await drawn()).filter((names) => ![PITCHED, 'Lead 4'].includes(names))).toEqual([]);
+    });
+
     test('says when nothing matches, and keeps the search in the next stage', async ({ page, api }) => {
         new LeadServer(api, some());
         await page.goto(`${LEADS}?q=Lead 4`);

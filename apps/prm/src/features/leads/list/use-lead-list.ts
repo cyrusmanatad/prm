@@ -21,10 +21,17 @@ export interface Arrival {
 const hasNext = (data: { pages: Pick<LeadList, 'nextCursor'>[] } | undefined) =>
     Boolean(data?.pages.at(-1)?.nextCursor);
 
-/** What Laravel says about one list. It is asked only while the list is `isWanted`. */
-export function useLeadRead(search: LeadQuery, isWanted = true) {
+/** Has a key of its own, as no address asks for an empty search, and never an answer. */
+const UNKNOWN: LeadQuery = { q: '' };
+
+/**
+ * What Laravel says about one list. It is asked only while the list is `isWanted`. Null stands for a list that is not
+ * known yet: the rows of the one before stay as they do while a list loads.
+ */
+export function useLeadRead(wanted: LeadQuery | null, isWanted = wanted !== null) {
     const { api } = useServices();
     const { scope } = useWorkspace();
+    const search = wanted ?? UNKNOWN;
     const options = leadListQuery(api, scope, search);
     const query = useInfiniteQuery({
         ...options,
