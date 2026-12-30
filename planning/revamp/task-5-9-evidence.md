@@ -193,6 +193,26 @@ New tests in `lead-list.spec.ts` hold the measuring and stop the transition, eac
 
 After this change, 2026-12-29: all specs passed in the four projects, 333 of 333 in each. `long-names.spec.ts` ten times in both phone projects: 60 of 60. `lead-list.spec.ts` ten times in both WebKit projects: 880 of 880. The live journeys were not run again, as only classes changed in the page.
 
+## After the second run on GitHub
+
+One of the new tests failed there on the phone: the list with the new row had an opacity of 0.74.
+
+- **Cause:** the page, not a transition that goes on. A narrow board reads the list of all stages first, which names the stage, and then the list of that stage. Between the two it showed the leads of all stages, faded and without taking a press. A log of each frame shows it: lead 1 (its stage), 1 and 2 (all stages), 3 and 4 (all stages, new filter), 3 (its stage). The test met lead 3 in the third step, in the middle of the fade-out.
+- **For a person:** cards of other stages flashed for up to 150 ms at each new filter, at the first stage button and when the page opened.
+- **Fix:** the list of one stage has its own memory (`useLeadRead(null)` while the stage is not known). The cards of the stage before stay faded until those of the new one come. No request more or less.
+- **Tests:** a new one looks at every frame, "never shows the leads of all stages, also not faded". The test that failed now measures in one step, at the first moment in which the new row can be used. It still fails without the fix of the fading.
+
+After this change, 2026-12-30, with 2 workers:
+
+| Run                                                                               | Result             |
+| --------------------------------------------------------------------------------- | ------------------ |
+| The test that failed, 50 times on the Chromium phone, 10 times in the other three | 50 of 50, 30 of 30 |
+| Both "full colour" tests on the phone with a processor slowed six times, 10 times | 20 of 20           |
+| All specs, Chromium phone, Chromium desktop, WebKit phone                         | 334 of 334 each    |
+| All specs, WebKit desktop                                                         | 333 of 334         |
+
+"All five columns fit" ran out of its 30 s in WebKit desktop, in the first check of accessibility after the browser had started. It makes four such checks and needs 6 to 8 s otherwise. Alone it passed 10 of 10, and with all board and list specs 93 of 93. The cause was not found, and its limit was not changed.
+
 ## Changed tests of others
 
 - `lead-list.spec.ts` and `lead-move.spec.ts` open the table by its address, and so do the tests about moves in `role-change.spec.ts`. What they check is unchanged. The live journeys of the list and of moves do the same.
