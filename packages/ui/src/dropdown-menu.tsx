@@ -3,7 +3,7 @@
 import * as Primitive from '@radix-ui/react-dropdown-menu';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Check } from 'lucide-react';
-import type { ComponentProps } from 'react';
+import { useRef, type ComponentProps } from 'react';
 import { cn } from './cn';
 import { itemClasses } from './control';
 
@@ -15,18 +15,38 @@ export const DropdownMenuTrigger = Primitive.Trigger;
 export const DropdownMenuGroup = Primitive.Group;
 export const DropdownMenuRadioGroup = Primitive.RadioGroup;
 
+/**
+ * When it closes, the button gets the focus back without the page scrolling to it. Radix scrolls, and the button can be
+ * at another place by then: a list may change its order while the menu fades out.
+ */
 export function DropdownMenuContent({
     className,
     sideOffset = 6,
     align = 'start',
+    onInteractOutside,
+    onCloseAutoFocus,
     ...props
 }: ComponentProps<typeof Primitive.Content>) {
+    /** Then the focus stays where the person went. */
+    const isLeft = useRef(false);
     return (
         <Primitive.Portal>
             <Primitive.Content
                 sideOffset={sideOffset}
                 align={align}
                 collisionPadding={16}
+                onInteractOutside={(event) => {
+                    onInteractOutside?.(event);
+                    if (!event.defaultPrevented) isLeft.current = true;
+                }}
+                onCloseAutoFocus={(event) => {
+                    onCloseAutoFocus?.(event);
+                    if (event.defaultPrevented) return;
+                    event.preventDefault();
+                    const button = (event.target as HTMLElement).getAttribute('aria-labelledby');
+                    if (button && !isLeft.current) document.getElementById(button)?.focus({ preventScroll: true });
+                    isLeft.current = false;
+                }}
                 className={cn(
                     'z-50 max-h-(--radix-dropdown-menu-content-available-height) max-w-[calc(100vw-2rem)] min-w-52 overflow-y-auto',
                     'rounded-md border border-border bg-surface p-1 text-foreground shadow-float',

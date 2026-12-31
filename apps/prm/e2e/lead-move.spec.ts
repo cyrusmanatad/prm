@@ -841,6 +841,56 @@ test.describe('the order of the rows', () => {
         await page.waitForTimeout(300);
         expect(await at()).toBe(place);
     });
+
+    test('changes without the page scrolling while the menu still fades out', async ({ page, api }) => {
+        const server = new LeadServer(api, some(25));
+        await page.goto(TABLE);
+        await expect(names(page)).toHaveCount(25);
+        server.rename(leadId(1), 'Read again');
+        await rowOf(page, 14).scrollIntoViewIfNeeded();
+        await moveButton(page, 9).click();
+        await expectStill(page);
+        const place = await page.evaluate(() => window.scrollY);
+        expect(place).toBeGreaterThan(0);
+        // A slow moment: it stops there. The button gets the focus back when the menu is gone.
+        const slow = await page.addStyleTag({
+            content: '[role=menu][data-state=closed] { animation-play-state: paused !important }',
+        });
+        await page.getByRole('menuitemradio', { name: 'Active' }).click();
+        await expect(message(page)).toContainText('Lead 9 moved to Active.');
+        await expect(rowOf(page, 1)).toContainText('Read again');
+        await refresh(page);
+        await expect(names(page).first()).toHaveText('Lead 9');
+        await expect(page.locator('[role=menu]')).toBeAttached();
+        await slow.evaluate((style) => (style as HTMLElement).remove());
+        await expect(moveButton(page, 9)).toBeFocused();
+        expect(await page.evaluate(() => window.scrollY)).toBe(place);
+    });
+
+    for (const [view, address] of [
+        ['board', LIST],
+        ['table', TABLE],
+    ] as const)
+        test(`changes on the ${view} when a menu closes, without the page scrolling`, async ({ page, api }) => {
+            const server = new LeadServer(api, some(25));
+            await page.goto(address);
+            await rowOf(page, 14).scrollIntoViewIfNeeded();
+            await moveButton(page, 9).click();
+            await expectStill(page);
+            const place = await page.evaluate(() => window.scrollY);
+            expect(place).toBeGreaterThan(0);
+            server.change(leadId(9), { contact_name: 'Changed by another' });
+            const answered = page.waitForResponse((response) => response.url().includes('/pipeline'));
+            await refresh(page);
+            await answered;
+            // Nothing moves under the open menu.
+            await page.waitForTimeout(300);
+            await expect(names(page).first()).toHaveText('Lead 1');
+            await page.keyboard.press('Escape');
+            await expect(names(page).first()).toHaveText('Lead 9');
+            await expect(moveButton(page, 9)).toBeFocused();
+            expect(await page.evaluate(() => window.scrollY)).toBe(place);
+        });
 });
 
 test.describe('while the list is being read', () => {
