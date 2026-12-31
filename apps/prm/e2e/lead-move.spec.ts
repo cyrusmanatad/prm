@@ -1393,8 +1393,11 @@ test.describe('what a write reads again', () => {
         api.on('POST /pipeline', 'post-pipeline/success');
         await page.goto(TABLE);
         await expect(names(page)).toHaveCount(3);
+        // The same three leads stand there before and after, so only the answer says that the other list was read.
+        const pitched = page.waitForResponse((response) => response.url().includes('stage=pitched'));
         await goInApp(page, `${TABLE}&stage=pitched`);
-        await expect(names(page)).toHaveCount(3);
+        await pitched;
+        await expect(page.locator('[data-row]:not([inert] *)')).toHaveCount(3);
         await goInApp(page, TABLE);
         await expect(summary(page)).toHaveText('3 open leads worth ₱300.');
     });
