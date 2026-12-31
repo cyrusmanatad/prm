@@ -46,11 +46,14 @@ export function LeadList() {
     const filters = useMemo(() => ({ q, due }), [q, due]);
     const columns = useColumns(filters, mode === 'columns', isHeld);
 
-    // A narrow board starts with the first stage that has a lead. It stays there when the last one leaves.
-    const [first, setFirst] = useState<{ filters: LeadQuery; stage: LeadStage } | null>(null);
+    // A narrow board starts with the first stage that has a lead. It stays there when the last one leaves. Numbers from
+    // before the person added a lead do not decide it: that lead would not be there when the person comes back.
+    const [first, setFirst] = useState<{ filters: LeadQuery; stage: LeadStage; isSure: boolean } | null>(null);
     const needsFirst = mode === 'steps' && !stage && width !== null;
-    if (needsFirst && !list.isLoading && list.latest && first?.filters !== filters) {
-        setFirst({ filters, stage: firstStage(list.latest.stageCounts) });
+    if (needsFirst && !list.isLoading && list.latest && !(first?.filters === filters && first.isSure)) {
+        const next = firstStage(list.latest.stageCounts);
+        const isSure = !list.isOutdated || list.isSaving;
+        if (first?.filters !== filters || first.stage !== next || isSure) setFirst({ filters, stage: next, isSure });
     }
     const start = needsFirst && first?.filters === filters ? first.stage : null;
     const single = mode === 'steps' ? (stage ?? start) : null;

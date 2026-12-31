@@ -130,6 +130,8 @@ export function useShownList(
         /** There are no rows for these filters yet. */
         isLoading,
         isRefreshing: isRefetching && !isPlaceholderData && !isAdding,
+        /** The person changed something since the list was read, for example added a lead. */
+        isOutdated: useKept(queryClient.getQueryState(options.queryKey)?.isInvalidated ?? false, isHeld),
         isOffline: fetchStatus === 'paused',
         /** Null while rows are shown that only did not refresh. */
         failure: data ? null : query.error,

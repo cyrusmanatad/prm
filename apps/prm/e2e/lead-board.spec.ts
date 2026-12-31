@@ -1137,6 +1137,41 @@ test.describe('one stage at a time on a narrow screen', () => {
         await expect(rowOf(page, 1)).toContainText('Last activity');
     });
 
+    test('has the new lead when the person comes back from it', async ({ page, api }) => {
+        const NEW = '00000000-0000-4000-8000-000000000002';
+        const server = new LeadServer(api, some());
+        api.on('POST /pipeline', () => {
+            const last_activity_at = '2026-01-10T11:30:00+00:00';
+            server.leads = [...server.leads, make(9, 'lead', { id: NEW, brand_name: 'Dune Studio', last_activity_at })];
+            return recorded('post-pipeline/success');
+        });
+        await page.goto(LEADS);
+        await expect(page.locator('[data-row] a')).toHaveText(['Lead 1', 'Lead 2', 'Lead 3']);
+        await page.getByRole('main').getByRole('link', { name: 'Add a lead' }).click();
+        await addDialog(page).getByLabel('Brand name').fill('Dune Studio');
+        await page.keyboard.press('Enter');
+        await expect(heading(page, 'Dune Studio')).toBeFocused();
+        await page.getByRole('main').getByRole('link', { name: 'Leads', exact: true }).click();
+        await expect(page.getByRole('combobox', { name: 'Stage' })).toHaveText('Lead (1)');
+        await expect(page.locator('[data-row] a')).toHaveText(['Dune Studio']);
+        await expect(page.locator('[data-row] a')).toBeFocused();
+        await expect(page).toHaveURL(LEADS);
+    });
+
+    test('keeps its stage when someone else added a lead meanwhile', async ({ page, api }) => {
+        const server = new LeadServer(api, some());
+        await page.goto(LEADS);
+        await page.getByRole('link', { name: 'Lead 2' }).click();
+        await expect(heading(page, 'Lead 2')).toBeVisible();
+        server.leads = [...server.leads, make(9, 'lead')];
+        // The numbers are old now, so they are read again.
+        await page.clock.setFixedTime(Date.now() + 120_000);
+        await page.getByRole('main').getByRole('link', { name: 'Leads', exact: true }).click();
+        await expect(page.getByText('6 open leads')).toBeVisible();
+        await expect(page.getByRole('combobox', { name: 'Stage' })).toHaveText('Pitched (3)');
+        await expect(page.getByRole('link', { name: 'Lead 2' })).toBeFocused();
+    });
+
     test('says nothing about a list that the lead left', async ({ page, api }) => {
         new LeadServer(api, some());
         await page.goto(`${LEADS}?stage=pitched`);
