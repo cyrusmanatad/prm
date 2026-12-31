@@ -375,6 +375,15 @@ A conditional, provisional, deferred or proposed row below is **not** approved. 
 
 **Reference:** the frozen Vue application is tag `pre-frontend-revamp` (`1c3bddd`). Progress is in the [status](../revamp/status.md).
 
+### Exception to R2: command dialog in the Vue headers (2026-12-31)
+
+**Confirmed (2026-12-31):** the user approved one exception to the Vue freeze (R2): the React application's command dialog, in the headers of all three Vue portals (Partner, Professional and Brand).
+
+- **Scope:** the header field becomes a "Search or go to" button that opens the dialog, also with Ctrl/Cmd K. It offers recent pages, sidebar destinations, starting a lead or client, a link to `/workspaces`, and a search that opens an existing list page with `q`. Behaviour and checks: [command dialog evidence](command-dialog-evidence.md).
+- **Limits:** frontend only. No route, endpoint, shared prop, schema or dependency changes, and no cross-resource search.
+- **Supersedes:** the "no search on Brand and Professional" point and the Partner header search behaviour of the [header contract](portal-header-alignment-handoff.md#implementation-instructions) (item 7).
+- **Otherwise unchanged:** the Vue freeze stays.
+
 ## D52 — `/logout` is exempt from route throttling
 
 **Confirmed (2026-12-18)** — the user accepted an explicit security exception to the backend route rule in [`src/app/AGENTS.md`](../../src/app/AGENTS.md) that state-changing and public routes are throttled. Introduced in cyrusmanatad/prm#198.

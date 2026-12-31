@@ -250,12 +250,11 @@ it('leaves workspace tools to the sidebar inside the portal shell', async () => 
     expect(items).toEqual(['Workspace / Account security', 'Privacy exports', 'Appearance', 'Sign out']);
 });
 
-it('places page search between the branding and the account controls, and keeps actions on the right', () => {
+it('places the command field between the branding and the account controls, and keeps actions on the right', () => {
     const wrapper = mount(PortalShell, {
         props: { experience: 'partner', accountName: 'Bea Santos', workspaceName: 'Bea Studio' },
         slots: {
             default: '<p>Body</p>',
-            search: '<div role="search" class="wd-portal-search"><input aria-label="Search leads" /></div>',
             actions: '<button type="button" class="page-action">Invite</button>',
         },
         attachTo: document.body,
@@ -264,13 +263,13 @@ it('places page search between the branding and the account controls, and keeps 
     wrappers.push(wrapper);
     const row = [...wrapper.get('.wd-portal-header-inner').element.children].map((child) => child.className);
     expect(row.slice(-3)).toEqual(['wd-portal-masthead', 'wd-portal-search-slot', 'wd-portal-actions']);
-    expect(wrapper.find('.wd-portal-search-slot [role="search"]').exists()).toBe(true);
-    expect(wrapper.get('.wd-portal-actions').find('[role="search"]').exists()).toBe(false);
+    expect(wrapper.get('.wd-portal-search-slot button').text()).toContain('Search or go to');
     expect(wrapper.get('.wd-portal-actions .page-action').text()).toBe('Invite');
     expect(wrapper.find('.wd-portal-actions account-menu-stub').exists()).toBe(true);
 
-    // Without a search slot nothing reserves the middle of the header.
-    expect(shell('brand').find('.wd-portal-search-slot').exists()).toBe(false);
+    // Every portal has it.
+    expect(shell('brand').find('.wd-portal-search-slot button').exists()).toBe(true);
+    expect(shell('professional').find('.wd-portal-search-slot button').exists()).toBe(true);
 });
 
 it('labels the account button with the selected workspace and follows a workspace switch', async () => {

@@ -1,6 +1,6 @@
 # Frontend Conventions (`src/resources/js`)
 
-**Frozen (2026-12-15, D51):** this Vue application is the functional reference for the React rebuild. Add no features or redesign here. Security fixes are allowed; ask before any other change. New screens belong to the [rebuild plan](../../../planning/revamp/status.md), which has not started implementation.
+**Frozen (2026-12-15, D51):** this Vue application is the functional reference for the React rebuild. Add no features or redesign here. Security fixes are allowed; ask before any other change. The only approved feature exception is the [command dialog in the portal headers](../../../planning/shared/decisions.md#exception-to-r2-command-dialog-in-the-vue-headers-2026-12-31) (2026-12-31). New screens belong to the [rebuild plan](../../../planning/revamp/status.md), which has not started implementation.
 
 Root [AGENTS.md](../../../AGENTS.md) UI standards are mandatory; this file only maps where things live.
 

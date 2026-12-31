@@ -3,17 +3,14 @@ import ProfessionalShell from '../../layouts/ProfessionalShell.vue';
 import PortalShell from '../../layouts/PortalShell.vue';
 import WorkspaceNotice from '../../components/WorkspaceNotice.vue';
 import { useWorkspaceExperience } from '../../composables/useWorkspaceExperience';
-import { computed, ref, watch } from 'vue';
-import { Search } from '@lucide/vue';
+import { computed } from 'vue';
 import { router } from '@inertiajs/vue3';
 
-const { professional, path } = useWorkspaceExperience();
+const { professional } = useWorkspaceExperience();
 const props = defineProps<{
     accountName: string;
     accountEmail?: string;
     fixture?: boolean;
-    /** The header search filters My leads by `q` from every Partner page; it is not a cross-resource search. */
-    searchValue?: string;
 }>();
 const fixture = computed(() => import.meta.env.DEV && props.fixture === true);
 const initials = computed(() =>
@@ -25,16 +22,6 @@ const initials = computed(() =>
               .slice(0, 2)
               .join(''),
 );
-const search = ref(props.searchValue ?? '');
-watch(
-    () => props.searchValue,
-    (value) => {
-        search.value = value ?? '';
-    },
-);
-function searchLeads(): void {
-    if (!fixture.value) router.get(path('/partner/leads'), { q: search.value });
-}
 </script>
 
 <template>
@@ -58,19 +45,6 @@ function searchLeads(): void {
         :contain-main="false"
         @logout="router.post('/logout')"
     >
-        <template #search>
-            <div role="search" class="wd-portal-search wd-portal-lead-search">
-                <label for="portal-lead-search" class="wd-sr-only">Search leads</label>
-                <Search :size="18" aria-hidden="true" class="wd-portal-search-icon" />
-                <input
-                    id="portal-lead-search"
-                    v-model="search"
-                    type="search"
-                    placeholder="Search leads…"
-                    @keydown.enter="searchLeads"
-                />
-            </div>
-        </template>
         <template #notice><WorkspaceNotice /></template>
         <slot />
     </PortalShell>

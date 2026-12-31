@@ -81,7 +81,6 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
         :account-name="data.account.name"
         :account-email="fixture ? 'bea@example.test' : data.account.email"
         :fixture="fixture"
-        :search-value="data.pipeline?.filters.q ?? ''"
     >
         <main id="main-content" class="pro-leads wd-portal-page flex flex-col gap-6 pt-7 pb-12">
             <div class="flex flex-wrap items-end justify-between gap-4">
