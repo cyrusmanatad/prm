@@ -246,6 +246,7 @@ export const journeys = {
         await expect(page.getByRole('searchbox')).toHaveCount(0);
         await page.getByRole('link', { name: 'Add your first lead' }).click();
         await expect(addDialog(page).getByLabel('Brand name')).toBeFocused();
-        await expect(page).toHaveURL(leads(org));
+        // The table stays behind the dialog.
+        await expect(page).toHaveURL(table(org));
     },
 };

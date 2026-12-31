@@ -85,7 +85,35 @@ Joined on 2026-12-31. The dialog opens over the board as over the table, and an 
 - **Found and corrected:** "← Leads" from a new lead brought the person to the board without the focus on the new card, because the board first shows what it had. The focus now waits until the lists are read.
 - **Tested:** the new card in its column with its number, "← Leads" from the board and from the page of a lead, no drag through the dialog, and the focus back on "Add a lead".
 - **Results:** eleven specs, 387 tests, in Chromium desktop and phone: 386 pass in each. The one failure was a test that still took `/leads/new` for a page. It is corrected and passes in both, also with the tests of the dialog over the board. Two unit tests ran out of time while the browser specs ran beside them; alone, all 266 pass. The first page is now 198,981 bytes.
-- **Not yet done:** the live journeys on Laravel, and WebKit for the joined branch.
+- **On a running Laravel (2026-12-31):** next section.
+
+## On a running Laravel
+
+`live/run.py` with the committed Laravel, PostgreSQL and Redis, on the branch that has the board too. 2026-12-31.
+
+| Journeys | Chromium desktop | WebKit desktop | Chromium phone | WebKit phone |
+|---|---|---|---|---|
+| Write, conflicts | Pass | Pass | Pass | Pass |
+| Access, isolation | Pass | Pass | Pass | Pass |
+| Board | Pass | Pass | Pass | Pass |
+| List, moves | Pass | Pass | Not run | Not run |
+
+The desktop runs of write, conflicts, access and isolation, and those of write and conflicts in Chromium at phone size, were made before the correction below, which only concerns the narrow board. After it ran again: the board in both browsers at phone size, and the journeys that add from the board in both on the desktop. The journeys with 1500 leads and the drag need a wide screen and are not run on a phone.
+
+Not every first run was clean. Besides the faults below, the first journey of the fresh stack ran out of its time at sign-in, and a WebKit phone run was broken off by slow answers while other checkouts were testing (load 11 to 13). Both passed when they were repeated.
+
+**A fault of the app, corrected:** on a phone the board starts with the first stage that has a lead. After adding, "← Leads" chose it from the numbers read before, so it stayed at Pitched and the new lead was not there. Numbers from before a change of the person no longer decide it. A lead that someone else added meanwhile does not move the page to another stage. Both have a test in `lead-board.spec.ts`; the first one failed before the change. The desktop had no such fault.
+
+After the correction: `lead-board`, `add-dialog` and `role-change` with 134 tests pass in Chromium desktop and phone, and `lead-board` with 54 in WebKit desktop and phone. The first page is 198,982 bytes, one more than before.
+
+**New journeys:**
+
+- Adding from the board and from the page of a lead: one lead in PostgreSQL, in its column, and "← Leads" puts the focus on it.
+- The answer to adding is lost on the way: the page finds the lead, and it stands once in PostgreSQL and once on the board. A save that PostgreSQL holds longer than the page waits was covered before.
+- The next lead starts with EUR after a lead in EUR.
+- The check of the name: twelve keys without a pause make one request. 70 names one after the other make 70 requests (in Chromium in less than a minute), all answered with 200. Laravel has no limit on this address, and the answers name none.
+
+**Faults of the journeys, corrected:** they looked for the header behind the open dialog, which is hidden from assistive technology; they expected the address of the board behind a dialog over the table; "signing out during a slow write" had no earlier page for Back, because the dialog is no step in the history; and one moved a lead before the page knew the new role. A move that runs while the role changes is dropped on purpose, also its message, and the page can then show the old stage until the lead is read again.
 
 ## Commands and results
 
@@ -112,6 +140,6 @@ That the load was the cause is likely, not proven. A WebKit run of the first rou
 
 ## Not proved
 
-- The live journeys in `apps/prm/live` that add a lead were adapted, but **not run**: another task had the only Laravel stack. Signing out with an open form is no longer in them, because the dialog covers that button.
+- Signing out with the button of the same tab while the form is open: the dialog covers that button.
 - A real phone and a real Safari.
 - The small changes of look in the second round (Close during a save, the hint while typing) were checked by tests, not by eye.

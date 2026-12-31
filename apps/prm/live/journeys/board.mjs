@@ -1,6 +1,9 @@
 // The leads as a board. Columns, numbers and order are compared with PostgreSQL, and so is what a drag has saved.
 import assert from 'node:assert/strict';
 import {
+    add,
+    addDialog,
+    backToList,
     enter,
     expect,
     expectMessage,
@@ -9,6 +12,7 @@ import {
     leads,
     menuButton,
     moveInList,
+    openAdd,
     refocus,
     row,
     shown,
@@ -217,6 +221,56 @@ export const journeys = {
         await expect(row(page, ids[0])).toHaveCount(0);
         await settled();
         assert.deepEqual(await headers(page), storedHeaders(org));
+    },
+
+    'a lead is added from the board and from the page of a lead': async (context) => {
+        const { page, org } = await start(context, some());
+        for (const from of ['board', 'lead']) {
+            if (from === 'board') {
+                await openAdd(page);
+            } else {
+                // The lead that was just added. A small screen shows its stage.
+                await page.getByRole('main').getByRole('link', { name: 'Added from the board' }).click();
+                await expect(heading(page, 'Added from the board')).toBeVisible();
+                await page.getByRole('button', { name: 'New' }).click();
+                await page.getByRole('menuitem', { name: 'Add a lead' }).click();
+            }
+            const name = `Added from the ${from}`;
+            await addDialog(page).getByLabel('Brand name').fill(name);
+            await add(page).click();
+            await expect(heading(page, name)).toBeFocused();
+            await expectMessage(page, `${name} is added.`);
+            const [{ id, stage, history }, ...others] = stored(org, name);
+            assert.deepEqual([stage, history, others.length], ['lead', ['created'], 0]);
+
+            await backToList(page);
+            await expect(page).toHaveURL(leads(org));
+            await expect(row(page, id)).toBeVisible();
+            await expect(row(page, id).getByRole('link')).toBeFocused();
+            if (isPhone(page)) await expect.poll(() => shown(page)).toEqual(latest(org, 'lead'));
+            else await expectIn(page, 'lead', latest(org, 'lead'));
+        }
+        assert.equal(latest(org, 'lead').length, 2);
+    },
+
+    'a lead whose answer is lost stands on the board once': async (context) => {
+        const { page, org } = await start(context, some());
+        await openAdd(page);
+        await page.route('**/api/app/pipeline', async (route) => {
+            if (route.request().method() !== 'POST') return route.fallback();
+            await route.fetch({ timeout: 60_000 }); // Laravel adds it
+            await route.abort('connectionreset');
+        });
+        await addDialog(page).getByLabel('Brand name').fill('Dune Studio');
+        await add(page).click();
+        await expect(addDialog(page).getByRole('alert')).toContainText('We do not know whether Dune Studio was added');
+        await addDialog(page).getByRole('link', { name: 'Dune Studio' }).click();
+        await expect(heading(page, 'Dune Studio')).toBeVisible();
+        await backToList(page);
+        const all = stored(org, 'Dune Studio');
+        assert.deepEqual([all.length, all[0].history, all[0].audits], [1, ['created'], 1]);
+        if (isPhone(page)) await expect.poll(() => shown(page)).toEqual([all[0].id]);
+        else await expectIn(page, 'lead', [all[0].id]);
     },
 
     'two people drag one lead': async (context, { open }) => {

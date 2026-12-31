@@ -11,6 +11,7 @@ import {
     heading,
     leads,
     moveTo,
+    openAdd,
     openEdit,
     save,
     sheet,
@@ -171,6 +172,62 @@ export const journeys = {
         await expect(heading(page, 'aster COFFEE')).toBeVisible();
         assert.equal(stored(org, 'aster COFFEE').length, 1);
         assert.equal(stored(org, 'Aster Coffee').length, 1);
+    },
+
+    'the next lead starts with the currency of the last one': async (context) => {
+        const { page, org } = await start(context);
+        const currency = addDialog(page).getByRole('combobox', { name: 'Currency' });
+        await unfold(page);
+        await expect(currency).toContainText('PHP');
+        await page.getByLabel('Brand name').fill('Euro Studio');
+        await page.getByLabel('Value').fill('20');
+        await choose(page, 'Currency', 'EUR');
+        await add(page).click();
+        await expect(heading(page, 'Euro Studio')).toBeVisible();
+        await backToList(page);
+        await openAdd(page);
+        await unfold(page);
+        await expect(currency).toContainText('EUR');
+        await page.getByLabel('Brand name').fill('Next Studio');
+        await add(page).click();
+        await expect(heading(page, 'Next Studio')).toBeVisible();
+        assert.deepEqual(
+            ['Euro Studio', 'Next Studio'].map((name) => stored(org, name).map((lead) => lead.currency)),
+            [['EUR'], ['EUR']],
+        );
+    },
+
+    'the check of the name asks rarely, and Laravel refuses none': async (context) => {
+        const { page, org } = await start(context);
+        seed(org, [{ name: 'Aster Coffee' }]);
+        const field = page.getByLabel('Brand name');
+        const hint = page.getByText('There is already a lead with this name. You can add another.');
+        const answers = [];
+        page.on('response', (answer) => {
+            const { pathname, searchParams } = new URL(answer.url());
+            if (pathname === '/api/app/pipeline' && searchParams.has('q'))
+                answers.push([searchParams.get('q'), answer.status(), answer.headers()['x-ratelimit-limit']]);
+        });
+        // Twelve keys without a pause, by the clock of the page, so that a busy computer adds none.
+        await field.evaluate((input) => {
+            const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+            for (let end = 1; end <= 'Aster Coffee'.length; end++) {
+                set.call(input, 'Aster Coffee'.slice(0, end));
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
+        await expect(hint).toBeVisible();
+        assert.deepEqual(answers, [['Aster Coffee', 200, undefined]], 'one request, and no limit on it');
+
+        // Someone who thinks after every key, for longer than any limit of 60 a minute would allow.
+        for (let n = 1; n <= 70; n++) {
+            await field.fill(`Studio ${n}`);
+            await expect.poll(() => answers.length, `the request for name ${n}`).toBe(n + 1);
+        }
+        assert.deepEqual([...new Set(answers.map(([, code]) => code))], [200]);
+        await field.fill('Aster Coffee');
+        await expect(hint).toBeVisible();
+        assert.equal(stored(org, 'Aster Coffee').length, 1, 'the check adds nothing');
     },
 
     'edit every field': async (context) => {

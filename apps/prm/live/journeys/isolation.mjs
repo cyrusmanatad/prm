@@ -307,7 +307,14 @@ export const journeys = {
         const other = await context.newPage();
         await other.goto(leads(A));
         await expectOnly(other, 'A');
-        await fillLead(page, 'A last');
+        // Another page of the workspace, so that Back has one to go to. The form is a dialog and no step.
+        for (const tab of [page, other]) {
+            await tab.getByRole('link', { name: 'A first' }).click();
+            await expect(heading(tab, 'A first')).toBeVisible();
+        }
+        await page.getByRole('button', { name: 'New' }).click();
+        await page.getByRole('menuitem', { name: 'Add a lead' }).click();
+        await page.getByLabel('Brand name').fill('A last');
         const lock = await hold('write', { org: A });
         await add(page).click();
         await lock.reached();

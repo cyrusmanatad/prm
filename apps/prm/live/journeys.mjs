@@ -2,6 +2,7 @@
 // data and can run alone. One that this browser cannot do gives the reason. Arguments:
 //   chromium, webkit   the browsers, by default Chromium
 //   phone              the small screen as well
+//   phone-only         the small screen alone
 //   --only=<text>      only the journeys whose file or title contains the text. Can be repeated
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +18,9 @@ const names = process.argv.slice(2).filter((name) => name in browsers);
 const only = process.argv.flatMap((text) => (text.startsWith('--only=') ? [text.slice(7)] : []));
 const desktop = { viewport: { width: 1440, height: 900 } };
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-const sizes = process.argv.includes('phone') ? { desktop, phone } : { desktop };
+const sizes = process.argv.includes('phone-only')
+    ? { phone }
+    : { desktop, ...(process.argv.includes('phone') && { phone }) };
 /** Neither the zone of the server nor a whole number of hours away from it, so that a mix-up is seen. */
 const timezoneId = 'Asia/Kolkata';
 /** WebKit says this when a page is left while it still asks, as in e2e/support/api.ts. */

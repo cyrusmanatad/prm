@@ -51,7 +51,7 @@ async function one(context, path = '') {
 const loseAnswers = (page, method) =>
     page.route('**/api/app/pipeline**', async (route) => {
         if (route.request().method() !== method) return route.fallback();
-        await route.fetch();
+        await route.fetch({ timeout: 60_000 });
         await route.abort('connectionreset');
     });
 

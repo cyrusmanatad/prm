@@ -50,7 +50,9 @@ export async function enter(context, name, address) {
     const page = await context.newPage();
     await page.goto(address);
     await signIn(page, name);
-    await expect(page.getByRole('button', { name: /^Workspace:/ })).toBeVisible();
+    // The address of the form opens a dialog, which hides the header from assistive technology.
+    const header = page.getByRole('button', { name: /^Workspace:/, includeHidden: true });
+    await expect(header.filter({ visible: true })).toBeVisible();
     return page;
 }
 

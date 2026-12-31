@@ -237,6 +237,8 @@ On one stack (`live/run.py`), 2026-12-28:
 | List, moves, conflicts, isolation, write | Pass                | Pass                 |
 | Sign-in, access, session                 | Pass                | Not run in this task |
 
+On 2026-12-31 again, with "Add a lead" as a dialog and two more journeys for the board: [results and the fault found](task-5-10-evidence.md#on-a-running-laravel). The table above is from before that.
+
 Three older journeys failed first in both browsers, because they expected the page before the review or the table: the button of a message with two results, the contact on a card, and the word "lead", which is now also the name of a column. They were corrected and passed. The journey of the long column once took longer than its 120 s while other work ran beside it. It moves one lead now instead of three.
 
 ## Visual check
