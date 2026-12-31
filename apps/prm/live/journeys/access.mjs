@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import {
     add,
+    addDialog,
     backToList,
     enter,
     expect,
@@ -26,7 +27,8 @@ async function start(context, role, path) {
     const org = workspace('Studio Open', { [name]: role });
     const [id] = seed(org, [LEAD]);
     const page = await enter(context, name, path ? `${leads(org)}/${path}` : `${leads(org)}/${id}`);
-    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+    // An open dialog hides the page behind it from assistive technology, so this looks for the element.
+    await expect(page.locator('#main h1')).toBeVisible();
     const row = `org_id='${org}' AND user_id=${users[name]}`;
     return {
         page,
@@ -50,8 +52,9 @@ export const journeys = {
         await expect(page.getByRole('note')).toContainText('You are a viewer here.');
         await expect(page.getByRole('link', { name: /add/i })).toHaveCount(0);
         await page.goto(`${leads(org)}/new`);
-        await expect(heading(page, 'You cannot add leads')).toBeVisible();
-        await expect(page.getByRole('textbox')).toHaveCount(0);
+        await expect(page).toHaveURL(leads(org));
+        await expect(page.getByRole('note')).toContainText('You are a viewer here.');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
     },
 
     // An open form keeps what was typed and cannot be saved.
@@ -90,7 +93,7 @@ export const journeys = {
         await page.getByLabel('Brand name').fill('Dune Studio');
         sql(demote);
         await add(page).click();
-        await expect(page.getByText('You can look at leads, but not change them')).toBeVisible();
+        await expect(addDialog(page).getByText('You can look at leads, but not change them')).toBeVisible();
         await expect(page.getByLabel('Brand name')).toHaveValue('Dune Studio');
         await expect(add(page)).toBeDisabled();
         assert.equal(stored(org, 'Dune Studio').length, 0);

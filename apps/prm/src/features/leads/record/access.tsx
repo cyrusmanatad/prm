@@ -10,21 +10,41 @@ export interface Access {
     canWrite: boolean | null;
     /** Laravel could not be asked. */
     failed: boolean;
+    /** There is no connection to ask it. It goes on by itself. */
+    offline: boolean;
+    /** The form was opened with this role. */
+    isFirst: boolean;
     retry: () => void;
 }
 
 export const accessOf = (
-    { error, isFetching, refetch }: { error: unknown; isFetching: boolean; refetch: () => unknown },
+    query: { error: unknown; isFetching: boolean; isPaused: boolean; refetch: () => unknown },
     canWrite: boolean | undefined,
+    { isFirst } = { isFirst: false },
 ): Access => ({
     canWrite: canWrite ?? null,
-    failed: canWrite === undefined && error !== null && !isFetching,
-    retry: () => void refetch(),
+    failed: canWrite === undefined && query.error !== null && !query.isFetching && !query.isPaused,
+    offline: canWrite === undefined && query.isPaused,
+    isFirst,
+    retry: () => void query.refetch(),
 });
 
 /** Inside a form: why it cannot be saved. */
-export function AccessNote({ access: { canWrite, failed, retry }, words }: { access: Access; words: Words }) {
+export function AccessNote({
+    access: { canWrite, failed, offline, isFirst, retry },
+    words,
+}: {
+    access: Access;
+    words: Words;
+}) {
     if (canWrite === false) return <ReadOnlyNote words={words} />;
+    if (offline) {
+        return (
+            <Notice kind="paused" title="You are offline">
+                <p>You can save when you are connected again. What you typed stays here.</p>
+            </Notice>
+        );
+    }
     if (!failed) return null;
     return (
         <Notice
@@ -43,22 +63,22 @@ export function AccessNote({ access: { canWrite, failed, retry }, words }: { acc
                 </Button>
             }
         >
-            <p>Your role changed. What you typed is still here.</p>
+            <p>{!isFirst && 'Your role changed. '}What you typed is still here.</p>
         </Notice>
     );
 }
 
 /** For the button that saves. It keeps the focus while the role is looked up. */
-export const saveButton = ({ canWrite, failed }: Access, pending: boolean) => ({
-    pending: pending || (canWrite === null && !failed),
-    disabled: !pending && (canWrite === false || failed),
+export const saveButton = ({ canWrite, failed, offline }: Access, pending: boolean) => ({
+    pending: pending || (canWrite === null && !failed && !offline),
+    disabled: !pending && (canWrite === false || failed || offline),
 });
 
 /** What screen readers hear of it. */
-export const accessStatus = ({ canWrite, failed }: Access) =>
+export const accessStatus = ({ canWrite, failed, offline }: Access) =>
     canWrite === false
         ? 'You can no longer save. What you typed is still here.'
-        : canWrite === null && !failed
+        : canWrite === null && !failed && !offline
           ? 'Checking what you may do now…'
           : '';
 

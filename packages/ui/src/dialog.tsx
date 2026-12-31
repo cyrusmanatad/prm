@@ -24,6 +24,8 @@ export function DialogContent({
 }: ComponentProps<typeof Primitive.Content> & {
     /** Set it to false only if another button does the same, such as Cancel. */
     closeButton?: boolean;
+    /** Close is shown, and does nothing, while a save runs. Keep the dialog open in `onOpenChange` as well. */
+    closeDisabled?: boolean;
 }) {
     return (
         <Primitive.Portal>

@@ -11,6 +11,8 @@ export interface Command {
     icon?: LucideIcon | undefined;
     note?: string | undefined;
     run: () => void;
+    /** It opens another layer over the page. */
+    opensLayer?: boolean;
 }
 export interface CommandGroup {
     label: string;
@@ -47,7 +49,7 @@ export function CommandMenu({
     onOpenChange: (open: boolean) => void;
     groups: CommandGroup[];
 }) {
-    const { onLeave, onCloseAutoFocus } = useLeavingLayer();
+    const { onLeave, openNext, onCloseAutoFocus } = useLeavingLayer();
     // Each opening starts anew, also one that comes while the last one still fades out.
     const [opening, setOpening] = useState({ open, count: 0 });
     if (opening.open !== open) setOpening({ open, count: opening.count + (open ? 1 : 0) });
@@ -66,7 +68,8 @@ export function CommandMenu({
                     onRun={(command) => {
                         onLeave();
                         onOpenChange(false);
-                        command.run();
+                        if (command.opensLayer) openNext(command.run);
+                        else command.run();
                     }}
                     onClose={() => onOpenChange(false)}
                 />

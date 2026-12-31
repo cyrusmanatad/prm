@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {
     add,
+    addDialog,
     backToList,
     choose,
     enter,
@@ -14,6 +15,7 @@ import {
     save,
     sheet,
     stageButton,
+    unfold,
 } from '../support/page.mjs';
 import { person, plan, seed, sql, stored, workspace } from '../support/stack.mjs';
 
@@ -33,6 +35,7 @@ async function start(context, { lead, role = 'member', experience } = {}) {
 export const journeys = {
     'add a lead with every field': async (context) => {
         const { page, org } = await start(context);
+        await unfold(page);
         await page.getByLabel('Brand name').fill("  D'Une Größe 🧵 ");
         await page.getByLabel('Value').fill('1,500.05');
         await choose(page, 'Currency', 'EUR');
@@ -41,7 +44,7 @@ export const journeys = {
         await page.getByLabel('Email').fill('zoe+leads@example.test');
         await page.getByLabel('Private notes').fill('First line\nSecond <b>line</b>');
         await add(page).click();
-        await expectMessage(page, "D'Une Größe 🧵 added.");
+        await expectMessage(page, "D'Une Größe 🧵 is added.");
         await expect(heading(page, "D'Une Größe 🧵")).toBeVisible();
 
         const [lead, ...others] = stored(org, "D'Une Größe 🧵");
@@ -105,8 +108,11 @@ export const journeys = {
             const name = `Amount ${n}`;
             await page.goto(`${leads(org)}/new`);
             await page.getByLabel('Brand name').fill(name);
+            await unfold(page);
             await page.getByLabel('Value').fill(amount);
-            if (currency !== 'PHP') await choose(page, 'Currency', currency);
+            // The form starts with the currency of the last lead.
+            const field = addDialog(page).getByRole('combobox', { name: 'Currency' });
+            if (!(await field.innerText()).includes(currency)) await choose(page, 'Currency', currency);
             await add(page).click();
             await expect(heading(page, name)).toBeVisible();
             await expect(page.getByRole('main').getByText(text, { exact: true })).toBeVisible();
@@ -128,6 +134,7 @@ export const journeys = {
     'what only Laravel refuses stands at its field': async (context) => {
         const { page, org, name } = await start(context);
         const email = page.getByLabel('Email');
+        await unfold(page);
         await page.getByLabel('Brand name').fill('Dune Studio');
         await page.getByLabel('Private notes').fill('Long thoughts');
         await email.fill('dee dune@example.test');
@@ -154,10 +161,7 @@ export const journeys = {
         const field = page.getByLabel('Brand name');
         const hint = page.getByText('There is already a lead with this name. You can add another.');
         await field.fill('Aster');
-        await field.press('Tab');
-        await expect(page.getByLabel('Value')).toBeFocused();
         await field.fill(' aster COFFEE ');
-        await field.press('Tab');
         await expect(hint).toBeVisible();
         await expect(page.getByRole('link', { name: 'Open Aster Coffee' })).toHaveAttribute(
             'href',
@@ -279,7 +283,7 @@ export const journeys = {
 
     'a Professional adds and moves a client': async (context) => {
         const { page, org } = await start(context, { experience: 'professional' });
-        await expect(heading(page, 'Add a client')).toBeVisible();
+        await expect(addDialog(page)).toHaveAccessibleName('Add a client');
         // Without a plan nothing can be added yet.
         await page.getByLabel('Client name').fill('Cedar Books');
         await add(page).click();

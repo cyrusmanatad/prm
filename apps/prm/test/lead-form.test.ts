@@ -73,11 +73,25 @@ describe('the shape of the form', () => {
             notes: 'x'.repeat(5001),
         };
         expect(errorsOf(typed(wrong))).toEqual({
-            brand_name: 'Enter the brand name.',
+            brand_name: 'Enter the name of the brand.',
             amount: 'Enter a whole amount. JPY has no decimals.',
             contact_email: 'Enter a full address, such as name@brand.com.',
             notes: 'Use 5,000 characters or fewer.',
         });
+    });
+
+    test('an address needs an ending, unless the lead has it already', () => {
+        for (const [contact_email, error] of [
+            ['ana@brand', 'Add an ending, such as name@brand.com.'],
+            ['ana@brand.', 'Add an ending, such as name@brand.com.'],
+            ['ana.cruz', 'Enter a full address, such as name@brand.com.'],
+            ['@brand.com', 'Enter a full address, such as name@brand.com.'],
+            [' ana@mail.brand.com ', undefined],
+        ] as const)
+            expect(errorsOf(typed({ contact_email })).contact_email, contact_email).toBe(error);
+        const of = (contact_email: string) =>
+            leadFormSchema(words, 'ana@localhost').safeParse(typed({ contact_email })).success;
+        expect([of('ana@localhost'), of('ana@brand')]).toEqual([true, false]);
     });
 
     test('says how large an amount can be', () => {
@@ -90,7 +104,7 @@ describe('the shape of the form', () => {
 
     test('does not refuse what Laravel takes', () => {
         // 160 characters for Laravel, 320 for JavaScript.
-        expect(errorsOf(typed({ brand_name: '🌱'.repeat(160), contact_email: 'ana@localhost' }))).toEqual({});
+        expect(errorsOf(typed({ brand_name: '🌱'.repeat(160), contact_email: 'dee dune@example.test' }))).toEqual({});
     });
 });
 

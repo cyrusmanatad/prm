@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {
     add,
+    addDialog,
     enter,
     expect,
     expectMessage,
@@ -11,13 +12,14 @@ import {
     leads,
     moveTo,
     notFound,
+    openAdd,
     openEdit,
     question,
     save,
     sheet,
-    signOut,
     stageButton,
-    switchTo,
+    switchByKeyboard,
+    unfold,
 } from '../support/page.mjs';
 import { change, hold, person, seed, settled, sql, stored, workspace } from '../support/stack.mjs';
 
@@ -40,7 +42,8 @@ async function one(context, path = '') {
     const other = workspace('Workspace Other', { [name]: 'member' });
     const [id] = seed(org, [LEAD]);
     const page = await enter(context, name, `${leads(org)}/${path || id}`);
-    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+    // An open dialog hides the page behind it from assistive technology, so this looks for the element.
+    await expect(page.locator('#main h1')).toBeVisible();
     return { page, org, other, id, name };
 }
 
@@ -143,29 +146,27 @@ export const journeys = {
     },
 
     'leaving with unsaved changes': async (context) => {
-        const { page, org, name } = await one(context, 'new');
+        const { page, org } = await one(context, 'new');
         const notes = page.getByLabel('Private notes');
         const stay = async () => {
             await expect(question(page)).toContainText('Discard this lead?');
             await question(page).getByRole('button', { name: 'Cancel' }).click();
             await expect(question(page)).toHaveCount(0);
             await expect(notes).toHaveValue('Long thoughts');
-            await expect(page).toHaveURL(`${leads(org)}/new`);
+            await expect(page).toHaveURL(leads(org));
         };
-        // A page before this one, for Back.
-        await page.getByRole('main').getByRole('link', { name: 'Cancel' }).click();
-        await expect(heading(page, 'Leads')).toBeVisible();
-        await page.getByRole('main').getByRole('link', { name: 'Add a lead' }).click();
         await page.getByLabel('Brand name').fill('Dune Studio');
+        await unfold(page);
         await notes.fill('Long thoughts');
 
-        await page.getByRole('main').getByRole('link', { name: 'Cancel' }).click();
-        await stay();
-        await page.goBack();
-        await stay();
-        await switchTo(page, 'Other');
-        await stay();
-        await signOut(page, name);
+        // Inside the workspace what was typed waits, so nothing is asked.
+        await page.keyboard.press('Escape');
+        await expect(addDialog(page)).toHaveCount(0);
+        await expect(question(page)).toHaveCount(0);
+        await openAdd(page);
+        await expect(addDialog(page)).toContainText('This is what you typed last time. It is not added yet.');
+        await expect(notes).toHaveValue('Long thoughts');
+        await switchByKeyboard(page, 'Other');
         await stay();
         // The browser asks in its own words before the tab closes or loads anew.
         const asked = page.waitForEvent('dialog');
@@ -176,7 +177,7 @@ export const journeys = {
         await reload;
         await expect(notes).toHaveValue('Long thoughts');
 
-        await switchTo(page, 'Other');
+        await switchByKeyboard(page, 'Other');
         await question(page).getByRole('button', { name: 'Discard changes' }).click();
         await expect(page).toHaveTitle('Leads · Workspace Other · WeavDash');
         await expect(page.getByRole('heading', { name: 'No leads yet' })).toBeVisible();
@@ -190,11 +191,10 @@ export const journeys = {
         await add(page).click();
         await expect(page.getByRole('alert')).toContainText('We do not know whether Dune Studio was added');
         // It was, and the page finds it.
-        const found = page.getByRole('main').getByRole('link', { name: 'Dune Studio' });
+        const found = addDialog(page).getByRole('link', { name: 'Dune Studio' });
         await expect(found).toBeVisible();
         assert.equal(stored(org, 'Dune Studio').length, 1, 'added once, never by itself again');
         await found.click();
-        await question(page).getByRole('button', { name: 'Discard changes' }).click();
         await expect(heading(page, 'Dune Studio')).toBeVisible();
 
         await moveTo(page, 'Lead', 'Active');
@@ -254,7 +254,7 @@ export const journeys = {
         // Laravel went on without the browser. Checking again shows the truth.
         const [lead, ...others] = stored(org, 'Slow Studio');
         await page.getByRole('button', { name: 'Check again' }).click();
-        if (lead) await expect(page.getByRole('main').getByRole('link', { name: 'Slow Studio' })).toBeVisible();
+        if (lead) await expect(addDialog(page).getByRole('link', { name: 'Slow Studio' })).toBeVisible();
         else await expect(page.getByText('No lead with this name is there now.')).toBeVisible();
         assert.equal(others.length, 0);
         if (lead) assert.deepEqual([lead.history, lead.audits], [['created'], 1], 'complete');

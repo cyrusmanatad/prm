@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { kindOf } from '../../lib/session/kind';
 import type { CommandGroup } from './command-menu';
+import { startCreating } from './creating';
 import { recentVisits } from './recent';
 import type { ShellData } from './types';
 
@@ -30,11 +31,12 @@ export function useCommands({ workspace, workspaces, destinations, create }: She
         },
         {
             label: 'Create',
-            commands: create.map(({ id, label, icon, to }) => ({
+            commands: create.map(({ id, label, icon }) => ({
                 id: `new-${id}`,
                 label,
                 icon,
-                run: () => void navigate({ to, params }),
+                run: startCreating,
+                opensLayer: true,
             })),
         },
         {

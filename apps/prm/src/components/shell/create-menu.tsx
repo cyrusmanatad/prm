@@ -1,7 +1,9 @@
-import { Link } from '@tanstack/react-router';
 import { Button } from '@weavdash/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@weavdash/ui/dropdown-menu';
 import { Plus } from 'lucide-react';
+import { useRef } from 'react';
+import { CreateLink } from './create-link';
+import { startCreating } from './creating';
 import type { ShellData } from './types';
 import { useLeavingLayer } from './use-leaving-layer';
 
@@ -11,11 +13,12 @@ export function CreateMenu({
     workspace,
     iconOnly,
 }: Pick<ShellData, 'create' | 'workspace'> & { iconOnly?: boolean }) {
-    const { onLeave, onCloseAutoFocus } = useLeavingLayer();
+    const { openNext, onCloseAutoFocus } = useLeavingLayer();
+    const trigger = useRef<HTMLButtonElement>(null);
     if (!create.length) return null;
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+            <DropdownMenuTrigger ref={trigger} asChild>
                 {iconOnly ? (
                     <Button size="icon" aria-label="New">
                         <Plus aria-hidden="true" />
@@ -28,12 +31,12 @@ export function CreateMenu({
                 )}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" onCloseAutoFocus={onCloseAutoFocus}>
-                {create.map(({ id, to, icon: Icon, label }) => (
-                    <DropdownMenuItem key={id} asChild onSelect={onLeave}>
-                        <Link to={to} params={{ workspaceId: workspace.id }}>
+                {create.map(({ id, icon: Icon, label }) => (
+                    <DropdownMenuItem key={id} asChild>
+                        <CreateLink workspaceId={workspace.id} start={() => openNext(startCreating, trigger.current)}>
                             <Icon aria-hidden="true" />
                             {label}
-                        </Link>
+                        </CreateLink>
                     </DropdownMenuItem>
                 ))}
             </DropdownMenuContent>

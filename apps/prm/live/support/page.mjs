@@ -72,6 +72,13 @@ export async function switchTo(page, org) {
     await page.getByRole('menuitemradio', { name: `Workspace ${org}` }).click();
 }
 
+/** While a dialog is open, the header cannot be reached, but the command menu opens over it. */
+export async function switchByKeyboard(page, org) {
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.getByRole('combobox', { name: 'Go to or create' }).fill(`Workspace ${org}`);
+    await page.getByRole('option', { name: `Workspace ${org}` }).click();
+}
+
 /** Asks the real API from the page, with its cookies. */
 export const status = (page, path, org) =>
     page.evaluate(
@@ -89,7 +96,17 @@ export const backToList = (page, name = 'Leads') =>
 export const question = (page) => page.getByRole('alertdialog');
 export const sheet = (page) => page.getByRole('dialog', { name: /^Edit (lead|client)$/ });
 export const notFound = (page) => heading(page, 'We could not find this lead');
-export const add = (page) => page.getByRole('main').getByRole('button', { name: /^Add (lead|client)$/ });
+/** The dialog that adds a lead, over whatever page is open. */
+export const addDialog = (page) => page.getByRole('dialog', { name: /^Add a (lead|client)$/ });
+export const add = (page) => addDialog(page).getByRole('button', { name: /^Add (lead|client)$/ });
+export async function openAdd(page) {
+    await page.getByRole('main').getByRole('link', { name: 'Add a lead' }).click();
+    await expect(addDialog(page).getByLabel('Brand name')).toBeFocused();
+}
+export async function unfold(page) {
+    const more = addDialog(page).getByRole('button', { name: 'Value, next action, contact and notes' });
+    if ((await more.getAttribute('aria-expanded')) === 'false') await more.click();
+}
 export const save = (page) => sheet(page).getByRole('button', { name: 'Save changes' });
 export const stageButton = (page, stage) => page.getByRole('button', { name: `Stage: ${stage}. Change it` });
 
