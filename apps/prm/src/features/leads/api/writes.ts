@@ -97,7 +97,8 @@ function useWrite<Values, Answer>({ request, leadOf, change, mutationKey }: Writ
             let latest: LeadDetail | null = null;
             if (isOutdated(error) && !offline) {
                 latest = await reload(leadId);
-                updateLists(latest);
+                // A list that never had the lead needs to know how it was, to take it in.
+                updateLists(latest, change?.(values).before);
             } else if (error.code === 'forbidden') {
                 // Every answer about leads says who may change them. Nothing waits for it: the session may find another
                 // role and open the workspace anew. After any other refusal nothing has changed.

@@ -1019,8 +1019,12 @@ test.describe('editing a lead', () => {
 
 test('another workspace is another page, so it asks too', async ({ page, api }) => {
     new Account(api);
-    await openAdd(page);
+    // A first load takes long on a busy computer. The form has to stand soon after its last answer, not after the start.
+    const mayAdd = page.waitForResponse((response) => response.url().endsWith('/pipeline'));
+    await page.goto(NEW_PAGE);
+    await mayAdd;
     const name = page.getByLabel('Brand name');
+    await expect(name).toBeFocused();
     await goInApp(page, `/w/${OTHER}/leads`);
     await expect(name).toHaveCount(0);
     await page.evaluate(() => window.history.back());

@@ -61,7 +61,7 @@ export function MessageHost() {
             }}
             // React does not call it for a button that is taken away.
             onBlur={() => (hasFocus.current = false)}
-            className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto w-fit max-w-xl md:bottom-6 [body:has([data-save-bar])_&]:bottom-[calc(8.25rem+env(safe-area-inset-bottom))] md:[body:has([data-save-bar])_&]:bottom-22"
+            className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto w-fit max-w-xl md:bottom-6 [body:has([data-save-bar])_&]:bottom-[calc(8.25rem+env(safe-area-inset-bottom))] md:[body:has([data-save-bar])_&]:bottom-22 [body:has([data-dock])_&]:bottom-[calc(10.75rem+env(safe-area-inset-bottom))] md:[body:has([data-dock])_&]:bottom-31"
         >
             <Status key={`said-${message?.id ?? 0}`}>
                 {message?.kind === 'done' ? [message.title, message.text].filter(Boolean).join(' ') : ''}
@@ -76,7 +76,12 @@ export function MessageHost() {
                     actions={
                         <>
                             {message.action && (
-                                <Button variant="ghost" {...early} onClick={() => dismiss(message.action?.run)}>
+                                <Button
+                                    variant="ghost"
+                                    aria-label={[message.action.label, message.action.about].filter(Boolean).join(': ')}
+                                    {...early}
+                                    onClick={() => dismiss(message.action?.run)}
+                                >
                                     {message.action.label}
                                 </Button>
                             )}

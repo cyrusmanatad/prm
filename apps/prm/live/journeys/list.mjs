@@ -16,6 +16,7 @@ import {
     refocus,
     showAll,
     shown,
+    table,
 } from '../support/page.mjs';
 import { change, person, seed, sql, workspace } from '../support/stack.mjs';
 
@@ -57,7 +58,7 @@ async function start(context, list = many()) {
     const name = person('reader');
     const org = workspace('Studio Long', { [name]: 'member' });
     const ids = seed(org, list);
-    const page = await enter(context, name, leads(org));
+    const page = await enter(context, name, table(org));
     await expect(heading(page, 'Leads')).toBeVisible();
     return { page, org, ids, name };
 }
@@ -110,7 +111,12 @@ export const journeys = {
         assert.ok(all.length > 0 && all.length <= 25);
         await expectShown(page, all);
         const address = new URL(page.url());
-        assert.deepEqual(Object.fromEntries(address.searchParams), { q: 'brand 0', stage: 'lead', due: 'true' });
+        assert.deepEqual(Object.fromEntries(address.searchParams), {
+            view: 'table',
+            q: 'brand 0',
+            stage: 'lead',
+            due: 'true',
+        });
 
         await page.getByRole('button', { name: 'Clear', exact: true }).click();
         await expectShown(page, idsOf(org, LATEST).slice(0, 25));
@@ -150,10 +156,15 @@ export const journeys = {
         await expect(page).toHaveURL(address);
         await expectShown(page, ids);
         await expect(last).toBeInViewport();
-        await page.goBack();
-        await expectShown(page, idsOf(org, LATEST, `stage='lead'`).slice(0, 25));
-        await page.goForward();
+        await expect(last).toBeFocused();
+        // The way back on the page is the same.
+        await last.click();
+        await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+        await page.getByRole('main').getByRole('link', { name: 'Leads', exact: true }).click();
+        await expect(page).toHaveURL(address);
         await expectShown(page, ids);
+        await expect(last).toBeInViewport();
+        await expect(last).toBeFocused();
         await page.reload();
         await expectShown(page, ids.slice(0, 25));
 
@@ -235,6 +246,7 @@ export const journeys = {
         await expect(page.getByRole('searchbox')).toHaveCount(0);
         await page.getByRole('link', { name: 'Add your first lead' }).click();
         await expect(addDialog(page).getByLabel('Brand name')).toBeFocused();
-        await expect(page).toHaveURL(leads(org));
+        // The table stays behind the dialog.
+        await expect(page).toHaveURL(table(org));
     },
 };

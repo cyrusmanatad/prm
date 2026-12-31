@@ -83,6 +83,22 @@ export function withLead(data: LeadPages, lead: Lead, before?: Lead): LeadPages 
 const isFound = ({ brand_name, next_action_due: next }: Lead, { q, due }: LeadList['filters']) =>
     brand_name.toLowerCase().includes(q.toLowerCase()) && (!due || (next !== null && new Date(next) <= new Date()));
 
+/** The list without what is outdated: another list was read later and has a newer version of one of its leads. */
+export const withNewer = (data: LeadPages, newest: Map<string, Lead>): LeadPages =>
+    uniqueLeads(data.pages).reduce((list, { id, version }) => {
+        const lead = newest.get(id);
+        return lead && lead.version > version ? withLead(list, lead) : list;
+    }, data);
+
+/** The newest version of each lead in these lists. */
+export function newestOf(lists: (LeadPages | undefined)[]): Map<string, Lead> {
+    const newest = new Map<string, Lead>();
+    for (const lead of lists.flatMap((list) => (list ? uniqueLeads(list.pages) : []))) {
+        if (lead.version > (newest.get(lead.id)?.version ?? 0)) newest.set(lead.id, lead);
+    }
+    return newest;
+}
+
 type Numbers = Pick<LeadList, 'counts' | 'totals'>;
 
 function add({ counts, totals }: Numbers, { stage, currency, value_minor }: Lead, by: 1 | -1): Numbers {

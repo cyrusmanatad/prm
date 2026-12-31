@@ -9,13 +9,13 @@ import {
     expectShown,
     heading,
     isPhone,
-    leads,
     menuButton,
     moveInList,
     refocus,
     row,
     showAll,
     shown,
+    table,
 } from '../support/page.mjs';
 import { hold, person, rows, seed, settled, sql, stored, users, workspace } from '../support/stack.mjs';
 
@@ -34,7 +34,7 @@ async function start(context, list, role = 'member') {
     const name = person('mover');
     const org = workspace('Studio Moves', { [name]: role });
     const ids = seed(org, list);
-    const page = await enter(context, name, leads(org));
+    const page = await enter(context, name, table(org));
     await expect(heading(page, 'Leads')).toBeVisible();
     await expect(row(page, ids[0])).toBeVisible();
     return { page, org, ids, name };
@@ -106,7 +106,7 @@ export const journeys = {
         await expect(row(page, ids[1])).toContainText('Active');
         assert.deepEqual(state(org, 'Birch Studio'), { stage: 'active', version: 2, history: ['created', 'stage'] });
 
-        await page.getByRole('button', { name: 'Move Birch Studio back' }).click();
+        await page.getByRole('button', { name: 'Move back: Birch Studio' }).click();
         await expectMessage(page, 'Birch Studio moved to Lead.');
         await expect(row(page, ids[1])).not.toContainText('Active');
         assert.deepEqual(state(org, 'Birch Studio'), {
@@ -132,7 +132,7 @@ export const journeys = {
         const { page: mine, org, ids } = await start(context, some());
         const colleague = person('colleague');
         sql(`INSERT INTO memberships(org_id,user_id,role) VALUES('${org}',${users[colleague]},'admin')`);
-        const theirs = await enter(await open(), colleague, leads(org));
+        const theirs = await enter(await open(), colleague, table(org));
         await moveInList(theirs, ids[0], 'Lost');
         await expectMessage(theirs, 'Aster Coffee moved to Lost.');
 
@@ -142,7 +142,7 @@ export const journeys = {
         await expect(row(mine, ids[0])).toContainText('Lost');
         assert.deepEqual(state(org, 'Aster Coffee'), { stage: 'lost', version: 2, history: ['created', 'stage'] });
 
-        await mine.getByRole('button', { name: 'Move Aster Coffee to Active' }).click();
+        await mine.getByRole('button', { name: 'Move to Active: Aster Coffee' }).click();
         await expectMessage(mine, 'Aster Coffee moved to Active.');
         assert.deepEqual(state(org, 'Aster Coffee'), {
             stage: 'active',
@@ -183,7 +183,7 @@ export const journeys = {
         await chooseStage(page, 'Active');
         await expectShown(page, [ids[1], ids[3]]);
         await chooseStage(page, 'Pitched');
-        await page.getByRole('button', { name: 'Move Birch Studio back' }).click();
+        await page.getByRole('button', { name: 'Move back: Birch Studio' }).click();
         await expectMessage(page, 'Birch Studio moved to Pitched.');
         await expect(row(page, ids[1])).toBeVisible();
         await settled();
@@ -286,6 +286,7 @@ export const journeys = {
         assert.equal(stored(org, 'Aster Coffee').length, 0);
         assert.deepEqual(state(org, 'Birch Studio'), { stage: 'lost', version: 2, history: ['created', 'stage'] });
         await expect(summary(page)).toHaveText('1 open lead worth ₱3,000. 1 lost.');
+        // Beside the other result the button names its lead.
         await page.getByRole('button', { name: 'Move Birch Studio back' }).click();
         await expect(row(page, ids[1])).not.toContainText('Lost');
         await expect(menuButton(page, ids[1])).not.toHaveAttribute('aria-busy');

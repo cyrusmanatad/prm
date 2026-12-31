@@ -21,6 +21,8 @@ import {
     status,
     switchByKeyboard,
     switchTo,
+    table,
+    view,
 } from '../support/page.mjs';
 import { hold, person, seed, sessionsOf, settled, sql, stored, until, whereIs, workspace } from '../support/stack.mjs';
 
@@ -35,7 +37,7 @@ async function start(context) {
         ['B', B],
     ])
         seed(org, [{ name: `${letter} first` }, { name: `${letter} second` }]);
-    const page = await enter(context, name, leads(A));
+    const page = await enter(context, name, table(A));
     await expectOnly(page, 'A');
     return { page, A, B, name };
 }
@@ -153,6 +155,7 @@ export const journeys = {
         await until(() => delivered, 'The late answer was not delivered.');
         await pause(300);
         await expectOnly(page, 'B');
+        await view(page, 'Table');
         // The same list as the late one: it is asked for anew, and the answer for A is nowhere.
         const lock = await hold('read');
         await choose(page, 'Order', 'Name, A to Z');
@@ -304,7 +307,14 @@ export const journeys = {
         const other = await context.newPage();
         await other.goto(leads(A));
         await expectOnly(other, 'A');
-        await fillLead(page, 'A last');
+        // Another page of the workspace, so that Back has one to go to. The form is a dialog and no step.
+        for (const tab of [page, other]) {
+            await tab.getByRole('link', { name: 'A first' }).click();
+            await expect(heading(tab, 'A first')).toBeVisible();
+        }
+        await page.getByRole('button', { name: 'New' }).click();
+        await page.getByRole('menuitem', { name: 'Add a lead' }).click();
+        await page.getByLabel('Brand name').fill('A last');
         const lock = await hold('write', { org: A });
         await add(page).click();
         await lock.reached();

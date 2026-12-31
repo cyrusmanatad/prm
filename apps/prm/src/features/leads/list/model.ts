@@ -1,3 +1,4 @@
+import { stages } from '@weavdash/ui/stage';
 import { count, daysAgo, dayName, fullDate, moneyList } from '../../../lib/format';
 import { ApiError } from '../../../lib/errors/api-error';
 import type { Lead, LeadList, LeadStage } from '../api/schemas';
@@ -19,6 +20,10 @@ export function firstNewLead(shown: string[], leads: Pick<Lead, 'id'>[]): string
 
 export const totalOf = (counts: Counts) => counts.reduce((sum, { count }) => sum + count, 0);
 export const countOf = (counts: Counts, stage: LeadStage) => counts.find((entry) => entry.stage === stage)?.count ?? 0;
+
+/** The stage that a narrow board starts with: the first one that has a lead. */
+export const firstStage = (counts: Counts): LeadStage =>
+    stages.find(({ value }) => countOf(counts, value) > 0)?.value ?? 'lead';
 
 /** The list in one sentence. Lost leads are counted apart, because Laravel leaves their value out of the totals. */
 export function summaryOf(

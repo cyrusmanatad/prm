@@ -18,7 +18,7 @@ import {
     sheet,
     stageButton,
 } from '../support/page.mjs';
-import { hold, person, seed, sql, sqlLater, stored, users, workspace } from '../support/stack.mjs';
+import { hold, person, seed, settled, sql, sqlLater, stored, users, workspace } from '../support/stack.mjs';
 
 const LEAD = { name: 'Aster Coffee', contact: 'Ana Cruz', notes: 'First notes' };
 
@@ -192,7 +192,12 @@ export const journeys = {
         await moveTo(page, 'Lead', 'Active');
         await expect(page.getByRole('button', { name: /^Stage:/ })).toHaveCount(0);
         sql(`UPDATE memberships SET role='manager' WHERE org_id='${org}' AND user_id=${users[name]}`);
+        // A move that runs while the role changes is dropped, so the page has to know the new one first.
+        await settled();
+        const session = page.waitForResponse((answer) => answer.url().endsWith('/session/context'));
         await refocus(page);
+        await (await session).finished();
+        await settled();
         await moveTo(page, 'Lead', 'Active');
         await expectMessage(page, 'Aster Coffee moved to Active.');
     },

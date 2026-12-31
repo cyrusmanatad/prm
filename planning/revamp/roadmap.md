@@ -89,7 +89,7 @@ Spike code lives in throwaway worktrees and folders and is never merged. Only fi
 
 **Objective:** prove the whole architecture on one production-quality module before scaling it. **Depends on:** G1, G2.
 
-**Included:** sign-in, authenticator challenge, sign-out, workspace selection and switching, shell, lead list with filters and paging, lead record, create, edit, stage change. **Left for Wave 1:** board drag, contact linking, bulk actions, onboarding start, Brand registration, registration and recovery, Google, MFA enrolment, invitations.
+**Included:** sign-in, authenticator challenge, sign-out, workspace selection and switching, shell, lead list with filters and paging, lead record, create, edit, stage change. **Added by the owner on 2026-12-28 (Confirmed), before G3:** the Board/Table switch with dragging, opening on the board (task 5.9), and adding a lead in a dialog, as decided in the G2 review (task 5.10). **Left for Wave 1:** contact linking, bulk actions, onboarding start, Brand registration, registration and recovery, Google, MFA enrolment, invitations.
 
 | Task | Pri | Done when |
 |---|---|---|
@@ -101,6 +101,8 @@ Spike code lives in throwaway worktrees and folders and is never merged. Only fi
 | 5.6 Lead create, edit and stage change | M | 422 errors map to fields; 409 keeps input; viewer is read-only on screen **and refused by Laravel**; duplicate submit creates one record |
 | 5.7 Cache and invalidation | M | Each write refreshes exactly the affected queries; a failed optimistic move rolls back |
 | 5.8 End-to-end, concurrency, accessibility and budget checks | M | Real Laravel and PostgreSQL; T1–T10 pass; no axe violations; Chromium and WebKit, desktop and mobile |
+| 5.9 Lead board: Board/Table switch, dragging, one stage at a time on a narrow screen. Opens on the board, as the approved prototype | M | Mouse, touch and keyboard moves work; same conflict, refusal and order rules as the list; passes on a real Laravel |
+| 5.10 Add a lead in a dialog over the open page, as the approved prototype | S | Typed text is kept as in the other forms; opens from the list, the board and the command menu |
 
 Roles other than `owner` do not exist in real data, so the tests create synthetic admin, manager, member and viewer memberships.
 

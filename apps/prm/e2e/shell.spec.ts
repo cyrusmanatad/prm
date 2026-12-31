@@ -272,6 +272,7 @@ test('the width of the sidebar is remembered', async ({ page, api }) => {
 test('being offline is said, and goes away', async ({ page, context, api }) => {
     new Account(api);
     await open(page);
+    await expect(page.locator('[data-row]').first()).toBeVisible();
     await context.setOffline(true);
     const notice = page.getByText('You are offline', { exact: true });
     await expect(notice).toBeVisible();

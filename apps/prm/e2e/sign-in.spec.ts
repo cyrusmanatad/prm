@@ -46,11 +46,14 @@ test('someone with one workspace goes straight into it, and with several chooses
     await page.getByRole('link', { name: /Second Studio/ }).click();
     await expect(page).toHaveURL(`/w/${OTHER}/leads`);
     await expect(heading(page, 'Leads')).toBeVisible();
+    // The board loads its code after the page. WebKit calls it an error if the page is left before that.
+    await expect(page.locator('[data-row]').first()).toBeVisible();
 
     account.workspaces = account.workspaces.slice(0, 1);
     await page.goto('/');
     await expect(page).toHaveURL(LEADS);
     await expect(heading(page, 'Leads')).toBeVisible();
+    await expect(page.locator('[data-row]').first()).toBeVisible();
     account.workspaces = [];
     await page.goto('/');
     await expect(heading(page, 'You have no workspace yet')).toBeVisible();

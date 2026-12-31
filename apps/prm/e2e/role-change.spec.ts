@@ -713,8 +713,8 @@ test.describe('behind the dialog that adds a lead', () => {
 
 /** Moves of the old role, and what stands on the screen because of them. */
 test.describe('moving leads', () => {
-    const LIST = `/w/${WORKSPACE}/leads`;
-    const PAGE = `${LIST}/${leadId(2)}`;
+    const LIST = `/w/${WORKSPACE}/leads?view=table`;
+    const PAGE = `/w/${WORKSPACE}/leads/${leadId(2)}`;
     const MOVE = 'POST /pipeline/*/stage';
     const LISTS = 'GET /pipeline';
     const names = (page: Page) => page.locator('[data-row] a');
@@ -795,7 +795,7 @@ test.describe('moving leads', () => {
             const { server, become } = start(api);
             await page.goto(LIST);
             await moveTo(page, 2, 'Active');
-            await expect(page.getByRole('button', { name: 'Move Lead 2 back' })).toBeVisible();
+            await expect(page.getByRole('button', { name: 'Move back: Lead 2' })).toBeVisible();
             let release = () => {};
             const open = new Promise<void>((resolve) => (release = resolve));
             api.on(LISTS, async (request) => (await open, server.list(request)));

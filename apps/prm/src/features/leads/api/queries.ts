@@ -2,7 +2,7 @@ import { infiniteQueryOptions, queryOptions, type InfiniteData, type QueryClient
 import type { ApiClient } from '../../../lib/http/client';
 import { workspaceKey, workspaceQuery } from '../../../lib/http/queries';
 import type { WorkspaceScope } from '../../../lib/http/scope';
-import type { LeadSearch } from '../lib/search';
+import type { LeadQuery } from '../lib/search';
 import { received, type LeadPages } from './known-lead';
 import { betweenMoves } from './moves';
 import { leadList, leadRecord, type LeadList } from './schemas.ts';
@@ -11,7 +11,7 @@ import { leadList, leadRecord, type LeadList } from './schemas.ts';
 export const leadKeys = {
     all: ['leads'],
     lists: ['leads', 'list'],
-    list: (search: LeadSearch) => ['leads', 'list', search],
+    list: (search: LeadQuery) => ['leads', 'list', search],
     record: (id: string) => ['leads', 'record', id],
 } as const;
 
@@ -73,7 +73,7 @@ export function accessQuery(api: ApiClient, scope: WorkspaceScope, client: Query
  * The pages of one list that are loaded so far, under one key. Loading it again starts from the first page and takes
  * each cursor from the page just read.
  */
-export const leadListQuery = (api: ApiClient, scope: WorkspaceScope, search: LeadSearch) =>
+export const leadListQuery = (api: ApiClient, scope: WorkspaceScope, search: LeadQuery) =>
     infiniteQueryOptions({
         queryKey: workspaceKey(scope, ...leadKeys.list(search)),
         queryFn: ({ pageParam, signal, client }) =>

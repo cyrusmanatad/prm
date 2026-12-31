@@ -28,6 +28,8 @@ test.beforeEach(async ({ page, api }) => {
     new Account(api);
     await page.goto(LEADS);
     await expect(heading(page, 'Leads')).toBeVisible({ timeout: 20_000 });
+    // The sources come one by one, and Vite can load the page again when it finds a library that is new to it.
+    await expect(page.locator('[data-row]').first()).toBeVisible({ timeout: 20_000 });
 });
 
 test('a message is shown and read out, runs its action once and gives the focus back', async ({ page }) => {

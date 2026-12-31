@@ -51,7 +51,7 @@ async function one(context, path = '') {
 const loseAnswers = (page, method) =>
     page.route('**/api/app/pipeline**', async (route) => {
         if (route.request().method() !== method) return route.fallback();
-        await route.fetch();
+        await route.fetch({ timeout: 60_000 });
         await route.abort('connectionreset');
     });
 
@@ -102,7 +102,7 @@ export const journeys = {
         await expectMessage(mine, 'Aster Coffee was not moved');
         await expect(stageButton(mine, 'Lost')).toBeVisible();
         assert.equal(stored(org, 'Aster Coffee')[0].stage, 'lost');
-        await mine.getByRole('button', { name: 'Move Aster Coffee to Active' }).click();
+        await mine.getByRole('button', { name: 'Move to Active: Aster Coffee' }).click();
         await expectMessage(mine, 'Aster Coffee moved to Active.');
 
         const dialog = (page) => page.getByRole('dialog');

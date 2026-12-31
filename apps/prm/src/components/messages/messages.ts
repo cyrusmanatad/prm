@@ -1,12 +1,19 @@
 import { useSyncExternalStore } from 'react';
 
+export interface Action {
+    label: string;
+    /** What it is about, for screen readers. The message itself says it to the others. */
+    about?: string;
+    run: () => void;
+}
+
 /** What became of the last action. It floats above the page until it is dismissed or the page is left. */
 export interface Message {
     kind: 'done' | 'error' | 'conflict';
     title: string;
     text?: string;
     /** A step that follows, such as Undo. The message goes away first. */
-    action?: { label: string; run: () => void };
+    action?: Action;
 }
 
 let current: { message: Message & { id: number }; page: string | null } | null = null;
