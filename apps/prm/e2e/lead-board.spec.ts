@@ -3,7 +3,7 @@ import type { Lead } from '../src/features/leads/api/schemas';
 import { lead, leadId } from '../test/support/lead-lists';
 import { recorded, WORKSPACE } from '../test/support/recorded';
 import { expect, held, test, type FakeApi } from './support/api';
-import { bodyOf, expectAccessible, expectFits, goInApp, LONG, sessionAs } from './support/lead';
+import { addDialog, bodyOf, expectAccessible, expectFits, goInApp, LONG, sessionAs } from './support/lead';
 import { holdDrawing, LeadServer, moveButton, moveTo, rowOf, trafficOf } from './support/leads';
 import { expectSound, heading, refocus } from './support/page';
 
@@ -997,6 +997,103 @@ test('a column that does not load says so, and the others stay', async ({ page, 
     works = true;
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText('The list could not be updated')).toHaveCount(0);
+});
+
+test.describe('adding a lead over the board', () => {
+    /** The id that the recorded answer to a new lead has. */
+    const NEW = '00000000-0000-4000-8000-000000000002';
+    const addLink = (page: Page) => page.getByRole('main').getByRole('link', { name: 'Add a lead' });
+
+    function start(api: FakeApi) {
+        const server = new LeadServer(api, some());
+        api.on('POST /pipeline', (request) => {
+            const { brand_name } = bodyOf(request) as { brand_name: string };
+            const last_activity_at = '2026-01-10T11:30:00+00:00';
+            server.leads = [...server.leads, make(9, 'lead', { id: NEW, brand_name, last_activity_at })];
+            return recorded('post-pipeline/success');
+        });
+    }
+
+    for (const from of ['the board', 'the page of a lead'] as const) {
+        test(`from ${from}: the new lead stands in its column, and "← Leads" leads to it`, async ({ page, api }) => {
+            start(api);
+            await openBoard(page);
+            await expect(column(page, 'Lead')).toHaveAccessibleName('Lead, 0');
+            if (from === 'the board') {
+                await addLink(page).click();
+            } else {
+                await page.getByRole('link', { name: 'Lead 4' }).click();
+                await expect(heading(page, 'Lead 4')).toBeVisible();
+                await page.getByRole('button', { name: 'New' }).click();
+                await page.getByRole('menuitem', { name: 'Add a lead' }).click();
+            }
+            await addDialog(page).getByLabel('Brand name').fill('Dune Studio');
+            // The check of the name has been asked, so it is not counted below.
+            await expect.poll(() => reads(api)).toContain('GET ?q=Dune+Studio&sort=added');
+            const before = api.requests.length;
+            await page.keyboard.press('Enter');
+            await expect(heading(page, 'Dune Studio')).toBeFocused();
+            await expect(message(page)).toContainText('Dune Studio is added.');
+            const back = page.getByRole('main').getByRole('link', { name: 'Leads', exact: true });
+            await expect(back).toHaveAttribute('href', LEADS);
+            await back.click();
+            await expect(page).toHaveURL(LEADS);
+            await expect(cards(page, 'Lead')).toHaveText(['Dune Studio']);
+            await expect(column(page, 'Lead')).toHaveAccessibleName('Lead, 1');
+            await expect(cards(page, 'Lead')).toBeFocused();
+            await expect(message(page)).toHaveCount(0);
+
+            // A board is six lists: all leads for the numbers, and one for each column. Behind the dialog they are read
+            // at once. Those that the page of the lead breaks off are read when the board is shown again.
+            await page.waitForTimeout(300);
+            const traffic = trafficOf(api, before);
+            const lists = [
+                'list',
+                ...['lead', 'pitched', 'negotiating', 'onboarded', 'active'].map((s) => `?stage=${s}`),
+            ];
+            for (const list of lists) {
+                const count = traffic.filter((entry) => entry === `GET ${list}`).length;
+                expect(count, list).toBeGreaterThanOrEqual(1);
+                expect(count, list).toBeLessThanOrEqual(from === 'the board' ? 2 : 1);
+            }
+            expect(traffic.filter((entry) => !lists.includes(entry.replace('GET ', '')))).toEqual([
+                'POST list',
+                'GET 2',
+            ]);
+        });
+    }
+
+    test('nothing can be picked up through the dialog, and the focus returns to the button', async ({ page, api }) => {
+        start(api);
+        await openBoard(page);
+        // This one stands beside the dialog.
+        const box = (await rowOf(page, 5).boundingBox())!;
+        await addLink(page).click();
+        const name = addDialog(page).getByLabel('Brand name');
+        await expect(name).toBeFocused();
+        await expectAccessible(page);
+        // Keys belong to the form.
+        for (const key of ['Space', 'ArrowRight', 'Space']) await page.keyboard.press(key);
+        // A press outside counts once it cannot be the second one of a double click.
+        await page.waitForTimeout(600);
+        await page.mouse.move(box.x + 20, box.y + 15);
+        await page.mouse.down();
+        await page.mouse.move(box.x - 50, box.y + 60, { steps: 8 });
+        await page.mouse.move(box.x - 100, box.y + 60, { steps: 4 });
+        await expect(page.locator('[data-dock]')).toHaveCount(0);
+        await expect(said(page, 'picked up')).toHaveCount(0);
+        await page.mouse.up();
+        await page.keyboard.press('Escape');
+        await expect(addDialog(page)).toHaveCount(0);
+        await expect(addLink(page)).toBeFocused();
+        await expect(page).toHaveURL(LEADS);
+        expect(api.sent(MOVE)).toEqual([]);
+
+        // And afterwards the board works as before.
+        await drag(page, 1, 'Negotiating');
+        await expect(cards(page, 'Negotiating').first()).toHaveText('Lead 1');
+        await expect.poll(() => api.sent(MOVE).length).toBe(1);
+    });
 });
 
 test.describe('one stage at a time on a narrow screen', () => {

@@ -4,7 +4,7 @@ Date: 2026-12-28. Branch `revamp/5-lead-board`, cut from `30d319e0`. Look and be
 
 ## Scope
 
-In `apps/prm` only. Laravel, Vue, contracts and CI are unchanged. The approved `@dnd-kit/core` 6.3.1 is used now; it was already in the catalog. Not in this slice: "Add a lead" as a dialog (5.10).
+In `apps/prm` only. Laravel, Vue, contracts and CI are unchanged. The approved `@dnd-kit/core` 6.3.1 is used now; it was already in the catalog. "Add a lead" as a dialog is [task 5.10](task-5-10-evidence.md), merged into this branch on 2026-12-31.
 
 | Place in `apps/prm/src/features/leads`         | Content                                                                               |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -84,7 +84,6 @@ One request alone, without a browser page beside it: 0.12 s for a list with 2 le
 | The table of one stage says "It is no longer shown under …"                                                                                           | The row leaves the list there. The board does not say it                                                                                                                      |
 | The table has "Show more", a column "Show 25 more"                                                                                                    | The table has it since 5.5                                                                                                                                                    |
 | Several results in one message, whose button then names the lead                                                                                      | Several moves can run at once. The prototype replaces the message                                                                                                             |
-| "Add a lead" is still a page                                                                                                                          | Task 5.10                                                                                                                                                                     |
 
 The stages of the table take two rows at 1024 px. The prototype does the same.
 

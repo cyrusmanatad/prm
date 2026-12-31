@@ -3,6 +3,7 @@ import type { Message } from '../src/components/messages/messages';
 import { WORKSPACE } from '../test/support/recorded';
 import { Account, OTHER } from './support/account';
 import { expect, test } from './support/api';
+import { serveLead } from './support/lead';
 import { expectSound, heading } from './support/page';
 
 /** Served from its sources, because only there can a test call `showMessage` as a screen does. */
@@ -80,12 +81,12 @@ test('a message that replaces another keeps the focus, and takes no press that w
     await expect(page.locator('body')).toHaveAttribute('data-undone', 'wrong');
 });
 
-test('a message goes with its page, or stays for the next one', async ({ page }) => {
+test('a message goes with its page, or stays for the next one', async ({ page, api }) => {
+    serveLead(api);
     await show(page, { kind: 'done', title: 'Aster was saved.' });
     await expect(saved(page)).toBeVisible();
-    await page.getByRole('button', { name: 'New' }).click();
-    await page.getByRole('menuitem').click();
-    await expect(heading(page, 'Add a lead')).toBeVisible();
+    await page.getByRole('main').getByRole('link', { name: 'Aster Coffee' }).first().click();
+    await expect(heading(page, 'Aster Coffee')).toBeVisible();
     await expect(saved(page)).toHaveCount(0);
 
     await show(page, { kind: 'done', title: 'Aster was saved.' }, { stays: true });
@@ -95,8 +96,13 @@ test('a message goes with its page, or stays for the next one', async ({ page })
     // A filter is the same page.
     await page.evaluate(() => history.pushState(history.state, '', '?stage=pitched'));
     await expect(saved(page)).toBeVisible();
+    // So is a dialog over it.
     await page.getByRole('button', { name: 'New' }).click();
     await page.getByRole('menuitem').click();
+    await expect(page.getByRole('dialog', { name: 'Add a lead' })).toBeVisible();
+    await expect(saved(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('main').getByRole('link', { name: 'Aster Coffee' }).first().click();
     await expect(saved(page)).toHaveCount(0);
 });
 

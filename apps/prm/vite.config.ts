@@ -9,6 +9,11 @@ import { defineConfig } from 'vitest/config';
 const proxy = { '/api/app': { target: process.env.PRM_API_TARGET ?? 'http://localhost:8000' } };
 
 export default defineConfig({
+    build: {
+        // WebKit keeps a failed preload of a script and uses it again, even after a reload. So only the first page has
+        // preloads, and a screen whose script failed once can still be opened.
+        modulePreload: { resolveDependencies: (_file, scripts, { hostType }) => (hostType === 'html' ? scripts : []) },
+    },
     plugins: [react(), tailwindcss()],
     server: { proxy },
     preview: { proxy },

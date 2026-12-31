@@ -7,14 +7,15 @@ const UNKNOWN = '00000000-0000-4000-8000-000000000777';
 
 for (const [address, name] of [
     ['leads', 'Leads'],
-    ['leads/new', 'Add a lead'],
+    ['leads/new', 'Leads'],
     [`leads/${OTHER}`, 'Aster Coffee'],
 ] as const) {
     test(`the address of a workspace opens /${address}`, async ({ page, api }) => {
         api.on('GET /pipeline', 'get-pipeline/success');
         api.on('GET /pipeline/*', 'get-pipeline-entry/success');
         await page.goto(`/w/${WORKSPACE}/${address}`);
-        await expect(heading(page, name)).toBeVisible();
+        await expect(page.locator('#main h1')).toHaveText(name);
+        await expect(page.getByRole('dialog', { name: 'Add a lead' })).toHaveCount(address === 'leads/new' ? 1 : 0);
         expect(api.sent('GET /session/context')[0]?.headers()['x-workspace-id']).toBe(WORKSPACE);
     });
 }
@@ -59,7 +60,7 @@ test('a suspended workspace opens again when it is released', async ({ page, api
 test('a workspace that is lost while it is open closes at once', async ({ page, api }) => {
     const account = new Account(api);
     await page.goto(`/w/${WORKSPACE}/leads/new`);
-    await expect(heading(page, 'Add a lead')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Add a lead' })).toBeVisible();
     account.problems = { [WORKSPACE]: 'membership_revoked' };
     account.workspaces = account.workspaces.slice(1);
     await refocus(page);

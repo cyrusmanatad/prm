@@ -1256,7 +1256,8 @@ test.describe('two leads moved at once, one of them refused', () => {
 test.describe('from the list to a lead and back', () => {
     test('"← Leads" is the way back to the same place, with the focus on the lead', async ({ page, api }) => {
         new LeadServer(api, some(40));
-        await page.goto(LIST.replace('/leads', '/leads/new'));
+        await page.goto(`${LIST}/${leadId(2)}`);
+        await expect(heading(page, 'Lead 2')).toBeVisible();
         await goInApp(page, `${TABLE}&stage=pitched`);
         await page.getByRole('button', { name: 'Show more' }).click();
         await expect(names(page)).toHaveCount(40);
@@ -1277,7 +1278,7 @@ test.describe('from the list to a lead and back', () => {
         // The same entry of the history: the page before it is the one from before the list.
         expect(await page.evaluate(() => history.length)).toBe(steps + 1);
         await page.goBack();
-        await expect(page).toHaveURL(/\/leads\/new$/);
+        await expect(heading(page, 'Lead 2')).toBeVisible();
         // And Back of the browser does the same.
         await page.goForward();
         await page.getByRole('link', { name: 'Lead 33' }).click();
@@ -1390,23 +1391,22 @@ test.describe('what a write reads again', () => {
     test.beforeEach(async ({ page, api }) => {
         new LeadServer(api, some(3));
         api.on('POST /pipeline', 'post-pipeline/success');
-        // The add page asks who may add. No write touches that answer.
-        await page.goto(`${LIST}/new`);
-        await expect(page.getByLabel('Brand name')).toBeVisible();
+        await page.goto(TABLE);
+        await expect(names(page)).toHaveCount(3);
         await goInApp(page, `${TABLE}&stage=pitched`);
         await expect(names(page)).toHaveCount(3);
         await goInApp(page, TABLE);
         await expect(summary(page)).toHaveText('3 open leads worth ₱300.');
     });
 
-    /** Every list once when it is shown again, and nothing for the page that asks who may add. */
+    /** Every list once when it is shown again, and nothing for the dialog, which knows from them who may add. */
     async function expectListsRead(page: Page, traffic: () => string[]) {
         const before = traffic().length;
         await goInApp(page, `${TABLE}&sort=brand`);
         await expect.poll(() => traffic().slice(before)).toEqual(['GET ?sort=brand']);
         await goInApp(page, `${TABLE}&stage=pitched`);
         await expect.poll(() => traffic().slice(before)).toEqual(['GET ?sort=brand', 'GET ?stage=pitched']);
-        await goInApp(page, `${LIST}/new`);
+        await page.getByRole('main').getByRole('link', { name: 'Add a lead' }).click();
         await expect(page.getByLabel('Brand name')).toBeVisible();
         await page.waitForTimeout(300);
         expect(traffic().slice(before)).toEqual(['GET ?sort=brand', 'GET ?stage=pitched']);
@@ -1471,15 +1471,21 @@ test.describe('what a write reads again', () => {
     test('a new lead', async ({ page, api }) => {
         const NEW_LEAD = '00000000-0000-4000-8000-000000000002';
         api.on(`GET /pipeline/${NEW_LEAD}`, 'get-pipeline-entry/success');
-        await goInApp(page, `${LIST}/new`);
+        await page.getByRole('main').getByRole('link', { name: 'Add a lead' }).click();
         await page.getByLabel('Brand name').fill('Dune Studio');
         const from = api.requests.length;
         const traffic = () => trafficOf(api, from);
         await page.getByLabel('Brand name').press('Enter');
         await expect(page).toHaveURL(new RegExp(`${NEW_LEAD}$`));
-        await expect.poll(traffic).toEqual(['POST list', 'GET 2']);
+        // The list stands behind the dialog, so it is read at once. If the page of the lead comes before the answer,
+        // that read ends, and the list is read when it is shown again.
+        const others = () => traffic().filter((request) => request !== 'GET list');
+        await expect.poll(others).toEqual(['POST list', 'GET 2']);
         await goInApp(page, TABLE);
-        await expect.poll(traffic).toEqual(['POST list', 'GET 2', 'GET list']);
+        await expect(names(page).first()).toBeVisible();
+        await page.waitForTimeout(300);
+        expect(others()).toHaveLength(2);
+        expect([1, 2]).toContain(traffic().length - 2);
         await expectListsRead(page, traffic);
     });
 });

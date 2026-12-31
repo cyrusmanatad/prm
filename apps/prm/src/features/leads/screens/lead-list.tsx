@@ -66,7 +66,11 @@ export function LeadList() {
     /** Its room stays while a menu is open. Another line would move the rows. */
     const room = useKept(doing, isHeld);
     const heading = useRef<HTMLHeadingElement>(null);
-    const onFocus = useRowFocus(heading, { isSaving: list.isSaving, path: `/w/${workspace.id}/leads` });
+    const onFocus = useRowFocus(heading, {
+        isSaving: list.isSaving,
+        isReading: lists.some((one) => one.isLoading || one.isRefreshing),
+        path: `/w/${workspace.id}/leads`,
+    });
 
     /** The filters are no steps of their own, so that Back leaves the list. */
     const change = (next: LeadSearch) =>

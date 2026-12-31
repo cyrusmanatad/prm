@@ -87,9 +87,9 @@ Lead page, edit sheet with a conflict, and adding with an unclear result, at 144
 
 ## Choices to confirm
 
-- Adding is a page with all fields, because it has its own address. The prototype showed a dialog with folded details.
+- Adding was built as a page with all fields. That was wrong: the review at gate G2 had decided for the dialog of the prototype. [Task 5.10](task-5-10-evidence.md) replaced the page with that dialog.
 - Editing is a sheet without an address of its own.
-- A new lead starts with PHP, as in Vue.
+- A new lead starts with PHP, as in Vue. Since task 5.10 it starts with the currency of the latest lead that has a value, as in the prototype, and with PHP only if there is none.
 - Whether a person may add a lead comes from `canWrite` of `GET /pipeline`, which loads the first page of the list for it.
 
 ## Left to task 5.4

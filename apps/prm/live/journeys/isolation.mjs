@@ -12,12 +12,14 @@ import {
     expectMessage,
     heading,
     leads,
+    openAdd,
     question,
     refocus,
     sendPassword,
     shown,
     signOut,
     status,
+    switchByKeyboard,
     switchTo,
     table,
     view,
@@ -69,7 +71,7 @@ const selectInVue = (page, org) =>
     }, org);
 
 async function fillLead(page, name) {
-    await page.getByRole('main').getByRole('link', { name: 'Add a lead' }).click();
+    await openAdd(page);
     await page.getByLabel('Brand name').fill(name);
 }
 
@@ -171,7 +173,7 @@ export const journeys = {
         const lock = await hold('write', { org: A });
         await add(page).click();
         await lock.reached();
-        await switchTo(page, 'B');
+        await switchByKeyboard(page, 'B');
         await expect(question(page)).toContainText('Leave while it is being saved?');
         await expect(question(page)).toContainText('you get no message after you have left this workspace');
         await question(page).getByRole('button', { name: 'Leave page' }).click();
@@ -182,7 +184,6 @@ export const journeys = {
         await expectOnly(page, 'B');
         assert.deepEqual(whereIs('A slow', name), { [A]: 1 });
         await expect(page.getByText('A slow')).toHaveCount(0);
-        await page.goBack();
         await page.goBack();
         await expectOnly(page, 'A');
         await expect(page.getByRole('link', { name: 'A slow' })).toBeVisible();
@@ -202,7 +203,7 @@ export const journeys = {
         await pause(300);
         await lock.release();
         await expect(heading(page, 'A slow')).toBeVisible();
-        await expectMessage(page, 'A slow added.');
+        await expectMessage(page, 'A slow is added.');
         await expectOnly(other, 'B');
         assert.deepEqual(whereIs('A slow', name), { [A]: 1 });
     },

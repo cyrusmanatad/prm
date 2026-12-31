@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { recorded, WORKSPACE } from '../test/support/recorded';
 import { Account, OTHER } from './support/account';
 import { expect, held, test } from './support/api';
+import { serveLead } from './support/lead';
 import { expectArrival, expectSound, heading } from './support/page';
 
 const LEADS = `/w/${WORKSPACE}/leads`;
@@ -51,6 +52,7 @@ test('the shell is sound at every width, with its menus open and closed', async 
 
 test('the keyboard skips to the content and reaches a page', async ({ page, api }) => {
     new Account(api);
+    serveLead(api);
     await open(page);
     // Safari leaves links out of the Tab order unless asked, so the link gets the focus directly.
     const skip = page.getByRole('link', { name: 'Skip to content' });
@@ -62,7 +64,13 @@ test('the keyboard skips to the content and reaches a page', async ({ page, api 
     await page.keyboard.press('Enter');
     await expect(page.getByRole('menuitem', { name: 'Add a lead' })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expectArrival(page, 'Add a lead');
+    const add = page.getByRole('dialog', { name: 'Add a lead' });
+    await expect(add.getByLabel('Brand name')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'New' })).toBeFocused();
+    await page.getByRole('main').getByRole('link', { name: 'Aster Coffee' }).first().focus();
+    await page.keyboard.press('Enter');
+    await expectArrival(page, 'Aster Coffee');
     await expect(main(page).getByRole('link', { name: 'Leads' })).toHaveAttribute('aria-current', 'true');
     await main(page).getByRole('link', { name: 'Leads' }).focus();
     await page.keyboard.press('Enter');
@@ -72,13 +80,18 @@ test('the keyboard skips to the content and reaches a page', async ({ page, api 
 
 test('the command menu finds pages, actions and workspaces', async ({ page, api }) => {
     new Account(api);
+    serveLead(api);
     await open(page, `${LEADS}?stage=pitched`);
     const field = page.getByRole('combobox', { name: 'Go to or create' });
     await page.keyboard.press('ControlOrMeta+k');
     await expect(field).toBeFocused();
     await page.keyboard.type('add');
     await page.keyboard.press('Enter');
-    await expectArrival(page, 'Add a lead');
+    await expect(page.getByRole('dialog', { name: 'Add a lead' }).getByLabel('Brand name')).toBeFocused();
+    await expect(page).toHaveURL(`${LEADS}?stage=pitched`);
+    await page.keyboard.press('Escape');
+    await page.getByRole('main').getByRole('link', { name: 'Aster Coffee' }).first().click();
+    await expectArrival(page, 'Aster Coffee');
 
     // The list is offered again as it was left.
     await page.keyboard.press('ControlOrMeta+k');
@@ -197,7 +210,7 @@ test('Escape closes every menu and returns the focus to its button', async ({ pa
 
 test('a session that ends by itself leads back after signing in', async ({ page, api }) => {
     const account = new Account(api);
-    await open(page, `${LEADS}/new`, 'Add a lead');
+    await open(page, `${LEADS}/nothing`, 'We could not find this lead');
     account.next = 'sign_in';
     api.on('POST /workspace/enter', 'post-workspace-enter/signed-out');
     await page.getByRole('button', { name: /^Workspace:/ }).click();

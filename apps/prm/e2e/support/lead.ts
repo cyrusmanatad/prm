@@ -72,6 +72,22 @@ export async function expectFits(page: Page) {
     }
 }
 
+/** The dialog that adds a lead. */
+export const addDialog = (page: Page) => page.getByRole('dialog', { name: /^Add a (lead|client)$/ });
+export const addButton = (page: Page) => addDialog(page).getByRole('button', { name: /^Add (lead|client)$/ });
+
+/** Opens the dialog through an old link, which leads to the list. */
+export async function openAdd(page: Page) {
+    await page.goto(NEW_PAGE);
+    await expect(addDialog(page).getByRole('textbox').first()).toBeFocused();
+    await expect(page).toHaveURL(LEADS_PAGE);
+}
+
+export async function unfold(page: Page) {
+    const more = addDialog(page).getByRole('button', { name: 'Value, next action, contact and notes' });
+    if ((await more.getAttribute('aria-expanded')) === 'false') await more.click();
+}
+
 /** A name without a place to break, a text with one, and more. */
 export const LONG = {
     word: 'Donaudampfschifffahrtsgesellschaft'.repeat(4),

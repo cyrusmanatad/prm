@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import type { ApiClient } from '../http/client';
 import type { OpenWorkspace, Session, SessionState } from './session';
 
@@ -31,4 +31,17 @@ export function useWorkspace(): OpenWorkspace {
     const state = useSession();
     if (state.status !== 'signed_in' || !state.workspace) throw new Error('No workspace is open.');
     return state.workspace;
+}
+
+/**
+ * For the answer to a write that comes after the role has changed: whether it is still the same visit to the workspace.
+ * If not, nothing of the answer may be shown.
+ */
+export function useIsSameVisit(): () => boolean {
+    const { session } = useServices();
+    const { visit } = useWorkspace();
+    return useCallback(() => {
+        const state = session.getState();
+        return state.status === 'signed_in' && state.workspace?.visit === visit;
+    }, [session, visit]);
 }

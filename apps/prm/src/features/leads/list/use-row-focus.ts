@@ -29,10 +29,13 @@ export function useRowFocus(
     heading: RefObject<HTMLElement | null>,
     {
         isSaving,
+        isReading,
         path,
     }: {
         /** A lead is on its way to another stage. */
         isSaving: boolean;
+        /** The lists are being read, so a lead that was just added can still come. */
+        isReading: boolean;
         /** The address of the list. The page of a lead has its id behind it. */
         path: string;
     },
@@ -54,9 +57,10 @@ export function useRowFocus(
 
         if (wanted.current && shown.current.length) {
             const target = controlOf(wanted.current, 'a');
-            wanted.current = null;
             // The page itself puts the focus on the heading, and the place it was left at counts.
-            if (active === body || active === heading.current) focusInView(target, 0);
+            const isFree = active === body || active === heading.current;
+            if (target || !isReading || !isFree) wanted.current = null;
+            if (isFree) focusInView(target, 0);
         }
 
         const { row: owner, kind: part, to } = lent.current ?? {};

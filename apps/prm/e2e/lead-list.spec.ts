@@ -116,12 +116,13 @@ test('someone who may only read sees no way to add', async ({ page, api }) => {
 });
 
 test.describe('filters and order', () => {
-    const ELSEWHERE = `${LIST}/new`;
+    const ELSEWHERE = `${LIST}/00000000-0000-4000-8000-000000000001`;
 
     test('live in the address, survive a reload, and Back leaves the list', async ({ page, api }) => {
         api.on('GET /pipeline', echo);
+        api.on('GET /pipeline/*', 'get-pipeline-entry/success');
         await page.goto(ELSEWHERE);
-        await expect(page.getByLabel('Brand name')).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: 'Aster Coffee' })).toBeVisible();
         await page.goto(TABLE);
         await page.getByRole('button', { name: 'Next action due' }).click();
         await expect(page).toHaveURL(`${TABLE}&due=true`);

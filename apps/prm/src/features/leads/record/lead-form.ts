@@ -42,21 +42,30 @@ const atMost = (limit: number) => (value: string) => Array.from(value.trim()).le
 const tooLong = (limit: number) => `Use ${limit.toLocaleString('en')} characters or fewer.`;
 const text = (limit: number) => z.string().refine(atMost(limit), tooLong(limit));
 
-/** Checks only the shape, so that a slip is said at once. Laravel decides. */
-export const leadFormSchema = (words: Words) =>
+/** Checks only the shape, so that a slip is said at once. Laravel decides. An email that is saved already may stay. */
+export const leadFormSchema = (words: Words, savedEmail = '') =>
     z
         .object({
-            brand_name: text(160).refine((value) => value.trim() !== '', `Enter the ${words.name.toLowerCase()}.`),
+            brand_name: text(160).refine(
+                (value) => value.trim() !== '',
+                `Enter the name of the ${words.one === 'client' ? 'client' : 'brand'}.`,
+            ),
             amount: z.string(),
             currency: z.string(),
             next_action_due: z
                 .string()
                 .refine((value) => !value || !Number.isNaN(Date.parse(value)), 'Enter a date and a time.'),
             contact_name: text(120),
-            contact_email: text(255).refine(
-                (value) => !value.trim() || /^[^@].*@.*[^@]$/.test(value.trim()),
-                'Enter a full address, such as name@brand.com.',
-            ),
+            contact_email: text(255).superRefine((value, context) => {
+                const email = value.trim();
+                if (!email || email === savedEmail.trim()) return;
+                const message = !/^[^@].*@.*[^@]$/.test(email)
+                    ? 'Enter a full address, such as name@brand.com.'
+                    : !/@.*[^.]\.[^.]+$/.test(email)
+                      ? 'Add an ending, such as name@brand.com.'
+                      : null;
+                if (message) context.addIssue({ code: 'custom', message });
+            }),
             notes: text(5000),
         })
         .superRefine(({ amount, currency }, context) => {

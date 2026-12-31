@@ -19,6 +19,7 @@ import { useSession } from '../lib/session/context';
 import { hasOpenForm } from '../lib/session/open-forms';
 import type { OpenWorkspace, SignedIn } from '../lib/session/session';
 import { BrandInVue } from './brand-in-vue';
+import { CreateDialogHost } from './create-dialog-host';
 
 /** The guard and the shell of everything inside a workspace. Screens are shown only while exactly theirs is open. */
 export function WorkspaceFrame({ workspaceId }: { workspaceId: string }) {
@@ -40,7 +41,7 @@ export function WorkspaceFrame({ workspaceId }: { workspaceId: string }) {
     const listed = open ?? state.workspaces.find(({ id }) => id === workspaceId);
     if (!listed) return <SessionLoading label="Opening the workspace" />;
     return (
-        <Shell state={state} workspace={listed} open={open !== null}>
+        <Shell state={state} workspace={listed} open={open}>
             {!open ? (
                 <LoadingRows label={`Opening ${listed.name}`} />
             ) : (
@@ -91,7 +92,7 @@ function Shell({
 }: {
     state: SignedIn;
     workspace: ListedWorkspace;
-    open: boolean;
+    open: OpenWorkspace | null;
     children: ReactNode;
 }) {
     const pathname = useLocation({ select: (location) => location.pathname });
@@ -110,6 +111,7 @@ function Shell({
             {/* While another workspace opens, the message is still about the last one. */}
             {open && <MessageHost />}
             {children}
+            {open && <CreateDialogHost key={open.visit} workspace={open} />}
         </AppShell>
     );
 }

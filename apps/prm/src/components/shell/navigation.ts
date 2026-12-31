@@ -13,7 +13,6 @@ export interface CreateAction {
     id: string;
     label: string;
     icon: LucideIcon;
-    to: '/w/$workspaceId/leads/new';
 }
 
 type Access = Pick<Workspace, 'kind' | 'experience' | 'role'>;
@@ -32,7 +31,7 @@ export function destinationsFor({ kind, experience }: Access): Destination[] {
 export function createActionsFor({ kind, experience, role }: Access): CreateAction[] {
     if (kind === 'brand' || role === 'viewer') return [];
     const label = experience === 'professional' ? 'Add a client' : 'Add a lead';
-    return [{ id: 'lead', label, icon: SquareKanban, to: '/w/$workspaceId/leads/new' }];
+    return [{ id: 'lead', label, icon: SquareKanban }];
 }
 
 /** The bottom bar of a phone holds the first four. "More" has the rest. */
