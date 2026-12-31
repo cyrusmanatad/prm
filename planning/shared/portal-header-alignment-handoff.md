@@ -25,7 +25,11 @@ Date: 2026-11-24. Inspected baseline: `9270cdd`, following navigation/Home `2a16
 6. Keep the workspace label visible with the avatar on mobile as space allows, truncating long names accessibly. At 320px allow a deliberate additional row rather than dropping the context label or creating horizontal overflow. Search can occupy a full-width row below the compact masthead/account row. Update selectors currently tied to `.wd-portal-actions:has(.wd-portal-search)` so the new slot works. Keep drawer focus/escape behavior and touch targets intact.
 7. Keep Partner search's label, `q` parameter, Enter submission, current value and My leads destination intact. Do not add unsupported cross-resource placeholders such as “Search partners, deals, contacts”. Brand/Professional search remains absent where no functional scope exists; the shared slot supports future authorized search, but this correction does not authorize a new search backend or disabled decorative input.
 
+    **Superseded (2026-12-31):** in all three portals the header field now opens the command dialog and no longer shows the current `q`; see the [D51 exception](decisions.md#exception-to-r2-command-dialog-in-the-vue-headers-2026-12-31).
+
 **Assumption / Open:** if the user wants working header search on Brand and Professional as well, its search scope/destination needs a separate contract. Complete the confirmed positioning/style/account-label correction without blocking on that potential expansion.
+
+**Answered (2026-12-31):** the [D51 exception](decisions.md#exception-to-r2-command-dialog-in-the-vue-headers-2026-12-31) sets the scope and destinations for Brand and Professional.
 
 ## Verification
 

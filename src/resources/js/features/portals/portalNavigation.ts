@@ -210,12 +210,17 @@ function covers(prefix: string, url: string, exact: boolean): boolean {
     return url === prefix || (!exact && url.startsWith(prefix + '/'));
 }
 
+/** The path of a URL as this experience's navigation names it. */
+export function portalPath(experience: PortalExperience, url: string): string {
+    return experience === 'professional' ? professionalDestination(path(url)) : path(url);
+}
+
 /**
  * The single current navigation href for a URL: list, detail, alias and query/fragment variants resolve to their
  * tool, and the longest matching prefix wins so Home and the existing hub are never both current.
  */
 export function activePortalHref(experience: PortalExperience, url: string): string | null {
-    const current = experience === 'professional' ? professionalDestination(path(url)) : path(url);
+    const current = portalPath(experience, url);
     let best: { href: string; length: number } | null = null;
     for (const group of portalNavigation[experience]) {
         for (const item of group.items) {

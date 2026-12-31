@@ -20,6 +20,7 @@ import {
 } from 'reka-ui';
 import AccountMenu from '../components/AccountMenu.vue';
 import BrandLogo from '../components/BrandLogo.vue';
+import CommandMenu from '../features/portals/CommandMenu.vue';
 import PortalNav from '../features/portals/PortalNav.vue';
 import { experienceLabel, type PortalExperience } from '../features/portals/portalNavigation';
 import { usePortalContext } from '../composables/usePortalContext';
@@ -138,8 +139,10 @@ watch(
                             <span class="wd-portal-experience">{{ label }}</span>
                         </p>
                     </div>
-                    <!-- Page-scoped search grows from the left into the middle of the header (v2). -->
-                    <div v-if="$slots.search" class="wd-portal-search-slot"><slot name="search" /></div>
+                    <!-- Grows from the left into the middle of the header (v2). -->
+                    <div class="wd-portal-search-slot">
+                        <CommandMenu :experience="experience" :fixture="fixture" />
+                    </div>
                     <div class="wd-portal-actions">
                         <slot name="actions" />
                         <AccountMenu

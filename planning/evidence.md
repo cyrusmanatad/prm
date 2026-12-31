@@ -1,3 +1,5 @@
+**Command dialog in the Vue portals (2026-12-31):** [approved exception to the Vue freeze: behaviour, files, checks and unverified gates](shared/command-dialog-evidence.md). Not deployed.
+
 **Frontend rebuild task 5.10 (2026-12-29):** ["Add a lead" as a dialog in the React app: differences from the prototype, checks, planted faults and open points](revamp/task-5-10-evidence.md).
 
 **Frontend rebuild task 5.7 (2026-12-27):** [stage change from the lead list, cache and invalidation in the React app: checks, planted faults, journeys on a running Laravel and open points](revamp/task-5-7-evidence.md).
