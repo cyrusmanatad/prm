@@ -16,6 +16,9 @@
     --wd-stage-negotiating: #d9803b;
     --wd-stage-onboarded: #5f9c84;
     --wd-mint: #8fd0b8;
+    --wd-mint-strong: #5fae93;
+    /* A strand of the stage mark that is not reached yet. */
+    --wd-strand-off: #e2d8c6;
     --wd-wood: #e3c79a;
     --wd-line: #eadfcb;
     --wd-control-line: #d9cbb3;

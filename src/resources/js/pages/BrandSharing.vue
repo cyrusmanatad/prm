@@ -8,6 +8,7 @@ import EmptyState from '../components/EmptyState.vue';
 import FieldGroup from '../components/FieldGroup.vue';
 import FilterChips, { type FilterChip } from '../components/FilterChips.vue';
 import FormField from '../components/FormField.vue';
+import PageHeading from '../components/PageHeading.vue';
 import Pagination from '../components/Pagination.vue';
 import PartnerAvatar from '../components/PartnerAvatar.vue';
 import SelectField from '../components/SelectField.vue';
@@ -325,18 +326,17 @@ const brandShares = (brand: Brand) =>
 <template>
     <Head title="Brand sharing" />
     <PartnerChrome :account-name="account.name" :account-email="account.email">
-        <main id="main-content" class="blv-page bs wd-portal-page flex flex-col gap-3.5 pt-6 pb-12">
-            <header class="bs-header">
-                <div>
-                    <h1>Brand sharing</h1>
-                    <p class="bs-sub">
-                        Your leads are private. A connected Brand sees a lead only after you share it with that Brand.
-                    </p>
-                </div>
-                <button v-if="canShare" type="button" class="wd-table-button bs-primary" @click="openShare($event)">
-                    <Plus :size="16" aria-hidden="true" />Share a lead
-                </button>
-            </header>
+        <main id="main-content" class="wd-page blv-page bs wd-portal-page flex flex-col gap-3.5 pt-6 pb-12">
+            <PageHeading
+                title="Brand sharing"
+                description="Your leads are private. A connected Brand sees a lead only after you share it with that Brand."
+            >
+                <template v-if="canShare" #actions>
+                    <Button class="wd-button wd-button-primary" @click="openShare($event)">
+                        <Plus :size="16" aria-hidden="true" />Share a lead
+                    </Button>
+                </template>
+            </PageHeading>
             <p v-if="!canManage" class="wd-warning" role="status">
                 Only workspace owners and admins can share leads with a Brand, withdraw them or edit the shared profile.
                 You can view what is shared.
@@ -554,7 +554,7 @@ const brandShares = (brand: Brand) =>
     </PartnerChrome>
     <dialog
         ref="shareDialog"
-        class="wd-dialog bs-dialog"
+        class="wd-page wd-dialog bs-dialog"
         aria-labelledby="share-title"
         @close="onShareClosed"
         @keydown="containDialogFocus($event, shareDialog)"
@@ -674,7 +674,7 @@ const brandShares = (brand: Brand) =>
     </dialog>
     <dialog
         ref="editDialog"
-        class="wd-dialog"
+        class="wd-page wd-dialog"
         aria-labelledby="edit-registration-title"
         @cancel.prevent="editing = null"
         @keydown="containDialogFocus($event, editDialog)"
@@ -739,7 +739,7 @@ const brandShares = (brand: Brand) =>
     </dialog>
     <dialog
         ref="profileDialog"
-        class="wd-dialog bs-dialog"
+        class="wd-page wd-dialog bs-dialog"
         aria-labelledby="profile-dialog-title"
         @close="onProfileClosed"
         @keydown="containDialogFocus($event, profileDialog)"
@@ -820,36 +820,6 @@ const brandShares = (brand: Brand) =>
 .bs {
     color: var(--wd-ink);
     font-size: 14px;
-}
-.bs-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px 24px;
-}
-.bs h1 {
-    margin: 0;
-    font-family: var(--wd-font-display);
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1.15;
-}
-.bs-sub {
-    margin: 4px 0 0;
-    color: var(--wd-muted);
-    font-size: 13px;
-}
-.bs-primary {
-    border-color: var(--wd-brand);
-    background: var(--wd-brand);
-    color: #fff;
-}
-.bs .bs-primary:hover:not(:disabled) {
-    border-color: var(--wd-brand-hover);
-    background: var(--wd-brand-hover);
-    color: #fff;
 }
 .bs-stats {
     display: grid;
@@ -1094,7 +1064,6 @@ const brandShares = (brand: Brand) =>
     font-weight: 700;
 }
 @media (min-width: 600px) and (pointer: fine) {
-    .bs-header,
     .bs-toolbar,
     .bs-table,
     .bs-card-head {
@@ -1107,9 +1076,6 @@ const brandShares = (brand: Brand) =>
     }
 }
 @media (max-width: 599px) {
-    .bs h1 {
-        font-size: 24px;
-    }
     .bs-stats {
         grid-template-columns: minmax(0, 1fr);
         gap: 6px;

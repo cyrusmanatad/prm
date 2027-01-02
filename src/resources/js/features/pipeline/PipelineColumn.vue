@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import StageMark from './StageMark.vue';
 import { money } from './money';
 import type { Entry } from './types';
 
 const props = defineProps<{
-    stage: { value: string; label: string; dot: string };
+    stage: { value: string; label: string };
     entries: Entry[];
     count: number;
     filtered: boolean;
@@ -79,7 +80,7 @@ function due(row: Entry): boolean {
     >
         <header class="column-header">
             <div class="column-title">
-                <span class="stage-dot" aria-hidden="true" :style="{ background: stage.dot }"></span>
+                <StageMark :stage="stage.value" />
                 <h3>{{ stage.label }}</h3>
                 <span v-if="count > 0" class="column-count" :aria-label="`${count} matching leads, all pages`">{{
                     count
@@ -147,13 +148,7 @@ function due(row: Entry): boolean {
 .column-title {
     display: flex;
     align-items: center;
-    gap: 8px;
-}
-.stage-dot {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
+    gap: 6px;
 }
 .column-title h3 {
     flex: 1;
