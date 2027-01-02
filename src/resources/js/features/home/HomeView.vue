@@ -313,8 +313,8 @@ const prompt = computed<{ title: string; body: string; href: string; action: str
     return {
         title: published ? 'Collect brand leads with your media kit link' : 'Publish your media kit',
         body: published
-            ? 'Share a lead link from your media kit in your bio. Brands that enquire land in Leads, ready to pitch.'
-            : 'Publish your media kit and create a lead link. Brands that enquire land in Leads, ready to pitch.',
+            ? 'Share a lead link from your media kit in your bio. Brands that enquire land in My leads, ready to pitch.'
+            : 'Publish your media kit and create a lead link. Brands that enquire land in My leads, ready to pitch.',
         href: '/partner/media-kit',
         action: 'Open media kit',
         icon: Users,
@@ -427,7 +427,7 @@ const chart = computed(() => {
         stages,
         summary: stages.map((stage) => `${stage.label} ${stage.count}`).join(', '),
         href: brand.value ? '/brand/lead-registrations' : leadsHref.value,
-        link: brand.value ? 'Lead registrations' : professional.value ? 'Client leads' : 'Leads',
+        link: brand.value ? 'Lead registrations' : professional.value ? 'Client leads' : 'My leads',
     };
 });
 
@@ -690,7 +690,7 @@ function refresh(): void {
                         Nothing needs attention. No reminders or next actions are overdue and nothing is waiting for
                         review.
                         <Link :href="leadsHref" class="wd-home-link">{{
-                            professional ? 'Open Client leads' : 'Open Leads'
+                            professional ? 'Open Client leads' : 'Open My leads'
                         }}</Link>
                     </p>
                     <div v-if="tasksMore.length" class="wd-home-tasks-more">

@@ -4,7 +4,7 @@ This page is the single resume point for Claude, Codex and human developers. Kee
 
 ## Current state
 
-**Partner workspace redesign (2027-01-02)**: the design comparison is done and the user chose design B for every Partner page, then design C for the Brand page, Leads and Home, in the Vue application. [Plan](partner-redesign-plan.md), [decision](decisions.md#exception-to-r2-partner-workspace-redesign-in-vue-2027-01-02), [evidence](partner-redesign-evidence.md). Steps B1 and B2 are built; B3 is next; the user approved all steps. The React rebuild is on hold.
+**Partner design exploration (2027-01-02)** — [Claude brief](../revamp/task-prompts/partner-design-audit.md) prepared on `docs/partner-design-prompt` from `77a48f00`. Next, inventory accessible creator screens and build the A/B/C comparison in Claude Design. [Brief checks](../evidence.md#partner-design-brief). Design approval remains open.
 
 Updated: 2026-12-19 (frontend rebuild and `main`); the other entries were checked on 2026-12-18.
 

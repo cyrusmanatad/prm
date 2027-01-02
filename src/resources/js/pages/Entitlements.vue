@@ -3,7 +3,6 @@ import '../../css/entitlements.css';
 import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { Ban, BadgeCheck, LockOpen, Plus, ReceiptText, ShieldCheck } from '@lucide/vue';
-import { usePortalContext } from '../composables/usePortalContext';
 import { useWorkspaceExperience } from '../composables/useWorkspaceExperience';
 import FinanceLayout from '../components/FinanceLayout.vue';
 import ContentSection from '../components/ContentSection.vue';
@@ -29,12 +28,7 @@ const props = defineProps<{
     };
 }>();
 const { professional } = useWorkspaceExperience();
-// Brand workspaces share this page; only the Partner portal calls it Plan.
-const { experience } = usePortalContext();
-const title = computed(() => {
-    if (professional.value) return 'Workspace subscription';
-    return experience.value === 'brand' ? 'Pilot entitlements' : 'Plan';
-});
+const title = computed(() => (professional.value ? 'Workspace subscription' : 'Pilot entitlements'));
 const state = computed(() => entitlementState(props.entitlements.state));
 const term = computed(() =>
     props.entitlements.plan ? termProgress(props.entitlements.plan.starts_at, props.entitlements.plan.ends_at) : null,

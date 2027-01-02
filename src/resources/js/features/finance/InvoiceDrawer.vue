@@ -5,7 +5,6 @@ import { Ban, Pencil } from '@lucide/vue';
 import DialogClose from '../../components/DialogClose.vue';
 import StatusBadge from '../../components/StatusBadge.vue';
 import { containDialogFocus } from '../../composables/useDialogFocus';
-import { useWorkspaceExperience } from '../../composables/useWorkspaceExperience';
 import { dateLabel, formatAmount, formatMoney, subtract } from './amounts';
 import type { Invoice } from './types';
 
@@ -18,7 +17,6 @@ const props = defineProps<{
     paymentsHref: string;
 }>();
 const emit = defineEmits<{ close: []; edit: [trigger: HTMLElement]; void: [event: Event] }>();
-const { professional } = useWorkspaceExperience();
 const dialog = ref<HTMLDialogElement>();
 const balance = computed(() => subtract(props.invoice.total_minor, props.invoice.received_minor));
 const active = computed(() => (props.invoice.allocations ?? []).filter((a) => !a.reversal_reason));
@@ -114,8 +112,7 @@ watch(() => props.invoice.id, show);
                 </ul>
             </section>
             <p v-if="locked" class="rec-fine">
-                Reverse this draft’s allocations in {{ professional ? 'Manual payment records' : 'Payments' }} before
-                editing or voiding it.
+                Reverse this draft’s allocations in Manual payments before editing or voiding it.
             </p>
             <p v-else-if="!open" class="rec-fine">Voided drafts keep their history and can’t be edited or allocated.</p>
         </div>

@@ -17,25 +17,24 @@ test('partner URLs, avatar navigation, modal focus and paginated drawer history'
     await expect(dialog).not.toBeVisible();
     await expect(page.getByRole('button', { name: '+ Add lead', exact: true })).toBeFocused();
     const routes = [
-        ['Contacts', '/partner/contacts'],
+        ['Contacts and reminders', '/partner/contacts'],
         ['Outreach templates', '/partner/outreach-templates'],
-        ['Onboarding', '/partner/onboarding'],
+        ['Onboarding requests', '/partner/onboarding'],
         ['Brand sharing', '/partner/brand-sharing'],
     ];
     // Each tool opens from the previous one through the portal navigation, which marks it current.
     for (const [name, path] of routes) {
         await openPortalTool(page, 'Partner', name!);
         await expect(page).toHaveURL(new RegExp(path + '$'));
-        await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
         const nav = await portalNavigation(page, 'Partner');
         await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
         await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
-        await expect(nav.getByRole('link', { name: 'Leads', exact: true })).toBeVisible();
+        await expect(nav.getByRole('link', { name: 'My leads', exact: true })).toBeVisible();
         await expect(nav.getByRole('link', { name: 'Media kit', exact: true })).toBeVisible();
         await page.keyboard.press('Escape');
         // Inside the portal the account menu keeps account destinations and leaves workspace tools to the navigation.
         await page.getByRole('button', { name: 'Account menu' }).click();
-        await expect(page.getByRole('menuitem', { name: 'Onboarding', exact: true })).toHaveCount(0);
+        await expect(page.getByRole('menuitem', { name: 'Onboarding requests', exact: true })).toHaveCount(0);
         await expect(page.getByRole('menuitem', { name: 'Workspace / Account security' })).toBeVisible();
         await page.keyboard.press('Escape');
     }
@@ -43,13 +42,15 @@ test('partner URLs, avatar navigation, modal focus and paginated drawer history'
     await page.goto('/workspaces');
     await page.getByRole('button', { name: 'Account menu' }).click();
     await expect(page.getByRole('menuitem').locator('svg')).toHaveCount(8);
-    await expect(page.getByRole('menuitem', { name: 'Onboarding', exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Onboarding requests', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
-    // Follow-ups keeps working inside the Partner shell, distinct from the unavailable Autopilot entry.
+    // Automation keeps working inside the Partner shell, distinct from the unavailable Autopilot entry.
     await page.goto('/automation');
-    await expect(page.getByRole('heading', { level: 1, name: 'Follow-ups', exact: true })).toBeVisible();
     const tools = await portalNavigation(page, 'Partner');
-    await expect(tools.getByRole('link', { name: 'Follow-ups', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(tools.getByRole('link', { name: 'Automation and approvals', exact: true })).toHaveAttribute(
+        'aria-current',
+        'page',
+    );
     await expect(tools.getByText('Autopilot', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Autopilot', exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');

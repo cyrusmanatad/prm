@@ -123,9 +123,9 @@ test('a saved accent follows the account across pages, overlays, sign-in and oth
     if (mobile) {
         // The drawer is a teleported Reka dialog; it inherits the root tokens.
         await expect(page.getByRole('dialog', { name: 'Partner menu' })).toBeVisible();
-        await nav.getByRole('link', { name: 'Leads', exact: true }).click();
+        await nav.getByRole('link', { name: 'My leads', exact: true }).click();
     } else {
-        await nav.getByRole('link', { name: 'Leads', exact: true }).click();
+        await nav.getByRole('link', { name: 'My leads', exact: true }).click();
     }
     await expect(page).toHaveURL(/\/partner\/leads$/);
     expect(await rootAppearance(page)).toBe('burgundy');

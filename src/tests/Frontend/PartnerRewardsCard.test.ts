@@ -41,11 +41,16 @@ function card(rewards?: Rewards) {
     return summary.findAll(':scope > div').find((item) => item.text().startsWith('Rewards earned'))!;
 }
 
-it('shows exactly two summary tiles, Open pipeline and Rewards earned', () => {
+it('places Rewards earned beside Open pipeline in place of Reply rate', () => {
     const labels = card({ earned: [], nonCash: 0, awaiting: 0 }).element.parentElement!.querySelectorAll(
         ':scope > div > div:first-child',
     );
-    expect([...labels].map((label) => label.textContent!.trim())).toEqual(['Open pipeline', 'Rewards earned']);
+    expect([...labels].map((label) => label.textContent!.trim())).toEqual([
+        'Open pipeline',
+        'Rewards earned',
+        'Expected this month',
+        'Commissions earned',
+    ]);
 });
 
 it('shows delivered cash per currency and counts non-cash rewards without summing them', () => {

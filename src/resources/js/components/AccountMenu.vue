@@ -47,9 +47,9 @@ const letters = computed(() => props.initials ?? nameInitials(props.accountName,
 // of workspace is selected. Inside the portal shell the sidebar lists them, and Professional workspaces always reach
 // their tools from their own navigation.
 const partnerTools: AccountMenuLink[] = [
-    { href: '/partner/contacts', label: 'Contacts', icon: ContactRound },
+    { href: '/partner/contacts', label: 'Contacts and reminders', icon: ContactRound },
     { href: '/partner/outreach-templates', label: 'Outreach templates', icon: FileText },
-    { href: '/partner/onboarding', label: 'Onboarding', icon: ClipboardList },
+    { href: '/partner/onboarding', label: 'Onboarding requests', icon: ClipboardList },
     { href: '/partner/brand-sharing', label: 'Brand sharing', icon: Share2 },
 ];
 const brandTools: AccountMenuLink[] = [

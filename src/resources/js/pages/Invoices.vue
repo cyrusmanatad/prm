@@ -27,7 +27,6 @@ const props = defineProps<{
     status?: string;
 }>();
 const { professional } = useWorkspaceExperience();
-const heading = computed(() => (professional.value ? 'Private invoice drafts' : 'Invoices'));
 const listBase = computed(() => (professional.value ? '/professional/finance/invoices' : '/finance/invoices'));
 const paymentsBase = computed(() => (professional.value ? '/professional/finance/payments' : '/finance/payments'));
 const query = (extra: Record<string, string | null> = {}) => {
@@ -114,11 +113,11 @@ function actions(row: Invoice): RowAction[] {
 }
 </script>
 <template>
-    <Head :title="heading" />
+    <Head title="Private invoice drafts" />
     <FinanceLayout
         :account-name="account.name"
         :account-email="account.email"
-        :title="heading"
+        title="Private invoice drafts"
         :workspace-name="workspace.name"
         :status="status"
         :errors="invoice || !errors.version ? {} : { version: errors.version }"

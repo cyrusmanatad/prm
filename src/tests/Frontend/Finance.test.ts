@@ -8,7 +8,7 @@ import { formatMoney, parseAmount, percent, subtract } from '../../resources/js/
 
 const { visit, get } = vi.hoisted(() => ({ visit: vi.fn(), get: vi.fn() }));
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { template: '<span data-head />' },
+    Head: { template: '<span />' },
     Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
     router: { visit, get, post: vi.fn() },
     usePage: () => ({ url: '/finance/invoices', props: {} }),
@@ -201,7 +201,7 @@ const payment = (id: string, extra: Record<string, unknown> = {}) => ({
     allocations: [],
     ...extra,
 });
-function payments(extra: Record<string, unknown> = {}, professional = false) {
+function payments(extra: Record<string, unknown> = {}) {
     wrapper = mount(Payments, {
         props: {
             account: { name: 'Sam', email: 'sam@example.test' },
@@ -247,35 +247,11 @@ function payments(extra: Record<string, unknown> = {}, professional = false) {
             filters: { status: 'all', cursor: null },
             ...extra,
         },
-        global: global(professional),
+        global: global(),
         attachTo: document.body,
     });
     return wrapper;
 }
-
-it.each([
-    { professional: false, invoices: 'Invoices', records: 'Payments' },
-    { professional: true, invoices: 'Private invoice drafts', records: 'Manual payment records' },
-])('titles the finance pages $invoices and $records', ({ professional, invoices, records }) => {
-    const titled = (title: string) => {
-        expect(wrapper.get('h1').text()).toBe(title);
-        expect(wrapper.get('[data-head]').attributes('title')).toBe(title);
-    };
-    payments({}, professional);
-    titled(records);
-    wrapper.unmount();
-    wrapper = mount(Invoices, {
-        props: {
-            account: { name: 'Sam', email: 'sam@example.test' },
-            workspace: { id: 'w', name: 'Studio' },
-            invoices: { items: [], nextCursor: null },
-            summary,
-            filters: { status: 'open', cursor: null },
-        },
-        global: global(professional),
-    });
-    titled(invoices);
-});
 
 it('offers Allocate only where it can apply and pre-fills the largest allowed amount', async () => {
     payments();

@@ -94,7 +94,7 @@ test('Partner header: search button after the branding, workspace beside the ava
     await page.keyboard.press('Escape');
     await expect(account).toBeFocused();
 
-    // No page matches a lead's name, so Enter searches Leads, whose own filter then holds the text.
+    // No page matches a lead's name, so Enter searches My leads, whose own filter then holds the text.
     await search.click();
     await commandField(page).fill('Tidewater');
     await expect(command(page, 'Search', 'Search leads for “Tidewater”')).toHaveAttribute('aria-selected', 'true');
@@ -149,7 +149,7 @@ test('Partner command dialog: opens by click and Ctrl+K, goes to pages and adds 
     await command(page, 'Go to', 'Campaigns').click();
     await expect(page).toHaveURL(/\/partner\/campaigns$/);
 
-    // Add a lead opens the form from another page, and again when Leads is already open.
+    // Add a lead opens the form from another page, and again when My leads is already open.
     const addLead = page.getByRole('dialog', { name: 'Add lead', exact: true });
     for (const start of ['/partner/home', '/partner/leads']) {
         await page.goto(start);
