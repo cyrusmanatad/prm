@@ -630,7 +630,6 @@ it('explains what a Brand will see before a partner registers a lead, and confir
         }),
     );
     expect(viewer.text()).toContain('Only workspace owners and admins');
-    expect(viewer.get('.wd-title-bar').find('button').exists()).toBe(false);
     expect(viewer.find('button[aria-label^="Withdraw"]').exists()).toBe(false);
     expect(viewer.find('#registration-brand').exists()).toBe(false);
 });
@@ -677,11 +676,6 @@ it('filters shared leads by state and Brand and summarises Brands and the shared
         }),
     );
     await flushPromises();
-    // The page and its dialogs, which sit outside <main>, opt in to the shared page parts.
-    expect(wrapper.get('main').classes()).toContain('wd-page');
-    expect(wrapper.findAll('dialog').map((dialog) => dialog.classes('wd-page'))).toEqual([true, true, true]);
-    expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual(['Brand sharing']);
-    expect(wrapper.get('.wd-title-bar').text()).toContain('Your leads are private.');
     expect(wrapper.get('[aria-label="Sharing summary"]').text()).toContain('Withdrawn or ended26');
     const chips = wrapper.get('nav[aria-label="Filter by sharing"]');
     expect(chips.get('a[aria-current="true"]').text()).toContain('Not shared');

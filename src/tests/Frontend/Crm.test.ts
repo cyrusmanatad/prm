@@ -1,13 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { ref } from 'vue';
 import Crm from '../../resources/js/pages/Crm.vue';
 import { confirmation } from '../../resources/js/composables/useConfirmation';
 import { dueLabel, reminderTone, snoozePresets } from '../../resources/js/features/crm/snooze';
 
 const { get, visit } = vi.hoisted(() => ({ get: vi.fn(), visit: vi.fn() }));
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { template: '<span data-head />' },
+    Head: { template: '<span />' },
     Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
     router: { get, visit },
 }));
@@ -27,7 +26,7 @@ const contact = (id: string, name: string, lead_count = 0) => ({
     version: 2,
     lead_count,
 });
-function render(overrides: Record<string, unknown> = {}, experience = 'partner') {
+function render(overrides: Record<string, unknown> = {}) {
     wrapper = mount(Crm, {
         props: {
             account: { name: 'Sam', email: 'sam@example.test' },
@@ -41,10 +40,7 @@ function render(overrides: Record<string, unknown> = {}, experience = 'partner')
             filters: { q: '', state: 'pending', sort: 'name_asc', linked: '', per_page: '10' },
             ...overrides,
         },
-        global: {
-            provide: { workspaceExperience: ref(experience) },
-            stubs: { FoundationShell: { template: '<main><slot /></main>' } },
-        },
+        global: { stubs: { FoundationShell: { template: '<main><slot /></main>' } } },
         attachTo: document.body,
     });
     return wrapper;
@@ -52,15 +48,6 @@ function render(overrides: Record<string, unknown> = {}, experience = 'partner')
 function button(name: string) {
     return wrapper.findAll('button').find((node) => node.text() === name)!;
 }
-it.each([
-    ['partner', 'Contacts'],
-    ['professional', 'Contacts and reminders'],
-])('names the %s page %s in its title, heading and breadcrumb', (experience, title) => {
-    render({}, experience);
-    expect(wrapper.get('h1').text()).toBe(title);
-    expect(wrapper.get('[data-head]').attributes('title')).toBe(title);
-    expect(wrapper.get('nav li[aria-current="page"]').text()).toBe(title);
-});
 it('changes the reminder filter at once, keeps the contacts page and holds the applied state until the response', async () => {
     render();
     expect(wrapper.get('section[aria-labelledby="contacts-title"] h2').text()).toBe('Contacts');

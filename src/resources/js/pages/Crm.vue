@@ -70,7 +70,6 @@ const props = defineProps<{
     status?: string;
 }>();
 const { professional, path } = useWorkspaceExperience();
-const heading = computed(() => (professional.value ? 'Contacts and reminders' : 'Contacts'));
 const root = ref<HTMLElement>();
 const busy = ref(false);
 const errors = computed(() => props.errors ?? {});
@@ -495,7 +494,7 @@ function newReminder(title = ''): void {
 }
 </script>
 <template>
-    <Head :title="heading" />
+    <Head title="Contacts and reminders" />
     <FoundationShell :account-name="account.name" :account-email="account.email" @logout="router.post('/logout')">
         <div ref="root" class="wd-crm">
             <header class="crm-header">
@@ -507,11 +506,11 @@ function newReminder(title = ''): void {
                                     >Leads</Link
                                 ><ChevronRight :size="14" aria-hidden="true" />
                             </li>
-                            <li aria-current="page">{{ heading }}</li>
+                            <li aria-current="page">Contacts and reminders</li>
                         </ol>
                     </nav>
                     <div class="crm-title-row">
-                        <h1>{{ heading }}</h1>
+                        <h1>Contacts and reminders</h1>
                         <span v-if="entry" class="crm-context">
                             <span class="crm-avatar crm-avatar-context" aria-hidden="true">{{
                                 initials(entry.brand_name)

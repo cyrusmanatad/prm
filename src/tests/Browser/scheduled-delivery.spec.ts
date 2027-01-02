@@ -28,7 +28,7 @@ test('reminder email consent, scheduled capture, history and withdrawal', async 
     await login(page, email);
     await page.getByLabel('Workspace name', { exact: true }).fill('Scheduled delivery workspace');
     await page.getByRole('button', { name: 'Create workspace', exact: true }).click();
-    await page.getByRole('link', { name: 'Follow-ups', exact: true }).click();
+    await page.getByRole('link', { name: 'Automation preferences', exact: true }).click();
     expect(
         await mutate(page, '/reminders', 'POST', {
             title: 'Review the proposal',

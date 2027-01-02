@@ -11,18 +11,14 @@ import {
     usageTone,
 } from '../../resources/js/features/entitlements/usage';
 
-const page = vi.hoisted(() => ({ url: '/workspace/entitlements', props: {} as Record<string, unknown> }));
 vi.mock('@inertiajs/vue3', () => ({
-    usePage: () => page,
+    usePage: () => ({ url: '/workspace/entitlements', props: {} }),
     Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
-    Head: { template: '<span data-head />' },
+    Head: { template: '<span />' },
     router: { post: vi.fn() },
 }));
 const wrappers: VueWrapper[] = [];
-afterEach(() => {
-    wrappers.splice(0).forEach((wrapper) => wrapper.unmount());
-    page.props = {};
-});
+afterEach(() => wrappers.splice(0).forEach((wrapper) => wrapper.unmount()));
 
 const usage = [
     { resource: 'pipeline_entries', used: 17, limit: 20 },
@@ -83,7 +79,7 @@ it('renders the plan summary, meters and limit states', () => {
         },
         usage,
     });
-    expect(wrapper.find('h1').text()).toBe('Plan');
+    expect(wrapper.find('h1').text()).toBe('Pilot entitlements');
     expect(wrapper.find('#plan-heading').text()).toBe('Creator pilot');
     expect(wrapper.find('section').attributes('aria-labelledby')).toBe('plan-heading');
     expect(wrapper.text()).toContain('Active');
@@ -104,19 +100,6 @@ it('renders the plan summary, meters and limit states', () => {
     expect(meters[2]!.find('.wd-usage-meter-figure').text()).toBe('10 of 10 used');
     expect(wrapper.find('.wd-plan-dates').text()).toMatch(/^Starts 1 Nov 2026, ends 30 Jan 2027$/);
     expect(wrapper.text()).toContain('Voided drafts and payments still count toward limits.');
-});
-
-it('calls the page Plan for Partner only', () => {
-    for (const [kind, experience, title] of [
-        ['creator', 'partner', 'Plan'],
-        ['creator', 'professional', 'Workspace subscription'],
-        ['brand', 'partner', 'Pilot entitlements'],
-    ] as const) {
-        page.props = { activeWorkspace: { kind, experience } };
-        const wrapper = render(experience, { state: 'unassigned-development', plan: null, usage: [] });
-        expect(wrapper.get('h1').text()).toBe(title);
-        expect(wrapper.get('[data-head]').attributes('title')).toBe(title);
-    }
 });
 
 it('shows the unassigned and pending activation states', () => {

@@ -2,7 +2,6 @@
 @import './fonts.css';
 @import './foundation.css' layer(components);
 @import './portal-theme.css';
-@import './page-parts.css';
 @import './appearance.css';
 
 /* Page-change progress bar (Inertia, top edge). It follows the personal accent, except over the accent-coloured

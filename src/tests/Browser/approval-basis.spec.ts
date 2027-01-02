@@ -10,7 +10,7 @@ test('lead edits remove obsolete approval and require fresh manual work', async 
     await login(page, email);
     await page.getByLabel('Workspace name', { exact: true }).fill('Approval basis workspace');
     await page.getByRole('button', { name: 'Create workspace', exact: true }).click();
-    await page.getByRole('link', { name: 'Follow-ups', exact: true }).click();
+    await page.getByRole('link', { name: 'Automation preferences', exact: true }).click();
     await expect(page).toHaveURL(/\/automation$/);
     expect(
         await mutate(page, '/pipeline', 'POST', {
