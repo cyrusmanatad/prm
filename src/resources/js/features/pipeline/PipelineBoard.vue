@@ -4,8 +4,10 @@ const { professional, path, clientLabel } = useWorkspaceExperience();
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Search } from '@lucide/vue';
 import FilterChips, { type FilterChip } from '../../components/FilterChips.vue';
+import ListLoading from '../../components/ListLoading.vue';
 import SelectField from '../../components/SelectField.vue';
 import PipelineColumn from './PipelineColumn.vue';
+import StageMark from './StageMark.vue';
 import { pipelineStages } from './stages';
 import { money } from './money';
 import type { Entry, PipelineWorkspace } from './types';
@@ -128,6 +130,8 @@ const stageChips = computed<FilterChip[]>(() => {
         ...pipelineStages.map((stage) => ({ value: stage.value, label: stage.label, count: count(stage.value) })),
     ];
 });
+/** Nothing to keep on screen yet. With leads on screen, they stay while the next ones load. */
+const firstLoad = computed(() => !!props.loading && !props.entries.length);
 const busy = computed(() => !!props.loading || !!props.moving);
 const matchingCount = computed(() => props.counts.reduce((sum, item) => sum + Number(item.count), 0));
 const filtered = computed(() => !!(props.filters.q || props.filters.stage || props.filters.due));
@@ -235,9 +239,10 @@ const shortDate = (value: string): string =>
                 </button>
             </form>
             <p v-if="moving" role="status" class="wd-hint">Moving lead… Counts and totals update after saving.</p>
-            <p v-if="loading" role="status" class="wd-hint">Loading leads…</p>
+            <p v-if="loading && !firstLoad" role="status" class="wd-hint">Loading leads…</p>
             <p v-if="error" role="alert" class="wd-field-error">{{ error }}</p>
-            <template v-if="matchingCount > 0">
+            <ListLoading v-if="firstLoad" label="Loading leads…" />
+            <template v-else-if="matchingCount > 0">
                 <ul class="pipeline-phone pipeline-list" aria-label="Leads">
                     <li v-for="lead in entries" :key="lead.id">
                         <button
@@ -252,12 +257,7 @@ const shortDate = (value: string): string =>
                                 ><span class="lead-row-amount">{{ money(lead.value_minor, lead.currency) }}</span></span
                             >
                             <span class="lead-row-meta">
-                                <span
-                                    class="stage-dot"
-                                    aria-hidden="true"
-                                    :style="{ background: stageOf(lead.stage)?.dot }"
-                                ></span
-                                >{{ stageOf(lead.stage)?.label ?? lead.stage }}
+                                <StageMark :stage="lead.stage" />{{ stageOf(lead.stage)?.label ?? lead.stage }}
                                 <span v-if="due(lead)" class="tag tag-due">Action due</span>
                                 <span v-else-if="lead.next_action_due"
                                     >· Next {{ shortDate(lead.next_action_due) }}</span
@@ -320,7 +320,7 @@ const shortDate = (value: string): string =>
                     }}
                 </p>
             </div>
-            <div class="pipeline-foot">
+            <div v-if="!firstLoad" class="pipeline-foot">
                 <p class="wd-hint">
                     {{ entries.length }} leads on this page. Counts cover all matching pages; column values cover this
                     page.
@@ -570,11 +570,6 @@ const shortDate = (value: string): string =>
     gap: 6px;
     color: var(--wd-muted);
     font-size: 13px;
-}
-.stage-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
 }
 .tag-due {
     padding: 1px 8px;
