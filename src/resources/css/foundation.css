@@ -1214,7 +1214,7 @@ summary:focus-visible {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: min(320px, 50vh);
+    max-height: min(320px, 50vh, var(--wd-select-room, 100vh));
     padding: 8px;
     border: 1px solid var(--wd-control-line);
     border-radius: 10px;
@@ -1277,6 +1277,29 @@ summary:focus-visible {
         0 16px 36px rgb(34 26 38 / 0.14);
     /* Hide the glow above the list, where it joins the trigger. */
     clip-path: inset(0 -48px -64px -48px);
+}
+/* In the browser's top layer the list is placed by useSelectPanel; undo the browser's own popover box. */
+.wd-select-panel[popover] {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: var(--wd-select-width);
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    color: var(--wd-ink);
+}
+/* No room below: the same joined control, mirrored. */
+.is-above > .wd-select-trigger[aria-expanded='true'],
+.is-above > .wd-multiselect-control.is-open {
+    border-top-color: var(--wd-divider);
+    border-bottom-color: var(--wd-brand);
+    border-radius: 0 0 10px 10px;
+}
+.is-above > .wd-select-panel {
+    border-top-width: 1px;
+    border-bottom-width: 0;
+    border-radius: 10px 10px 0 0;
+    clip-path: inset(-64px -48px 0 -48px);
 }
 .wd-select-empty {
     margin: 0;
@@ -1408,7 +1431,7 @@ summary:focus-visible {
     margin-left: auto;
 }
 .wd-multiselect-panel {
-    max-height: min(420px, 60vh);
+    max-height: min(420px, 60vh, var(--wd-select-room, 100vh));
 }
 .wd-multiselect-panel .wd-select-search-wrap {
     position: relative;

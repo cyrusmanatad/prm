@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { X } from '@lucide/vue';
+import { useSelectPanel } from '../composables/useSelectPanel';
 import type { SelectOption } from './SelectField.vue';
 
 /**
@@ -39,6 +40,9 @@ const active = ref(0);
 const root = ref<HTMLElement>();
 const trigger = ref<HTMLButtonElement>();
 const search = ref<HTMLInputElement>();
+const anchor = ref<HTMLElement>();
+const panel = ref<HTMLElement>();
+const { above } = useSelectPanel(anchor, panel);
 
 const chosen = computed(() =>
     value.value.map((item) => props.options.find((option) => option.value === item) ?? { value: item, label: item }),
@@ -134,7 +138,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
     <div ref="root" class="wd-field wd-select wd-multiselect" @focusout="onFocusOut">
         <label :id="`${id}-label`" :for="triggerId">{{ label }}</label>
         <!-- The list opens directly under the input box, not under the hint or error below it. -->
-        <div class="wd-select-anchor">
+        <div ref="anchor" class="wd-select-anchor" :class="{ 'is-above': above }">
             <div
                 class="wd-multiselect-control"
                 :class="{ 'is-open': open, 'is-locked': locked, 'is-invalid': !!error }"
@@ -174,7 +178,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
                     chosen.length ? chosen.map((option) => option.label).join(', ') : placeholder
                 }}</span>
             </div>
-            <div v-if="open" class="wd-select-panel wd-multiselect-panel" @keydown="onPanelKey">
+            <div v-if="open" ref="panel" class="wd-select-panel wd-multiselect-panel" @keydown="onPanelKey">
                 <div class="wd-select-search-wrap">
                     <svg
                         class="wd-select-search-icon"

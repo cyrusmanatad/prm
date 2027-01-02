@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useSelectPanel } from '../composables/useSelectPanel';
 
 export type SelectOption = {
     value: string;
@@ -55,6 +56,9 @@ const root = ref<HTMLElement>();
 const trigger = ref<HTMLButtonElement>();
 const search = ref<HTMLInputElement>();
 const list = ref<HTMLElement>();
+const anchor = ref<HTMLElement>();
+const panel = ref<HTMLElement>();
+const { above } = useSelectPanel(anchor, panel);
 
 const selected = computed(() => props.options.find((option) => option.value === value.value));
 const searchAria = computed(() => props.searchLabel || `Search ${props.label}`);
@@ -192,7 +196,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
             </option>
         </select>
         <!-- The list opens directly under the trigger, not under the hint or error below it. -->
-        <div class="wd-select-anchor">
+        <div ref="anchor" class="wd-select-anchor" :class="{ 'is-above': above }">
             <button
                 :id="triggerId"
                 ref="trigger"
@@ -214,7 +218,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
                 <span :class="{ 'wd-select-placeholder': !selected?.label }">{{ selected?.label || placeholder }}</span>
                 <span class="wd-select-chevron" aria-hidden="true"></span>
             </button>
-            <div v-if="open" class="wd-select-panel" @keydown="onPanelKey">
+            <div v-if="open" ref="panel" class="wd-select-panel" @keydown="onPanelKey">
                 <div v-if="searchable" class="wd-select-search-wrap">
                     <svg
                         v-if="showSearchIcon"

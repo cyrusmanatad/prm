@@ -190,7 +190,7 @@
     min-height: 48px;
 }
 .wd-registrations-filters .wd-select-panel {
-    max-height: min(400px, 60vh);
+    max-height: min(400px, 60vh, var(--wd-select-room, 100vh));
 }
 .wd-registrations-status {
     display: flex;

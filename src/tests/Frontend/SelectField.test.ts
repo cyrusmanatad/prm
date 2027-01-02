@@ -124,3 +124,33 @@ describe('SelectField', () => {
         expect(hidden.find('.wd-select-anchor > .wd-select-panel').exists()).toBe(true);
     });
 });
+
+describe('open list placement', () => {
+    const proto = HTMLElement.prototype as { showPopover?: () => void };
+    afterEach(() => {
+        delete proto.showPopover;
+    });
+
+    it('opens the list in the top layer so no dialog or card can cut it off', async () => {
+        const shown: string[] = [];
+        proto.showPopover = function (this: HTMLElement) {
+            shown.push(this.className);
+        };
+        const wrapper = field();
+        await wrapper.get('#workspace-kind-trigger').trigger('click');
+        const panel = wrapper.get('.wd-select-panel');
+        expect(shown).toEqual(['wd-select-panel']);
+        expect(panel.attributes('popover')).toBe('manual');
+        // Still inside the field, so a modal dialog around it does not make the list inert.
+        expect(wrapper.element.contains(panel.element)).toBe(true);
+        expect(document.activeElement).toBe(wrapper.get('#workspace-kind-search').element);
+    });
+
+    it('keeps the plain list where the browser has no popover support', async () => {
+        const wrapper = field();
+        await wrapper.get('#workspace-kind-trigger').trigger('click');
+        expect(wrapper.get('.wd-select-panel').attributes('popover')).toBeUndefined();
+        await wrapper.get('#workspace-kind-option-brand').trigger('click');
+        expect(wrapper.emitted('update:modelValue')).toEqual([['brand']]);
+    });
+});
