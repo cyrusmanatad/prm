@@ -111,7 +111,8 @@ async function show(): Promise<void> {
     open.value = true;
     highlightSelected();
     await nextTick();
-    (props.searchable ? search.value : list.value?.querySelector<HTMLElement>('[role="option"]'))?.focus();
+    // Without a search box the keyboard starts on the chosen option, not always on the first one.
+    (props.searchable ? search.value : document.getElementById(activeId.value ?? ''))?.focus();
 }
 function toggle(): void {
     if (open.value) close();

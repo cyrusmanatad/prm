@@ -70,3 +70,46 @@ test('open dropdown lists are never cut off by a dialog, a card or the screen', 
         await expect(rows).toBeFocused();
     }
 });
+
+test('a multiple-choice list on a short screen keeps its place while choosing', async ({ page }, info) => {
+    test.setTimeout(90_000);
+    page.setDefaultTimeout(15_000);
+    const stamp = `${info.project.name}-${Date.now()}`;
+    const email = `m1-browser-dropdowns-multi-${stamp}@example.test`;
+    const partner = `m1-browser-dropdowns-multi-partner-${stamp}@example.test`;
+    fixture('seed', email);
+    fixture('seed', partner);
+    const seed = JSON.parse(
+        migrationFixture('lead-visibility-fixture.php', email, partner, `Multi ${stamp}`.slice(0, 60)),
+    );
+    await login(page, email);
+    expect(await mutate(page, '/workspace/select', 'POST', { org_id: seed.brand })).toBe(200);
+    await page.goto('/brand/incentives');
+    await page.getByRole('button', { name: 'New incentive' }).click();
+    const create = page.getByRole('dialog', { name: 'New incentive' });
+    await create.getByLabel('Incentive name').fill('Short screen offer');
+    await create.getByRole('button', { name: 'Create draft' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Short screen offer' })).toBeVisible();
+
+    await page.setViewportSize({ width: baseWidth(info), height: 480 });
+    const trigger = page.getByRole('button', { name: /^Partners/ });
+    await trigger.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await trigger.click();
+    const list = page.locator('.wd-multiselect-panel');
+    await expectWholeList(page, list);
+    const options = list.getByRole('listbox');
+    expect(await options.evaluate((element) => element.clientHeight)).toBeGreaterThanOrEqual(80);
+
+    // Each chosen Partner adds a chip, which resizes the field and places the list again.
+    await options.evaluate((element) => (element.scrollTop = element.scrollHeight));
+    const before = await options.evaluate((element) => element.scrollTop);
+    expect(before).toBeGreaterThan(0);
+    for (const row of seed.partners.slice(-2)) {
+        const option = options.getByRole('option', { name: row.name });
+        await option.click();
+        await expect(option).toHaveAttribute('aria-selected', 'true');
+        await expect(option).toBeInViewport();
+    }
+    expect(await options.evaluate((element) => element.scrollTop)).toBeGreaterThan(before / 2);
+    await expectWholeList(page, list);
+});

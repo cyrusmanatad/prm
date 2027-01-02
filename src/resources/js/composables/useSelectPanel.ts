@@ -14,7 +14,10 @@ export function useSelectPanel(anchor: Ref<HTMLElement | undefined>, panel: Ref<
     let stop: (() => void) | undefined;
 
     async function place(trigger: HTMLElement, list: HTMLElement): Promise<void> {
-        // Measure the natural height again, so a list that was squeezed can grow back.
+        // Measure the natural height again, so a list that was squeezed can grow back. Growing clamps how far the
+        // options are scrolled, so keep that and put it back below.
+        const options = list.querySelector<HTMLElement>('.wd-select-options');
+        const scrolled = options?.scrollTop ?? 0;
         list.style.removeProperty('--wd-select-room');
         list.style.setProperty('--wd-select-width', `${trigger.offsetWidth}px`);
         const { x, y, placement, middlewareData } = await computePosition(trigger, list, {
@@ -36,6 +39,7 @@ export function useSelectPanel(anchor: Ref<HTMLElement | undefined>, panel: Ref<
             ],
         });
         if (panel.value !== list) return;
+        if (options && options.scrollTop !== scrolled) options.scrollTop = scrolled;
         above.value = placement.startsWith('top');
         const away = middlewareData.hide?.referenceHidden === true;
         Object.assign(list.style, {

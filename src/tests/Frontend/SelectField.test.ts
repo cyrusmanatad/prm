@@ -30,6 +30,14 @@ describe('SelectField', () => {
         expect(document.activeElement).toBe(wrapper.get('#workspace-kind-trigger').element);
     });
 
+    it('starts the keyboard on the chosen option when there is no search box', async () => {
+        const wrapper = field('brand');
+        await wrapper.setProps({ searchable: false });
+        await wrapper.get('#workspace-kind-trigger').trigger('click');
+        expect(document.activeElement).toBe(wrapper.get('#workspace-kind-option-brand').element);
+        expect(wrapper.findAll('.wd-select-option.is-active')).toHaveLength(1);
+    });
+
     it('exposes the active option on the focused search and preserves text-navigation keys', async () => {
         const wrapper = field();
         await wrapper.get('#workspace-kind-trigger').trigger('click');
