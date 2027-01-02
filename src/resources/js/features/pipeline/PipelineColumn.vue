@@ -148,7 +148,7 @@ function due(row: Entry): boolean {
 .column-title {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
 }
 .column-title h3 {
     flex: 1;

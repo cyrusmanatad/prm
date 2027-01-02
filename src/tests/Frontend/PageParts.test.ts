@@ -126,5 +126,5 @@ it('scopes every page-parts rule to wd-page or to a class of the new parts', () 
         return text;
     });
     const single = flat.flatMap((selector) => selector.split(',')).map((part) => part.trim());
-    expect(single.filter((part) => !/^\.wd-(page|title-bar|list-loading)(?![a-z])/.test(part))).toEqual([]);
+    expect(single.filter((part) => !/^\.wd-(page(?![\w-])|(title-bar|list-loading)(?![a-z]))/.test(part))).toEqual([]);
 });

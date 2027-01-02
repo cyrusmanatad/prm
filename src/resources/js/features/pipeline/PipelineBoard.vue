@@ -130,8 +130,8 @@ const stageChips = computed<FilterChip[]>(() => {
         ...pipelineStages.map((stage) => ({ value: stage.value, label: stage.label, count: count(stage.value) })),
     ];
 });
-/** Nothing to keep on screen yet. With leads on screen, they stay while the next ones load. */
-const firstLoad = computed(() => !!props.loading && !props.entries.length);
+/** A new search from an empty result: nothing to keep on screen. Leads on screen stay while the next ones load. */
+const loadingEmpty = computed(() => !!props.loading && !props.entries.length);
 const busy = computed(() => !!props.loading || !!props.moving);
 const matchingCount = computed(() => props.counts.reduce((sum, item) => sum + Number(item.count), 0));
 const filtered = computed(() => !!(props.filters.q || props.filters.stage || props.filters.due));
@@ -239,9 +239,9 @@ const shortDate = (value: string): string =>
                 </button>
             </form>
             <p v-if="moving" role="status" class="wd-hint">Moving lead… Counts and totals update after saving.</p>
-            <p v-if="loading && !firstLoad" role="status" class="wd-hint">Loading leads…</p>
+            <p v-if="loading && !loadingEmpty" role="status" class="wd-hint">Loading leads…</p>
             <p v-if="error" role="alert" class="wd-field-error">{{ error }}</p>
-            <ListLoading v-if="firstLoad" label="Loading leads…" />
+            <ListLoading v-if="loadingEmpty" label="Loading leads…" :rows="3" />
             <template v-else-if="matchingCount > 0">
                 <ul class="pipeline-phone pipeline-list" aria-label="Leads">
                     <li v-for="lead in entries" :key="lead.id">
@@ -320,7 +320,7 @@ const shortDate = (value: string): string =>
                     }}
                 </p>
             </div>
-            <div v-if="!firstLoad" class="pipeline-foot">
+            <div v-if="!loadingEmpty" class="pipeline-foot">
                 <p class="wd-hint">
                     {{ entries.length }} leads on this page. Counts cover all matching pages; column values cover this
                     page.
@@ -487,7 +487,7 @@ const shortDate = (value: string): string =>
 }
 .pipeline-grid {
     display: grid;
-    grid-auto-columns: minmax(150px, 1fr);
+    grid-auto-columns: minmax(166px, 1fr);
     grid-auto-flow: column;
     gap: 10px;
 }

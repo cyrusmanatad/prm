@@ -47,6 +47,9 @@
     .wd-title-bar-row {
         flex-wrap: wrap;
     }
+    .wd-title-bar-actions {
+        flex: 0 1 auto;
+    }
 }
 
 /* ListLoading */
@@ -117,7 +120,7 @@
     min-height: var(--wd-table-control);
     padding-block: 7px;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: var(--wd-page-field-size, 14px);
 }
 .wd-page .wd-select.is-compact .wd-select-trigger {
     border-radius: 8px;
@@ -129,24 +132,17 @@
 .wd-page .wd-hint {
     font-size: 13px;
 }
+/* An open trigger joins its list, as in foundation.css. */
+.wd-page .wd-select .wd-select-trigger[aria-expanded='true'] {
+    border-radius: 8px 8px 0 0;
+}
+.wd-page .wd-select-anchor > .wd-select-panel {
+    border-radius: 0 0 8px 8px;
+}
 @media (max-width: 599px) {
     /* Below 16px, iOS zooms the page when a field takes focus. */
-    .wd-page
-        .wd-field
-        :where(
-            input:not(
-                [type='checkbox'],
-                [type='radio'],
-                [type='range'],
-                [type='file'],
-                [type='color'],
-                .wd-select-search
-            ),
-            select:not(.wd-select-native),
-            textarea
-        ),
-    .wd-page .wd-select:not(.is-compact) .wd-select-trigger {
-        font-size: 16px;
+    .wd-page {
+        --wd-page-field-size: 16px;
     }
 }
 

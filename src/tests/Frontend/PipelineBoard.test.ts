@@ -236,7 +236,7 @@ it('lists leads with stage, value and due state for phones', async () => {
     expect(wrapper.emitted('open')?.at(-1)).toEqual(['due']);
 });
 
-it('shows a loading list instead of "no matches" while the first leads load', async () => {
+it('shows a loading list instead of "no matches" while a search reloads an empty board', async () => {
     const wrapper = board({ entries: [], counts: [], totals: [], nextCursor: null, loading: true });
     expect(wrapper.find('.wd-list-loading').exists()).toBe(true);
     expect(wrapper.text()).not.toContain('No leads match these filters');
