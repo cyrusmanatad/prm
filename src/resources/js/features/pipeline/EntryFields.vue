@@ -225,13 +225,13 @@ const valueDescribedBy = computed(() =>
     top: calc(100% + 4px);
     right: auto;
     width: min(320px, calc(100vw - 48px));
-    border-top-width: 1px;
+    border-width: 1px;
     border-radius: 10px;
     clip-path: none;
 }
 /* The list is wider than this small trigger, so it opens as a separate card below it. */
 .entry-currency :deep(.wd-select-trigger[aria-expanded='true']) {
-    border-bottom-color: var(--wd-brand);
+    border-color: var(--wd-brand);
     border-radius: 10px;
 }
 .entry-amount {

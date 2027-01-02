@@ -1263,9 +1263,6 @@ function reloadSelected(): void {
 .lead-drawer :deep(.wd-hint) {
     font-size: 13px;
 }
-.lead-drawer :deep(.wd-select-panel) {
-    max-height: none;
-}
 .lead-drawer :deep(.wd-select-options) {
     max-height: 200px;
 }
