@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { approvedBrand, baseWidth, fixture, login, mutate } from './helpers';
+import { baseWidth, fixture, login, migrationFixture, mutate } from './helpers';
 
 /** The open list is fully on screen and nothing covers or clips any of its corners. */
 async function expectWholeList(page: Page, list: Locator): Promise<void> {
@@ -28,12 +28,16 @@ async function expectWholeList(page: Page, list: Locator): Promise<void> {
 
 test('open dropdown lists are never cut off by a dialog, a card or the screen', async ({ page }, info) => {
     test.setTimeout(120_000);
-    const email = `m1-browser-dropdowns-${info.project.name}-${Date.now()}@example.test`;
-    const workspace = fixture('seed-workspaces', email);
-    const brand = `Dropdown Brand ${info.project.name} ${Date.now()}`;
-    approvedBrand(email, brand);
+    page.setDefaultTimeout(15_000);
+    const stamp = `${info.project.name}-${Date.now()}`;
+    const email = `m1-browser-dropdowns-${stamp}@example.test`;
+    const brandEmail = `m1-browser-dropdowns-brand-${stamp}@example.test`;
+    const brand = `Dropdown Brand ${stamp}`;
+    fixture('seed', email);
+    fixture('seed', brandEmail);
+    const seed = JSON.parse(migrationFixture('lead-visibility-fixture.php', brandEmail, email, brand));
     await login(page, email);
-    expect(await mutate(page, '/workspace/select', 'POST', { org_id: workspace.own })).toBe(200);
+    expect(await mutate(page, '/workspace/select', 'POST', { org_id: seed.partners[0].org })).toBe(200);
     for (let i = 0; i < 3; i++)
         expect(await mutate(page, '/contacts', 'POST', { name: `Dropdown contact ${i}` })).toBeLessThan(300);
 
