@@ -192,3 +192,7 @@ These now sit with their owning milestone/workstream topics. Their inclusion her
 
 - [Staging deployment and verification](shared/staging-deployment.md) — registration, private uploads, email, data-preserving staging rename, resource trial and recovery.
 - [Staging domain and email verification](shared/staging-domain-and-email-evidence.md) — canonical hostname, origin TLS, legacy redirect, corrected Brevo DNS conflict and user-confirmed password-reset email receipt (2026-11-23).
+
+### Partner design brief
+
+2027-01-02 · [Claude handoff](revamp/task-prompts/partner-design-audit.md) · base `77a48f00`. Documentation only. Checked all 12 sections, four viewport widths, reference paths and Markdown links with `pnpm check:links` and a local content check. Rendered UI and Claude Design access remain unverified.
