@@ -4,6 +4,8 @@ Updated: 2026-12-27. This is the starting point for the rebuild. Plan and decisi
 
 ## Current state
 
+**Proposal** — [Claude design exploration for the entire creator workspace](task-prompts/partner-design-audit.md). Implementation scope is unchanged.
+
 | Phase 1 task | Status |
 |---|---|
 | 1.1 Planning package, decisions, document conflicts | Done; reviewed and approved by the user 2026-12-18 |
