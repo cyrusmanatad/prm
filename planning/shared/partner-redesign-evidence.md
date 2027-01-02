@@ -23,4 +23,16 @@ Branch `vue/partner-remove-placeholders`, from `main` at `d16c3583`. Frontend on
 
 ### Checks
 
-CHECKS
+Run on 2027-01-02 on the local `weavdash` stack, with synthetic accounts.
+
+| Check | Result |
+|---|---|
+| Component tests (`npx vitest run`) | 334 passed in 53 files |
+| Types, formatting, production build, Markdown links | Pass |
+| Browser, desktop and mobile Chromium, 31 spec files | 104 tests. 103 passed first time; `scheduled-delivery` timed out once on desktop while three groups ran together, then passed 3 of 3 |
+| UI review | Two must-fix texts found and fixed: the "Start onboarding" dialog and the Professional browser tab. Three smaller ones fixed |
+| By eye, Leads at 1440, 1024 and 390 px | No overflow. The partner card sits beside the board at 1440 and below it at 1024 |
+
+- **Unrelated test fixed:** `BrandLeadVisibility.test.ts` expected the year 2026 in a date made from today, so it failed on `main` from New Year.
+- **Left for B4:** the board still shows an "Automation unavailable" label, and its fifth column is still cut off.
+- **Not verified:** WebKit beyond CI, screen readers and real devices.
