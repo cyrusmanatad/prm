@@ -66,7 +66,7 @@ This step has the best ratio of value to risk and could be released alone.
 ### B2. One set of page parts
 
 - Extend existing components first: `Button`, `FormField`, `DataTable`, `TabNav`, `StatusBadge`, `ContentSection`, `EmptyState`, `ConfirmationDialog`.
-- Add only what is missing: page heading with actions, list row with one action, five-strand stage mark, and a list-shaped loading state.
+- Add only what is missing: page heading with actions, five-strand stage mark, and a list-shaped loading state. The list row with one action ships with Home in B6, and the tab styling with Contacts in B7, where each is first used.
 - Use the `--wd-*` tokens, so the Burgundy choice keeps working.
 - Each new part ships with its first real use and component tests.
 - New parts apply only where a page opts in. The Brand portal and the admin console must look the same before and after.
