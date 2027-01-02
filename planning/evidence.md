@@ -1,5 +1,3 @@
-**Partner workspace redesign in Vue, step B1 (2027-01-02):** [plain page names and no dead cards on Leads: changes, checks and unverified gates](shared/partner-redesign-evidence.md). Not deployed.
-
 **Command dialog in the Vue portals (2026-12-31):** [approved exception to the Vue freeze: behaviour, files, checks and unverified gates](shared/command-dialog-evidence.md). Not deployed.
 
 **Frontend rebuild task 5.10 (2026-12-29):** ["Add a lead" as a dialog in the React app: differences from the prototype, checks, planted faults and open points](revamp/task-5-10-evidence.md).

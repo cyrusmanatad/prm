@@ -18,7 +18,7 @@ test('automation preferences persist consent and timezone with confirmed withdra
     await login(page, email);
     await page.getByLabel('Workspace name', { exact: true }).fill('Schedule review workspace');
     await page.getByRole('button', { name: 'Create workspace', exact: true }).click();
-    await page.getByRole('link', { name: 'Follow-ups', exact: true }).click();
+    await page.getByRole('link', { name: 'Automation preferences', exact: true }).click();
     await automationTab(page, 'Schedules');
     await expect(page.getByText('No schedules yet', { exact: true })).toBeVisible();
     await automationTab(page, 'Preferences');

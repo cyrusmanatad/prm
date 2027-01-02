@@ -128,7 +128,7 @@ export const isMobile = (info: Project): boolean => info.project.name.includes('
 export const baseWidth = (info: Project): number => (isMobile(info) ? 390 : 1440);
 export const reviewWidths = (info: Project): number[] => (isMobile(info) ? [390, 320] : [1440, 1920]);
 /**
- * Below 600px Leads is a Stage select and a list (UXR-12). Journeys about the kanban board itself run the
+ * Below 600px My leads is a Stage select and a list (UXR-12). Journeys about the kanban board itself run the
  * mobile project at tablet width, keeping touch emulation; the phone list has its own journey.
  */
 export async function boardViewport(page: Page, info: Project): Promise<void> {
@@ -167,7 +167,7 @@ export async function smallTouchTargets(page: Page): Promise<string[]> {
     });
 }
 
-/** Opens a tab on the /automation page, Follow-ups in the Partner portal (Approvals, Schedules, Email history or Preferences). */
+/** Opens a tab on the Automation page (Approvals, Schedules, Email history or Preferences). */
 export async function automationTab(page: Page, name: 'Approvals' | 'Schedules' | 'Email history' | 'Preferences') {
     await page.getByRole('tab', { name: new RegExp(`^${name}`) }).click();
 }

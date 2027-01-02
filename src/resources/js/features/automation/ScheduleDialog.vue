@@ -7,7 +7,6 @@ import SelectField from '../../components/SelectField.vue';
 import { Button } from '../../components/ui/button';
 import { containDialogFocus } from '../../composables/useDialogFocus';
 import { useValidationFocus } from '../../composables/useValidationFocus';
-import { useWorkspaceExperience } from '../../composables/useWorkspaceExperience';
 import type { Preferences } from './AutomationPreferences.vue';
 import type { LeadOption } from './follow-up-types';
 import { scheduleKinds, weekdays, type Schedule, type ScheduleKind } from './types';
@@ -17,7 +16,6 @@ export type ReminderOption = { id: string; title: string; due_at: string };
  * New schedule (any kind) or Edit weekly digest, in one dialog. A kind switched off in preferences explains
  * why it cannot be saved and offers the Preferences tab instead of sending a request that would be refused.
  */
-const { professional } = useWorkspaceExperience();
 const props = defineProps<{
     preferences: Preferences;
     schedules: Schedule[];
@@ -206,7 +204,7 @@ defineExpose({ open });
                 <p v-else-if="form.kind !== 'weekly_digest' && !subjects.length" class="rec-warning" role="status">
                     {{
                         form.kind === 'reminder'
-                            ? `Create an open reminder in ${professional ? 'Contacts and reminders' : 'Contacts'} first.`
+                            ? 'Create an open reminder in Contacts and reminders first.'
                             : 'Add an active lead first.'
                     }}
                 </p>

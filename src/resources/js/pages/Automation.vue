@@ -6,7 +6,6 @@ import { CalendarPlus, Info, Plus } from '@lucide/vue';
 import FoundationShell from '../layouts/FoundationShell.vue';
 import Tabs, { type Tab } from '../components/Tabs.vue';
 import { confirmAction } from '../composables/useConfirmation';
-import { usePortalContext } from '../composables/usePortalContext';
 import { useWorkspaceExperience } from '../composables/useWorkspaceExperience';
 import AutomationPreferences, { type Preferences } from '../features/automation/AutomationPreferences.vue';
 import DraftDrawer from '../features/automation/DraftDrawer.vue';
@@ -31,12 +30,6 @@ const props = defineProps<{
     canWrite: boolean;
 }>();
 const { professional } = useWorkspaceExperience();
-// A Brand workspace can open this page from its workspace settings; only the Partner portal calls it Follow-ups.
-const { experience } = usePortalContext();
-const heading = computed(() => {
-    if (professional.value) return 'Automation and approvals';
-    return experience.value === 'brand' ? 'Automation preferences' : 'Follow-ups';
-});
 const page = usePage();
 
 /* Tab and open draft live in the address, so reload, Back and a saved change return to the same view. */
@@ -146,12 +139,12 @@ const trigger = (event: Event) => event.currentTarget as HTMLElement;
 </script>
 
 <template>
-    <Head :title="heading" />
+    <Head :title="professional ? 'Automation and approvals' : 'Automation preferences'" />
     <FoundationShell :account-name="account.name" :account-email="account.email" @logout="router.post('/logout')">
         <div class="rec-page">
             <header class="rec-header">
                 <div>
-                    <h1>{{ heading }}</h1>
+                    <h1>{{ professional ? 'Automation and approvals' : 'Automation preferences' }}</h1>
                     <p>Review private follow-up drafts and choose which scheduled notices you receive.</p>
                 </div>
                 <div v-if="canWrite" class="rec-header-actions">
@@ -178,7 +171,7 @@ const trigger = (event: Event) => event.currentTarget as HTMLElement;
                     >Viewer access: you can see your history, but scheduling and drafts need an editing role.</span
                 >
             </p>
-            <Tabs v-model="tab" :label="heading" id-prefix="auto" :tabs="tabs" />
+            <Tabs v-model="tab" label="Automation" id-prefix="auto" :tabs="tabs" />
             <div
                 v-show="tab === 'approvals'"
                 id="auto-panel-approvals"

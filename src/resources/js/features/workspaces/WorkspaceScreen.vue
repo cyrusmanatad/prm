@@ -64,8 +64,6 @@ const hub = (workspace: WorkspaceSummary) =>
         : workspace.experience === 'professional'
           ? { href: '/professional', label: 'Open Professional Hub' }
           : { href: '/partner/leads', label: 'Open partner portal' };
-// These pages carry their Partner names only for a Partner workspace.
-const partner = computed(() => !!selected.value && typeLabel(selected.value) === 'Partner');
 const role = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 // Tabs, kept in the address so a reload or shared link returns to the same view.
@@ -146,7 +144,7 @@ const tools = computed(() =>
     [
         {
             href: '/automation',
-            label: partner.value ? 'Follow-ups' : 'Automation preferences',
+            label: 'Automation preferences',
             text: 'Timezone and scheduled notices',
             icon: Settings2,
             owner: false,
@@ -160,7 +158,7 @@ const tools = computed(() =>
         },
         {
             href: '/workspace/entitlements',
-            label: partner.value ? 'Plan' : 'Pilot entitlements',
+            label: 'Pilot entitlements',
             text: 'Plan limits for this workspace',
             icon: Gauge,
             owner: true,
