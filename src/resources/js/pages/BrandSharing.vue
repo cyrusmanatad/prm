@@ -51,7 +51,7 @@ const props = defineProps<{
     campaigns?: Record<string, { id: string; title: string }[]>;
     presetCampaign?: string | null;
 }>();
-const { path } = useWorkspaceExperience();
+const { professional, path } = useWorkspaceExperience();
 const self = computed(() => path('/partner/brand-sharing'));
 const filters = computed(() => props.filters ?? { state: 'all' as State, brand: '', q: '' });
 const counts = computed(() => props.counts ?? { shared: 0, not_shared: 0, all: props.pagination.total });
@@ -569,7 +569,7 @@ const brandShares = (brand: Brand) =>
                 <EmptyState
                     v-if="!shareableLeads.length"
                     title="No open leads to share"
-                    description="Add a lead in My leads first."
+                    :description="`Add a lead in ${professional ? 'Client leads' : 'Leads'} first.`"
                 />
                 <template v-else>
                     <div class="bs-pair">

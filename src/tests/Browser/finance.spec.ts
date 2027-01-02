@@ -87,7 +87,7 @@ test('manual receipt allocation, reversal, void and entitlement visibility', asy
     const invoice = page.url().split('/').pop()!;
     await page.keyboard.press('Escape');
     await page.goto('/finance/payments');
-    await expect(page.getByRole('heading', { name: 'Manual payment records' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Payments', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Record receipt', exact: true }).click();
     const record = page.getByRole('dialog', { name: 'Record receipt', exact: true });
     await record.getByLabel('Currency code').fill('USD');
@@ -134,6 +134,7 @@ test('manual receipt allocation, reversal, void and entitlement visibility', asy
     await voidDialog.getByRole('button', { name: 'Void receipt', exact: true }).click();
     await expect(row).toContainText('Voided');
     await page.goto('/workspace/entitlements');
+    await expect(page.getByRole('heading', { level: 1, name: 'Plan', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'No limits configured', exact: true })).toBeVisible();
     await settleNotificationAnimations(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -158,11 +159,12 @@ test('manual receipt allocation, reversal, void and entitlement visibility', asy
     );
     await page.reload();
     await expect(page.locator('.wd-plan-head .wd-badge')).toHaveText('Active');
+    // The usage list keeps its resource names; only the page is called Invoices.
     const invoiceUsage = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Private invoice drafts' });
     await expect(invoiceUsage).toContainText('1 existing record');
     await expect(invoiceUsage).toContainText('Not included');
     await page.goto('/finance/invoices');
-    await expect(page.getByRole('heading', { name: 'Private invoice drafts' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Invoices', exact: true })).toBeVisible();
     const blocked = await newDraft(page, 'Blocked by pilot quota', 'Blocked', '1.00');
     await blocked.getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(blocked.getByRole('alert')).toContainText(

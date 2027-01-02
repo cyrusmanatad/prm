@@ -50,16 +50,16 @@ it('defines each experience menu with Home first and every existing unavailable 
     for (const tool of [
         'Campaigns',
         'Incentives',
-        'My leads',
-        'Contacts and reminders',
-        'Onboarding requests',
+        'Leads',
+        'Contacts',
+        'Onboarding',
         'Brand sharing',
         'Outreach templates',
-        'Automation and approvals',
+        'Follow-ups',
         'Media kit',
-        'Private invoice drafts',
-        'Manual payment records',
-        'Pilot entitlements',
+        'Invoices',
+        'Payments',
+        'Plan',
     ])
         expect(partner).toContain(tool);
     expect(partner.filter((label) => label.endsWith('(unavailable)'))).toEqual([
@@ -75,8 +75,8 @@ it('defines each experience menu with Home first and every existing unavailable 
     ]);
     // Owner-only finance tools are hidden from other roles; the unavailable Earnings entry stays.
     const member = labels('partner', false).flatMap((group) => group.items);
-    expect(member).not.toContain('Private invoice drafts');
-    expect(member).not.toContain('Pilot entitlements');
+    expect(member).not.toContain('Invoices');
+    expect(member).not.toContain('Plan');
     expect(member).toContain('Earnings (unavailable)');
     // Professional keeps all ten existing tools after Home and gains no unavailable entries.
     const professional = labels('professional', false).flatMap((group) => group.items);
@@ -85,6 +85,31 @@ it('defines each experience menu with Home first and every existing unavailable 
     expect(labels('professional', true).flatMap((group) => group.items)).toContain('Subscription');
     expect(professional.slice(0, 2)).toEqual(['Home', 'Professional Hub']);
     expect(professional.some((label) => label.endsWith('(unavailable)'))).toBe(false);
+});
+
+it('uses the short names for Partner only and keeps the Professional names', () => {
+    expect(labels('partner', true)).toEqual([
+        { group: '', items: ['Home'] },
+        { group: 'Work', items: ['Leads', 'Contacts', 'Onboarding', 'Brand sharing', 'Inbox (unavailable)'] },
+        { group: 'Programs', items: ['Campaigns', 'Incentives', 'Enablement'] },
+        { group: 'Outreach', items: ['Outreach templates', 'Follow-ups', 'Autopilot (unavailable)'] },
+        { group: 'Profile', items: ['Media kit'] },
+        { group: 'Finance', items: ['Earnings (unavailable)', 'Invoices', 'Payments', 'Plan'] },
+    ]);
+    expect(labels('professional', true).flatMap((group) => group.items)).toEqual([
+        'Home',
+        'Professional Hub',
+        'Client leads',
+        'Contacts and reminders',
+        'Client onboarding',
+        'Brand sharing',
+        'Outreach templates',
+        'Automation and approvals',
+        'Profile / portfolio',
+        'Private invoice drafts',
+        'Manual payment records',
+        'Subscription',
+    ]);
 });
 
 it('marks one current item for list, detail, alias, query and fragment addresses', () => {
@@ -143,7 +168,7 @@ it('renders one main landmark, the workspace identity and accessible unavailable
     expect(wrapper.get('.wd-portal-identity').text()).toBe('Partner');
     expect(wrapper.get('account-menu-stub').attributes('workspacelabel')).toBe('Bea Studio');
     const nav = wrapper.get('.wd-portal-sidebar nav[aria-label="Partner tools"]');
-    expect(nav.findAll('[aria-current="page"]').map((item) => item.text())).toEqual(['My leads']);
+    expect(nav.findAll('[aria-current="page"]').map((item) => item.text())).toEqual(['Leads']);
     const unavailable = nav.findAll('[aria-disabled="true"]');
     expect(unavailable.map((item) => item.text())).toEqual([
         'Inbox, coming Soon',
@@ -228,13 +253,16 @@ it('closes the drawer after a navigation completes', async () => {
     expect(document.body.querySelector('[role="dialog"]')).toBeNull();
 });
 
+const menuItems = () =>
+    [...document.body.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim());
+
 it('leaves workspace tools to the sidebar inside the portal shell', async () => {
     page.props = { activeWorkspace: { kind: 'creator', experience: 'partner' } };
     const outside = mount(AccountMenu, { props: { accountName: 'Bea Santos' }, attachTo: document.body });
     wrappers.push(outside);
     await outside.get('button').trigger('keydown', { key: 'Enter' });
     await nextTick();
-    expect(document.body.textContent).toContain('Contacts and reminders');
+    expect(menuItems()).toContain('Contacts');
     outside.unmount();
     wrappers.splice(0);
 
@@ -246,8 +274,7 @@ it('leaves workspace tools to the sidebar inside the portal shell', async () => 
     wrappers.push(inside);
     await inside.get('button').trigger('keydown', { key: 'Enter' });
     await nextTick();
-    const items = [...document.body.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim());
-    expect(items).toEqual(['Workspace / Account security', 'Privacy exports', 'Appearance', 'Sign out']);
+    expect(menuItems()).toEqual(['Workspace / Account security', 'Privacy exports', 'Appearance', 'Sign out']);
 });
 
 it('places the command field between the branding and the account controls, and keeps actions on the right', () => {
@@ -302,6 +329,5 @@ it('labels the account button with the selected workspace and follows a workspac
     await nextTick();
     await trigger().trigger('keydown', { key: 'Enter' });
     await nextTick();
-    const items = [...document.body.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim());
-    expect(items).toEqual(['Workspace / Account security', 'Privacy exports', 'Appearance', 'Sign out']);
+    expect(menuItems()).toEqual(['Workspace / Account security', 'Privacy exports', 'Appearance', 'Sign out']);
 });
