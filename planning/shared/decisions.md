@@ -384,6 +384,25 @@ A conditional, provisional, deferred or proposed row below is **not** approved. 
 - **Supersedes:** the "no search on Brand and Professional" point and the Partner header search behaviour of the [header contract](portal-header-alignment-handoff.md#implementation-instructions) (item 7).
 - **Otherwise unchanged:** the Vue freeze stays.
 
+### Exception to R2: Partner workspace redesign in Vue (2027-01-02)
+
+**Confirmed (2027-01-02):** the user approved the [Partner workspace redesign plan](partner-redesign-plan.md) with its recommended answers P1 to P7. Design B comes first for every Partner page, then design C for the Brand page, Leads and Home. On the same day the user asked to continue through all steps without a go-ahead for each one. Features that are not drawn yet are still shown to the user before their step.
+
+| # | Approved |
+|---|---|
+| P1 | These pages are built in the Vue application, for this plan only. The React rebuild stays on hold |
+| P2 | The plan replaces the Partner layouts of D21 to D24 and D47. Their business, sharing and privacy rules stay |
+| P3 | Work pages shared with the Professional portal get the new look there too. Professional keeps its own words, menu and Home |
+| P4 | Publishing a media kit asks for consent in a dialog that lists what becomes public, instead of a tick box. The server keeps requiring consent |
+| P5 | A one-click stage change asks first only when the lead is shared with a Brand. Private leads change at once, with Undo |
+| P6 | The name of a lead's next step comes from its earliest open reminder. The database does not change |
+| P7 | Any change to a lead keeps discarding its approved message. "Next week" warns first when the lead has one |
+
+- **Menu:** Inbox, Autopilot and Earnings stay in the Partner menu, marked "Soon". R10 does not apply to them.
+- **Limits:** no schema, permission or sharing change. Brand pages and the administration console stay as they are. No deployment is included.
+- **Still open:** P8, whether the M6 pilot runs on Vue (R12).
+- **Otherwise unchanged:** the Vue freeze stays.
+
 ## D52 — `/logout` is exempt from route throttling
 
 **Confirmed (2026-12-18)** — the user accepted an explicit security exception to the backend route rule in [`src/app/AGENTS.md`](../../src/app/AGENTS.md) that state-changing and public routes are throttled. Introduced in cyrusmanatad/prm#198.

@@ -715,7 +715,8 @@ function reloadSelected(): void {
                     </div>
                     <div class="drawer-subrow">
                         <Link class="contacts-pill" :href="path(`/partner/contacts?entry=${selected.id}`)"
-                            >Contacts &amp; reminders<ChevronRight :size="14" aria-hidden="true"
+                            >{{ professional ? 'Contacts & reminders' : 'Contacts'
+                            }}<ChevronRight :size="14" aria-hidden="true"
                         /></Link>
                         <span v-if="updatedAgo" class="drawer-updated">Updated {{ updatedAgo }}</span>
                     </div>
@@ -823,7 +824,8 @@ function reloadSelected(): void {
                                 </button>
                             </div>
                             <p v-if="canWrite && selected.onboarding" class="drawer-status-note">
-                                Leads with onboarding history are kept. Revoke access from Onboarding requests.
+                                Leads with onboarding history are kept. Revoke access from
+                                {{ professional ? 'Client onboarding' : 'Onboarding' }}.
                             </p>
                             <div class="drawer-status-row">
                                 <span class="drawer-status-copy"
@@ -1130,8 +1132,8 @@ function reloadSelected(): void {
                 <fieldset class="onboarding-fields" :disabled="busy || !!errors.version">
                     <legend class="wd-sr-only">Onboarding invitation for {{ selected.brand_name }}</legend>
                     <p class="wd-hint">
-                        Creates a private onboarding form for {{ selected.brand_name }} and opens it in Onboarding
-                        requests, where you can copy the link.
+                        Creates a private onboarding form for {{ selected.brand_name }} and opens it in
+                        {{ professional ? 'Client onboarding' : 'Onboarding' }}, where you can copy the link.
                     </p>
                     <OnboardingEmailFields
                         prefix="start-onboarding"

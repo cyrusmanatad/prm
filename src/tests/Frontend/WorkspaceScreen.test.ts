@@ -93,6 +93,18 @@ describe('workspace screens', () => {
         expect(wrapper.get('.ws-current').text()).toContain('viewer role does not include');
     });
 
+    it('uses the Partner page names in the tool links of a Partner workspace only', async () => {
+        const wrapper = screen(workspaces.map((workspace) => ({ ...workspace, role: 'owner' })));
+        const tool = (href: string) => wrapper.get(`.ws-tools a[href="${href}"]`).text();
+        expect(tool('/automation')).toContain('Follow-ups');
+        expect(tool('/workspace/entitlements')).toMatch(/^Plan(?! limits)/);
+        for (const other of ['workspace-b', 'workspace-c']) {
+            await wrapper.setProps({ activeOrgId: other });
+            expect(tool('/automation')).toContain('Automation preferences');
+            expect(tool('/workspace/entitlements')).toContain('Pilot entitlements');
+        }
+    });
+
     it('creates further workspaces from a dialog, with Brand as a reviewed request', async () => {
         const wrapper = screen();
         expect(wrapper.find('#workspace_name').exists()).toBe(false);

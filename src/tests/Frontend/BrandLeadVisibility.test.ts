@@ -147,7 +147,7 @@ it('shows real roster figures, links and totals that do not depend on the page',
     expect(body[1]!.findAll('td')[0]!.get('a').text()).toBe('4');
     expect(body[1]!.findAll('td')[2]!.text()).toContain('2 hours ago');
     expect(body[1]!.findAll('td')[2]!.text()).toContain('Lead updated');
-    expect(body[1]!.get('time').attributes('title')).toMatch(/2026/);
+    expect(body[1]!.get('time').attributes('title')).toMatch(/\d{4}/);
     expect(wrapper.get('nav[aria-label="Partners pages"]').text()).toContain('Showing 1–2 of 13 matching partners');
     expect(wrapper.get('nav[aria-label="Partners pages"] a').attributes('href')).toBe('/brand?page=2');
     const nav = wrapper.get('nav[aria-label="Brand tools"]');

@@ -2,6 +2,7 @@
 import JoinLinkPanel from '../features/portals/JoinLinkPanel.vue';
 import { confirmation, confirmAction } from '../composables/useConfirmation';
 import { containDialogFocus } from '../composables/useDialogFocus';
+import { useWorkspaceExperience } from '../composables/useWorkspaceExperience';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { nextTick, ref, watch } from 'vue';
 import PartnerDashboard from '../features/portals/PartnerDashboard.vue';
@@ -18,6 +19,7 @@ const props = defineProps<
         inviteUrl?: string | null;
     }
 >();
+const { professional } = useWorkspaceExperience();
 const inviting = ref(false);
 let joinTrigger: HTMLElement | null = null;
 async function confirmJoin(
@@ -101,7 +103,7 @@ function endPartnership(id: string, trigger: HTMLElement): void {
 }
 </script>
 <template>
-    <Head :title="portal === 'brand' ? 'Partner hub' : 'My leads'" />
+    <Head :title="portal === 'brand' ? 'Partner hub' : professional ? 'Client leads' : 'Leads'" />
     <BrandDashboard v-if="portal === 'brand'" :data="props" @invite="openInvitation" @remove="endPartnership">
         <template v-if="canManage && invitations.length" #after-partners>
             <InvitationList :invitations="invitations" />

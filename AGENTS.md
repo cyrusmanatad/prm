@@ -14,7 +14,7 @@ Read the relevant milestone contract/status and inspect existing changes before 
 
 ## Frontend Rebuild
 
-**Confirmed (2026-12-15, D51):** the Vue frontend in `src/resources/js` is frozen and will be replaced by a React application and a separate Next.js marketing site. Start with [planning/revamp/status.md](planning/revamp/status.md). Conditional, provisional and deferred decisions in [D51](planning/shared/decisions.md#d51--frontend-rebuild-in-react) are not approved. The new frontends live in `apps/` and `packages/`, each with its own `AGENTS.md`; the architecture as built and its frontend patterns below describe the application in `src/`. Backend, security and M6 work continues.
+**Confirmed (2026-12-15, D51):** the Vue frontend in `src/resources/js` is frozen and will be replaced by a React application and a separate Next.js marketing site. Start with [planning/revamp/status.md](planning/revamp/status.md). One approved exception is the [Partner workspace redesign](planning/shared/partner-redesign-plan.md) in `src/`, one step at a time. Conditional, provisional and deferred decisions in [D51](planning/shared/decisions.md#d51--frontend-rebuild-in-react) are not approved. The new frontends live in `apps/` and `packages/`, each with its own `AGENTS.md`; the architecture as built and its frontend patterns below describe the application in `src/`. Backend, security and M6 work continues.
 
 ## Product and Architecture as Built
 

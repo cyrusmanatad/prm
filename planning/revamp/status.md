@@ -4,7 +4,7 @@ Updated: 2026-12-27. This is the starting point for the rebuild. Plan and decisi
 
 ## Current state
 
-**Proposal** — [Claude design exploration for the entire creator workspace](task-prompts/partner-design-audit.md). Implementation scope is unchanged.
+**On hold (2027-01-02):** the user paused the React rebuild. The [Partner workspace redesign](../shared/partner-redesign-plan.md) is built in the Vue application instead, as an [exception to R2](../shared/decisions.md#exception-to-r2-partner-workspace-redesign-in-vue-2027-01-02). Its [design brief](task-prompts/partner-design-audit.md) is done.
 
 | Phase 1 task | Status |
 |---|---|

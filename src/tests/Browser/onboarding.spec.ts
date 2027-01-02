@@ -228,7 +228,7 @@ test('media kit publication and inbound lead links are explicit and revocable', 
     );
     await expect(page.getByRole('status').filter({ hasText: 'Media kit saved' })).toBeVisible();
     expect((await publicPage.goto(new URL(href!, page.url()).href))?.status()).toBe(404);
-    await openPortalTool(page, 'Partner', 'My leads');
+    await openPortalTool(page, 'Partner', 'Leads');
     await expect(page.getByRole('button', { name: /Open Inbound Studio/ })).toBeVisible();
     await context.close();
 });

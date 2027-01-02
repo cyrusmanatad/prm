@@ -22,7 +22,7 @@ test('manual follow-up approval, download, edit invalidation and confirmed disca
     await login(page, email);
     await page.getByLabel('Workspace name', { exact: true }).fill('Follow-up workspace');
     await page.getByRole('button', { name: 'Create workspace', exact: true }).click();
-    await page.getByRole('link', { name: 'Automation preferences', exact: true }).click();
+    await page.getByRole('link', { name: 'Follow-ups', exact: true }).click();
     await expect(page).toHaveURL(/\/automation$/);
     await expect(
         page.getByText('drafts for your review; approval does not send email.', { exact: false }),
@@ -125,7 +125,7 @@ test('scheduled preparation produces a private draft requiring recipient review'
     await login(page, email);
     await page.getByLabel('Workspace name', { exact: true }).fill('Scheduled draft workspace');
     await page.getByRole('button', { name: 'Create workspace', exact: true }).click();
-    await page.getByRole('link', { name: 'Automation preferences', exact: true }).click();
+    await page.getByRole('link', { name: 'Follow-ups', exact: true }).click();
     await expect(page).toHaveURL(/\/automation$/);
     await expect(
         page.getByText('drafts for your review; approval does not send email.', { exact: false }),

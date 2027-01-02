@@ -41,13 +41,13 @@ test('Partner Home is a separate destination with real tasks, figures and the sh
     ).toBe(201);
     expect(await mutate(page, '/reminders', 'POST', { title: 'Call Tidewater', due_at: overdue })).toBe(201);
 
-    // The existing entry still lands on My leads; Home is reached from the navigation.
+    // The existing entry still lands on Leads; Home is reached from the navigation.
     await page.goto('/partner');
     await expect(page).toHaveURL(/\/partner\/leads$/);
     // The page title matches the navigation label; the greeting now lives on Home (D47).
-    await expect(page.getByRole('heading', { level: 1, name: 'My leads', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Leads', exact: true })).toBeVisible();
     let nav = await portalNavigation(page, 'Partner');
-    await expect(nav.getByRole('link', { name: 'My leads', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Leads', exact: true })).toHaveAttribute('aria-current', 'page');
     await nav.getByRole('link', { name: 'Home', exact: true }).click();
     await expect(page).toHaveURL(/\/partner\/home$/);
     if (mobile) await expect(page.getByRole('dialog', { name: 'Partner menu' })).not.toBeVisible();

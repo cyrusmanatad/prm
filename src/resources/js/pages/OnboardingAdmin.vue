@@ -85,6 +85,7 @@ const props = defineProps<{
     errors?: Record<string, string>;
 }>();
 const { professional, path } = useWorkspaceExperience();
+const heading = computed(() => (professional.value ? 'Onboarding requests' : 'Onboarding'));
 const base = computed(() => path('/partner/onboarding'));
 const busy = ref(false);
 const blocked = computed(() => busy.value || !!props.errors?.version);
@@ -327,7 +328,7 @@ watch(
 );
 </script>
 <template>
-    <Head title="Onboarding requests" />
+    <Head :title="heading" />
     <FoundationShell :account-name="account.name" :account-email="account.email" @logout="router.post('/logout')">
         <div class="wd-onboarding-admin onb">
             <header class="onb-header">
@@ -338,11 +339,11 @@ watch(
                                 <Link :href="path('/partner/leads')">Leads</Link
                                 ><ChevronRight :size="14" aria-hidden="true" />
                             </li>
-                            <li aria-current="page">Onboarding requests</li>
+                            <li aria-current="page">{{ heading }}</li>
                         </ol>
                     </nav>
                     <div class="onb-title-row">
-                        <h1>Onboarding requests</h1>
+                        <h1>{{ heading }}</h1>
                         <span class="onb-count">{{ requests.counts.all }}</span>
                     </div>
                 </div>

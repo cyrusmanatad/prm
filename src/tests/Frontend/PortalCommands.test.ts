@@ -44,20 +44,20 @@ afterEach(() => {
 it('offers the working destinations, creation and the workspace page of each portal', () => {
     const partner = offered('partner');
     expect(Object.keys(partner)).toEqual(['Go to', 'Create', 'Workspace']);
-    expect(partner['Go to']).toContain('My leads /partner/leads');
+    expect(partner['Go to']).toContain('Leads /partner/leads');
     expect(partner['Go to']!.join()).not.toMatch(/Inbox|Autopilot|Earnings/);
     expect(partner['Create']).toEqual(['Add a lead /partner/leads?create=1']);
     expect(partner['Workspace']).toEqual(['Switch workspace /workspaces']);
     expect(offered('professional')['Create']).toEqual(['Add a client /professional/leads?create=1']);
     expect(offered('brand')).not.toHaveProperty('Create');
     expect(offered('partner', '', { canCreate: false })).not.toHaveProperty('Create');
-    expect(offered('partner', '', { owner: false })['Go to']!.join()).not.toContain('Private invoice drafts');
+    expect(offered('partner', '', { owner: false })['Go to']!.join()).not.toContain('Invoices');
 });
 
 it('matches every word in the group, name or note, and always ends with the search', () => {
-    expect(offered('partner', ' LEADS  my ')).toEqual({
-        'Go to': ['My leads /partner/leads'],
-        Search: ['Search leads for “LEADS my” /partner/leads?q=LEADS%20my'],
+    expect(offered('partner', ' LEADS  go ')).toEqual({
+        'Go to': ['Leads /partner/leads'],
+        Search: ['Search leads for “LEADS go” /partner/leads?q=LEADS%20go'],
     });
     expect(offered('partner', 'a&b #1')).toEqual({
         Search: ['Search leads for “a&b #1” /partner/leads?q=a%26b%20%231'],
@@ -76,10 +76,10 @@ it('matches every word in the group, name or note, and always ends with the sear
 
 it('remembers recent pages of one workspace, newest first, without the open one', () => {
     const own = workspace();
-    rememberPage(own, '/partner/leads?q=x&create=1#create', 'My leads');
+    rememberPage(own, '/partner/leads?q=x&create=1#create', 'Leads');
     rememberPage(own, '/partner/campaigns/1', 'Summer launch');
-    expect(recentPages()).toEqual([{ key: '/partner/leads', href: '/partner/leads?q=x', label: 'My leads' }]);
-    rememberPage(own, '/partner/leads', 'My leads');
+    expect(recentPages()).toEqual([{ key: '/partner/leads', href: '/partner/leads?q=x', label: 'Leads' }]);
+    rememberPage(own, '/partner/leads', 'Leads');
     expect(recentPages()).toEqual([
         { key: '/partner/campaigns/1', href: '/partner/campaigns/1', label: 'Summer launch', note: 'Campaigns' },
     ]);
@@ -87,18 +87,18 @@ it('remembers recent pages of one workspace, newest first, without the open one'
     expect(recentPages()).toHaveLength(6);
     // Home greets the person; its sidebar name says where it leads.
     rememberPage(own, '/partner/home', 'Good morning, Bea');
-    rememberPage(own, '/partner/leads', 'My leads');
+    rememberPage(own, '/partner/leads', 'Leads');
     expect(recentPages()[0]).toEqual({ key: '/partner/home', href: '/partner/home', label: 'Home' });
 
     // An error page is not remembered, and the page before it can be opened again.
     rememberError();
-    expect(recentPages()[0]!.label).toBe('My leads');
+    expect(recentPages()[0]!.label).toBe('Leads');
     expect(recentPages()).toHaveLength(6);
 
     // Another workspace, or a page outside the portal, forgets the names.
     rememberPage(workspace('partner', 'owner', 'Other'), '/partner/home', 'Home');
     expect(recentPages()).toEqual([]);
-    rememberPage(workspace('partner', 'owner', 'Other'), '/partner/leads', 'My leads');
+    rememberPage(workspace('partner', 'owner', 'Other'), '/partner/leads', 'Leads');
     expect(recentPages()).toHaveLength(1);
     rememberPage(workspace('partner', 'owner', 'Other'), '/workspaces', 'Workspaces');
     expect(recentPages()).toEqual([]);
