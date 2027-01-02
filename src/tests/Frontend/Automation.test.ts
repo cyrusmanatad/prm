@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import Automation from '../../resources/js/pages/Automation.vue';
 import { confirmation } from '../../resources/js/composables/useConfirmation';
 
 type Call = { method: string; url: string; data: Record<string, unknown> };
-const { calls, page } = vi.hoisted(() => ({ calls: [] as Call[], page: { url: '/automation' } }));
+const { calls, page } = vi.hoisted(() => ({
+    calls: [] as Call[],
+    page: { url: '/automation', props: {} as Record<string, unknown> },
+}));
 vi.mock('@inertiajs/vue3', async () => {
     const { reactive: make } = await import('vue');
     return {
-        Head: { template: '<span />' },
+        Head: { template: '<span data-head />' },
         Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
         router: { get: vi.fn(), post: vi.fn() },
         usePage: () => page,
@@ -94,6 +97,7 @@ const weekly = {
 let wrapper: VueWrapper;
 beforeEach(() => {
     page.url = '/automation';
+    page.props = {};
     history.replaceState(null, '', '/automation');
 });
 afterEach(() => {
@@ -101,7 +105,7 @@ afterEach(() => {
     confirmation.value = null;
     calls.splice(0);
 });
-function render(overrides: Record<string, unknown> = {}) {
+function render(overrides: Record<string, unknown> = {}, experience = 'partner') {
     wrapper = mount(Automation, {
         props: reactive<any>({
             account: { name: 'Sam', email: 'sam@example.test' },
@@ -127,7 +131,10 @@ function render(overrides: Record<string, unknown> = {}) {
             canWrite: true,
             ...overrides,
         }),
-        global: { stubs: { FoundationShell: { template: '<main><slot /></main>' } } },
+        global: {
+            provide: { workspaceExperience: ref(experience) },
+            stubs: { FoundationShell: { template: '<main><slot /></main>' } },
+        },
         attachTo: document.body,
     });
     return wrapper;
@@ -135,6 +142,19 @@ function render(overrides: Record<string, unknown> = {}) {
 const tab = (name: string) => wrapper.findAll('[role="tab"]').find((node) => node.text().startsWith(name))!;
 const panel = (id: string) => wrapper.get(`#auto-panel-${id}`);
 
+it('calls the page Follow-ups for Partner only', () => {
+    for (const [kind, experience, title] of [
+        ['creator', 'partner', 'Follow-ups'],
+        ['creator', 'professional', 'Automation and approvals'],
+        ['brand', 'partner', 'Automation preferences'],
+    ] as const) {
+        page.props = { activeWorkspace: { kind, experience } };
+        render({}, experience);
+        expect(wrapper.get('h1').text()).toBe(title);
+        expect(wrapper.get('[data-head]').attributes('title')).toBe(title);
+        wrapper.unmount();
+    }
+});
 it('opens on Approvals with drafts needing review and keeps the tab in the address', async () => {
     render();
     expect(tab('Approvals').attributes('aria-selected')).toBe('true');

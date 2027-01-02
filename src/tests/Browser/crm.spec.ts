@@ -21,7 +21,10 @@ test('contacts are reusable and reminders snooze, complete and reopen', async ({
     await page.getByRole('button', { name: '+ Add lead', exact: true }).click();
     await page.getByLabel('Brand name', { exact: true }).fill('CRM Studio');
     await page.getByRole('button', { name: 'Add lead', exact: true }).click();
-    await page.getByRole('link', { name: /Contacts & reminders/ }).click();
+    await page
+        .getByRole('dialog', { name: 'CRM Studio', exact: true })
+        .getByRole('link', { name: 'Contacts', exact: true })
+        .click();
     await page.getByRole('button', { name: 'New contact', exact: true }).click();
     await page.getByLabel('Contact name', { exact: true }).fill('Sam Contact');
     await page.getByLabel('Contact email', { exact: true }).fill('sam@example.test');

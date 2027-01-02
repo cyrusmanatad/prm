@@ -64,16 +64,7 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
             'No non-lost value',
         hint: 'Matching non-lost estimates, separated by currency',
     },
-    ...(professional.value
-        ? []
-        : [
-              rewardsCard.value,
-              ...['Expected this month', 'Commissions earned'].map((label) => ({
-                  label,
-                  value: 'Unavailable',
-                  hint: 'Not yet measured',
-              })),
-          ]),
+    ...(professional.value ? [] : [rewardsCard.value]),
 ]);
 </script>
 <template>
@@ -87,7 +78,7 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
                 <div>
                     <p v-if="fixture" class="mb-1 text-[14px] text-muted max-[599px]:hidden">Saturday, 17 October</p>
                     <h1 class="font-display text-[34px] leading-[1.1] font-bold max-[599px]:text-[28px]">
-                        {{ professional ? 'Client leads' : fixture ? `${greeting}, Bea` : 'My leads' }}
+                        {{ professional ? 'Client leads' : fixture ? `${greeting}, Bea` : 'Leads' }}
                     </h1>
                     <p class="mt-2 text-[15px] text-ink-soft max-[599px]:hidden">
                         <template v-if="fixture"
@@ -184,159 +175,6 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
 
             <div class="flex flex-wrap items-start gap-6">
                 <div class="flex min-w-0 flex-[999_1_640px] flex-col gap-6">
-                    <section class="rounded-2xl border border-line bg-white p-5 max-[599px]:hidden">
-                        <template v-if="fixture">
-                            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                <h2 class="font-display text-[18px] font-bold">Today's next best actions</h2>
-                                <span class="text-[12px] text-muted"
-                                    >Ranked by likelihood to close · tap “Why” to see the reasoning</span
-                                >
-                            </div>
-                            <div class="flex flex-col">
-                                <div class="flex flex-wrap items-center gap-3.5 border-t border-line-soft py-3.5">
-                                    <div
-                                        class="flex size-10 flex-none items-center justify-center rounded-[10px] bg-blush text-[14px] font-bold text-brand"
-                                    >
-                                        LS
-                                    </div>
-                                    <div class="min-w-0 flex-[1_1_260px]">
-                                        <div class="text-[15px] font-bold">Send rate card follow-up</div>
-                                        <div class="mt-0.5 text-[13px] text-muted">
-                                            Luntian Skincare · Negotiating · ₱45,000
-                                        </div>
-                                        <div
-                                            class="mt-1.5 inline-block rounded-lg bg-cream px-2.5 py-1.5 text-[12px] text-ink-soft"
-                                        >
-                                            Why: Opened your media kit 3× since Tuesday; they usually reply on weekday
-                                            mornings via email
-                                        </div>
-                                    </div>
-                                    <div class="flex flex-wrap gap-2">
-                                        <button
-                                            type="button"
-                                            class="min-h-11 rounded-[9px] border border-line-strong bg-white px-3 py-2.5 text-[13px] font-semibold text-ink"
-                                        >
-                                            Snooze
-                                        </button>
-                                        <button
-                                            type="button"
-                                            class="min-h-11 rounded-[9px] bg-mint px-3.5 py-2.5 text-[13px] font-bold text-ink"
-                                        >
-                                            Review draft
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="flex flex-wrap items-center gap-3.5 border-t border-line-soft py-3.5">
-                                    <div
-                                        class="flex size-10 flex-none items-center justify-center rounded-[10px] bg-blush text-[14px] font-bold text-brand"
-                                    >
-                                        KK
-                                    </div>
-                                    <div class="min-w-0 flex-[1_1_260px]">
-                                        <div class="text-[15px] font-bold">Confirm 11.11 deliverables</div>
-                                        <div class="mt-0.5 text-[13px] text-muted">
-                                            Kape Kultura · Onboarded · ₱28,000
-                                        </div>
-                                        <div
-                                            class="mt-1.5 inline-block rounded-lg bg-cream px-2.5 py-1.5 text-[12px] text-ink-soft"
-                                        >
-                                            Why: Brief submitted through your onboarding link; 2 of 3 deliverables still
-                                            need dates
-                                        </div>
-                                    </div>
-                                    <div class="flex flex-wrap gap-2">
-                                        <button
-                                            type="button"
-                                            class="min-h-11 rounded-[9px] border border-line-strong bg-white px-3 py-2.5 text-[13px] font-semibold text-ink"
-                                        >
-                                            Snooze
-                                        </button>
-                                        <button
-                                            type="button"
-                                            class="min-h-11 rounded-[9px] bg-mint px-3.5 py-2.5 text-[13px] font-bold text-ink"
-                                        >
-                                            Set dates
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="flex flex-wrap items-center gap-3.5 border-t border-line-soft py-3.5">
-                                    <div
-                                        class="flex size-10 flex-none items-center justify-center rounded-[10px] bg-blush text-[14px] font-bold text-brand"
-                                    >
-                                        HH
-                                    </div>
-                                    <div class="min-w-0 flex-[1_1_260px]">
-                                        <div class="text-[15px] font-bold">Re-pitch for Christmas gifting</div>
-                                        <div class="mt-0.5 text-[13px] text-muted">
-                                            Habi Home · Repeat client · ₱60,000
-                                        </div>
-                                        <div
-                                            class="mt-1.5 inline-block rounded-lg bg-cream px-2.5 py-1.5 text-[12px] text-ink-soft"
-                                        >
-                                            Why: Last campaign hit 2.4× their ROAS target; they booked holiday creators
-                                            in early Nov last year
-                                        </div>
-                                    </div>
-                                    <div class="flex flex-wrap gap-2">
-                                        <button
-                                            type="button"
-                                            class="min-h-11 rounded-[9px] border border-line-strong bg-white px-3 py-2.5 text-[13px] font-semibold text-ink"
-                                        >
-                                            Snooze
-                                        </button>
-                                        <button
-                                            type="button"
-                                            class="min-h-11 rounded-[9px] bg-mint px-3.5 py-2.5 text-[13px] font-bold text-ink"
-                                        >
-                                            Review pitch
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="flex flex-wrap items-center gap-3.5 border-t border-line-soft py-3.5">
-                                    <div
-                                        class="flex size-10 flex-none items-center justify-center rounded-[10px] bg-blush text-[14px] font-bold text-brand"
-                                    >
-                                        AS
-                                    </div>
-                                    <div class="min-w-0 flex-[1_1_260px]">
-                                        <div class="text-[15px] font-bold">Reply to inbound lead</div>
-                                        <div class="mt-0.5 text-[13px] text-muted">
-                                            Alon Swimwear · Lead · ₱18,000 est.
-                                        </div>
-                                        <div
-                                            class="mt-1.5 inline-block rounded-lg bg-cream px-2.5 py-1.5 text-[12px] text-ink-soft"
-                                        >
-                                            Why: Came in through your lead link 2 hrs ago; fit score 86 (audience
-                                            overlap, beach &amp; travel niche)
-                                        </div>
-                                    </div>
-                                    <div class="flex flex-wrap gap-2">
-                                        <button
-                                            type="button"
-                                            class="min-h-11 rounded-[9px] border border-line-strong bg-white px-3 py-2.5 text-[13px] font-semibold text-ink"
-                                        >
-                                            Snooze
-                                        </button>
-                                        <button
-                                            type="button"
-                                            class="min-h-11 rounded-[9px] bg-mint px-3.5 py-2.5 text-[13px] font-bold text-ink"
-                                        >
-                                            Reply
-                                        </button>
-                                    </div>
-                                </div>
-                            </div> </template
-                        ><template v-else
-                            ><h2 class="mb-3 font-display text-[18px] font-bold">Today's next best actions</h2>
-                            <p class="text-[13px] text-muted">AI ranking and suggested drafts are unavailable.</p>
-                            <Link
-                                :href="path('/partner/contacts?state=due')"
-                                class="mt-3 inline-block text-[14px] font-bold underline"
-                                >View contacts and due reminders →</Link
-                            ></template
-                        >
-                    </section>
-
                     <PipelineBoard
                         v-if="fixture && data.pipeline"
                         :entries="data.pipeline.entries"
@@ -356,158 +194,6 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
                 </div>
 
                 <aside class="flex min-w-0 flex-[1_1_340px] flex-col gap-6">
-                    <section class="rounded-2xl border border-line bg-white p-5">
-                        <template v-if="fixture">
-                            <h2 class="mb-1 font-display text-[18px] font-bold">Autopilot</h2>
-                            <p class="mb-3 text-[13px] text-muted">
-                                You stay in control: drafts wait for your OK, everything else runs on its own.
-                            </p>
-                            <div class="flex flex-col">
-                                <div class="flex items-center gap-3 border-t border-line-soft py-3">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="text-[14px] font-bold">Smart follow-ups</div>
-                                        <div class="mt-0.5 text-[12px] text-muted">
-                                            No reply in 3 days → draft a follow-up for the best day and channel
-                                        </div>
-                                        <div class="mt-1 text-[11px] font-semibold text-ink-soft">
-                                            6 drafts approved this week
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        aria-pressed="true"
-                                        aria-label="Turn off Smart follow-ups"
-                                        class="flex h-7 w-[46px] flex-none items-center justify-start rounded-full bg-switch-off p-[3px] aria-pressed:justify-end aria-pressed:bg-forest"
-                                    >
-                                        <span class="block size-[22px] rounded-full bg-white"></span>
-                                    </button>
-                                </div>
-                                <div class="flex items-center gap-3 border-t border-line-soft py-3">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="text-[14px] font-bold">Send onboarding link on “Won”</div>
-                                        <div class="mt-0.5 text-[12px] text-muted">
-                                            Brand gets your branded form for TIN, brief, guidelines and shipping
-                                        </div>
-                                        <div class="mt-1 text-[11px] font-semibold text-ink-soft">
-                                            2 brands onboarded, 0 chat chasing
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        aria-pressed="true"
-                                        aria-label="Turn off Send onboarding link on “Won”"
-                                        class="flex h-7 w-[46px] flex-none items-center justify-start rounded-full bg-switch-off p-[3px] aria-pressed:justify-end aria-pressed:bg-forest"
-                                    >
-                                        <span class="block size-[22px] rounded-full bg-white"></span>
-                                    </button>
-                                </div>
-                                <div class="flex items-center gap-3 border-t border-line-soft py-3">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="text-[14px] font-bold">Invoice when deliverable is approved</div>
-                                        <div class="mt-0.5 text-[12px] text-muted">
-                                            Sequential invoice with your TIN and withholding fields
-                                        </div>
-                                        <div class="mt-1 text-[11px] font-semibold text-ink-soft">₱31,500 invoiced</div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        aria-pressed="true"
-                                        aria-label="Turn off Invoice when deliverable is approved"
-                                        class="flex h-7 w-[46px] flex-none items-center justify-start rounded-full bg-switch-off p-[3px] aria-pressed:justify-end aria-pressed:bg-forest"
-                                    >
-                                        <span class="block size-[22px] rounded-full bg-white"></span>
-                                    </button>
-                                </div>
-                                <div class="flex items-center gap-3 border-t border-line-soft py-3">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="text-[14px] font-bold">Auto-payout to GCash</div>
-                                        <div class="mt-0.5 text-[12px] text-muted">
-                                            Approved commissions paid every Friday
-                                        </div>
-                                        <div class="mt-1 text-[11px] font-semibold text-ink-soft">
-                                            Next payout: ₱18,240 on 23 Oct
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        aria-pressed="true"
-                                        aria-label="Turn off Auto-payout to GCash"
-                                        class="flex h-7 w-[46px] flex-none items-center justify-start rounded-full bg-switch-off p-[3px] aria-pressed:justify-end aria-pressed:bg-forest"
-                                    >
-                                        <span class="block size-[22px] rounded-full bg-white"></span>
-                                    </button>
-                                </div>
-                                <div class="flex items-center gap-3 border-t border-line-soft py-3">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="text-[14px] font-bold">Seasonal re-pitch</div>
-                                        <div class="mt-0.5 text-[12px] text-muted">
-                                            Suggest re-pitches 3 weeks before 11.11, 12.12, Christmas
-                                        </div>
-                                        <div class="mt-1 text-[11px] font-semibold text-ink-soft">
-                                            5 brands eligible for 12.12
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        aria-pressed="false"
-                                        aria-label="Turn on Seasonal re-pitch"
-                                        class="flex h-7 w-[46px] flex-none items-center justify-start rounded-full bg-switch-off p-[3px] aria-pressed:justify-end aria-pressed:bg-forest"
-                                    >
-                                        <span class="block size-[22px] rounded-full bg-white"></span>
-                                    </button>
-                                </div>
-                                <div class="flex items-center gap-3 border-t border-line-soft py-3">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="text-[14px] font-bold">Monday earnings digest</div>
-                                        <div class="mt-0.5 text-[12px] text-muted">
-                                            Forecast, overdue invoices and 2307s to collect, via email or Messenger
-                                        </div>
-                                        <div class="mt-1 text-[11px] font-semibold text-ink-soft">
-                                            Sent every Monday 8:00 AM
-                                        </div>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        aria-pressed="true"
-                                        aria-label="Turn off Monday earnings digest"
-                                        class="flex h-7 w-[46px] flex-none items-center justify-start rounded-full bg-switch-off p-[3px] aria-pressed:justify-end aria-pressed:bg-forest"
-                                    >
-                                        <span class="block size-[22px] rounded-full bg-white"></span>
-                                    </button>
-                                </div>
-                            </div> </template
-                        ><template v-else
-                            ><h2 class="mb-3 font-display text-[18px] font-bold">Autopilot</h2>
-                            <p class="text-[13px] text-muted">
-                                Automation is unavailable. Start onboarding explicitly from a lead; only non-sensitive
-                                business details are collected.
-                            </p>
-                            <div
-                                v-for="label in [
-                                    'Smart follow-ups',
-                                    'Onboarding automation',
-                                    'Invoice automation',
-                                    'Automatic payouts',
-                                    'Seasonal re-pitch',
-                                    'Earnings digest',
-                                ]"
-                                :key="label"
-                                class="flex items-center gap-3 border-t border-line-soft py-3"
-                            >
-                                <span class="flex-1 text-[14px] font-bold">{{ label }}</span
-                                ><button
-                                    disabled
-                                    type="button"
-                                    :aria-label="`${label}: unavailable`"
-                                    aria-pressed="false"
-                                    title="Unavailable in this milestone"
-                                    class="flex h-7 w-[46px] items-center rounded-full bg-switch-off p-[3px]"
-                                >
-                                    <span class="block size-[22px] rounded-full bg-white"></span>
-                                </button></div
-                        ></template>
-                    </section>
-
                     <section class="wd-on-dark rounded-2xl bg-ink p-5 text-white">
                         <template v-if="fixture">
                             <h2 class="mb-1 font-display text-[18px] font-bold text-inherit">
@@ -578,13 +264,7 @@ const summary = computed<{ label: string; value: string; hint: string; href?: st
                                         >This brand's workspace is currently unavailable. The partnership is kept.</span
                                     >
                                 </p>
-                                <p v-else class="text-[13px] text-lilac">
-                                    {{
-                                        professional
-                                            ? 'Active partnership'
-                                            : 'Active partnership · tiers and commissions unavailable'
-                                    }}
-                                </p>
+                                <p v-else class="text-[13px] text-lilac">Active partnership</p>
                             </div>
                             <p v-if="!data.relationships.length" class="text-[13px] text-lilac">
                                 No active partnerships. Accept a brand invitation to connect.

@@ -29,6 +29,7 @@ const props = defineProps<{
     status?: string;
 }>();
 const { professional } = useWorkspaceExperience();
+const heading = computed(() => (professional.value ? 'Manual payment records' : 'Payments'));
 const listBase = computed(() => (professional.value ? '/professional/finance/payments' : '/finance/payments'));
 const errors = computed(() => props.errors ?? {});
 const { busy, send } = useFinanceCommand();
@@ -129,11 +130,11 @@ function actions(payment: Payment): RowAction[] {
 }
 </script>
 <template>
-    <Head title="Manual payment records" />
+    <Head :title="heading" />
     <FinanceLayout
         :account-name="account.name"
         :account-email="account.email"
-        title="Manual payment records"
+        :title="heading"
         :workspace-name="workspace.name"
         :status="status"
         :errors="errors.version ? { version: errors.version } : {}"

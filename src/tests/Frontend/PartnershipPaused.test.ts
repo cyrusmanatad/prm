@@ -3,8 +3,10 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import BrandDashboard from '../../resources/js/features/portals/BrandDashboard.vue';
 import PartnerDashboard from '../../resources/js/features/portals/PartnerDashboard.vue';
+import type { PortalData } from '../../resources/js/features/portals/types';
 import RowActionMenu, { type RowAction } from '../../resources/js/components/RowActionMenu.vue';
 
+const state = vi.hoisted(() => ({ professional: false }));
 vi.mock('@inertiajs/vue3', () => ({
     Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
     router: { get: vi.fn(), post: vi.fn() },
@@ -14,7 +16,7 @@ vi.mock('../../resources/js/composables/useWorkspaceExperience', async () => {
     const { ref } = await import('vue');
     return {
         useWorkspaceExperience: () => ({
-            professional: ref(false),
+            professional: ref(state.professional),
             path: (value: string) => value,
             clientLabel: 'brand',
         }),
@@ -22,6 +24,7 @@ vi.mock('../../resources/js/composables/useWorkspaceExperience', async () => {
 });
 const wrappers: VueWrapper[] = [];
 afterEach(() => {
+    state.professional = false;
     wrappers.splice(0).forEach((wrapper) => wrapper.unmount());
     vi.useRealTimers();
 });
@@ -48,13 +51,40 @@ const stubs = {
     PipelineBoard: true,
 };
 
-it('titles My leads with its navigation label and leaves the greeting and date to Home (D47)', () => {
+it('titles Leads with its navigation label and leaves the greeting and date to Home (D47)', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 17, 9, 0));
     const wrapper = mount(PartnerDashboard, { props: { data: data('creator') }, global: { stubs } });
     wrappers.push(wrapper);
-    expect(wrapper.get('h1').text()).toBe('My leads');
+    expect(wrapper.get('h1').text()).toBe('Leads');
     expect(wrapper.text()).not.toMatch(/Good (morning|afternoon|evening)|Tuesday 17 November/);
+});
+
+it.each([
+    { experience: 'Partner', professional: false, title: 'Leads' },
+    { experience: 'Professional', professional: true, title: 'Client leads' },
+])('shows no placeholder cards on the $experience leads page', ({ professional, title }) => {
+    state.professional = professional;
+    const pipeline = { totals: [], filters: { q: '' }, canWrite: true };
+    const wrapper = mount(PartnerDashboard, {
+        props: {
+            data: { ...data('creator'), relationships: [relationship(false)], pipeline } as unknown as PortalData,
+        },
+        global: { stubs },
+    });
+    wrappers.push(wrapper);
+    expect(wrapper.get('h1').text()).toBe(title);
+    const text = wrapper.text();
+    expect(text).not.toMatch(/autopilot|next best actions|unavailable|contacts and due reminders/i);
+    expect(wrapper.find('button[aria-pressed]').exists()).toBe(false);
+    // What people work with stays.
+    expect(text).toContain('Share my lead link');
+    expect(text).toContain('+ Add lead');
+    expect(wrapper.find('lead-manager-stub').exists()).toBe(true);
+    const partners = wrapper.get('aside');
+    expect(partners.text()).toContain('From your brand partners');
+    expect(partners.findAll('p').map((item) => item.text())).toEqual(['Active partnership']);
+    expect(partners.getComponent(RowActionMenu).props('label')).toBe('Actions for Cedar Brand');
 });
 
 it('labels a partner whose workspace is suspended as paused on the brand roster, in words, and keeps the partnership manageable', () => {

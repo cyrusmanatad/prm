@@ -78,6 +78,7 @@ const props = defineProps<{
     status?: string;
 }>();
 const { professional, path } = useWorkspaceExperience();
+const leadsPage = computed(() => (professional.value ? 'Client leads' : 'Leads'));
 const noun = computed(() => (professional.value ? 'profile' : 'media kit'));
 const heading = computed(() => (professional.value ? 'Professional profile / portfolio' : 'Media kit'));
 const linkStatus = computed<LinkStatus>(() => props.filters?.status ?? 'active');
@@ -286,7 +287,7 @@ const linkName = (row: LeadLink) => row.label || `link created ${shortDate(row.c
 function revoke(row: LeadLink, event: Event): void {
     confirmAction(
         'Revoke lead link',
-        `Revoke ${row.label ? `“${row.label}”` : `the ${linkName(row)}`}? Anyone using it will lose access to its contact form. Leads already received stay in My leads.`,
+        `Revoke ${row.label ? `“${row.label}”` : `the ${linkName(row)}`}? Anyone using it will lose access to its contact form. Leads already received stay in ${leadsPage.value}.`,
         () =>
             router.delete(`/lead-links/${row.id}`, {
                 data: { status: linkStatus.value, page: props.links.page },
@@ -504,7 +505,7 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                             <p id="kit-enquiries-hint" class="wd-hint kit-indent">
                                 <template v-if="enquiries"
                                     >Brands can send you their details through a short form, up to 20 a day. Your own
-                                    contact details are never shown, and enquiries arrive in My leads.</template
+                                    contact details are never shown, and enquiries arrive in {{ leadsPage }}.</template
                                 >
                                 <template v-else-if="published"
                                     >Brands can't contact you from this {{ noun }} yet. Turn this on to add a Contact
@@ -619,8 +620,8 @@ const panel = ref<'edit' | 'preview' | 'links'>(
                         <span class="kit-count">{{ links.counts.all }}</span>
                     </header>
                     <p class="wd-hint kit-pad kit-lead">
-                        Each link opens a contact form only. Leads arrive in My leads. Links expire after 30 days and
-                        can be revoked.
+                        Each link opens a contact form only. Leads arrive in {{ leadsPage }}. Links expire after 30 days
+                        and can be revoked.
                     </p>
                     <form v-if="canWrite" class="kit-create" @submit.prevent="createLink">
                         <label for="lead-link-label">Label (optional)</label>

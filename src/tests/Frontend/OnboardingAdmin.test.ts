@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { ref } from 'vue';
 import OnboardingAdmin from '../../resources/js/pages/OnboardingAdmin.vue';
 import { ago, expiry } from '../../resources/js/features/onboarding/requests';
 import { confirmation } from '../../resources/js/composables/useConfirmation';
@@ -7,7 +8,7 @@ import { confirmation } from '../../resources/js/composables/useConfirmation';
 const api = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
 vi.mock('@inertiajs/vue3', () => ({
     router: api,
-    Head: { template: '<span />' },
+    Head: { template: '<span data-head />' },
     Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
 }));
 HTMLDialogElement.prototype.showModal = function () {
@@ -70,7 +71,7 @@ const selected = {
         { id: 'd2', name: 'mood.png', size: 1_300_000, scan_state: 'pending', downloadable: false },
     ],
 };
-function render(overrides: Record<string, unknown> = {}) {
+function render(overrides: Record<string, unknown> = {}, experience = 'partner') {
     const wrapper = mount(OnboardingAdmin, {
         props: {
             account: { name: 'Maya', email: 'maya@example.test' },
@@ -95,6 +96,7 @@ function render(overrides: Record<string, unknown> = {}) {
             ...overrides,
         },
         global: {
+            provide: { workspaceExperience: ref(experience) },
             stubs: { FoundationShell: { template: '<main><slot /></main>' } },
             mocks: { $page: { props: {} } },
         },
@@ -105,6 +107,16 @@ function render(overrides: Record<string, unknown> = {}) {
 }
 const button = (wrapper: VueWrapper, name: string) =>
     wrapper.findAll('button').find((node) => node.text() === name || node.attributes('aria-label') === name);
+
+it.each([
+    ['partner', 'Onboarding'],
+    ['professional', 'Onboarding requests'],
+])('names the %s page %s in its title, heading and breadcrumb', (experience, title) => {
+    const wrapper = render({}, experience);
+    expect(wrapper.get('h1').text()).toBe(title);
+    expect(wrapper.get('[data-head]').attributes('title')).toBe(title);
+    expect(wrapper.get('nav li[aria-current="page"]').text()).toBe(title);
+});
 
 it('lists requests with plain status names, brand, timing and status filters in the address', () => {
     const wrapper = render();

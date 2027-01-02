@@ -60,7 +60,7 @@ it('offers only closure and security navigation while the account is closing', a
 });
 
 it("offers the selected workspace's tools on every page", async () => {
-    const partnerTools = ['Contacts and reminders', 'Outreach templates', 'Onboarding requests', 'Brand sharing'];
+    const partnerTools = ['Contacts', 'Outreach templates', 'Onboarding', 'Brand sharing'];
     page.props = { activeWorkspace: { kind: 'creator', experience: 'partner' } };
     for (const url of ['/workspaces', '/automation', '/partner/contacts', '/account/exports']) {
         page.url = url;
